@@ -1459,8 +1459,31 @@
       bgMediaType: 'image'
     },
 
-        // 40B-2. Power Meeting Cinematic Engine
+        // 40B-2. Power Meeting Cinematic Engine (Cutout + Rigged 3D Mode)
     'power-meeting': {
+      ...(window.PowerMeeting3D?.defaults || {
+        pmRenderMode: 'cutout',
+        pm3dCamera: 'push',
+        pm3dSpeed: 100,
+        pm3dGlobalPose: 'mixed',
+        pm3dStandBlend: 0,
+        pm3dGestureSpeed: 100,
+        pm3dActiveChar: 0,
+        pm3dCharPoses: ['presenting', 'seated', 'lean-in', 'seated', 'lean-in', 'seated'],
+        pm3dCharSuits: ['#1d222c', '#182436', '#2b2421', '#261e26', '#1e252a', '#242428'],
+        pm3dSunOn: true,
+        pm3dSunColor: '#ffd1a1',
+        pm3dSunElevation: 18,
+        pm3dCeilingLightsOn: true,
+        pm3dLightColor: '#ffdfb3',
+        pm3dLightBrightness: 76,
+        pm3dAmbient: 42,
+        pm3dVignette: 44,
+        pm3dCloudDensity: 65,
+        pm3dCloudSpeed: 50,
+        pm3dSkyPreset: 'twilight',
+        pm3dTableTexture: 'walnut'
+      }),
       type: 'power-meeting',
       headline: 'POWER MEETING',
       subline: 'SILHOUETTES · HIGH-STAKES NEGOTIATION',
@@ -18492,9 +18515,142 @@
       const copyHtml =
         (UI?.field('pm-inp-hl', 'Briefing title', data.headline || 'POWER MEETING') || '') +
         (UI?.field('pm-inp-sub', 'Subline', data.subline || 'SILHOUETTES · HIGH-STAKES NEGOTIATION') || '');
+      const is3D = (data.pmRenderMode || 'cutout') === '3d';
+      const modeSwitchHtml = `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,0.06);">
+        <span style="${UI?.LB || ''}margin:0;">Scene mode</span>
+        <div role="group" aria-label="Power Meeting render mode" style="display:inline-flex;gap:3px;padding:3px;background:#14131C;border:1px solid #262332;border-radius:8px;">
+          <button type="button" data-pm-mode="cutout" aria-pressed="${!is3D}" style="height:26px;padding:0 11px;border:0;border-radius:6px;font:inherit;font-size:11.5px;font-weight:500;cursor:pointer;background:${!is3D ? '#2C2240' : 'transparent'};color:${!is3D ? '#EDE4FF' : '#9C98AA'};">Cutout</button>
+          <button type="button" data-pm-mode="3d" aria-pressed="${is3D}" style="height:26px;padding:0 11px;border:0;border-radius:6px;font:inherit;font-size:11.5px;font-weight:500;cursor:pointer;background:${is3D ? '#2C2240' : 'transparent'};color:${is3D ? '#EDE4FF' : '#9C98AA'};">3D Rigged</button>
+        </div>
+      </div>`;
+
+      if (is3D) {
+        const activeIdx = Math.max(0, Math.min(5, Number(data.pm3dActiveChar) || 0));
+        const charLabels = ['Chair (Head)', 'Left 1', 'Right 1', 'Left 2', 'Right 2', 'Left 3'];
+        const charPoses = Array.isArray(data.pm3dCharPoses) ? data.pm3dCharPoses : ['presenting', 'seated', 'lean-in', 'seated', 'lean-in', 'seated'];
+        const charSuits = Array.isArray(data.pm3dCharSuits) ? data.pm3dCharSuits : ['#1d222c', '#182436', '#2b2421', '#261e26', '#1e252a', '#242428'];
+        const suitSwatches = ['#1d222c', '#182436', '#2b2421', '#3b2429', '#1e2a26', '#32353d'];
+        const lightSwatches = ['#ffcb8c', '#ffdfb3', '#f4f1ea', '#e6f0ff', '#a9c9ff'];
+        const sunSwatches = ['#ffd1a1', '#fff2d8', '#ff9d62', '#c9dfff'];
+        const swatchRow = (key, label, list, currentVal) => `<div style="display:flex;flex-direction:column;gap:6px;"><span style="${UI?.LB || ''}">${label}</span><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">${list.map(hex => `<button type="button" data-pm3d-swatch="${key}" data-hex="${hex}" style="width:20px;height:20px;border-radius:999px;border:1.5px solid ${String(currentVal).toLowerCase() === hex.toLowerCase() ? '#EDEBF2' : 'rgba(255,255,255,0.16)'};box-shadow:${String(currentVal).toLowerCase() === hex.toLowerCase() ? '0 0 0 2px #9668DB' : 'none'};background:${hex};cursor:pointer;padding:0;" aria-label="${hex}"></button>`).join('')}<input type="color" data-pm3d-field="${key}" value="${currentVal}" style="width:22px;height:22px;border:1px solid #36333F;border-radius:999px;background:transparent;padding:0;cursor:pointer;" aria-label="${label}"></div></div>`;
+        const toggle3d = (key, label, checked) => `<label style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#DDD9EE;cursor:pointer;"><span>${label}</span><input type="checkbox" data-pm3d-field="${key}" class="ts-uni-switch" ${checked ? 'checked' : ''}></label>`;
+        const sel3d = (key, label, opts, val) => `<div style="display:flex;flex-direction:column;gap:6px;"><span style="${UI?.LB || ''}">${label}</span><select data-pm3d-field="${key}" style="${UI?.IN || ''}height:36px;cursor:pointer;">${opts.map(([v, t]) => `<option value="${v}" ${String(v) === String(val) ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`;
+
+        const stage3dHtml =
+          sel3d('pm3dCamera', 'Camera move', [['push', 'Executive Push'], ['sweep', 'Boardroom Sweep'], ['low', 'Low Power Angle'], ['orbit', 'Table Orbit']], data.pm3dCamera || 'push') +
+          (UI?.range('pm3d-rng-speed', 'Camera speed', 15, 220, 5, data.pm3dSpeed ?? 100, '%') || '') +
+          sel3d('pm3dTableTexture', 'Table finish', [['walnut', 'Book-matched Walnut'], ['oak', 'Smoked Oak'], ['marble', 'Black Marquina Marble']], data.pm3dTableTexture || 'walnut');
+
+        const chars3dHtml =
+          sel3d('pm3dGlobalPose', 'All characters pose', [['mixed', 'Mixed (Per Character)'], ['seated', 'All Seated'], ['standing', 'All Standing'], ['sit-to-stand', 'Animate Sit → Stand'], ['lean-in', 'Lean In'], ['presenting', 'Presenting']], data.pm3dGlobalPose || 'mixed') +
+          (UI?.range('pm3d-rng-stand', 'Sit ↔ Stand blend', 0, 100, 1, data.pm3dStandBlend ?? 0, '%') || '') +
+          (UI?.range('pm3d-rng-gest', 'Gesture speed', 10, 220, 5, data.pm3dGestureSpeed ?? 100, '%') || '') +
+          sel3d('pm3dActiveChar', 'Edit character', charLabels.map((lbl, idx) => [String(idx), lbl]), String(activeIdx)) +
+          sel3d('pm3dActivePose', 'Selected pose', [['seated', 'Seated'], ['standing', 'Standing'], ['sit-to-stand', 'Sit → Stand'], ['lean-in', 'Lean In'], ['presenting', 'Presenting']], charPoses[activeIdx] || 'seated') +
+          swatchRow('pm3dActiveSuit', 'Selected suit color', suitSwatches, charSuits[activeIdx] || '#1d222c');
+
+        const lights3dHtml =
+          toggle3d('pm3dCeilingLightsOn', 'Ceiling lights', data.pm3dCeilingLightsOn !== false) +
+          swatchRow('pm3dLightColor', 'Light color', lightSwatches, data.pm3dLightColor || '#ffdfb3') +
+          (UI?.range('pm3d-rng-lbright', 'Light brightness', 0, 160, 1, data.pm3dLightBrightness ?? 76, '%') || '') +
+          toggle3d('pm3dSunOn', 'With Sun', data.pm3dSunOn !== false) +
+          swatchRow('pm3dSunColor', 'Sun color', sunSwatches, data.pm3dSunColor || '#ffd1a1') +
+          (UI?.range('pm3d-rng-sunelev', 'Sun elevation', -5, 55, 1, data.pm3dSunElevation ?? 18, '°') || '') +
+          (UI?.range('pm3d-rng-amb', 'Ambient fill', 0, 100, 1, data.pm3dAmbient ?? 42, '%') || '') +
+          (UI?.range('pm3d-rng-vig', 'Vignette darkness', 0, 100, 1, data.pm3dVignette ?? 44, '%') || '');
+
+        const sky3dHtml =
+          sel3d('pm3dSkyPreset', 'Sky mood', [['twilight', 'Blue Hour Twilight'], ['golden-hour', 'Golden Hour'], ['midnight', 'Midnight City'], ['storm', 'Storm Slate']], data.pm3dSkyPreset || 'twilight') +
+          (UI?.range('pm3d-rng-cdens', 'Cloud density', 0, 100, 1, data.pm3dCloudDensity ?? 65, '%') || '') +
+          (UI?.range('pm3d-rng-cspd', 'Cloud speed', 0, 220, 5, data.pm3dCloudSpeed ?? 50, '%') || '');
+
+        const copyHtml =
+          (UI?.field('pm-inp-hl', 'Briefing title', data.headline || 'POWER MEETING') || '') +
+          (UI?.field('pm-inp-sub', 'Subline', data.subline || 'SILHOUETTES · HIGH-STAKES NEGOTIATION') || '');
+
+        container.innerHTML = UI
+          ? UI.wrapRoot(
+              `<div data-power-meeting style="display:flex;flex-direction:column;gap:0;">` +
+              modeSwitchHtml +
+              UI.sec('Rigged Characters', UI.ICONS.layers, chars3dHtml, true) +
+              UI.sec('Real Lighting & Vignette', UI.ICONS.spark, lights3dHtml, true) +
+              UI.sec('Camera & Table', UI.ICONS.cam, stage3dHtml, false) +
+              UI.sec('Sky & Clouds', UI.ICONS.spark, sky3dHtml, false) +
+              UI.sec('Titles & Copy', UI.ICONS.type, copyHtml, false) +
+              `</div>`
+            )
+          : '';
+
+        const setPm = (patch) => window.tplSetContextualData('power-meeting', patch);
+        container.querySelectorAll('[data-pm-mode]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            setPm({ pmRenderMode: btn.dataset.pmMode });
+            window.tplRenderContextualInspector?.('power-meeting');
+          });
+        });
+        container.querySelectorAll('[data-pm3d-field]').forEach(el => {
+          const key = el.dataset.pm3dField;
+          const onChange = () => {
+            const val = el.type === 'checkbox' ? el.checked : el.value;
+            if (key === 'pm3dActiveChar') {
+              setPm({ pm3dActiveChar: Number(val) });
+              window.tplRenderContextualInspector?.('power-meeting');
+              return;
+            }
+            if (key === 'pm3dActivePose') {
+              const live = window.tplGetContextualData('power-meeting');
+              const idx = Math.max(0, Math.min(5, Number(live.pm3dActiveChar) || 0));
+              const arr = Array.isArray(live.pm3dCharPoses) ? [...live.pm3dCharPoses] : [...charPoses];
+              arr[idx] = val;
+              setPm({ pm3dGlobalPose: 'mixed', pm3dCharPoses: arr });
+              return;
+            }
+            if (key === 'pm3dActiveSuit') {
+              const live = window.tplGetContextualData('power-meeting');
+              const idx = Math.max(0, Math.min(5, Number(live.pm3dActiveChar) || 0));
+              const arr = Array.isArray(live.pm3dCharSuits) ? [...live.pm3dCharSuits] : [...charSuits];
+              arr[idx] = val;
+              setPm({ pm3dCharSuits: arr });
+              return;
+            }
+            setPm({ [key]: val });
+          };
+          el.addEventListener(el.type === 'checkbox' || el.tagName === 'SELECT' ? 'change' : 'input', onChange);
+        });
+        container.querySelectorAll('[data-pm3d-swatch]').forEach(sw => {
+          sw.addEventListener('click', () => {
+            const key = sw.dataset.pm3dSwatch;
+            const hex = sw.dataset.hex;
+            if (key === 'pm3dActiveSuit') {
+              const live = window.tplGetContextualData('power-meeting');
+              const idx = Math.max(0, Math.min(5, Number(live.pm3dActiveChar) || 0));
+              const arr = Array.isArray(live.pm3dCharSuits) ? [...live.pm3dCharSuits] : [...charSuits];
+              arr[idx] = hex;
+              setPm({ pm3dCharSuits: arr });
+            } else {
+              setPm({ [key]: hex });
+            }
+            window.tplRenderContextualInspector?.('power-meeting');
+          });
+        });
+        UI?.bindRange(container, '#pm3d-rng-speed', '%', v => setPm({ pm3dSpeed: v }));
+        UI?.bindRange(container, '#pm3d-rng-stand', '%', v => setPm({ pm3dStandBlend: v }));
+        UI?.bindRange(container, '#pm3d-rng-gest', '%', v => setPm({ pm3dGestureSpeed: v }));
+        UI?.bindRange(container, '#pm3d-rng-lbright', '%', v => setPm({ pm3dLightBrightness: v }));
+        UI?.bindRange(container, '#pm3d-rng-sunelev', '°', v => setPm({ pm3dSunElevation: v }));
+        UI?.bindRange(container, '#pm3d-rng-amb', '%', v => setPm({ pm3dAmbient: v }));
+        UI?.bindRange(container, '#pm3d-rng-vig', '%', v => setPm({ pm3dVignette: v }));
+        UI?.bindRange(container, '#pm3d-rng-cdens', '%', v => setPm({ pm3dCloudDensity: v }));
+        UI?.bindRange(container, '#pm3d-rng-cspd', '%', v => setPm({ pm3dCloudSpeed: v }));
+        container.querySelector('#pm-inp-hl')?.addEventListener('input', e => setPm({ headline: e.target.value }));
+        container.querySelector('#pm-inp-sub')?.addEventListener('input', e => setPm({ subline: e.target.value }));
+        return;
+      }
+
       container.innerHTML = UI
         ? UI.wrapRoot(
             `<div data-power-meeting style="display:flex;flex-direction:column;gap:0;">` +
+            modeSwitchHtml +
             UI.sec('Scene & Camera', UI.ICONS.cam, sceneHtml, true) +
             UI.sec('Image Layers', UI.ICONS.layers, layersHtml, false) +
             UI.sec('Light & Atmosphere', UI.ICONS.spark, atmoHtml, false) +
@@ -18502,6 +18658,12 @@
             `</div>`
           )
         : '';
+      container.querySelectorAll('[data-pm-mode]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          window.tplSetContextualData('power-meeting', { pmRenderMode: btn.dataset.pmMode });
+          window.tplRenderContextualInspector?.('power-meeting');
+        });
+      });
 
       const room = data.meetingRoom || 'original';
       const layerPicker = container.querySelector('#pm-layer');

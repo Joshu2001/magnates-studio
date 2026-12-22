@@ -8,10 +8,13 @@
   const assets = '/assets/window-flythrough/';
   const ceilingLights = boardroom + 'ceiling-lights.webp';
   const photoSkyline = assets + 'skyline-photo.webp';
+  const chairCutoutRibbed = assets + 'chair-cutout-ribbed.webp';
+  const chairCutoutTufted = assets + 'chair-cutout-tufted.webp';
   const wetPlate = assets + 'wet-glass.webp';
 
   const defaults = {
     sceneStyle: 'pro-3d',
+    skylineMode: 'photo', // 'photo' | 'hybrid-3d' | 'city-3d'
     selectedLayer: 'chairs',
     skylineUrl: assets + 'skyline.webp',
     cloudsUrl: boardroom + 'clouds.webp',
@@ -30,18 +33,24 @@
     aimX: 0,
     aimY: 0,
     motionBlur: 10,
-    // Lighting
+    // Lighting & atmosphere (real sun, ceiling fixtures, standard color presets, vignette)
+    sunOn: true,
+    sunColor: '#ffd4a6',
+    sunElevation: 16,
     ceilingLightsOn: true,
-    lightIntensity: 72,
+    lightColor: '#ffdfb3',
+    lightIntensity: 74,
     lightWarmth: 48,
     rimLight: 68,
-    ambientLevel: 44,
-    // Chairs (4 executive 3D styles + material + finish + color + swivel)
+    ambientLevel: 46,
+    vignetteDarkness: 38,
+    // Chairs (keep as photorealistic cutouts by default, toggleable to 3D!)
+    chairRenderMode: 'cutout', // 'cutout' | '3d'
     chairStyle: 'executive-ribbed',
     chairMaterial: 'leather',
     chairColor: '#1f1b19',
     chairFrame: 'chrome',
-    chairSwivel: 15,
+    chairSwivel: 12,
     // Table
     tableTexture: 'walnut',
     tableColor: '#5d3b27',
@@ -62,17 +71,19 @@
     // Skyline & fog
     cityStyle: 'manhattan',
     cityLightsOn: true,
-    cityGlow: 78,
+    cityLightColor: '#ffdfb0',
+    cityGlow: 62,
     cityColor: '#223144',
-    fogDensity: 40,
+    fogDensity: 56,
     // Sky & clouds
     skyPreset: 'twilight',
     cloudStyle: 'twilight-cirrus',
     cloudMotion: 'drift',
-    cloudColor: '#9db0cc',
-    cloudSpeed: 45,
-    cloudScale: 100,
-    cloudOpacity: 82,
+    cloudColor: '#d0ddef',
+    cloudSpeed: 55,
+    cloudDensity: 78,
+    cloudScale: 108,
+    cloudOpacity: 88,
     cloudTurbulence: 100,
     cloudHeight: 0
   };
@@ -164,9 +175,21 @@
     chair: ['#1f1b19', '#3b2820', '#5a3a29', '#2b303a', '#4a3f37', '#6c6a66', '#202630', '#4f2226'],
     table: ['#5d3b27', '#3f281b', '#1b1d22', '#d7d5d0', '#4b3b2d', '#14151a', '#6d4b34', '#2a2d34'],
     room: ['#5a3d2b', '#3a3735', '#2a2d34', '#4d443c', '#23201e', '#343c47'],
-    cloud: ['#9db0cc', '#dce6f2', '#c29c8f', '#6b788e', '#7e8ba3', '#b8c4d9'],
-    city: ['#223144', '#1d2430', '#2a2d35', '#1a2f3a', '#303440', '#161b24']
+    cloud: ['#d0ddef', '#f0f4fa', '#dfb9a4', '#8e9eb8', '#6b788e', '#c6d2e6'],
+    city: ['#223144', '#1d2430', '#2a2d35', '#1a2f3a', '#303440', '#161b24'],
+    light: ['#ffcb8c', '#ffdfb3', '#f4f1ea', '#e6f0ff', '#a9c9ff', '#ffaa70'],
+    sun: ['#ffd4a6', '#fff2d8', '#ff9d62', '#ffb88c', '#c9dfff', '#f5e1ff'],
+    cityLight: ['#ffdfb0', '#ffeac6', '#c8e1ff', '#9ec7ff', '#ffba82']
   };
+  const skylineModes = [
+    ['photo', 'Real Photo Skyline'],
+    ['hybrid-3d', 'Photo + Atmospheric Depth'],
+    ['city-3d', 'Detailed 3D Skyline']
+  ];
+  const chairRenderModes = [
+    ['cutout', 'Cutout'],
+    ['3d', '3D Model']
+  ];
 
   const cloudAsset = key => '/assets/cloud-' + key + '.png?v=1';
   const visible = (data, key) => !data.hiddenLayers?.includes(key);
@@ -508,7 +531,7 @@
   }
 
   function getCloudLayerTexture(THREE, seedOffset) {
-    return makeCanvasTex(THREE, `cloud3d:${seedOffset}`, 512, 256, (ctx, w, h) => {
+    return makeCanvasTex(THREE, `cloud3d:v2:${seedOffset}`, 512, 256, (ctx, w, h) => {
       const img = ctx.createImageData(w, h);
       const d = img.data;
       for (let y = 0; y < h; y++) {
@@ -517,15 +540,20 @@
         for (let x = 0; x < w; x++) {
           const nx = x / w;
           const edgeH = Math.sin(nx * Math.PI);
-          const n = fbm(nx * 5.2 + seedOffset * 1.7, ny * 2.8 + seedOffset * 0.9, 5);
-          const density = clamp((n - 0.42) * 2.6) * Math.pow(edgeV, 1.3) * Math.pow(edgeH, 0.8);
-          // Warm underside glow vs cooler top
-          const shade = 155 + (1 - ny) * 85 + (n - 0.5) * 35;
+          const n1 = fbm(nx * 4.8 + seedOffset * 1.9, ny * 2.5 + seedOffset * 0.7, 5);
+          const n2 = fbm(nx * 9.6 - seedOffset * 0.8, ny * 4.8 + seedOffset * 1.3, 4);
+          const shape = n1 * 0.72 + n2 * 0.28;
+          const density = clamp((shape - 0.34) * 2.85) * Math.pow(edgeV, 1.15) * Math.pow(edgeH, 0.72);
+          // Silver/warm-lit top ridge vs softly shadowed underside for realistic depth
+          const topLit = clamp(1 - ny * 1.15 + (n2 - 0.5) * 0.45);
+          const r = 138 + topLit * 108;
+          const g = 148 + topLit * 100;
+          const b = 172 + topLit * 82;
           const idx = (y * w + x) * 4;
-          d[idx] = Math.min(255, shade + 10);
-          d[idx + 1] = Math.min(255, shade + 12);
-          d[idx + 2] = Math.min(255, shade + 24);
-          d[idx + 3] = Math.round(density * 235);
+          d[idx] = Math.min(255, Math.round(r));
+          d[idx + 1] = Math.min(255, Math.round(g));
+          d[idx + 2] = Math.min(255, Math.round(b));
+          d[idx + 3] = Math.round(density * 245);
         }
       }
       ctx.putImageData(img, 0, 0);
@@ -533,72 +561,82 @@
   }
 
   function getSkyscraperMaps(THREE, style, paletteIdx, baseTint) {
-    const key = `tower:${style}:${paletteIdx}:${baseTint}`;
+    const key = `tower:v2:${style}:${paletteIdx}:${baseTint}`;
     if (texCache.has(key)) return texCache.get(key);
     const palettes = {
-      manhattan: ['#162130', '#1c2635', '#131d29', '#1f2833'],
-      financial: ['#1b232e', '#262328', '#1c2832', '#202730'],
-      minimal: ['#171a20', '#1e2128', '#13161b', '#23262e']
+      manhattan: ['#1c2838', '#222d3e', '#172231', '#26303d'],
+      financial: ['#222a36', '#2b282e', '#202e3a', '#242d37'],
+      minimal: ['#1e222a', '#252932', '#191d24', '#2a2e37']
     };
-    const bodyHex = mixHex((palettes[style] || palettes.manhattan)[paletteIdx % 4], baseTint, 0.3);
+    const bodyHex = mixHex((palettes[style] || palettes.manhattan)[paletteIdx % 4], baseTint, 0.25);
+    const W = 512, H = 1024;
     const albedo = document.createElement('canvas');
-    albedo.width = 256; albedo.height = 512;
+    albedo.width = W; albedo.height = H;
     const actx = albedo.getContext('2d');
     const emissive = document.createElement('canvas');
-    emissive.width = 256; emissive.height = 512;
+    emissive.width = W; emissive.height = H;
     const ectx = emissive.getContext('2d');
 
-    actx.fillStyle = bodyHex;
-    actx.fillRect(0, 0, 256, 512);
+    // Vertical glass sky-reflection gradient (darker ground, brighter sky reflection near crown)
+    const bgGrad = actx.createLinearGradient(0, 0, 0, H);
+    bgGrad.addColorStop(0, mixHex(bodyHex, '#637a99', 0.28));
+    bgGrad.addColorStop(0.52, bodyHex);
+    bgGrad.addColorStop(1, shadeHex(bodyHex, 0.58));
+    actx.fillStyle = bgGrad;
+    actx.fillRect(0, 0, W, H);
     ectx.fillStyle = '#000000';
-    ectx.fillRect(0, 0, 256, 512);
+    ectx.fillRect(0, 0, W, H);
 
-    const floors = 44;
-    const cols = 12;
-    const fh = 512 / floors;
-    const cw = 256 / cols;
+    // Ultra-dense real curtain-wall grid (NO giant LEGO stickers!)
+    const floors = 88;
+    const cols = 26;
+    const fh = H / floors;
+    const cw = W / cols;
 
-    // Clustered office lighting: realistic whole-suite / half-floor bands instead of random speckles
     for (let f = 0; f < floors; f++) {
       const y = f * fh;
-      const isMech = f > 2 && (f % 14 === 0 || f === floors - 2);
+      const isMech = f > 4 && (f % 22 === 0 || f === floors - 3);
       if (isMech) {
-        actx.fillStyle = 'rgba(0,0,0,0.52)';
-        actx.fillRect(0, y, 256, fh);
+        actx.fillStyle = 'rgba(8,11,16,0.68)';
+        actx.fillRect(0, y, W, fh * 1.15);
         continue;
       }
-      const floorLitChance = f > floors - 5 ? 0.55 : f < 4 ? 0.72 : (0.14 + noise(paletteIdx * 71 + f * 13) * 0.48);
-      const isFloorWarm = noise(paletteIdx * 19 + f * 41) > 0.35;
-      const suiteLen = 2 + Math.floor(noise(f * 23 + paletteIdx * 7) * 5);
+      const floorLitChance = f > floors - 6 ? 0.34 : f < 6 ? 0.42 : (0.06 + Math.pow(noise(paletteIdx * 71 + f * 13), 1.6) * 0.26);
+      const isFloorWarm = noise(paletteIdx * 19 + f * 41) > 0.38;
+      const suiteLen = 3 + Math.floor(noise(f * 23 + paletteIdx * 7) * 7);
       let suiteOn = false;
       for (let c = 0; c < cols; c++) {
         if (c % suiteLen === 0) suiteOn = noise(paletteIdx * 311 + f * 29 + c * 17) < floorLitChance;
         const x = c * cw;
-        const wx = x + 2, wy = y + 2, ww = cw - 4, wh = fh - 4.2;
-        if (suiteOn && noise(paletteIdx * 97 + f * 11 + c * 5) > 0.14) {
-          const bright = 0.65 + noise(f * 53 + c * 7) * 0.35;
+        const wx = x + 2.2, wy = y + 2.6, ww = cw - 4.4, wh = fh - 4.8;
+        if (suiteOn && noise(paletteIdx * 97 + f * 11 + c * 5) > 0.22) {
+          const bright = 0.35 + noise(f * 53 + c * 7) * 0.55;
           const col = isFloorWarm
-            ? (bright > 0.85 ? '#ffe3b3' : '#d6b078')
-            : (bright > 0.85 ? '#d8e9ff' : '#8cb1d4');
+            ? (bright > 0.78 ? '#f6dcae' : '#b8986c')
+            : (bright > 0.78 ? '#cfe2f7' : '#7795b4');
           actx.fillStyle = col;
+          actx.globalAlpha = 0.5 + bright * 0.42;
           actx.fillRect(wx, wy, ww, wh);
+          actx.globalAlpha = 1;
+          // Soft horizontal interior blind modulation
           ectx.fillStyle = col;
-          ectx.globalAlpha = bright * 0.92;
-          ectx.fillRect(wx, wy, ww, wh);
+          ectx.globalAlpha = bright * 0.58;
+          ectx.fillRect(wx, wy + wh * 0.16, ww, wh * 0.76);
           ectx.globalAlpha = 1;
         } else {
-          // Dark tinted curtain-wall pane reflecting twilight sky
-          actx.fillStyle = f < floors * 0.35 ? '#0e1722' : '#182636';
+          // Sky-reflective dark tinted glass panes with slight per-pane tilt variation
+          const sheen = noise(f * 13 + c * 31) * 0.1;
+          actx.fillStyle = f < floors * 0.4 ? `rgba(68,94,126,${0.18 + sheen})` : `rgba(18,28,42,${0.48 + sheen})`;
           actx.fillRect(wx, wy, ww, wh);
         }
       }
-      // Crisp floor spandrel beam
-      actx.fillStyle = 'rgba(0,0,0,0.45)';
-      actx.fillRect(0, y + fh - 2.2, 256, 2.2);
+      // Crisp dark concrete floor slab spandrel
+      actx.fillStyle = 'rgba(6,9,14,0.55)';
+      actx.fillRect(0, y + fh - 2.6, W, 2.6);
     }
-    // Subtle vertical aluminum mullions
-    actx.fillStyle = 'rgba(190,210,235,0.06)';
-    for (let c = 0; c < cols; c++) actx.fillRect(c * cw, 0, 1.2, 512);
+    // Fine anodized vertical aluminum mullions
+    actx.fillStyle = 'rgba(195,215,240,0.08)';
+    for (let c = 0; c < cols; c++) actx.fillRect(c * cw, 0, 1.4, H);
 
     const map = new THREE.CanvasTexture(albedo);
     const emap = new THREE.CanvasTexture(emissive);
@@ -847,7 +885,10 @@
         uTop: { value: new THREE.Color(p.top) },
         uMid: { value: new THREE.Color(p.mid) },
         uHorizon: { value: new THREE.Color(p.horizon) },
-        uGlow: { value: new THREE.Color(p.glow) }
+        uGlow: { value: new THREE.Color(p.glow) },
+        uSunDir: { value: new THREE.Vector3(0.24, 0.28, -0.92).normalize() },
+        uSunColor: { value: new THREE.Color('#ffd4a6') },
+        uSunOn: { value: 1.0 }
       },
       vertexShader: `
         varying vec3 vWorldPos;
@@ -858,50 +899,91 @@
         }
       `,
       fragmentShader: `
-        uniform vec3 uTop, uMid, uHorizon, uGlow;
+        uniform vec3 uTop, uMid, uHorizon, uGlow, uSunDir, uSunColor;
+        uniform float uSunOn;
         varying vec3 vWorldPos;
         float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
         void main() {
           vec3 d = normalize(vWorldPos);
-          float h = clamp(d.y * 0.95 + 0.14, 0.0, 1.0);
-          vec3 col = mix(uHorizon, uMid, smoothstep(0.0, 0.36, h));
-          col = mix(col, uTop, smoothstep(0.32, 0.92, h));
-          float haze = exp(-pow(abs(d.y + 0.02) * 5.2, 2.0));
-          col += uGlow * haze * 0.42;
-          // Subtle crisp starfield near zenith
-          vec2 sg = floor(d.xz / (max(0.25, abs(d.y))) * 140.0);
-          float st = step(0.9965, hash(sg)) * smoothstep(0.24, 0.65, d.y);
-          col += vec3(0.88, 0.92, 1.0) * st * 0.65;
+          float h = clamp(d.y * 0.98 + 0.12, 0.0, 1.0);
+          vec3 col = mix(uHorizon, uMid, smoothstep(0.0, 0.34, h));
+          col = mix(col, uTop, smoothstep(0.30, 0.88, h));
+          float haze = exp(-pow(abs(d.y + 0.01) * 4.8, 2.0));
+          col += uGlow * haze * 0.5;
+          if (uSunOn > 0.5) {
+            float sd = max(dot(d, normalize(uSunDir)), 0.0);
+            col += uSunColor * (pow(sd, 10.0) * 0.26 + pow(sd, 64.0) * 0.55 + pow(sd, 480.0) * 2.1);
+          } else {
+            vec2 sg = floor(d.xz / (max(0.25, abs(d.y))) * 140.0);
+            float st = step(0.9962, hash(sg)) * smoothstep(0.18, 0.62, d.y);
+            col += vec3(0.88, 0.92, 1.0) * st * 0.72;
+          }
           gl_FragColor = vec4(col, 1.0);
         }
       `
     });
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(2600, 32, 20), mat);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(2900, 32, 20), mat);
     return { dome, mat };
   }
 
   function build3DClouds(THREE) {
     const group = new THREE.Group();
+    // Raised into upper panoramic window band so clouds are clearly visible above the skyline!
     const layersMeta = [
-      { z: -1350, y: 120, w: 2800, h: 980, seed: 1, opacity: 0.72, driftFactor: 1.0 },
-      { z: -1650, y: 210, w: 3400, h: 1180, seed: 3, opacity: 0.62, driftFactor: 0.6 },
-      { z: -1950, y: 70, w: 3800, h: 1320, seed: 7, opacity: 0.48, driftFactor: 0.38 }
+      { z: -1150, y: 215, x: -240, w: 2300, h: 660, seed: 1, opacity: 0.82, driftFactor: 1.0 },
+      { z: -1380, y: 310, x: 260, w: 2700, h: 780, seed: 3, opacity: 0.74, driftFactor: 0.68 },
+      { z: -1620, y: 175, x: 0, w: 3200, h: 860, seed: 7, opacity: 0.58, driftFactor: 0.42 },
+      { z: -1860, y: 410, x: -120, w: 3400, h: 900, seed: 11, opacity: 0.52, driftFactor: 0.26 }
     ];
-    const items = layersMeta.map(m => {
+    const items = layersMeta.map((m, idx) => {
       const mat = new THREE.MeshBasicMaterial({
         map: getCloudLayerTexture(THREE, m.seed),
         transparent: true,
         opacity: m.opacity,
         depthWrite: false,
         fog: true,
-        color: 0x9db0cc
+        color: 0xd0ddef
       });
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(m.w, m.h), mat);
-      mesh.position.set(0, m.y, m.z);
+      mesh.position.set(m.x, m.y, m.z);
       group.add(mesh);
-      return { mesh, mat, baseY: m.y, baseX: 0, baseOpacity: m.opacity, driftFactor: m.driftFactor };
+      return { mesh, mat, idx, baseY: m.y, baseX: m.x, baseOpacity: m.opacity, driftFactor: m.driftFactor };
     });
     return { group, items };
+  }
+
+  function buildPhotoSkylineBackdrop(THREE) {
+    const group = new THREE.Group();
+    const tex = new THREE.TextureLoader().load(photoSkyline);
+    if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
+    const mat = new THREE.MeshBasicMaterial({
+      map: tex,
+      transparent: true,
+      opacity: 0.96,
+      fog: true,
+      depthWrite: false
+    });
+    // Positioned cleanly across the panoramic horizon so real photography meets 3D sky & clouds seamlessly!
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(2500, 920), mat);
+    plane.position.set(0, 62, -980);
+    group.add(plane);
+
+    // Subtle aerial horizon mist band separating glass window & skyline for realistic depth
+    const mistCanvas = document.createElement('canvas');
+    mistCanvas.width = 64; mistCanvas.height = 128;
+    const mctx = mistCanvas.getContext('2d');
+    const mg = mctx.createLinearGradient(0, 0, 0, 128);
+    mg.addColorStop(0, 'rgba(130,152,190,0)');
+    mg.addColorStop(0.58, 'rgba(92,108,142,0.34)');
+    mg.addColorStop(1, 'rgba(32,42,64,0.0)');
+    mctx.fillStyle = mg; mctx.fillRect(0, 0, 64, 128);
+    const mistTex = new THREE.CanvasTexture(mistCanvas);
+    const mistMat = new THREE.MeshBasicMaterial({ map: mistTex, transparent: true, opacity: 0.65, depthWrite: false });
+    const mist = new THREE.Mesh(new THREE.PlaneGeometry(2800, 340), mistMat);
+    mist.position.set(0, -10, -860);
+    group.add(mist);
+
+    return { group, mat, mistMat };
   }
 
   function buildCity(THREE, style, tintHex) {
@@ -912,10 +994,10 @@
       const mat = new THREE.MeshStandardMaterial({
         map,
         emissiveMap: emap,
-        emissive: 0xffffff,
-        emissiveIntensity: 0.78,
-        roughness: style === 'manhattan' ? 0.34 : 0.48,
-        metalness: style === 'manhattan' ? 0.58 : 0.32
+        emissive: 0xffdfb0,
+        emissiveIntensity: 0.56,
+        roughness: style === 'manhattan' ? 0.3 : 0.44,
+        metalness: style === 'manhattan' ? 0.68 : 0.38
       });
       emissiveMats.push(mat);
       return mat;
@@ -924,15 +1006,15 @@
     const crownMats = [];
     const beacons = [];
     const groundMat = new THREE.MeshStandardMaterial({ color: 0x0b111a, roughness: 0.85, metalness: 0.15 });
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(3800, 2600), groundMat);
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(4600, 3200), groundMat);
     ground.rotation.x = -Math.PI / 2;
-    ground.position.set(0, -320, -1100);
+    ground.position.set(0, -410, -1350);
     city.add(ground);
 
     // Distant horizon street-glow ribbon for natural city bounce
-    const glowMat = new THREE.MeshBasicMaterial({ color: 0x4b5d78, transparent: true, opacity: 0.28, depthWrite: false });
-    const glowBand = new THREE.Mesh(new THREE.PlaneGeometry(3600, 140), glowMat);
-    glowBand.position.set(0, -250, -1480);
+    const glowMat = new THREE.MeshBasicMaterial({ color: 0x5c7292, transparent: true, opacity: 0.24, depthWrite: false });
+    const glowBand = new THREE.Mesh(new THREE.PlaneGeometry(4200, 170), glowMat);
+    glowBand.position.set(0, -290, -1820);
     city.add(glowBand);
     crownMats.push(glowMat);
 
@@ -943,49 +1025,47 @@
       return mesh;
     };
 
+    // Pushed further back & lower with wide avenues so sky & clouds dominate the upper viewport!
     for (let row = 0; row < 4; row++) {
-      const cols = 13;
+      const cols = 12;
       for (let col = -cols; col <= cols; col++) {
         const seed = row * 89 + col * 17 + 123;
         const gap = noise(seed + 11);
-        if (gap < 0.08 && row < 2 && Math.abs(col) > 1) continue; // organic avenues
-        const w = 36 + noise(seed + 32) * 34;
-        const d = 40 + noise(seed + 86) * 38;
-        const hBase = row === 0 ? 115 : row === 1 ? 155 : 210;
-        const h = hBase + Math.pow(noise(seed + 5), 1.45) * (row >= 2 ? 430 : 285);
-        const x = col * 86 + (row % 2) * 42 + (noise(seed + 3) - 0.5) * 18;
-        const z = -470 - row * 245 - noise(seed + 19) * 85;
+        if (gap < 0.24 && Math.abs(col) > 0) continue; // real open skyline breathing room!
+        const w = 44 + noise(seed + 32) * 38;
+        const d = 44 + noise(seed + 86) * 42;
+        const hBase = row === 0 ? 110 : row === 1 ? 145 : 195;
+        const h = hBase + Math.pow(noise(seed + 5), 1.75) * (row >= 2 ? 320 : 210);
+        const x = col * 124 + (row % 2) * 62 + (noise(seed + 3) - 0.5) * 28;
+        const z = -820 - row * 280 - noise(seed + 19) * 110;
         const facade = facadeMats[Math.abs(seed) % facadeMats.length];
 
         // Podium base
-        if (row < 2 && h > 160) {
-          addBox([facade, facade, roofMat, roofMat, facade, facade], w * 1.18, 42, d * 1.12, x, -320 + 21, z);
+        if (h > 140) {
+          addBox([facade, facade, roofMat, roofMat, facade, facade], w * 1.18, 44, d * 1.14, x, -410 + 22, z);
         }
         // Main shaft
-        addBox([facade, facade, roofMat, roofMat, facade, facade], w, h, d, x, -320 + h / 2, z);
+        addBox([facade, facade, roofMat, roofMat, facade, facade], w, h, d, x, -410 + h / 2, z);
 
-        // Stepped upper setbacks & crowns
-        if (h > 250) {
-          const h2 = 34 + noise(seed + 7) * 52;
-          addBox([facade, facade, roofMat, roofMat, facade, facade], w * 0.72, h2, d * 0.74, x, -320 + h + h2 / 2, z);
-          const crownY = -320 + h + h2;
-          // Mechanical penthouse
-          addBox(roofMat, w * 0.44, 16, d * 0.46, x, crownY + 8, z);
-          if (h > 340) {
-            // Subtle architectural crown LED strip
+        // Stepped architectural setbacks & crowns
+        if (h > 220) {
+          const h2 = 36 + noise(seed + 7) * 56;
+          addBox([facade, facade, roofMat, roofMat, facade, facade], w * 0.72, h2, d * 0.74, x, -410 + h + h2 / 2, z);
+          const crownY = -410 + h + h2;
+          addBox(roofMat, w * 0.44, 18, d * 0.46, x, crownY + 9, z);
+          if (h > 310) {
             const cCol = noise(seed + 41) > 0.5 ? 0xd9e8ff : 0xffdfad;
-            const cMat = new THREE.MeshBasicMaterial({ color: cCol, transparent: true, opacity: 0.85 });
+            const cMat = new THREE.MeshBasicMaterial({ color: cCol, transparent: true, opacity: 0.72 });
             crownMats.push(cMat);
-            addBox(cMat, w * 0.74, 2.6, d * 0.76, x, crownY - 1, z);
+            addBox(cMat, w * 0.74, 2.2, d * 0.76, x, crownY - 1, z);
           }
-          if (h > 390) {
-            // Tapered spire + red aviation beacon
-            const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 2.2, 48, 8), roofMat);
-            spire.position.set(x, crownY + 40, z);
+          if (h > 350) {
+            const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 2.1, 52, 8), roofMat);
+            spire.position.set(x, crownY + 42, z);
             city.add(spire);
             const bMat = new THREE.MeshBasicMaterial({ color: 0xff3b3b });
-            const beacon = new THREE.Mesh(new THREE.SphereGeometry(2.1, 8, 8), bMat);
-            beacon.position.set(x, crownY + 65, z);
+            const beacon = new THREE.Mesh(new THREE.SphereGeometry(2.0, 8, 8), bMat);
+            beacon.position.set(x, crownY + 69, z);
             city.add(beacon);
             beacons.push({ mat: bMat, phase: noise(seed + 99) * Math.PI * 2 });
           }
@@ -1128,23 +1208,72 @@
       for (const fx of [-22, -7, 7, 22]) addBox(table, bronzeTrim, 2.2, 46, 23.2, fx, -56, z);
     }
 
-    // Build chairs group (rebuilt dynamically whenever style/material/color/frame changes!)
+    // Build chairs group (supports BOTH photorealistic executive cutouts & 4 full 3D chair models!)
     const chairInstances = [];
+    const cutoutTexCache = new Map();
+    function getCutoutChairTex(url) {
+      if (!cutoutTexCache.has(url)) {
+        const t = new THREE.TextureLoader().load(url);
+        if (THREE.sRGBEncoding) t.encoding = THREE.sRGBEncoding;
+        t.anisotropy = 4;
+        cutoutTexCache.set(url, t);
+      }
+      return cutoutTexCache.get(url);
+    }
+    const shadowMat = new THREE.MeshBasicMaterial({ color: 0x05060a, transparent: true, opacity: 0.42, depthWrite: false });
+    const shadowGeo = new THREE.CircleGeometry(24, 18);
+
+    function createCutoutChair(style, colorHex, side) {
+      const g = new THREE.Group();
+      const useTufted = style === 'highback-tufted';
+      const tex = getCutoutChairTex(useTufted ? chairCutoutTufted : chairCutoutRibbed);
+      const planeW = useTufted ? 52 : 44;
+      const planeH = useTufted ? 82 : 84;
+      // Slight gentle tinting only if user shifts away from default black leather
+      const defaultTint = (colorHex && colorHex.toLowerCase() !== '#1f1b19' && !useTufted) ? new THREE.Color(colorHex).lerp(new THREE.Color(0xffffff), 0.55) : new THREE.Color(0xffffff);
+      const mat = new THREE.MeshBasicMaterial({
+        map: tex,
+        color: defaultTint,
+        transparent: true,
+        alphaTest: 0.08,
+        side: THREE.DoubleSide
+      });
+      const card = new THREE.Mesh(new THREE.PlaneGeometry(planeW, planeH), mat);
+      // Center Y so casters sit firmly on carpet (y = -80)
+      card.position.set(0, -80 + planeH / 2, 0);
+      // Angle chairs subtly inward toward table & toward viewer camera for crisp photorealistic parallax!
+      card.rotation.y = side === -1 ? Math.PI * 0.16 : -Math.PI * 0.16;
+      if (side === 1) card.scale.x = -1; // mirror right-side cutouts symmetrically
+      g.add(card);
+
+      // Soft floor contact shadow grounded under casters
+      const sh = new THREE.Mesh(shadowGeo, shadowMat);
+      sh.rotation.x = -Math.PI / 2;
+      sh.position.set(0, -79.2, 0);
+      g.add(sh);
+      return g;
+    }
+
     function rebuildChairs(d) {
       while (chairs.children.length) chairs.remove(chairs.children[0]);
       chairInstances.length = 0;
-      const uphMat = buildUpholsteryMaterial(THREE, d.chairMaterial, d.chairColor);
-      const frameMat = buildFrameMaterial(THREE, d.chairFrame);
-      const trimMat = d.chairStyle === 'highback-tufted'
+      const useCutout = (d.chairRenderMode || 'cutout') === 'cutout';
+      const uphMat = useCutout ? null : buildUpholsteryMaterial(THREE, d.chairMaterial, d.chairColor);
+      const frameMat = useCutout ? null : buildFrameMaterial(THREE, d.chairFrame);
+      const trimMat = (!useCutout && d.chairStyle === 'highback-tufted')
         ? new THREE.MeshStandardMaterial({ color: 0x3b261a, roughness: 0.36, metalness: 0.1 })
         : uphMat;
       const zPositions = [330, 412, 494, 576, 658, 740];
       let idx = 0;
       for (const side of [-1, 1]) {
         for (const z of zPositions) {
-          const c = createExecutiveChair(THREE, d.chairStyle, uphMat, frameMat, trimMat);
+          const c = useCutout
+            ? createCutoutChair(d.chairStyle, d.chairColor, side)
+            : createExecutiveChair(THREE, d.chairStyle, uphMat, frameMat, trimMat);
           const jitterX = (noise(idx * 17) - 0.5) * 6;
-          const baseYaw = (side === -1 ? Math.PI : 0) + (noise(idx * 29) - 0.5) * 0.085;
+          const baseYaw = useCutout
+            ? (noise(idx * 29) - 0.5) * 0.05
+            : (side === -1 ? Math.PI : 0) + (noise(idx * 29) - 0.5) * 0.085;
           c.position.set(side * 98 + jitterX, 0, z);
           c.rotation.y = baseYaw;
           chairs.add(c);
@@ -1160,7 +1289,7 @@
       glassMat, sheenMat, wallMat, tableTopMat, tableTrimMat, carpetMat,
       fixtureMats, ceilingPointLights, chairInstances, rebuildChairs,
       applied: {
-        chairSig: `${data.chairStyle}|${data.chairMaterial}|${data.chairColor}|${data.chairFrame}`,
+        chairSig: `${data.chairRenderMode}|${data.chairStyle}|${data.chairMaterial}|${data.chairColor}|${data.chairFrame}`,
         tableSig: `${data.tableTexture}|${data.tableColor}|${data.tableTrim}`,
         roomSig: `${data.roomWallTexture}|${data.roomColor}|${data.carpetTexture}`
       }
@@ -1226,10 +1355,12 @@
     scene.add(sky.dome);
     const clouds3d = build3DClouds(THREE);
     scene.add(clouds3d.group);
+    const photoBackdrop = buildPhotoSkylineBackdrop(THREE);
+    scene.add(photoBackdrop.group);
 
     return {
       renderer, scene, camera, focalLength, frameMaterial, sealMaterial, windowFrame,
-      hemi, rimLight, keyLight, sky, clouds3d,
+      hemi, rimLight, keyLight, sky, clouds3d, photoBackdrop,
       appliedCitySig: '',
       appliedSkyPreset: data.skyPreset
     };
@@ -1268,7 +1399,7 @@
     const pro = data.sceneStyle === 'pro-3d';
     const fullRoom = data.sceneStyle === 'room-3d' || pro;
 
-    // Update sky dome & fog
+    // Update sky dome, real sun disc, and fog
     const sp = skyPalettes[data.skyPreset] || skyPalettes.twilight;
     if (wr.appliedSkyPreset !== data.skyPreset) {
       sky.mat.uniforms.uTop.value.set(sp.top);
@@ -1278,38 +1409,72 @@
       scene.fog.color.setHex(sp.fog);
       wr.appliedSkyPreset = data.skyPreset;
     }
+    const sunOn = data.sunOn !== false;
+    const sunElevRad = ((Number(data.sunElevation ?? 16)) * Math.PI) / 180;
+    const sunDir = new THREE.Vector3(0.24, Math.sin(sunElevRad), -Math.cos(sunElevRad)).normalize();
+    sky.mat.uniforms.uSunDir.value.copy(sunDir);
+    sky.mat.uniforms.uSunColor.value.set(data.sunColor || '#ffd4a6');
+    sky.mat.uniforms.uSunOn.value = sunOn ? 1.0 : 0.0;
     sky.dome.visible = pro;
-    scene.fog.density = pro ? (0.00018 + clamp(data.fogDensity / 100) * 0.00105) : 0;
+    scene.fog.density = pro ? (0.00028 + clamp(data.fogDensity / 100) * 0.00105) : 0;
 
-    // Update 3D clouds
-    clouds3d.group.visible = pro && visible(data, 'cloudsUrl') && data.cloudStyle !== 'clear' && data.cloudOpacity > 0;
+    // Update 3D clouds (visible above skyline with explicit density + speed + turbulence!)
+    const cloudDens = clamp((data.cloudDensity ?? 78) / 100);
+    clouds3d.group.visible = pro && visible(data, 'cloudsUrl') && data.cloudStyle !== 'clear' && data.cloudOpacity > 0 && cloudDens > 0.01;
     if (clouds3d.group.visible) {
-      const spMul = ({ drift: 1, billow: 1.35, turbulent: 1.9, timelapse: 3.4 })[data.cloudMotion] || 1;
+      const spMul = ({ drift: 1, billow: 1.4, turbulent: 2.0, timelapse: 3.6 })[data.cloudMotion] || 1;
       const drift = time * (data.cloudSpeed / 100) * spMul;
-      const col = new THREE.Color(data.cloudColor || '#9db0cc');
+      const col = new THREE.Color(data.cloudColor || '#d0ddef');
+      if (sunOn) col.lerp(new THREE.Color(data.sunColor || '#ffd4a6'), 0.16);
+      const activeLayers = Math.max(1, Math.ceil(cloudDens * clouds3d.items.length));
       for (const cl of clouds3d.items) {
-        cl.mesh.position.x = cl.baseX + Math.sin(drift * 0.14 * cl.driftFactor + cl.driftFactor) * 320;
-        cl.mesh.position.y = cl.baseY + data.cloudHeight * 2.1 + Math.cos(drift * 0.09) * 16 * (data.cloudTurbulence / 100);
-        const s = Math.max(0.45, data.cloudScale / 100);
+        const layerVis = cl.idx < activeLayers;
+        cl.mesh.visible = layerVis;
+        if (!layerVis) continue;
+        cl.mesh.position.x = cl.baseX + Math.sin(drift * 0.18 * cl.driftFactor + cl.driftFactor * 2.1) * 380;
+        cl.mesh.position.y = cl.baseY + data.cloudHeight * 2.1 + Math.cos(drift * 0.11 + cl.idx) * 20 * (data.cloudTurbulence / 100);
+        const s = Math.max(0.55, (data.cloudScale / 100) * (0.85 + cloudDens * 0.35));
         cl.mesh.scale.set(s, s, 1);
-        cl.mat.opacity = cl.baseOpacity * clamp(data.cloudOpacity / 100);
+        cl.mat.opacity = clamp(cl.baseOpacity * clamp(data.cloudOpacity / 100) * (0.55 + cloudDens * 0.65));
         cl.mat.color.copy(col);
       }
     }
 
-    // Build / refresh 3D city
+    // Skyline rendering mode: 'photo' (real skyline, default), 'hybrid-3d' (photo + distant 3D), or 'city-3d' (upgraded high-density procedural)
+    const skyMode = data.skylineMode || 'photo';
+    const showSkyline = pro && visible(data, 'skylineUrl');
+    if (wr.photoBackdrop) {
+      const usePhoto = showSkyline && (skyMode === 'photo' || skyMode === 'hybrid-3d');
+      wr.photoBackdrop.group.visible = usePhoto;
+      if (usePhoto) {
+        const tintCol = new THREE.Color(data.cityLightsOn ? '#ffffff' : '#6c7c94');
+        if (data.cityLightsOn && data.cityLightColor) tintCol.lerp(new THREE.Color(data.cityLightColor), 0.12);
+        wr.photoBackdrop.mat.color.copy(tintCol);
+        wr.photoBackdrop.mat.opacity = clamp(0.75 + clamp(data.cityGlow / 150) * 0.25);
+        wr.photoBackdrop.mistMat.opacity = clamp(data.fogDensity / 100) * 0.85;
+        // Subtle parallax shift matching camera progress!
+        wr.photoBackdrop.group.position.z = -frame.travel * 140;
+      }
+    }
+
+    // Build / refresh upgraded procedural 3D city only when selected ('city-3d' or 'hybrid-3d')
+    const want3DCity = showSkyline && (skyMode === 'city-3d' || skyMode === 'hybrid-3d');
     const citySig = `${data.cityStyle}|${data.cityColor}`;
-    if (pro && (!wr.cityObj || wr.appliedCitySig !== citySig)) {
+    if (want3DCity && (!wr.cityObj || wr.appliedCitySig !== citySig)) {
       if (wr.cityObj) scene.remove(wr.cityObj.city);
       wr.cityObj = buildCity(THREE, data.cityStyle, data.cityColor);
       scene.add(wr.cityObj.city);
       wr.appliedCitySig = citySig;
     }
     if (wr.cityObj) {
-      wr.cityObj.city.visible = pro && visible(data, 'skylineUrl');
-      const cityGlowVal = data.cityLightsOn ? clamp(data.cityGlow / 100) * 1.15 : 0;
-      for (const m of wr.cityObj.emissiveMats) m.emissiveIntensity = cityGlowVal;
-      for (const cm of wr.cityObj.crownMats) cm.opacity = data.cityLightsOn ? Math.min(0.9, cityGlowVal * 0.8) : 0.04;
+      wr.cityObj.city.visible = want3DCity;
+      const cityGlowVal = data.cityLightsOn ? clamp(data.cityGlow / 100) * 0.82 : 0;
+      const cLightCol = new THREE.Color(data.cityLightColor || '#ffdfb0');
+      for (const m of wr.cityObj.emissiveMats) {
+        m.emissiveIntensity = cityGlowVal;
+        m.emissive.copy(cLightCol);
+      }
+      for (const cm of wr.cityObj.crownMats) cm.opacity = data.cityLightsOn ? Math.min(0.72, cityGlowVal * 0.72) : 0.04;
       for (const b of wr.cityObj.beacons) {
         const blink = data.cityLightsOn ? (Math.sin(time * 2.6 + b.phase) > 0.35 ? 1 : 0.18) : 0;
         b.mat.color.setHex(blink > 0.5 ? 0xff4242 : 0x3b1212);
@@ -1325,7 +1490,7 @@
     }
     if (wr.room) {
       const r = wr.room;
-      const chairSig = `${data.chairStyle}|${data.chairMaterial}|${data.chairColor}|${data.chairFrame}`;
+      const chairSig = `${data.chairRenderMode}|${data.chairStyle}|${data.chairMaterial}|${data.chairColor}|${data.chairFrame}`;
       if (r.applied.chairSig !== chairSig) {
         r.rebuildChairs(data);
         r.applied.chairSig = chairSig;
@@ -1359,19 +1524,21 @@
         ci.group.rotation.y = ci.baseYaw + Math.sin(time * 0.75 + ci.phase) * swAmp;
       }
 
-      // Lighting controls
+      // Real lighting controls: independent light color, ceiling intensity, sun direction/on-off, rim, ambient
       const ceilOn = data.ceilingLightsOn !== false;
-      const ceilPower = ceilOn ? clamp(data.lightIntensity / 100) * 1.15 : 0;
-      const warmthHex = mixHex('#dce8ff', '#ffcb8c', clamp(data.lightWarmth / 100));
-      const warmColor = new THREE.Color(warmthHex);
-      for (const pl of r.ceilingPointLights) { pl.intensity = ceilPower * 0.56; pl.color.copy(warmColor); }
+      const ceilPower = ceilOn ? clamp(data.lightIntensity / 100) * 1.25 : 0;
+      const lightHex = data.lightColor || mixHex('#dce8ff', '#ffcb8c', clamp(data.lightWarmth / 100));
+      const warmColor = new THREE.Color(lightHex);
+      for (const pl of r.ceilingPointLights) { pl.intensity = ceilPower * 0.62; pl.color.copy(warmColor); }
       for (const fm of r.fixtureMats) {
         fm.color.copy(ceilOn ? warmColor : new THREE.Color(0x28292e));
       }
-      keyLight.intensity = ceilOn ? ceilPower * 0.58 : 0.08;
+      keyLight.intensity = ceilOn ? ceilPower * 0.56 : 0.06;
       keyLight.color.copy(warmColor);
-      rimLight.intensity = clamp(data.rimLight / 100) * 1.35;
-      hemi.intensity = 0.22 + clamp(data.ambientLevel / 100) * 1.05;
+      rimLight.color.copy(sunOn ? new THREE.Color(data.sunColor || '#ffd4a6') : new THREE.Color(0x88b0e6));
+      rimLight.intensity = sunOn ? (0.45 + clamp(data.rimLight / 100) * 1.25) : clamp(data.rimLight / 100) * 0.48;
+      rimLight.position.set(sunDir.x * 580, sunDir.y * 580 + 80, sunDir.z * 580);
+      hemi.intensity = 0.20 + clamp(data.ambientLevel / 100) * 1.05;
 
       // Glass transparency, frost & reflection sheen (fades seamlessly on crossing!)
       const passFade = 1 - smooth((frame.travel - 0.90) / 0.055);
@@ -1391,9 +1558,10 @@
     sealMaterial.opacity = op;
     camera.position.set(frame.x - width / 2, height / 2 - frame.y, focalLength * (1 - frame.travel));
     if (data.cameraMotion === 'orbit-pull') {
-      camera.lookAt(0, -18, 0);
+      camera.lookAt(0, -10, 0);
     } else {
-      camera.lookAt(camera.position.x * 0.12, camera.position.y * 0.08 - 8, -400);
+      // Frame the upper half on sky, sun & drifting clouds while foreground table & chair cutouts ground the shot
+      camera.lookAt(camera.position.x * 0.12, camera.position.y * 0.08 + 26, -680);
     }
     renderer.render(scene, camera);
     ctx.drawImage(renderer.domElement, 0, 0);
@@ -1559,6 +1727,19 @@
       ctx.drawImage(exposureCanvas, 0, 0);
     }
     ctx.restore();
+    // Cinema vignette darkness overlay (controllable in sidebar for both 3D & 2D!)
+    const vig = clamp((data.vignetteDarkness ?? 38) / 100);
+    if (vig > 0.01) {
+      ctx.save();
+      const cx = outputWidth / 2, cy = outputHeight / 2;
+      const rOuter = Math.hypot(cx, cy);
+      const vg = ctx.createRadialGradient(cx, cy, rOuter * (0.62 - vig * 0.28), cx, cy, rOuter);
+      vg.addColorStop(0, 'rgba(0,0,0,0)');
+      vg.addColorStop(1, `rgba(4,6,12,${(vig * 0.88).toFixed(3)})`);
+      ctx.fillStyle = vg;
+      ctx.fillRect(0, 0, outputWidth, outputHeight);
+      ctx.restore();
+    }
   }
 
   function step(host, time, data, duration = 4) {
@@ -1691,6 +1872,7 @@
       const sel = live.selectedLayer || 'chairs';
       if (sel === 'chairs') {
         return `
+          ${selRow('chairRenderMode', 'Chair mode', chairRenderModes)}
           <div class="wf-field-lbl">Chair type</div>
           <div class="wf-chair-grid" role="group" aria-label="Chair style">
             ${chairStyles.map(([val, title, svg]) => `
@@ -1699,9 +1881,9 @@
                 <span>${esc(title)}</span>
               </button>`).join('')}
           </div>
-          ${selRow('chairMaterial', 'Upholstery material', chairMaterials)}
-          ${swatchRow('chairColor', 'Upholstery color', colorSwatches.chair)}
-          ${selRow('chairFrame', 'Frame finish', chairFrames)}
+          ${live.chairRenderMode === '3d' ? selRow('chairMaterial', 'Upholstery material', chairMaterials) : ''}
+          ${swatchRow('chairColor', 'Upholstery tint', colorSwatches.chair)}
+          ${live.chairRenderMode === '3d' ? selRow('chairFrame', 'Frame finish', chairFrames) : ''}
           ${sliderRow('chairSwivel', 'Subtle swivel motion', 0, 100)}
         `;
       }
@@ -1733,9 +1915,11 @@
       }
       if (sel === 'skyline') {
         return `
+          ${selRow('skylineMode', 'Skyline realism', skylineModes)}
           ${toggleRow('cityLightsOn', 'City window lights')}
-          ${selRow('cityStyle', 'Architecture style', cityStyles)}
+          ${swatchRow('cityLightColor', 'City light color', colorSwatches.cityLight)}
           ${sliderRow('cityGlow', 'Window light glow', 0, 150)}
+          ${selRow('cityStyle', '3D architecture style', cityStyles)}
           ${swatchRow('cityColor', 'Tower tint', colorSwatches.city)}
           ${sliderRow('fogDensity', 'Atmospheric fog', 0, 100)}
           ${sliderRow('cityZoom', 'Exterior parallax zoom', 0, 240)}
@@ -1744,8 +1928,12 @@
       if (sel === 'clouds') {
         return `
           ${selRow('skyPreset', 'Sky mood', skyPresets)}
+          ${toggleRow('sunOn', 'With Sun')}
+          ${swatchRow('sunColor', 'Sun color', colorSwatches.sun)}
+          ${sliderRow('sunElevation', 'Sun elevation', -5, 55, '°')}
           ${selRow('cloudStyle', 'Cloud formation', cloudStyles)}
           ${swatchRow('cloudColor', 'Cloud color', colorSwatches.cloud)}
+          ${sliderRow('cloudDensity', 'Cloud density', 0, 100)}
           ${sliderRow('cloudOpacity', 'Cloud opacity', 0, 100)}
           ${sliderRow('cloudScale', 'Cloud scale', 45, 200)}
           ${sliderRow('cloudHeight', 'Vertical offset', -150, 150, ' px')}
@@ -1757,10 +1945,14 @@
       // Lighting
       return `
         ${toggleRow('ceilingLightsOn', 'Ceiling lights')}
-        ${sliderRow('lightIntensity', 'Ceiling brightness', 0, 150)}
-        ${sliderRow('lightWarmth', 'Light warmth', 0, 100)}
+        ${swatchRow('lightColor', 'Light color (2700K–6500K)', colorSwatches.light)}
+        ${sliderRow('lightIntensity', 'Light brightness', 0, 160)}
+        ${toggleRow('sunOn', 'With Sun')}
+        ${swatchRow('sunColor', 'Sun color', colorSwatches.sun)}
+        ${sliderRow('sunElevation', 'Sun elevation', -5, 55, '°')}
         ${sliderRow('rimLight', 'Window rim light', 0, 150)}
         ${sliderRow('ambientLevel', 'Ambient fill', 0, 100)}
+        ${sliderRow('vignetteDarkness', 'Vignette darkness', 0, 100)}
         ${toggleRow('cityLightsOn', 'City window lights')}
       `;
     };
@@ -1819,14 +2011,23 @@
       <div class="wf-block">
         <div class="wf-field-lbl">Lighting rig</div>
         ${toggleRow('ceilingLightsOn', 'Ceiling lights')}
-        ${sliderRow('lightIntensity', 'Ceiling brightness', 0, 150)}
-        ${sliderRow('lightWarmth', 'Light warmth', 0, 100)}
+        ${swatchRow('lightColor', 'Light color (standard presets)', colorSwatches.light)}
+        ${sliderRow('lightIntensity', 'Light brightness', 0, 160)}
         ${sliderRow('rimLight', 'Window rim light', 0, 150)}
         ${sliderRow('ambientLevel', 'Ambient fill', 0, 100)}
       </div>
       <div class="wf-block">
+        <div class="wf-field-lbl">Sun &amp; vignette</div>
+        ${toggleRow('sunOn', 'With Sun')}
+        ${swatchRow('sunColor', 'Sun color', colorSwatches.sun)}
+        ${sliderRow('sunElevation', 'Sun elevation', -5, 55, '°')}
+        ${sliderRow('vignetteDarkness', 'Vignette darkness', 0, 100)}
+      </div>
+      <div class="wf-block">
         <div class="wf-field-lbl">Atmosphere &amp; sky</div>
+        ${selRow('skylineMode', 'Skyline realism', skylineModes)}
         ${selRow('skyPreset', 'Sky mood', skyPresets)}
+        ${sliderRow('cloudDensity', 'Cloud density', 0, 100)}
         ${toggleRow('cityLightsOn', 'City window lights')}
         ${sliderRow('fogDensity', 'Atmospheric fog', 0, 100)}
       </div>
@@ -1857,7 +2058,7 @@
         sel.value = currentConfig()[key] ?? '';
         sel.addEventListener('change', () => {
           update({ [key]: sel.value });
-          if (key === 'selectedLayer') refreshAssetSection();
+          if (key === 'selectedLayer' || key === 'chairRenderMode') refreshAssetSection();
         });
       });
       root.querySelectorAll('[data-wf-swatch]').forEach(sw => {

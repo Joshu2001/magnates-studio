@@ -32741,8 +32741,21 @@ function powerMeetingMarkup(data) {
 }
 
 window.tplSyncPowerMeeting = function(root, data) {
-  const composition = root?.querySelector('.pm-composition');
+  if (!root) return;
+  const is3D = data?.pmRenderMode === '3d';
+  const composition = root.querySelector('.pm-composition');
+  const existing3D = root.querySelector('.pm-3d-canvas');
+  const existingVig = root.querySelector('.pm-3d-vignette');
+  if (is3D) {
+    if (composition) composition.style.display = 'none';
+    const t = (typeof window.topCustomizerState?.currentTime === 'number') ? window.topCustomizerState.currentTime : 0;
+    window.PowerMeeting3D?.renderToHost?.(root, data, t);
+    return;
+  }
+  if (existing3D) existing3D.style.display = 'none';
+  if (existingVig) existingVig.style.display = 'none';
   if (!composition) return;
+  composition.style.display = '';
   const key = JSON.stringify([
     data.meetingRoom, data.meetingMove, data.meetingScale, data.meetingDuration,
     data.meetingSpeed, data.meetingPass, data.meetingEase, data.meetingBg, data.meetingLayers,
@@ -32768,9 +32781,10 @@ window.tplBuildPowerMeetingHtml = function(pmData, isCustomizer) {
   composition.className = 'pm-composition';
   const root = document.createElement('div');
   root.append(composition);
-  window.tplSyncPowerMeeting(root, data);
-  return `<div class="tpl-power-meeting">${background}${composition.outerHTML}
-    ${showHud ? `<div class="pm-hud-card">
+  if (data.pmRenderMode !== '3d') window.tplSyncPowerMeeting(root, data);
+  else composition.style.display = 'none';
+  return `<div class="tpl-power-meeting" data-pm-mode="${data.pmRenderMode === '3d' ? '3d' : 'cutout'}">${background}${composition.outerHTML}
+    ${showHud ? `<div class="pm-hud-card" style="z-index:4;">
       <div class="pm-headline">${escapeText(data.headline ?? 'POWER MEETING')}</div>
       <div class="pm-sub">${escapeText(data.subline ?? 'SILHOUETTES · HIGH-STAKES NEGOTIATION')}</div>
     </div>` : ''}
@@ -42108,10 +42122,22 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
   }
 
   if (tplId === 'power-meeting') {
-    const camera = document.getElementById('tpl-modal-preview-stage')?.querySelector('.pm-composition');
-    for (const anim of camera?.getAnimations({ subtree: true }) || []) {
-      anim.pause();
-      anim.currentTime = Math.max(0, localSceneT * 1000);
+    const pmRoot = document.getElementById('tpl-modal-preview-stage')?.querySelector('.tpl-power-meeting');
+    const pmData = window.tplGetContextualData?.('power-meeting') || {};
+    if (pmData.pmRenderMode === '3d' && pmRoot) {
+      const comp = pmRoot.querySelector('.pm-composition');
+      if (comp) comp.style.display = 'none';
+      const cv = pmRoot.querySelector('.pm-3d-canvas');
+      if (cv) cv.style.display = '';
+      const vig = pmRoot.querySelector('.pm-3d-vignette');
+      if (vig) vig.style.display = '';
+      window.PowerMeeting3D?.renderToHost?.(pmRoot, pmData, Math.max(0, localSceneT));
+    } else {
+      const camera = pmRoot?.querySelector('.pm-composition');
+      for (const anim of camera?.getAnimations({ subtree: true }) || []) {
+        anim.pause();
+        anim.currentTime = Math.max(0, localSceneT * 1000);
+      }
     }
   }
 
