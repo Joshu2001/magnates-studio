@@ -7219,9 +7219,38 @@
         hand: {id:state.previewOrbit?'orbit':'move',label:state.previewOrbit?'Hand · Orbit camera':'Hand · Drag to move',icon:'<svg viewBox="0 0 24 24"><path d="M8 12V5a2 2 0 0 1 4 0v6-3a2 2 0 0 1 4 0v4-2a2 2 0 0 1 4 0v5a7 7 0 0 1-7 7h-1a7 7 0 0 1-5.7-2.9L3 15a2 2 0 0 1 3-2.6L8 14"/></svg>'}
       };
 
+      const alignGridHtml = `
+        <div class="rg-ctx-popover" data-ctx-popover="align" style="min-width:168px;">
+          <div class="rg-ctx-popover-header">Align in Frame</div>
+          <div class="rg-ctx-align-grid">
+            ${[
+              ['top-left', 'Top Left', '↖'],
+              ['top-center', 'Top Center', '↑'],
+              ['top-right', 'Top Right', '↗'],
+              ['middle-left', 'Middle Left', '←'],
+              ['center', 'Center', '•'],
+              ['middle-right', 'Middle Right', '→'],
+              ['bottom-left', 'Bottom Left', '↙'],
+              ['bottom-center', 'Bottom Center', '↓'],
+              ['bottom-right', 'Bottom Right', '↘']
+            ].map(([pos, label, glyph]) => `<button type="button" class="rg-ctx-align-btn" data-ctx-align-preset="${pos}" title="${label}" aria-label="Align ${label}">${glyph}</button>`).join('')}
+          </div>
+        </div>
+      `;
+
       const primaryButtonsHtml = (state.previewCommands ? [...(state.previewOrbit ? ['hand','move'] : ['hand']), 'zoom-tool','reset-view','undo','redo','duplicate'] : schema.primaryTools).map((toolKey) => {
         const def = toolButtonMap[toolKey];
         if (!def) return '';
+        if (toolKey === 'align' && !state.previewCommands) {
+          return `
+            <div class="rg-ctx-identity-wrap">
+              <button type="button" class="rg-ctx-tool-btn" data-ctx-popover-trigger="align" title="Align in Frame" aria-label="Align in Frame">
+                ${def.icon}
+              </button>
+              ${alignGridHtml}
+            </div>
+          `;
+        }
         const isActive = state.previewCommands ? state.previewTool?.() === def.id : state.activeTool === def.id;
         return `
           <button type="button" class="rg-ctx-tool-btn ${isActive ? 'is-active' : ''}" data-ctx-cmd="${def.id}" title="${def.label}" aria-label="${def.label}">
@@ -7245,17 +7274,25 @@
             <span class="rg-ctx-color-dot" data-role="ctx-color-dot" style="background:${state.colorHex};"></span>
             <span>Color</span>
           </button>
-          <div class="rg-ctx-popover" data-ctx-popover="color">
+          <div class="rg-ctx-popover rg-ctx-color-popover" data-ctx-popover="color">
             <div class="rg-ctx-popover-header">${isNative3D ? 'Surface Color' : 'Object Accent & Glow'}</div>
             <div class="rg-ctx-swatch-grid">
               ${['#9B6BFF', '#823CF0', '#38bdf8', '#f97316', '#22c55e', '#ffffff'].map((hex) => `
                 <button type="button" class="rg-ctx-swatch-btn ${state.colorHex.toLowerCase() === hex.toLowerCase() ? 'is-active' : ''}" style="background:${hex};" data-ctx-swatch="${hex}" title="${hex}"></button>
               `).join('')}
             </div>
-            <label style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding:6px 4px 2px;border-top:1px solid rgba(255,255,255,0.08);font-size:11px;color:#AEABB8;cursor:pointer;">
-              <span>Custom</span>
-              <input type="color" data-ctx-custom-color value="${/^#[0-9a-f]{6}$/i.test(state.colorHex || '') ? state.colorHex : '#9b6bff'}" aria-label="Custom color" style="width:28px;height:22px;padding:0;border:1px solid rgba(255,255,255,0.16);border-radius:6px;background:transparent;cursor:pointer;">
-            </label>
+            <div class="rg-ctx-hsv-wrap" data-ctx-hsv-picker>
+              <div class="rg-ctx-sv-box">
+                <canvas class="rs-sv-canvas rg-ctx-sv-canvas" width="204" height="120"></canvas>
+                <div class="rs-sv-cursor rg-ctx-sv-cursor"></div>
+              </div>
+              <input class="rs-hue-slider rg-ctx-hue-slider" type="range" min="0" max="360" value="260" aria-label="Hue" />
+              <div class="rg-ctx-hex-row">
+                <span class="rs-pop-dot rg-ctx-hsv-dot" style="background:${state.colorHex};"></span>
+                <input class="rs-pop-hex rg-ctx-hsv-hex" type="text" value="${String(state.colorHex || '#9B6BFF').toUpperCase()}" maxlength="7" aria-label="Hex color" />
+                ${typeof window.EyeDropper === 'function' ? '<button type="button" class="rs-pop-eye rg-ctx-hsv-eye" title="Pick color from screen" aria-label="Pick color from screen">&#128395;</button>' : ''}
+              </div>
+            </div>
           </div>
         </div>
         <div class="rg-ctx-identity-wrap">
@@ -7491,12 +7528,7 @@
         </div>
 
         ${confirmGroupHtml}
-        <button type="button" class="rg-ctx-tool-btn" data-ctx-close-bar title="Close toolbar" aria-label="Close toolbar" style="width:28px;color:#AEABB8;">✕</button>
       `;
-
-      toolbarEl.querySelector('[data-ctx-close-bar]')?.addEventListener('click', () => {
-        toolbarEl.classList.remove('is-visible');
-      });
 
       if(isNative3D){
         toolbarEl.querySelector('[data-ctx-popover-trigger="more"]')?.setAttribute('hidden','');
@@ -7644,31 +7676,160 @@
         toolbar.hide();
       });
 
-      // Bind color swatches
-      toolbarEl.querySelectorAll('[data-ctx-swatch]').forEach((sw) => {
-        sw.addEventListener('click', (e) => {
+      // Bind 3x3 Align preset buttons
+      toolbarEl.querySelectorAll('[data-ctx-align-preset]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
           e.stopPropagation();
-          const hex = sw.getAttribute('data-ctx-swatch');
-          if (hex) {
-            applyColorToSelectedObject(hex);
-            toolbarEl.querySelectorAll('[data-ctx-swatch]').forEach((b) => {
-              b.classList.toggle('is-active', (b.getAttribute('data-ctx-swatch') || '').toLowerCase() === hex.toLowerCase());
-            });
-            const customPicker = toolbarEl.querySelector('[data-ctx-custom-color]');
-            if (customPicker && /^#[0-9a-f]{6}$/i.test(hex)) customPicker.value = hex;
-            closeAllPopovers();
+          const preset = btn.getAttribute('data-ctx-align-preset') || 'center';
+          const domEl = getTargetDomElement();
+          if (domEl) {
+            const isSpotlightText = domEl.id === 'sp-title-h2' || domEl.id === 'sp-subtitle-span';
+            const moveEl = isSpotlightText ? (domEl.closest('#tpl-modal-preview-text') || domEl) : domEl;
+            const [vPos, hPos] = preset.split('-');
+            const v = vPos === 'top' || vPos === 'middle' || vPos === 'bottom' ? vPos : 'middle';
+            const h = hPos || (vPos === 'center' ? 'center' : 'center');
+            moveEl.style.position = 'absolute';
+            moveEl.style.margin = '0';
+            moveEl.style.right = 'auto';
+            moveEl.style.bottom = 'auto';
+            let tx = '0', ty = '0';
+            if (h === 'left') { moveEl.style.left = '24px'; }
+            else if (h === 'right') { moveEl.style.left = 'auto'; moveEl.style.right = '24px'; }
+            else { moveEl.style.left = '50%'; tx = '-50%'; }
+            if (v === 'top') { moveEl.style.top = '22px'; }
+            else if (v === 'bottom') { moveEl.style.top = 'auto'; moveEl.style.bottom = '22px'; }
+            else { moveEl.style.top = '50%'; ty = '-50%'; }
+            moveEl.style.transform = (tx === '0' && ty === '0') ? 'none' : `translate(${tx}, ${ty})`;
+            if (moveEl.id === 'tpl-modal-preview-text') {
+              moveEl.style.textAlign = h === 'left' ? 'left' : (h === 'right' ? 'right' : 'center');
+              moveEl.style.alignItems = h === 'left' ? 'flex-start' : (h === 'right' ? 'flex-end' : 'center');
+            }
           }
+          toolbarEl.querySelectorAll('[data-ctx-align-preset]').forEach((b) => b.classList.toggle('is-active', b === btn));
+          closeAllPopovers();
+          requestAnimationFrame(updatePosition);
         });
       });
-      toolbarEl.querySelector('[data-ctx-custom-color]')?.addEventListener('input', (e) => {
-        e.stopPropagation();
-        const hex = e.target.value;
-        if (hex) {
+
+      // Bind color swatches & custom HSV color picker (reusing rs-color-popover pattern)
+      const hexToHsv = (hex) => {
+        const clean = String(hex || '#9B6BFF').replace('#', '');
+        const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean.padEnd(6, '0').slice(0, 6);
+        const r = parseInt(full.slice(0, 2), 16) / 255;
+        const g = parseInt(full.slice(2, 4), 16) / 255;
+        const b = parseInt(full.slice(4, 6), 16) / 255;
+        const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+        let h = 0;
+        if (d > 0) {
+          if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+          else if (max === g) h = ((b - r) / d + 2) * 60;
+          else h = ((r - g) / d + 4) * 60;
+        }
+        return { h, s: max === 0 ? 0 : d / max, v: max };
+      };
+      const hsvToHex = (h, s, v) => {
+        const c = v * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = v - c;
+        let r = 0, g = 0, b = 0;
+        if (h < 60) { r = c; g = x; }
+        else if (h < 120) { r = x; g = c; }
+        else if (h < 180) { g = c; b = x; }
+        else if (h < 240) { g = x; b = c; }
+        else if (h < 300) { r = x; b = c; }
+        else { r = c; b = x; }
+        const toHex = (n) => Math.round((n + m) * 255).toString(16).padStart(2, '0').toUpperCase();
+        return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+      };
+      const hsvWrap = toolbarEl.querySelector('[data-ctx-hsv-picker]');
+      const svCanvas = hsvWrap?.querySelector('.rg-ctx-sv-canvas');
+      const svCursor = hsvWrap?.querySelector('.rg-ctx-sv-cursor');
+      const hueSlider = hsvWrap?.querySelector('.rg-ctx-hue-slider');
+      const hsvDot = hsvWrap?.querySelector('.rg-ctx-hsv-dot');
+      const hsvHexInp = hsvWrap?.querySelector('.rg-ctx-hsv-hex');
+      const hsvEyeBtn = hsvWrap?.querySelector('.rg-ctx-hsv-eye');
+      let ctxHsv = hexToHsv(state.colorHex || '#9B6BFF');
+      const redrawCtxHsv = (emit) => {
+        if (!svCanvas) return;
+        const ctx = svCanvas.getContext('2d');
+        const w = svCanvas.width, h = svCanvas.height;
+        ctx.fillStyle = `hsl(${ctxHsv.h}, 100%, 50%)`;
+        ctx.fillRect(0, 0, w, h);
+        const wg = ctx.createLinearGradient(0, 0, w, 0);
+        wg.addColorStop(0, '#fff');
+        wg.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = wg;
+        ctx.fillRect(0, 0, w, h);
+        const bg = ctx.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, 'rgba(0,0,0,0)');
+        bg.addColorStop(1, '#000');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+        if (svCursor) {
+          svCursor.style.left = `${ctxHsv.s * 100}%`;
+          svCursor.style.top = `${(1 - ctxHsv.v) * 100}%`;
+        }
+        const hex = hsvToHex(ctxHsv.h, ctxHsv.s, ctxHsv.v);
+        if (hsvDot) hsvDot.style.background = hex;
+        if (hsvHexInp) hsvHexInp.value = hex;
+        if (hueSlider) hueSlider.value = String(Math.round(ctxHsv.h));
+        if (emit) {
           applyColorToSelectedObject(hex);
           toolbarEl.querySelectorAll('[data-ctx-swatch]').forEach((b) => {
             b.classList.toggle('is-active', (b.getAttribute('data-ctx-swatch') || '').toLowerCase() === hex.toLowerCase());
           });
         }
+      };
+      if (svCanvas) {
+        redrawCtxHsv(false);
+        const pickSV = (ev) => {
+          const rect = svCanvas.getBoundingClientRect();
+          ctxHsv.s = Math.max(0, Math.min(1, (ev.clientX - rect.left) / Math.max(1, rect.width)));
+          ctxHsv.v = Math.max(0, Math.min(1, 1 - (ev.clientY - rect.top) / Math.max(1, rect.height)));
+          redrawCtxHsv(true);
+        };
+        let svDragging = false;
+        svCanvas.addEventListener('pointerdown', (ev) => { ev.stopPropagation(); ev.preventDefault(); svDragging = true; svCanvas.setPointerCapture?.(ev.pointerId); pickSV(ev); });
+        svCanvas.addEventListener('pointermove', (ev) => { if (svDragging) pickSV(ev); });
+        svCanvas.addEventListener('pointerup', () => { svDragging = false; });
+        svCanvas.addEventListener('pointercancel', () => { svDragging = false; });
+      }
+      hueSlider?.addEventListener('input', (ev) => {
+        ev.stopPropagation();
+        ctxHsv.h = Number(hueSlider.value) || 0;
+        redrawCtxHsv(true);
+      });
+      hsvHexInp?.addEventListener('input', (ev) => {
+        ev.stopPropagation();
+        const v = String(hsvHexInp.value || '').trim();
+        if (/^#[0-9a-f]{6}$/i.test(v)) {
+          ctxHsv = hexToHsv(v);
+          redrawCtxHsv(true);
+        }
+      });
+      hsvHexInp?.addEventListener('click', (ev) => ev.stopPropagation());
+      hsvEyeBtn?.addEventListener('click', async (ev) => {
+        ev.stopPropagation();
+        try {
+          const res = await new window.EyeDropper().open();
+          if (res?.sRGBHex) {
+            ctxHsv = hexToHsv(res.sRGBHex);
+            redrawCtxHsv(true);
+          }
+        } catch {}
+      });
+      toolbarEl.querySelectorAll('[data-ctx-swatch]').forEach((sw) => {
+        sw.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const hex = sw.getAttribute('data-ctx-swatch');
+          if (hex) {
+            ctxHsv = hexToHsv(hex);
+            redrawCtxHsv(false);
+            applyColorToSelectedObject(hex);
+            toolbarEl.querySelectorAll('[data-ctx-swatch]').forEach((b) => {
+              b.classList.toggle('is-active', (b.getAttribute('data-ctx-swatch') || '').toLowerCase() === hex.toLowerCase());
+            });
+            closeAllPopovers();
+          }
+        });
       });
 
       // Bind Quick Style preset items inside Aa Style popover
