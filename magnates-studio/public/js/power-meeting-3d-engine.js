@@ -15,35 +15,35 @@
     pmSelectedAsset: 'characters',
     pm3dCamera: 'push',
     pm3dSpeed: 100,
-    // Characters (7 seats matching original Power Meeting: Head + Left 1/2/3 + Right 1/2/3)
+    // Characters (7 EXACT seats matching original Image 2: Head + Front/Mid/Back Left & Right)
     pm3dGlobalPose: 'mixed',
     pm3dStandBlend: 0,
     pm3dGestureSpeed: 100,
     pm3dActiveChar: 0,
     pm3dCharPoses: ['seated', 'seated', 'lean-in', 'seated', 'seated', 'lean-in', 'seated'],
-    pm3dCharHairs: ['short', 'bald', 'swept', 'bob', 'short', 'bun', 'crop'],
-    pm3dCharCostumes: ['suit', 'suit', 'double', 'blazer', 'suit', 'turtleneck', 'coat'],
-    pm3dCharSuits: ['#100e0d', '#110f0e', '#12100f', '#141110', '#101012', '#120f10', '#111011'],
+    pm3dCharHairs: ['bald', 'short', 'swept', 'bun-low', 'short', 'bun', 'crop'],
+    pm3dCharCostumes: ['suit', 'suit', 'blazer', 'coat', 'suit', 'turtleneck', 'suit'],
+    pm3dCharSuits: ['#080605', '#080605', '#0a0706', '#0b0806', '#090706', '#080605', '#080605'],
     pm3dRimStrength: 100,
     // Chairs (matches Window Flythrough assets!)
     pm3dChairStyle: 'tufted',
-    pm3dChairColor: '#191412',
-    pm3dChairFrame: 'bronze',
-    // Table & tabletop props
-    pm3dTableTexture: 'noir-walnut', // 'noir-walnut' | 'walnut' | 'black-marble' | 'carrara' | 'oak'
-    pm3dTableTrim: 'bronze',
-    pm3dTableGloss: 82,
+    pm3dChairColor: '#120d0a',
+    pm3dChairFrame: 'matte-black',
+    // Table & tabletop props — rich glossy mahogany-walnut matching Image 2!
+    pm3dTableTexture: 'noir-walnut',
+    pm3dTableTrim: 'matte-black',
+    pm3dTableGloss: 62,
     pm3dShowDocs: true,
     pm3dShowGlasses: true,
-    // Noir lighting & volumetric smoke (starts dark & moody exactly like screenshot!)
+    // Noir lighting & volumetric honey-gold smoke bloom (starts EXACTLY like Image 2!)
     pm3dBacklightOn: true,
-    pm3dLightColor: '#ffd494',
-    pm3dLightBrightness: 105,
-    pm3dRoomFill: 14, // Starts dark — user can drag UP to brightly reveal full 3D faces/suits!
-    pm3dFogDensity: 78,
-    pm3dFogSpeed: 55,
+    pm3dLightColor: '#ffdda8',
+    pm3dLightBrightness: 112,
+    pm3dRoomFill: 6, // Very dark silhouette interior matching Image 2!
+    pm3dFogDensity: 84,
+    pm3dFogSpeed: 50,
     pm3dShowFog: true,
-    pm3dVignette: 58,
+    pm3dVignette: 62,
     // Skyline-3D room options (kept intact when user chooses 'skyline-3d')
     pm3dWallTexture: 'walnut-slats',
     pm3dWallColor: '#5a3d2b',
@@ -121,64 +121,65 @@
     return new THREE.MeshStandardMaterial({ color: 0xd4dae3, roughness: 0.20, metalness: 0.92 });
   }
 
-  /* Soft volumetric FBM smoke plume texture for the backlit chamber */
+  /* Soft luminous honey-gold smoke plume matching Image 2 (bright cream core -> warm amber -> pure black corners!) */
   function makeSmokeTex(THREE, seed) {
-    return makeTex(THREE, `pmsmoke:v1:${seed}`, 512, 512, (ctx, w, h) => {
+    return makeTex(THREE, `pmsmoke:v2:${seed}`, 512, 512, (ctx, w, h) => {
       const img = ctx.createImageData(w, h);
       const d = img.data;
       for (let y = 0; y < h; y++) {
         const ny = y / h;
-        const dy = (ny - 0.52) * 1.95;
+        const dy = (ny - 0.44) * 2.05;
         for (let x = 0; x < w; x++) {
           const nx = x / w;
-          const dx = (nx - 0.5) * 1.9;
+          const dx = (nx - 0.5) * 2.25; // Tighter horizontal falloff -> deep black corners!
           const radial = Math.max(0, 1 - Math.hypot(dx, dy));
-          const n1 = fbm(nx * 4.2 + seed * 1.7, ny * 3.8 + seed * 0.9, 5);
-          const n2 = fbm(nx * 8.4 - seed * 0.7, ny * 7.6 + seed * 1.3, 4);
-          const wispy = clamp((n1 * 0.68 + n2 * 0.32 - 0.22) * 1.85);
-          const alpha = Math.pow(radial, 1.35) * wispy;
-          const lum = 205 + (1 - ny) * 50;
+          const n1 = fbm(nx * 4.0 + seed * 1.7, ny * 3.6 + seed * 0.9, 5);
+          const n2 = fbm(nx * 8.2 - seed * 0.7, ny * 7.2 + seed * 1.3, 4);
+          const wispy = clamp((n1 * 0.68 + n2 * 0.32 - 0.16) * 2.05);
+          const alpha = Math.pow(radial, 1.55) * wispy;
+          // Bright warm cream-gold core fading softly to honey-amber
+          const core = Math.pow(radial, 1.8);
           const i = (y * w + x) * 4;
-          d[i] = Math.min(255, Math.round(lum));
-          d[i + 1] = Math.min(255, Math.round(lum * 0.89));
-          d[i + 2] = Math.min(255, Math.round(lum * 0.71));
-          d[i + 3] = Math.round(alpha * 225);
+          d[i] = Math.min(255, Math.round(195 + core * 60));
+          d[i + 1] = Math.min(255, Math.round(145 + core * 88));
+          d[i + 2] = Math.min(255, Math.round(92 + core * 98));
+          d[i + 3] = Math.round(alpha * 238);
         }
       }
       ctx.putImageData(img, 0, 0);
     }, { wrapS: THREE.ClampToEdgeWrapping, wrapT: THREE.ClampToEdgeWrapping });
   }
 
-  /* Volumetric downward spotlight cone gradient */
+  /* Volumetric downward spotlight cone gradient matching Image 2 */
   function makeBeamTex(THREE) {
-    return makeTex(THREE, 'pmbeam:v1', 256, 512, (ctx, w, h) => {
+    return makeTex(THREE, 'pmbeam:v2', 256, 512, (ctx, w, h) => {
       const img = ctx.createImageData(w, h);
       const d = img.data;
       for (let y = 0; y < h; y++) {
-        const ny = y / h; // 0 top -> 1 bottom
-        const spread = 0.20 + ny * 0.42;
-        const vFade = Math.pow(1 - ny * 0.72, 1.15) * Math.min(1, ny * 5.0 + 0.15);
+        const ny = y / h;
+        const spread = 0.22 + ny * 0.34;
+        const vFade = Math.pow(1 - ny * 0.76, 1.2) * Math.min(1, ny * 4.5 + 0.12);
         for (let x = 0; x < w; x++) {
           const dist = Math.abs(x / w - 0.5) / spread;
-          const core = Math.exp(-dist * dist * 2.2);
-          const n = 0.78 + fbm((x / w) * 4.5, ny * 3.0, 3) * 0.38;
+          const core = Math.exp(-dist * dist * 2.4);
+          const n = 0.8 + fbm((x / w) * 4.2, ny * 3.0, 3) * 0.35;
           const a = clamp(core * vFade * n);
           const i = (y * w + x) * 4;
-          d[i] = 255; d[i + 1] = 226; d[i + 2] = 176;
-          d[i + 3] = Math.round(a * 170);
+          d[i] = 255; d[i + 1] = 224; d[i + 2] = 172;
+          d[i + 3] = Math.round(a * 195);
         }
       }
       ctx.putImageData(img, 0, 0);
     }, { wrapS: THREE.ClampToEdgeWrapping, wrapT: THREE.ClampToEdgeWrapping });
   }
 
-  /* Warm glossy table-center reflection streak — rich amber sheen without blowing out white! */
+  /* Warm mahogany-amber reflection streak running smoothly down the glossy table center */
   function makeTableGlowTex(THREE) {
-    return makeTex(THREE, 'pmtblglow:v2', 256, 512, (ctx, w, h) => {
-      const g = ctx.createRadialGradient(w / 2, h * 0.24, 6, w / 2, h * 0.42, w * 0.56);
-      g.addColorStop(0, 'rgba(255,198,122,0.44)');
-      g.addColorStop(0.32, 'rgba(218,142,68,0.22)');
-      g.addColorStop(0.72, 'rgba(110,62,24,0.08)');
+    return makeTex(THREE, 'pmtblglow:v3', 256, 512, (ctx, w, h) => {
+      const g = ctx.createRadialGradient(w / 2, h * 0.18, 6, w / 2, h * 0.42, w * 0.58);
+      g.addColorStop(0, 'rgba(255,216,158,0.68)');
+      g.addColorStop(0.28, 'rgba(218,136,70,0.34)');
+      g.addColorStop(0.68, 'rgba(130,68,28,0.12)');
       g.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h);
@@ -235,8 +236,9 @@
         }
         return;
       }
-      const base = style === 'noir-walnut' ? '#3a2214' : style === 'oak' ? '#5e4938' : '#583824';
-      const dark = shadeHex(base, 0.42), hi = shadeHex(base, 1.32);
+      // Rich reddish-mahogany executive wood matching Image 2 (NOT grey-brown!)
+      const base = style === 'noir-walnut' ? '#6c3419' : style === 'oak' ? '#5e4938' : '#583824';
+      const dark = shadeHex(base, 0.52), hi = shadeHex(base, 1.38);
       ctx.fillStyle = base; ctx.fillRect(0, 0, w, h);
       for (let x = 0; x < w; x++) {
         const mx = Math.abs(x - w / 2) / (w / 2);
@@ -255,17 +257,18 @@
     });
   }
 
-  /* Custom cinematic backlit Fresnel rim material — velvety noir interior with razor-crisp
-   * golden silhouette edge ONLY on surfaces facing the smoke backlight! */
+  /* Ultra-clean cinematic backlit silhouette shader matching Image 2:
+   * pure velvety black shadow interiors with delicate golden-amber halo ONLY along the
+   * top/back contour facing the glowing smoke — ZERO neon joint stripes or doll plastic! */
   function createNoirSilhouetteMat(THREE, baseColorHex, opts = {}) {
     return new THREE.ShaderMaterial({
       uniforms: {
-        uBase: { value: new THREE.Color(baseColorHex || '#0b0908') },
-        uRimColor: { value: new THREE.Color(opts.rimColor || '#f2b86e') },
-        uRimPower: { value: opts.rimPower ?? 3.15 },
-        uRimStrength: { value: opts.rimStrength ?? 1.55 },
-        uFill: { value: opts.fill ?? 0.14 },
-        uBackDir: { value: new THREE.Vector3(0.0, 0.38, -1.0).normalize() }
+        uBase: { value: new THREE.Color(baseColorHex || '#070504') },
+        uRimColor: { value: new THREE.Color(opts.rimColor || '#f2ba74') },
+        uRimPower: { value: opts.rimPower ?? 3.6 },
+        uRimStrength: { value: opts.rimStrength ?? 1.45 },
+        uFill: { value: opts.fill ?? 0.06 },
+        uBackDir: { value: new THREE.Vector3(0.0, 0.72, -0.69).normalize() }
       },
       vertexShader: `
         varying vec3 vNormal;
@@ -290,72 +293,58 @@
           vec3 V = normalize(vViewPos);
           vec3 WN = normalize(vWorldNormal);
           float ndv = clamp(dot(N, V), 0.0, 1.0);
-          // Razor-tight silhouette Fresnel rim so cylinders never glow pale across their centers!
+          // Strictly top-back edge silhouette glow (prevents interior seams from lighting up!)
           float fres = pow(1.0 - ndv, uRimPower);
-          float backBias = smoothstep(-0.35, 0.72, dot(WN, normalize(uBackDir))) * 0.9 + 0.08;
-          float topCatch = smoothstep(-0.2, 0.95, WN.y) * 0.42 + 0.58;
-          vec3 fillKey = vec3(0.11, 0.088, 0.068) * uFill * max(dot(N, normalize(vec3(0.25, 0.72, 0.65))), 0.0) * 3.4;
-          vec3 col = uBase * (0.28 + uFill * 2.1) + fillKey;
-          col += uRimColor * fres * backBias * topCatch * uRimStrength;
+          float dirGate = smoothstep(0.05, 0.85, dot(WN, normalize(uBackDir)));
+          vec3 fillKey = vec3(0.14, 0.10, 0.075) * uFill * max(dot(N, normalize(vec3(0.18, 0.65, 0.74))), 0.0) * 3.2;
+          vec3 col = uBase * (0.24 + uFill * 2.2) + fillKey;
+          col += uRimColor * fres * dirGate * uRimStrength;
           gl_FragColor = vec4(col, 1.0);
         }
       `
     });
   }
 
-  /* High-vertex sculpted executive hairstyles */
+  /* High-vertex sculpted executive hairstyles matching Image 2 silhouettes */
   function buildHair(THREE, group, hairStyle, hairMat) {
     if (hairStyle === 'bald') return;
+    if (hairStyle === 'bun-low') {
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(6.65, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat);
+      cap.scale.set(0.90, 1.06, 1.02); cap.position.set(0, 11.4, -0.35); group.add(cap);
+      const knot = new THREE.Mesh(new THREE.SphereGeometry(2.75, 22, 16), hairMat);
+      knot.position.set(0, 9.6, -6.2); knot.scale.set(0.95, 1.0, 1.0); group.add(knot);
+      return;
+    }
     if (hairStyle === 'bun') {
-      const cap = new THREE.Mesh(new THREE.SphereGeometry(6.85, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat);
-      cap.scale.set(0.90, 1.08, 1.02); cap.position.set(0, 11.4, -0.35); group.add(cap);
-      // Twisted high bun with smooth braided torus collar + subtle nape wisp
-      const knot = new THREE.Mesh(new THREE.SphereGeometry(3.4, 24, 18), hairMat);
-      knot.position.set(0, 15.8, -6.3); knot.scale.set(0.96, 1.02, 0.98); group.add(knot);
-      const wrap = new THREE.Mesh(new THREE.TorusGeometry(2.45, 0.95, 14, 28), hairMat);
-      wrap.position.set(0, 14.9, -4.9); wrap.rotation.x = 0.68; group.add(wrap);
-      const nape = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 3.2, 4.5, 20), hairMat);
-      nape.position.set(0, 7.8, -3.5); nape.rotation.x = 0.28; group.add(nape);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(6.75, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat);
+      cap.scale.set(0.90, 1.07, 1.02); cap.position.set(0, 11.4, -0.35); group.add(cap);
+      const knot = new THREE.Mesh(new THREE.SphereGeometry(3.25, 24, 18), hairMat);
+      knot.position.set(0, 15.8, -6.0); knot.scale.set(0.95, 1.02, 0.98); group.add(knot);
+      const wrap = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.8, 12, 24), hairMat);
+      wrap.position.set(0, 14.9, -4.8); wrap.rotation.x = 0.68; group.add(wrap);
       return;
     }
     if (hairStyle === 'bob') {
-      const cap = new THREE.Mesh(new THREE.SphereGeometry(7.15, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.68), hairMat);
-      cap.scale.set(0.96, 1.08, 1.05); cap.position.set(0, 11.2, -0.4); group.add(cap);
-      const back = new THREE.Mesh(new THREE.CylinderGeometry(6.35, 6.95, 11.4, 28, 4), hairMat);
-      back.position.set(0, 5.6, -2.5); back.scale.set(0.95, 1, 0.62); group.add(back);
-      for (const s of [-1, 1]) {
-        const strand = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 2.2, 10.6, 14), hairMat);
-        strand.position.set(s * 5.2, 6.5, 0.9); strand.rotation.z = s * -0.08; group.add(strand);
-      }
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(6.95, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.68), hairMat);
+      cap.scale.set(0.95, 1.06, 1.04); cap.position.set(0, 11.2, -0.4); group.add(cap);
+      const back = new THREE.Mesh(new THREE.CylinderGeometry(6.0, 6.5, 10.6, 28), hairMat);
+      back.position.set(0, 5.8, -2.4); back.scale.set(0.94, 1, 0.62); group.add(back);
       return;
     }
     if (hairStyle === 'swept') {
-      const cap = new THREE.Mesh(new THREE.SphereGeometry(6.95, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.56), hairMat);
-      cap.scale.set(0.90, 1.07, 1.06); cap.position.set(0, 11.8, -0.5); group.add(cap);
-      const wave = new THREE.Mesh(new THREE.SphereGeometry(4.8, 22, 16), hairMat);
-      wave.scale.set(1.05, 0.58, 0.85); wave.position.set(0, 16.3, 2.1); wave.rotation.x = -0.32; group.add(wave);
-      const nape = new THREE.Mesh(new THREE.CylinderGeometry(5.3, 4.1, 5.6, 22), hairMat);
-      nape.position.set(0, 8.2, -3.1); nape.scale.set(0.92, 1, 0.65); group.add(nape);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(6.78, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.56), hairMat);
+      cap.scale.set(0.90, 1.06, 1.05); cap.position.set(0, 11.7, -0.45); group.add(cap);
+      const wave = new THREE.Mesh(new THREE.SphereGeometry(4.4, 22, 16), hairMat);
+      wave.scale.set(1.0, 0.54, 0.86); wave.position.set(0, 16.0, 1.8); wave.rotation.x = -0.32; group.add(wave);
       return;
     }
     if (hairStyle === 'crop') {
-      const cap = new THREE.Mesh(new THREE.SphereGeometry(6.85, 28, 22, 0, Math.PI * 2, 0, Math.PI * 0.54), hairMat);
-      cap.scale.set(0.91, 1.05, 1.0); cap.position.set(0, 11.9, 0.1); group.add(cap);
-      for (let i = -2; i <= 2; i++) {
-        const tuft = new THREE.Mesh(new THREE.SphereGeometry(2.1, 12, 10), hairMat);
-        tuft.scale.set(1.1, 0.65, 1.25); tuft.position.set(i * 1.9, 17.5 - Math.abs(i) * 0.4, 0.6); group.add(tuft);
-      }
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(6.72, 28, 22, 0, Math.PI * 2, 0, Math.PI * 0.54), hairMat);
+      cap.scale.set(0.90, 1.04, 1.0); cap.position.set(0, 11.7, 0.1); group.add(cap);
       return;
     }
-    // Default: 'short' sculpted executive cut with sideburns & natural nape taper
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(6.9, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat);
-    cap.scale.set(0.90, 1.05, 1.02); cap.position.set(0, 11.4, -0.3); group.add(cap);
-    const nape = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 4.2, 5.6, 22), hairMat);
-    nape.position.set(0, 7.6, -2.9); nape.scale.set(0.92, 1, 0.64); group.add(nape);
-    for (const s of [-1, 1]) {
-      const sb = new THREE.Mesh(new THREE.BoxGeometry(1.1, 4.2, 1.8), hairMat);
-      sb.position.set(s * 5.2, 9.6, 1.4); group.add(sb);
-    }
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(6.72, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat);
+    cap.scale.set(0.90, 1.04, 1.02); cap.position.set(0, 11.4, -0.3); group.add(cap);
   }
 
   /* Detailed articulated 5-finger executive hand (palm + 4 multi-segment fingers + opposable thumb!) */
@@ -508,25 +497,27 @@
     const hairGroup = new THREE.Group(); headPivot.add(hairGroup);
     buildHair(THREE, hairGroup, opts.hair || 'short', hairMat);
 
-    // Seamless high-segment arms with deltoid cap, elbow sphere, crisp shirt cuff, and 5-finger articulated hand!
+    // Seamless organic draped wool-suit arms (single continuous TubeGeometry curve -> ZERO robotic shoulder/elbow balls!)
     function makeArm(side) {
-      const sh = new THREE.Group(); sh.position.set(side * 14.9, 25.8, -0.1); spine.add(sh);
-      const deltoid = new THREE.Mesh(new THREE.SphereGeometry(4.45, 22, 18), suitMat);
-      deltoid.scale.set(0.95, 1.08, 0.95); sh.add(deltoid);
-      const upper = new THREE.Mesh(new THREE.CylinderGeometry(3.7, 3.05, 19, 24, 6), suitMat);
-      upper.position.set(0, -9.5, 0); sh.add(upper);
-      const el = new THREE.Group(); el.position.set(0, -18.8, 0); sh.add(el);
-      const elbowCap = new THREE.Mesh(new THREE.SphereGeometry(3.0, 20, 16), suitMat);
-      el.add(elbowCap);
-      const fore = new THREE.Mesh(new THREE.CylinderGeometry(2.95, 2.25, 18.5, 24, 6), suitMat);
-      fore.position.set(0, -9.2, 0); el.add(fore);
-      const cuff = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 1.6, 18), shirtMat);
-      cuff.position.set(0, -18.2, 0); el.add(cuff);
-
+      const sh = new THREE.Group(); sh.position.set(side * 12.2, 25.0, -0.4); spine.add(sh);
+      const sleeveCurve = (THREE.CatmullRomCurve3 && THREE.Vector3)
+        ? new THREE.CatmullRomCurve3([
+            new THREE.Vector3(0, 0.8, 0),
+            new THREE.Vector3(side * 1.9, -9.5, 2.2),
+            new THREE.Vector3(side * 0.6, -18.2, 5.2),
+            new THREE.Vector3(side * -3.4, -19.0, 21.5)
+          ])
+        : null;
+      if (sleeveCurve && THREE.TubeGeometry) {
+        const sleeve = new THREE.Mesh(new THREE.TubeGeometry(sleeveCurve, 28, 3.65, 20, false), suitMat);
+        sh.add(sleeve);
+      } else {
+        const upper = new THREE.Mesh(new THREE.CylinderGeometry(3.7, 3.05, 19, 24), suitMat);
+        upper.position.set(0, -9.5, 2); upper.rotation.x = -0.3; sh.add(upper);
+      }
+      const el = new THREE.Group(); el.position.set(side * -3.4, -19.0, 21.5); sh.add(el);
       const hand = createDetailedHand(THREE, skinMat, side);
-      // Orient palm downward onto the walnut table surface when elbow is bent!
-      hand.root.position.set(0, -19.2, 0.4);
-      hand.root.rotation.x = Math.PI * 0.5;
+      hand.root.position.set(0, 0, 0.4);
       el.add(hand.root);
       return { sh, el, hand };
     }
@@ -563,27 +554,25 @@
       headPivot.rotation.x = -(lean ? 0.14 : 0.04) + Math.sin(time * 0.72 + phase) * 0.035;
       headPivot.rotation.y = Math.sin(time * 0.48 + phase * 1.9) * (pres ? 0.18 : 0.07);
 
-      // Expressive subtle LIVE hand & finger animation!
+      // Subtle live hand & forearm motion (arms already curve naturally from shoulders straight onto table!)
       const tapPulse = Math.max(0, Math.sin(time * 3.1 + phase * 4.2));
       if (pres) {
-        rightArm.sh.rotation.x = -0.92 + gest * 0.24; rightArm.sh.rotation.z = 0.20 + gest2 * 0.06;
-        rightArm.el.rotation.x = -0.58 + gest * 0.16;
+        rightArm.sh.rotation.x = -0.35 + gest * 0.14; rightArm.sh.rotation.z = 0.08 + gest2 * 0.04;
+        rightArm.el.rotation.x = -0.25 + gest * 0.12;
         rightArm.hand.root.rotation.z = gest * 0.22;
         rightArm.hand.setCurl(0.18 + Math.max(0, gest2) * 0.26, 0.08);
-        leftArm.sh.rotation.x = -0.56 + gest2 * 0.08; leftArm.sh.rotation.z = -0.16; leftArm.el.rotation.x = -0.64;
+        leftArm.sh.rotation.x = -0.18 + gest2 * 0.05; leftArm.sh.rotation.z = -0.04;
         leftArm.hand.setCurl(0.28 + Math.max(0, gest) * 0.15, 0.05);
       } else {
-        // Seated / Lean-in: hands rest firmly on glossy table with live breathing wrist lift & subtle finger taps!
-        const rLift = Math.max(0, Math.sin(time * 1.45 + phase * 2.1)) * 0.08 * (lean ? 1.8 : 1.0);
-        const lLift = Math.max(0, Math.cos(time * 1.15 + phase * 1.6)) * 0.06 * (lean ? 1.6 : 1.0);
-        const shBase = lerp(lean ? -0.98 : -0.78, -0.06 + breathe, s);
-        const elBase = lerp(lean ? -0.60 : -0.94, -0.16, s);
-        leftArm.sh.rotation.x = shBase - lLift; leftArm.sh.rotation.z = lerp(-0.22, -0.06, s); leftArm.el.rotation.x = elBase + lLift * 0.6;
-        rightArm.sh.rotation.x = shBase - rLift; rightArm.sh.rotation.z = lerp(0.22, 0.06, s); rightArm.el.rotation.x = elBase + rLift * 0.6;
-        leftArm.hand.root.rotation.z = gest2 * 0.06;
-        rightArm.hand.root.rotation.z = gest * 0.08;
-        leftArm.hand.setCurl(0.32 + lLift * 1.4, 0.04, 0, Math.max(0, -gest2) * 0.35);
-        rightArm.hand.setCurl(0.28 + rLift * 1.8, 0.05, 0, tapPulse * 0.55);
+        const leanPitch = lean ? 0.08 : 0.0;
+        const rLift = Math.max(0, Math.sin(time * 1.45 + phase * 2.1)) * 0.04;
+        const lLift = Math.max(0, Math.cos(time * 1.15 + phase * 1.6)) * 0.03;
+        leftArm.sh.rotation.x = leanPitch - lLift; leftArm.sh.rotation.z = 0; leftArm.el.rotation.x = lLift * 0.5;
+        rightArm.sh.rotation.x = leanPitch - rLift; rightArm.sh.rotation.z = 0; rightArm.el.rotation.x = rLift * 0.5;
+        leftArm.hand.root.rotation.z = gest2 * 0.05;
+        rightArm.hand.root.rotation.z = gest * 0.06;
+        leftArm.hand.setCurl(0.28 + lLift * 1.4, 0.04, 0, Math.max(0, -gest2) * 0.35);
+        rightArm.hand.setCurl(0.24 + rLift * 1.6, 0.05, 0, tapPulse * 0.5);
       }
     }
 
@@ -723,20 +712,20 @@
     const fillLight = new THREE.DirectionalLight(0xffe6c4, 0.22);
     fillLight.position.set(-140, 190, 260); scene.add(fillLight);
 
-    // Glossy dark executive table — warm amber reflection streak without blowing out white!
+    // Glossy rich mahogany-walnut table matching Image 2 (higher roughness stops giant white mirror wash!)
     const tableMat = new THREE.MeshStandardMaterial({
       map: makeTableTex(THREE, data.pm3dTableTexture || 'noir-walnut'),
-      roughness: 1 - clamp((data.pm3dTableGloss ?? 82) / 100) * 0.58,
-      metalness: 0.16
+      roughness: 0.54,
+      metalness: 0.04
     });
-    const tableTrimMat = makeMetalMat(THREE, data.pm3dTableTrim || 'bronze');
+    const tableTrimMat = makeMetalMat(THREE, data.pm3dTableTrim || 'matte-black');
     const tableTop = new THREE.Mesh(new THREE.BoxGeometry(118, 4.8, 325), tableMat);
     tableTop.position.set(0, 42.5, -52); scene.add(tableTop);
     const tableBevel = new THREE.Mesh(new THREE.BoxGeometry(120, 1.5, 327), tableTrimMat);
     tableBevel.position.set(0, 39.8, -52); scene.add(tableBevel);
     const glowReflectMat = new THREE.MeshBasicMaterial({
-      map: makeTableGlowTex(THREE), transparent: true, opacity: 0.34,
-      blending: THREE.AdditiveBlending, depthWrite: false, color: 0xe6a55e
+      map: makeTableGlowTex(THREE), transparent: true, opacity: 0.42,
+      blending: THREE.AdditiveBlending, depthWrite: false, color: 0xe6a158
     });
     const tableGlow = new THREE.Mesh(new THREE.PlaneGeometry(108, 310), glowReflectMat);
     tableGlow.rotation.x = -Math.PI / 2; tableGlow.position.set(0, 45.15, -52); scene.add(tableGlow);
@@ -768,9 +757,10 @@
     }
 
     const glassGroup = new THREE.Group(); scene.add(glassGroup);
-    const glassMat = new THREE.MeshStandardMaterial({ color: 0xe6d6be, transparent: true, opacity: 0.34, roughness: 0.08, metalness: 0.6, side: THREE.DoubleSide });
-    const waterMat = new THREE.MeshStandardMaterial({ color: 0xd4b68c, transparent: true, opacity: 0.42, roughness: 0.12, metalness: 0.25 });
-    const rimMat = new THREE.MeshBasicMaterial({ color: 0xffe0b0, transparent: true, opacity: 0.72, side: THREE.DoubleSide });
+    // Razor-clear crystal glass (depthWrite: false so mahogany table & golden light show right THROUGH!)
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0xffe8c8, transparent: true, opacity: 0.18, roughness: 0.05, metalness: 0.35, depthWrite: false, side: THREE.DoubleSide });
+    const waterMat = new THREE.MeshStandardMaterial({ color: 0xdca56c, transparent: true, opacity: 0.28, roughness: 0.08, metalness: 0.12, depthWrite: false });
+    const rimMat = new THREE.MeshBasicMaterial({ color: 0xffe5b8, transparent: true, opacity: 0.78, side: THREE.DoubleSide });
     const glassSpots = [
       { x: 18, z: -158 },
       { x: -20, z: -76 },
@@ -975,14 +965,15 @@
 
     if (wantedMode === 'noir-3d') {
       // Noir table gloss, props visibility, backlit spotlight beam & animated smoke!
-      sc.tableMat.roughness = 1 - clamp((d.pm3dTableGloss ?? 82) / 100) * 0.58;
+      // Matte mahogany balance keeps wood color rich without specular white-out!
+      sc.tableMat.roughness = Math.max(0.46, 0.78 - clamp((d.pm3dTableGloss ?? 62) / 100) * 0.32);
       sc.docGroup.visible = d.pm3dShowDocs !== false;
       sc.glassGroup.visible = d.pm3dShowGlasses !== false;
       sc.beam.visible = backOn;
       sc.beamMat.color.copy(lightCol);
-      sc.beamMat.opacity = backOn ? clamp(lightBri * 0.68) : 0;
+      sc.beamMat.opacity = backOn ? clamp(lightBri * 0.76) : 0;
       sc.glowReflectMat.color.copy(lightCol);
-      sc.glowReflectMat.opacity = backOn ? clamp(lightBri * 0.26 * (d.pm3dTableGloss ?? 82) / 100) : 0;
+      sc.glowReflectMat.opacity = backOn ? clamp(lightBri * 0.36 * (d.pm3dTableGloss ?? 62) / 100) : 0;
 
       const fogDens = clamp((d.pm3dFogDensity ?? 78) / 100);
       const fogSpd = (d.pm3dFogSpeed ?? 55) / 100;
@@ -995,9 +986,9 @@
         sl.mesh.position.y = sl.baseY + Math.cos(time * 0.19 * fogSpd + sl.idx) * 14;
       }
       sc.backLight.color.copy(lightCol);
-      sc.backLight.intensity = backOn ? lightBri * 1.9 : 0.12;
-      sc.fillLight.intensity = 0.08 + fillAmt * 1.85;
-      sc.hemi.intensity = 0.12 + fillAmt * 1.25;
+      sc.backLight.intensity = backOn ? lightBri * 1.15 : 0.08;
+      sc.fillLight.intensity = 0.24 + fillAmt * 1.65;
+      sc.hemi.intensity = 0.28 + fillAmt * 1.15;
       sc.hemi.color.copy(lightCol);
     } else {
       sc.sunLight.color.set(d.pm3dSunColor || '#ffd1a1');

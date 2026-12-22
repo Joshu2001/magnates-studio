@@ -18565,9 +18565,9 @@
         const activeIdx = Math.max(0, Math.min(6, Number(data.pm3dActiveChar) || 0));
         const charLabels = ['Chair (Head)', 'Front Left', 'Mid Left', 'Back Left', 'Back Right', 'Mid Right (Bun)', 'Front Right'];
         const defPoses = ['seated', 'seated', 'lean-in', 'seated', 'seated', 'lean-in', 'seated'];
-        const defHairs = ['short', 'bald', 'swept', 'bob', 'short', 'bun', 'crop'];
-        const defCostumes = ['suit', 'suit', 'double', 'blazer', 'suit', 'turtleneck', 'coat'];
-        const defSuits = ['#100e0d', '#110f0e', '#12100f', '#141110', '#101012', '#120f10', '#111011'];
+        const defHairs = ['bald', 'short', 'swept', 'bun-low', 'short', 'bun', 'crop'];
+        const defCostumes = ['suit', 'suit', 'blazer', 'coat', 'suit', 'turtleneck', 'suit'];
+        const defSuits = ['#080605', '#080605', '#0a0706', '#0b0806', '#090706', '#080605', '#080605'];
         const charPoses = Array.isArray(data.pm3dCharPoses) && data.pm3dCharPoses.length >= 7 ? data.pm3dCharPoses : defPoses;
         const charHairs = Array.isArray(data.pm3dCharHairs) && data.pm3dCharHairs.length >= 7 ? data.pm3dCharHairs : defHairs;
         const charCostumes = Array.isArray(data.pm3dCharCostumes) && data.pm3dCharCostumes.length >= 7 ? data.pm3dCharCostumes : defCostumes;
@@ -18634,7 +18634,7 @@
             (UI?.range('pm3d-rng-gest', 'Gesture speed', 10, 220, 5, data.pm3dGestureSpeed ?? 100, '%') || '') +
             (UI?.range('pm3d-rng-rim', 'Silhouette rim glow', 0, 160, 1, data.pm3dRimStrength ?? 100, '%') || '') +
             sel3d('pm3dActiveChar', 'Edit character', charLabels.map((lbl, idx) => [String(idx), lbl]), String(activeIdx)) +
-            sel3d('pm3dActiveHair', 'Hair style', [['short', 'Short Executive'], ['bun', 'Sleek High Bun'], ['bald', 'Bald / Shaved'], ['swept', 'Swept Back'], ['bob', 'Long Bob'], ['crop', 'Textured Crop']], charHairs[activeIdx] || 'short') +
+            sel3d('pm3dActiveHair', 'Hair style', [['short', 'Short Executive'], ['bun', 'Sleek High Bun'], ['bun-low', 'Low Chignon Bun'], ['bald', 'Bald / Shaved'], ['swept', 'Swept Back'], ['bob', 'Long Bob'], ['crop', 'Textured Crop']], charHairs[activeIdx] || 'short') +
             sel3d('pm3dActiveCostume', 'Costume style', [['suit', 'Classic Suit'], ['double', 'Double-Breasted'], ['blazer', 'Open Blazer'], ['turtleneck', 'Turtleneck Blazer'], ['coat', 'Executive Coat']], charCostumes[activeIdx] || 'suit') +
             sel3d('pm3dActivePose', 'Selected pose', [['seated', 'Seated (Hands on Table)'], ['lean-in', 'Lean In'], ['standing', 'Standing'], ['sit-to-stand', 'Sit → Stand'], ['presenting', 'Presenting']], charPoses[activeIdx] || 'seated') +
             swatchRow('pm3dActiveSuit', 'Selected suit color', suitSwatches, charSuits[activeIdx] || '#100e0d')
