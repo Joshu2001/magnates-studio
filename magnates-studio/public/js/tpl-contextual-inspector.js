@@ -1470,33 +1470,32 @@
         pm3dStandBlend: 0,
         pm3dGestureSpeed: 100,
         pm3dActiveChar: 0,
-        pm3dCharPoses: ['presenting', 'seated', 'lean-in', 'seated', 'lean-in', 'seated'],
-        pm3dCharSuits: ['#1d222c', '#182436', '#2b2421', '#261e26', '#1e252a', '#242428'],
-        pm3dChairStyle: 'ribbed',
-        pm3dChairColor: '#1f1b19',
-        pm3dChairFrame: 'chrome',
-        pm3dTableTexture: 'walnut',
+        pm3dCharPoses: ['seated', 'seated', 'lean-in', 'seated', 'seated', 'lean-in', 'seated'],
+        pm3dCharHairs: ['short', 'bald', 'swept', 'bob', 'short', 'bun', 'crop'],
+        pm3dCharCostumes: ['suit', 'suit', 'double', 'blazer', 'suit', 'turtleneck', 'coat'],
+        pm3dCharSuits: ['#100e0d', '#110f0e', '#12100f', '#141110', '#101012', '#120f10', '#111011'],
+        pm3dRimStrength: 100,
+        pm3dChairStyle: 'tufted',
+        pm3dChairColor: '#191412',
+        pm3dChairFrame: 'bronze',
+        pm3dTableTexture: 'noir-walnut',
         pm3dTableTrim: 'bronze',
-        pm3dTableGloss: 45,
-        pm3dWallTexture: 'walnut-slats',
-        pm3dWallColor: '#5a3d2b',
-        pm3dCarpetTexture: 'charcoal-weave',
+        pm3dTableGloss: 82,
+        pm3dShowDocs: true,
+        pm3dShowGlasses: true,
+        pm3dBacklightOn: true,
+        pm3dLightColor: '#ffd494',
+        pm3dLightBrightness: 105,
+        pm3dRoomFill: 14,
+        pm3dFogDensity: 78,
+        pm3dFogSpeed: 55,
+        pm3dShowFog: true,
+        pm3dVignette: 58,
         pm3dCityStyle: 'manhattan',
         pm3dCityLightsOn: true,
-        pm3dCityLightColor: '#ffdfb0',
-        pm3dCityGlow: 65,
-        pm3dFogDensity: 42,
         pm3dSunOn: true,
         pm3dSunColor: '#ffd1a1',
-        pm3dSunElevation: 20,
-        pm3dCeilingLightsOn: true,
-        pm3dLightColor: '#ffdfb3',
-        pm3dLightBrightness: 82,
-        pm3dAmbient: 46,
-        pm3dVignette: 38,
-        pm3dCloudDensity: 78,
-        pm3dCloudSpeed: 55,
-        pm3dSkyPreset: 'twilight'
+        pm3dAmbient: 46
       }),
       type: 'power-meeting',
       headline: 'POWER MEETING',
@@ -18529,12 +18528,15 @@
       const copyHtml =
         (UI?.field('pm-inp-hl', 'Briefing title', data.headline || 'POWER MEETING') || '') +
         (UI?.field('pm-inp-sub', 'Subline', data.subline || 'SILHOUETTES · HIGH-STAKES NEGOTIATION') || '');
-      const is3D = (data.pmRenderMode || 'cutout') === '3d';
+      const mode = data.pmRenderMode === '3d' ? 'noir-3d' : (data.pmRenderMode || 'cutout');
+      const is3D = mode === 'noir-3d' || mode === 'skyline-3d';
+      const isNoir = mode === 'noir-3d';
       const modeSwitchHtml = `<div style="display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,0.06);">
         <span style="${UI?.LB || ''}margin:0;">Scene preset</span>
         <select data-pm-preset style="${UI?.IN || ''}height:36px;cursor:pointer;">
-          <option value="cutout" ${!is3D ? 'selected' : ''}>Original Power Meeting</option>
-          <option value="3d" ${is3D ? 'selected' : ''}>3D Pro · Executive boardroom</option>
+          <option value="cutout" ${mode === 'cutout' ? 'selected' : ''}>Original Power Meeting</option>
+          <option value="noir-3d" ${mode === 'noir-3d' ? 'selected' : ''}>3D Pro · Noir Silhouette</option>
+          <option value="skyline-3d" ${mode === 'skyline-3d' ? 'selected' : ''}>3D Skyline Boardroom</option>
         </select>
       </div>`;
 
@@ -18546,30 +18548,38 @@
       };
 
       if (is3D) {
-        const assetDefs = [
-          { id: 'characters', label: 'Characters (Rigged)', sub: 'Sit, stand, lean-in & suits' },
-          { id: 'chairs', label: 'Chairs', sub: 'Executive seating & style' },
-          { id: 'table', label: 'Table', sub: 'Slab texture & bevel finish' },
-          { id: 'room', label: 'Room', sub: 'Walls & floor carpet' },
-          { id: 'skyline', label: '3D Skyline', sub: 'Real 3D towers & lights' },
-          { id: 'clouds', label: 'Clouds & Sky', sub: 'Sun, sky mood & clouds' },
-          { id: 'lighting', label: 'Lighting', sub: 'Ceiling lights & vignette' }
-        ];
-        const selAsset = data.pmSelectedAsset || 'characters';
-        const activeIdx = Math.max(0, Math.min(5, Number(data.pm3dActiveChar) || 0));
-        const charLabels = ['Chair (Head)', 'Left 1', 'Right 1', 'Left 2', 'Right 2', 'Left 3'];
-        const charPoses = Array.isArray(data.pm3dCharPoses) ? data.pm3dCharPoses : ['presenting', 'seated', 'lean-in', 'seated', 'lean-in', 'seated'];
-        const charSuits = Array.isArray(data.pm3dCharSuits) ? data.pm3dCharSuits : ['#1d222c', '#182436', '#2b2421', '#261e26', '#1e252a', '#242428'];
-        const suitSwatches = ['#1d222c', '#182436', '#2b2421', '#3b2429', '#1e2a26', '#32353d'];
-        const chairSwatches = ['#1f1b19', '#4a2f22', '#2b303a', '#4a3f37', '#6c6a66', '#202630'];
-        const wallSwatches = ['#5a3d2b', '#3a3735', '#2a2d34', '#4d443c', '#23201e', '#343c47'];
-        const lightSwatches = ['#ffcb8c', '#ffdfb3', '#f4f1ea', '#e6f0ff', '#a9c9ff'];
-        const sunSwatches = ['#ffd1a1', '#fff2d8', '#ff9d62', '#c9dfff'];
-        const cityLightSwatches = ['#ffdfb0', '#ffeac6', '#c8e1ff', '#9ec7ff'];
+        const assetDefs = isNoir
+          ? [
+              { id: 'characters', label: 'Characters (7 Silhouettes)', sub: 'Hair, costume, pose & rim' },
+              { id: 'table', label: 'Table & Props', sub: 'Surface, docs, pens & glasses' },
+              { id: 'lighting', label: 'Lighting & Smoke', sub: 'Backlight, fill, fog & vignette' },
+              { id: 'chairs', label: 'Chairs', sub: 'Executive seating & finish' }
+            ]
+          : [
+              { id: 'characters', label: 'Characters (Rigged)', sub: 'Hair, costume, pose & suit' },
+              { id: 'chairs', label: 'Chairs', sub: 'Executive seating & style' },
+              { id: 'table', label: 'Table', sub: 'Surface texture & gloss' },
+              { id: 'lighting', label: 'Lighting', sub: 'Sun, room fill & vignette' }
+            ];
+        const selAsset = assetDefs.some(a => a.id === data.pmSelectedAsset) ? data.pmSelectedAsset : 'characters';
+        const activeIdx = Math.max(0, Math.min(6, Number(data.pm3dActiveChar) || 0));
+        const charLabels = ['Chair (Head)', 'Front Left', 'Mid Left', 'Back Left', 'Back Right', 'Mid Right (Bun)', 'Front Right'];
+        const defPoses = ['seated', 'seated', 'lean-in', 'seated', 'seated', 'lean-in', 'seated'];
+        const defHairs = ['short', 'bald', 'swept', 'bob', 'short', 'bun', 'crop'];
+        const defCostumes = ['suit', 'suit', 'double', 'blazer', 'suit', 'turtleneck', 'coat'];
+        const defSuits = ['#100e0d', '#110f0e', '#12100f', '#141110', '#101012', '#120f10', '#111011'];
+        const charPoses = Array.isArray(data.pm3dCharPoses) && data.pm3dCharPoses.length >= 7 ? data.pm3dCharPoses : defPoses;
+        const charHairs = Array.isArray(data.pm3dCharHairs) && data.pm3dCharHairs.length >= 7 ? data.pm3dCharHairs : defHairs;
+        const charCostumes = Array.isArray(data.pm3dCharCostumes) && data.pm3dCharCostumes.length >= 7 ? data.pm3dCharCostumes : defCostumes;
+        const charSuits = Array.isArray(data.pm3dCharSuits) && data.pm3dCharSuits.length >= 7 ? data.pm3dCharSuits : defSuits;
+
+        const suitSwatches = ['#100e0d', '#1d222c', '#182436', '#2b2421', '#3b2429', '#1e2a26'];
+        const chairSwatches = ['#191412', '#1f1b19', '#4a2f22', '#2b303a', '#4a3f37'];
+        const lightSwatches = ['#ffd494', '#ffcb8c', '#ffe4be', '#e6f0ff', '#a9c9ff'];
         const swatchRow = (key, label, list, currentVal) => `<div style="display:flex;flex-direction:column;gap:6px;"><span style="${UI?.LB || ''}">${label}</span><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">${list.map(hex => `<button type="button" data-pm3d-swatch="${key}" data-hex="${hex}" style="width:20px;height:20px;border-radius:999px;border:1.5px solid ${String(currentVal).toLowerCase() === hex.toLowerCase() ? '#EDEBF2' : 'rgba(255,255,255,0.16)'};box-shadow:${String(currentVal).toLowerCase() === hex.toLowerCase() ? '0 0 0 2px #9668DB' : 'none'};background:${hex};cursor:pointer;padding:0;" aria-label="${hex}"></button>`).join('')}<input type="color" data-pm3d-field="${key}" value="${currentVal}" style="width:22px;height:22px;border:1px solid #36333F;border-radius:999px;background:transparent;padding:0;cursor:pointer;" aria-label="${label}"></div></div>`;
         const toggle3d = (key, label, checked) => `<label style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#DDD9EE;cursor:pointer;"><span>${label}</span><input type="checkbox" data-pm3d-field="${key}" class="ts-uni-switch" ${checked ? 'checked' : ''}></label>`;
         const sel3d = (key, label, opts, val) => `<div style="display:flex;flex-direction:column;gap:6px;"><span style="${UI?.LB || ''}">${label}</span><select data-pm3d-field="${key}" style="${UI?.IN || ''}height:36px;cursor:pointer;">${opts.map(([v, t]) => `<option value="${v}" ${String(v) === String(val) ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`;
-        const finishes = [['chrome', 'Polished Chrome'], ['brass', 'Brushed Brass'], ['bronze', 'Dark Bronze'], ['matte-black', 'Matte Graphite']];
+        const finishes = [['bronze', 'Dark Bronze'], ['chrome', 'Polished Chrome'], ['brass', 'Brushed Brass'], ['matte-black', 'Matte Graphite']];
 
         const assetPickerHtml = UI?.richDropdown
           ? UI.richDropdown({
@@ -18583,67 +18593,56 @@
         const assetBodyHtml = (() => {
           if (selAsset === 'chairs') {
             return (
-              sel3d('pm3dChairStyle', 'Chair style', [['ribbed', 'Ribbed Leather'], ['tufted', 'Highback Tufted'], ['cantilever', 'Cantilever Chrome']], data.pm3dChairStyle || 'ribbed') +
-              swatchRow('pm3dChairColor', 'Upholstery color', chairSwatches, data.pm3dChairColor || '#1f1b19') +
-              sel3d('pm3dChairFrame', 'Frame finish', finishes, data.pm3dChairFrame || 'chrome')
+              sel3d('pm3dChairStyle', 'Chair style', [['tufted', 'Highback Tufted'], ['ribbed', 'Ribbed Leather'], ['cantilever', 'Cantilever Chrome']], data.pm3dChairStyle || 'tufted') +
+              swatchRow('pm3dChairColor', 'Upholstery color', chairSwatches, data.pm3dChairColor || '#191412') +
+              sel3d('pm3dChairFrame', 'Frame finish', finishes, data.pm3dChairFrame || 'bronze')
             );
           }
           if (selAsset === 'table') {
             return (
-              sel3d('pm3dTableTexture', 'Surface texture', [['walnut', 'Book-matched Walnut'], ['black-marble', 'Black Marquina Marble'], ['carrara', 'Carrara White Marble'], ['oak', 'Smoked Oak']], data.pm3dTableTexture || 'walnut') +
-              sel3d('pm3dTableTrim', 'Bevel & trim finish', finishes, data.pm3dTableTrim || 'bronze') +
-              (UI?.range('pm3d-rng-tgloss', 'Satin polish', 0, 100, 1, data.pm3dTableGloss ?? 45, '%') || '')
-            );
-          }
-          if (selAsset === 'room') {
-            return (
-              sel3d('pm3dWallTexture', 'Wall finish', [['walnut-slats', 'Walnut Acoustic Slats'], ['dark-plaster', 'Dark Venetian Plaster'], ['concrete', 'Architectural Concrete'], ['fluted-charcoal', 'Fluted Charcoal']], data.pm3dWallTexture || 'walnut-slats') +
-              swatchRow('pm3dWallColor', 'Wall tone', wallSwatches, data.pm3dWallColor || '#5a3d2b') +
-              sel3d('pm3dCarpetTexture', 'Floor carpet', [['charcoal-weave', 'Charcoal Woven Tile'], ['slate-herringbone', 'Slate Herringbone'], ['obsidian-plush', 'Obsidian Plush']], data.pm3dCarpetTexture || 'charcoal-weave')
-            );
-          }
-          if (selAsset === 'skyline') {
-            return (
-              sel3d('pm3dCityStyle', '3D architecture style', [['manhattan', 'Manhattan Glass'], ['financial', 'Financial Mix'], ['minimal', 'Minimal Monochrome']], data.pm3dCityStyle || 'manhattan') +
-              toggle3d('pm3dCityLightsOn', 'City window lights', data.pm3dCityLightsOn !== false) +
-              swatchRow('pm3dCityLightColor', 'City light color', cityLightSwatches, data.pm3dCityLightColor || '#ffdfb0') +
-              (UI?.range('pm3d-rng-cglow', 'Window light glow', 0, 150, 1, data.pm3dCityGlow ?? 65, '%') || '') +
-              (UI?.range('pm3d-rng-fog', 'Atmospheric fog', 0, 100, 1, data.pm3dFogDensity ?? 42, '%') || '')
-            );
-          }
-          if (selAsset === 'clouds') {
-            return (
-              sel3d('pm3dSkyPreset', 'Sky mood', [['twilight', 'Blue Hour Twilight'], ['golden-hour', 'Golden Hour'], ['midnight', 'Midnight City'], ['storm', 'Storm Slate']], data.pm3dSkyPreset || 'twilight') +
-              toggle3d('pm3dSunOn', 'With Sun', data.pm3dSunOn !== false) +
-              swatchRow('pm3dSunColor', 'Sun color', sunSwatches, data.pm3dSunColor || '#ffd1a1') +
-              (UI?.range('pm3d-rng-sunelev', 'Sun elevation', -5, 55, 1, data.pm3dSunElevation ?? 20, '°') || '') +
-              (UI?.range('pm3d-rng-cdens', 'Cloud density', 0, 100, 1, data.pm3dCloudDensity ?? 78, '%') || '') +
-              (UI?.range('pm3d-rng-cspd', 'Cloud speed', 0, 220, 5, data.pm3dCloudSpeed ?? 55, '%') || '')
+              sel3d('pm3dTableTexture', 'Table surface (Window Flythrough)', [['noir-walnut', 'Glossy Noir Walnut'], ['walnut', 'Book-matched Walnut'], ['black-marble', 'Black Marquina Marble'], ['carrara', 'Carrara White Marble'], ['oak', 'Smoked Oak']], data.pm3dTableTexture || 'noir-walnut') +
+              sel3d('pm3dTableTrim', 'Bevel trim finish', finishes, data.pm3dTableTrim || 'bronze') +
+              (UI?.range('pm3d-rng-tgloss', 'Gloss / reflection', 0, 100, 1, data.pm3dTableGloss ?? 82, '%') || '') +
+              (isNoir ? toggle3d('pm3dShowDocs', 'Documents, folders & pens', data.pm3dShowDocs !== false) + toggle3d('pm3dShowGlasses', 'Crystal water glasses', data.pm3dShowGlasses !== false) : '')
             );
           }
           if (selAsset === 'lighting') {
+            if (isNoir) {
+              return (
+                toggle3d('pm3dBacklightOn', 'Backlight spotlight', data.pm3dBacklightOn !== false) +
+                swatchRow('pm3dLightColor', 'Spotlight color', lightSwatches, data.pm3dLightColor || '#ffd494') +
+                (UI?.range('pm3d-rng-lbright', 'Backlight intensity', 0, 180, 1, data.pm3dLightBrightness ?? 105, '%') || '') +
+                (UI?.range('pm3d-rng-fill', 'Room brightness (reveal 3D)', 0, 100, 1, data.pm3dRoomFill ?? 14, '%') || '') +
+                toggle3d('pm3dShowFog', 'Volumetric smoke / haze', data.pm3dShowFog !== false) +
+                (UI?.range('pm3d-rng-fog', 'Smoke density', 0, 100, 1, data.pm3dFogDensity ?? 78, '%') || '') +
+                (UI?.range('pm3d-rng-fspd', 'Smoke drift speed', 0, 220, 5, data.pm3dFogSpeed ?? 55, '%') || '') +
+                (UI?.range('pm3d-rng-vig', 'Vignette darkness', 0, 100, 1, data.pm3dVignette ?? 58, '%') || '')
+              );
+            }
             return (
-              toggle3d('pm3dCeilingLightsOn', 'Ceiling lights', data.pm3dCeilingLightsOn !== false) +
-              swatchRow('pm3dLightColor', 'Light color (2700K–6500K)', lightSwatches, data.pm3dLightColor || '#ffdfb3') +
-              (UI?.range('pm3d-rng-lbright', 'Light brightness', 0, 160, 1, data.pm3dLightBrightness ?? 82, '%') || '') +
               toggle3d('pm3dSunOn', 'With Sun', data.pm3dSunOn !== false) +
+              swatchRow('pm3dSunColor', 'Sun color', lightSwatches, data.pm3dSunColor || '#ffd1a1') +
               (UI?.range('pm3d-rng-amb', 'Ambient fill', 0, 100, 1, data.pm3dAmbient ?? 46, '%') || '') +
+              toggle3d('pm3dCityLightsOn', 'City window lights', data.pm3dCityLightsOn !== false) +
               (UI?.range('pm3d-rng-vig', 'Vignette darkness', 0, 100, 1, data.pm3dVignette ?? 38, '%') || '')
             );
           }
-          // Default: rigged characters
+          // Default: 7 Sculpted Characters
           return (
-            sel3d('pm3dGlobalPose', 'All characters pose', [['mixed', 'Mixed (Per Character)'], ['seated', 'All Seated'], ['standing', 'All Standing'], ['sit-to-stand', 'Animate Sit → Stand'], ['lean-in', 'Lean In'], ['presenting', 'Presenting']], data.pm3dGlobalPose || 'mixed') +
+            sel3d('pm3dGlobalPose', 'All characters pose', [['mixed', 'Mixed (Per Character)'], ['seated', 'All Seated (Hands on Table)'], ['lean-in', 'Lean In'], ['standing', 'All Standing'], ['sit-to-stand', 'Animate Sit → Stand'], ['presenting', 'Presenting']], data.pm3dGlobalPose || 'mixed') +
             (UI?.range('pm3d-rng-stand', 'Sit ↔ Stand blend', 0, 100, 1, data.pm3dStandBlend ?? 0, '%') || '') +
             (UI?.range('pm3d-rng-gest', 'Gesture speed', 10, 220, 5, data.pm3dGestureSpeed ?? 100, '%') || '') +
+            (UI?.range('pm3d-rng-rim', 'Silhouette rim glow', 0, 160, 1, data.pm3dRimStrength ?? 100, '%') || '') +
             sel3d('pm3dActiveChar', 'Edit character', charLabels.map((lbl, idx) => [String(idx), lbl]), String(activeIdx)) +
-            sel3d('pm3dActivePose', 'Selected pose', [['seated', 'Seated'], ['standing', 'Standing'], ['sit-to-stand', 'Sit → Stand'], ['lean-in', 'Lean In'], ['presenting', 'Presenting']], charPoses[activeIdx] || 'seated') +
-            swatchRow('pm3dActiveSuit', 'Selected suit color', suitSwatches, charSuits[activeIdx] || '#1d222c')
+            sel3d('pm3dActiveHair', 'Hair style', [['short', 'Short Executive'], ['bun', 'Sleek High Bun'], ['bald', 'Bald / Shaved'], ['swept', 'Swept Back'], ['bob', 'Long Bob'], ['crop', 'Textured Crop']], charHairs[activeIdx] || 'short') +
+            sel3d('pm3dActiveCostume', 'Costume style', [['suit', 'Classic Suit'], ['double', 'Double-Breasted'], ['blazer', 'Open Blazer'], ['turtleneck', 'Turtleneck Blazer'], ['coat', 'Executive Coat']], charCostumes[activeIdx] || 'suit') +
+            sel3d('pm3dActivePose', 'Selected pose', [['seated', 'Seated (Hands on Table)'], ['lean-in', 'Lean In'], ['standing', 'Standing'], ['sit-to-stand', 'Sit → Stand'], ['presenting', 'Presenting']], charPoses[activeIdx] || 'seated') +
+            swatchRow('pm3dActiveSuit', 'Selected suit color', suitSwatches, charSuits[activeIdx] || '#100e0d')
           );
         })();
 
         const camera3dHtml =
-          sel3d('pm3dCamera', 'Camera move', [['push', 'Executive Push'], ['sweep', 'Boardroom Sweep'], ['low', 'Low Power Angle'], ['orbit', 'Table Orbit']], data.pm3dCamera || 'push') +
+          sel3d('pm3dCamera', 'Camera move', [['push', 'Wide to Tight Push'], ['sweep', 'Table Sweep'], ['low', 'Low Power Angle'], ['orbit', 'Subtle Orbit']], data.pm3dCamera || 'push') +
           (UI?.range('pm3d-rng-speed', 'Camera speed', 15, 220, 5, data.pm3dSpeed ?? 100, '%') || '');
 
         const copyHtml =
@@ -18664,6 +18663,13 @@
           : '';
 
         const setPm = (patch) => window.tplSetContextualData('power-meeting', patch);
+        const setCharArr = (arrKey, fallbackArr, val) => {
+          const live = window.tplGetContextualData('power-meeting');
+          const idx = Math.max(0, Math.min(6, Number(live.pm3dActiveChar) || 0));
+          const arr = Array.isArray(live[arrKey]) && live[arrKey].length >= 7 ? [...live[arrKey]] : [...fallbackArr];
+          arr[idx] = val;
+          return arr;
+        };
         wirePreset();
         if (UI?.wireDropdown && container.querySelector('#pm-asset-dd-b')) {
           UI.wireDropdown(container, '#pm-asset-dd-b', '#pm-asset-dd-m', val => {
@@ -18675,64 +18681,35 @@
           const key = el.dataset.pm3dField;
           const onChange = () => {
             const val = el.type === 'checkbox' ? el.checked : el.value;
-            if (key === 'pmSelectedAsset') {
-              setPm({ pmSelectedAsset: val });
-              window.tplRenderContextualInspector?.('power-meeting');
-              return;
-            }
-            if (key === 'pm3dActiveChar') {
-              setPm({ pm3dActiveChar: Number(val) });
-              window.tplRenderContextualInspector?.('power-meeting');
-              return;
-            }
-            if (key === 'pm3dActivePose') {
-              const live = window.tplGetContextualData('power-meeting');
-              const idx = Math.max(0, Math.min(5, Number(live.pm3dActiveChar) || 0));
-              const arr = Array.isArray(live.pm3dCharPoses) ? [...live.pm3dCharPoses] : [...charPoses];
-              arr[idx] = val;
-              setPm({ pm3dGlobalPose: 'mixed', pm3dCharPoses: arr });
-              return;
-            }
-            if (key === 'pm3dActiveSuit') {
-              const live = window.tplGetContextualData('power-meeting');
-              const idx = Math.max(0, Math.min(5, Number(live.pm3dActiveChar) || 0));
-              const arr = Array.isArray(live.pm3dCharSuits) ? [...live.pm3dCharSuits] : [...charSuits];
-              arr[idx] = val;
-              setPm({ pm3dCharSuits: arr });
-              return;
-            }
+            if (key === 'pmSelectedAsset') { setPm({ pmSelectedAsset: val }); window.tplRenderContextualInspector?.('power-meeting'); return; }
+            if (key === 'pm3dActiveChar') { setPm({ pm3dActiveChar: Number(val) }); window.tplRenderContextualInspector?.('power-meeting'); return; }
+            if (key === 'pm3dActivePose') { setPm({ pm3dGlobalPose: 'mixed', pm3dCharPoses: setCharArr('pm3dCharPoses', defPoses, val) }); return; }
+            if (key === 'pm3dActiveHair') { setPm({ pm3dCharHairs: setCharArr('pm3dCharHairs', defHairs, val) }); return; }
+            if (key === 'pm3dActiveCostume') { setPm({ pm3dCharCostumes: setCharArr('pm3dCharCostumes', defCostumes, val) }); return; }
+            if (key === 'pm3dActiveSuit') { setPm({ pm3dCharSuits: setCharArr('pm3dCharSuits', defSuits, val) }); return; }
             setPm({ [key]: val });
           };
           el.addEventListener(el.type === 'checkbox' || el.tagName === 'SELECT' ? 'change' : 'input', onChange);
         });
         container.querySelectorAll('[data-pm3d-swatch]').forEach(sw => {
           sw.addEventListener('click', () => {
-            const key = sw.dataset.pm3dSwatch;
-            const hex = sw.dataset.hex;
-            if (key === 'pm3dActiveSuit') {
-              const live = window.tplGetContextualData('power-meeting');
-              const idx = Math.max(0, Math.min(5, Number(live.pm3dActiveChar) || 0));
-              const arr = Array.isArray(live.pm3dCharSuits) ? [...live.pm3dCharSuits] : [...charSuits];
-              arr[idx] = hex;
-              setPm({ pm3dCharSuits: arr });
-            } else {
-              setPm({ [key]: hex });
-            }
+            const key = sw.dataset.pm3dSwatch, hex = sw.dataset.hex;
+            if (key === 'pm3dActiveSuit') setPm({ pm3dCharSuits: setCharArr('pm3dCharSuits', defSuits, hex) });
+            else setPm({ [key]: hex });
             window.tplRenderContextualInspector?.('power-meeting');
           });
         });
         UI?.bindRange(container, '#pm3d-rng-speed', '%', v => setPm({ pm3dSpeed: v }));
         UI?.bindRange(container, '#pm3d-rng-stand', '%', v => setPm({ pm3dStandBlend: v }));
         UI?.bindRange(container, '#pm3d-rng-gest', '%', v => setPm({ pm3dGestureSpeed: v }));
+        UI?.bindRange(container, '#pm3d-rng-rim', '%', v => setPm({ pm3dRimStrength: v }));
         UI?.bindRange(container, '#pm3d-rng-tgloss', '%', v => setPm({ pm3dTableGloss: v }));
-        UI?.bindRange(container, '#pm3d-rng-cglow', '%', v => setPm({ pm3dCityGlow: v }));
-        UI?.bindRange(container, '#pm3d-rng-fog', '%', v => setPm({ pm3dFogDensity: v }));
         UI?.bindRange(container, '#pm3d-rng-lbright', '%', v => setPm({ pm3dLightBrightness: v }));
-        UI?.bindRange(container, '#pm3d-rng-sunelev', '°', v => setPm({ pm3dSunElevation: v }));
+        UI?.bindRange(container, '#pm3d-rng-fill', '%', v => setPm({ pm3dRoomFill: v }));
+        UI?.bindRange(container, '#pm3d-rng-fog', '%', v => setPm({ pm3dFogDensity: v }));
+        UI?.bindRange(container, '#pm3d-rng-fspd', '%', v => setPm({ pm3dFogSpeed: v }));
         UI?.bindRange(container, '#pm3d-rng-amb', '%', v => setPm({ pm3dAmbient: v }));
         UI?.bindRange(container, '#pm3d-rng-vig', '%', v => setPm({ pm3dVignette: v }));
-        UI?.bindRange(container, '#pm3d-rng-cdens', '%', v => setPm({ pm3dCloudDensity: v }));
-        UI?.bindRange(container, '#pm3d-rng-cspd', '%', v => setPm({ pm3dCloudSpeed: v }));
         container.querySelector('#pm-inp-hl')?.addEventListener('input', e => setPm({ headline: e.target.value }));
         container.querySelector('#pm-inp-sub')?.addEventListener('input', e => setPm({ subline: e.target.value }));
         return;
