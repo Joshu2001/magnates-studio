@@ -496,6 +496,17 @@
     const position = () => {
       if (disposed) return;
       const cfg = steps[step];
+      if (step === 0) {
+        const modal = document.getElementById('modal-top-template-customizer');
+        if (modal && getComputedStyle(modal).display !== 'none') {
+          modal.style.display = 'none';
+          document.body.classList.remove('rg-blank-project-mode');
+        }
+        const homeView = document.getElementById('home-templates-discovery');
+        if (homeView && getComputedStyle(homeView).display === 'none') {
+          homeView.style.display = 'block';
+        }
+      }
       const target = cfg?.getTarget();
       if (!target) {
         layer.style.display = 'none';
@@ -581,23 +592,31 @@
     position();
   }
 
-  function enterTemplatesHome(optionalQuery) {
-    // Always land on the Templates gallery — close any open editor modal or blank project mode first.
+  function forceTemplatesGalleryVisible() {
     document.body.classList.remove('rg-blank-project-mode');
     if (typeof window.closeTopTemplateCustomizer === 'function') {
-      window.closeTopTemplateCustomizer();
-    } else {
-      const modal = document.getElementById('modal-top-template-customizer');
-      if (modal) modal.style.display = 'none';
+      try { window.closeTopTemplateCustomizer(); } catch (_) {}
     }
+    const modal = document.getElementById('modal-top-template-customizer');
+    if (modal) modal.style.display = 'none';
+    document.querySelectorAll('.vector-export-modal').forEach((m) => {
+      if (m.style.display !== 'none') m.style.display = 'none';
+    });
+    const editorView = document.getElementById('editor-workspace');
+    if (editorView) editorView.style.display = 'none';
     if (typeof window.switchStudioView === 'function') {
-      window.switchStudioView('home');
-    } else {
-      const homeView = document.getElementById('home-templates-discovery');
-      if (homeView) homeView.style.display = 'block';
+      try { window.switchStudioView('home'); } catch (_) {}
     }
+    const homeView = document.getElementById('home-templates-discovery');
+    if (homeView) homeView.style.display = 'block';
+  }
+
+  function enterTemplatesHome(optionalQuery) {
+    // Always land on the Templates gallery — never leave any editor modal or blank project open.
+    forceTemplatesGalleryVisible();
     hideLanding();
     setTimeout(() => {
+      forceTemplatesGalleryVisible();
       if (optionalQuery) {
         const inp = document.getElementById('home-template-search-input');
         if (inp) {
@@ -609,6 +628,7 @@
         document.getElementById('home-templates-discovery')?.scrollTo?.({ top: 0, behavior: 'smooth' });
         window.scrollTo?.({ top: 0, behavior: 'smooth' });
         setTimeout(() => {
+          forceTemplatesGalleryVisible();
           document.querySelector('#home-templates-grid .home-tpl-card')?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
           setTimeout(startGettingStartedGuide, 260);
         }, 180);
@@ -1270,7 +1290,7 @@
       return;
     }
     mountLanding();
-    requestAnimationFrame(releaseBootCurtain);
+    requestAnimationFrame(() => requestAnimationFrame(releaseBootCurtain));
   }
 
   window.RegaarderLanding = {
