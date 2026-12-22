@@ -41558,14 +41558,28 @@ function renderTopTemplatePreviewStage() {
     const subjectImg = stage.querySelector('#sp-subject-img');
     const titleEl = stage.querySelector('#sp-title-h2');
     const subEl = stage.querySelector('#sp-subtitle-span');
+    const ensureSpEditMode = () => {
+      if (typeof topCustomizerState !== 'undefined' && !topCustomizerState.is3DMode && typeof window.syncUniversal3DStageMode === 'function') {
+        window.syncUniversal3DStageMode(true);
+      }
+    };
+    const showSpToolbar = (key, label, variant, el) => {
+      ensureSpEditMode();
+      const cur = window.RegaarderContextualToolbar?.getState?.();
+      if (cur?.visible && cur.objectKey === key && cur.anchorElement === el) {
+        window.RegaarderContextualToolbar?.updatePosition?.();
+        return;
+      }
+      window.RegaarderContextualToolbar?.showForObject({ contextType: 'template', objectKey: key, label, variant, anchorElement: el });
+    };
     const selectSpText = (el, key, label, fieldKey) => {
       if (!el) return;
       el.addEventListener('click', (ev) => {
         ev.stopPropagation();
-        window.RegaarderContextualToolbar?.showForObject({ contextType: 'template', objectKey: key, label, variant: 'text', anchorElement: el });
+        showSpToolbar(key, label, 'text', el);
       });
       el.addEventListener('focus', () => {
-        window.RegaarderContextualToolbar?.showForObject({ contextType: 'template', objectKey: key, label, variant: 'text', anchorElement: el });
+        showSpToolbar(key, label, 'text', el);
       });
       el.addEventListener('input', () => {
         const val = el.textContent || '';
@@ -41596,13 +41610,13 @@ function renderTopTemplatePreviewStage() {
           const dist = Math.hypot(ev.clientX - cx, ev.clientY - cy);
           if (dist <= (Math.max(lr.width, lr.height) / 2) + 12) {
             ev.stopPropagation();
-            window.RegaarderContextualToolbar?.showForObject({ contextType: 'template', objectKey: 'sp-spotlight', label: 'Spotlight Ring', variant: 'shape', anchorElement: liveSpot });
+            showSpToolbar('sp-spotlight', 'Spotlight Ring', 'shape', liveSpot);
             return;
           }
         }
         if (subjectImg) {
           ev.stopPropagation();
-          window.RegaarderContextualToolbar?.showForObject({ contextType: 'template', objectKey: 'fg', label: 'Spotlight Image', variant: 'media', anchorElement: subjectImg });
+          showSpToolbar('fg', 'Spotlight Image', 'media', subjectImg);
         }
       });
     }

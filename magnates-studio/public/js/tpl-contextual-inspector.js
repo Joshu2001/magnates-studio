@@ -9993,14 +9993,20 @@
             pEl.style.boxShadow = pIdx === idx ? '0 0 0 3px rgba(255,255,255,0.45),0 0 12px rgba(155,107,255,0.85)' : '0 0 8px rgba(0,0,0,0.6)';
           });
         }
+        if (data.spotRingColor) spot.style.borderColor = data.spotRingColor;
         const tWrap = stage.querySelector('#tpl-modal-preview-text');
         const tH2 = tWrap && (tWrap.querySelector('#sp-title-h2') || tWrap.querySelector('h2'));
+        const tSub = tWrap && tWrap.querySelector('#sp-subtitle-span');
         if (tWrap) tWrap.style.display = data.showTitle === false ? 'none' : '';
         if (tH2) {
           if (data.mainText !== undefined) tH2.textContent = data.mainText;
           if (data.fontFamily) tH2.style.fontFamily = data.fontFamily;
           if (data.fontSize) tH2.style.fontSize = Number(data.fontSize) + 'px';
           if (data.titleColor) tH2.style.color = data.titleColor;
+        }
+        if (tSub) {
+          if (data.subText !== undefined) tSub.textContent = data.subText;
+          if (data.subColor) tSub.style.color = data.subColor;
         }
         return;
       }

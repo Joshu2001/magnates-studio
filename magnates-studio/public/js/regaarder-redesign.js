@@ -6862,7 +6862,6 @@
             const ringEl = document.getElementById('customizer-live-spotlight');
             if (ringEl) ringEl.style.borderColor = hex;
           } else if (state.objectKey === 'text') {
-            if (activeTplId === 'podcast-speaker-split') window.tplSetContextualData?.(activeTplId, { captionAnimation: animVal });
             if (activeTplId === 'anim-dark-spotlight' || activeTplId === 'spotlight-lens-sweep') {
               window.tplSetContextualData?.(activeTplId, { titleColor: hex });
             }
@@ -6904,7 +6903,7 @@
       const domEl = (() => {
         const meta = HUMAN_OBJECT_CATALOG[state.objectKey];
         if (meta && meta.domSelector) return document.querySelector(meta.domSelector);
-        return null;
+        return getTargetDomElement();
       })();
       if (domEl) {
         domEl.style.opacity = String(val / 100);
@@ -7253,6 +7252,10 @@
                 <button type="button" class="rg-ctx-swatch-btn ${state.colorHex.toLowerCase() === hex.toLowerCase() ? 'is-active' : ''}" style="background:${hex};" data-ctx-swatch="${hex}" title="${hex}"></button>
               `).join('')}
             </div>
+            <label style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding:6px 4px 2px;border-top:1px solid rgba(255,255,255,0.08);font-size:11px;color:#AEABB8;cursor:pointer;">
+              <span>Custom</span>
+              <input type="color" data-ctx-custom-color value="${/^#[0-9a-f]{6}$/i.test(state.colorHex || '') ? state.colorHex : '#9b6bff'}" aria-label="Custom color" style="width:28px;height:22px;padding:0;border:1px solid rgba(255,255,255,0.16);border-radius:6px;background:transparent;cursor:pointer;">
+            </label>
           </div>
         </div>
         <div class="rg-ctx-identity-wrap">
@@ -7648,9 +7651,24 @@
           const hex = sw.getAttribute('data-ctx-swatch');
           if (hex) {
             applyColorToSelectedObject(hex);
+            toolbarEl.querySelectorAll('[data-ctx-swatch]').forEach((b) => {
+              b.classList.toggle('is-active', (b.getAttribute('data-ctx-swatch') || '').toLowerCase() === hex.toLowerCase());
+            });
+            const customPicker = toolbarEl.querySelector('[data-ctx-custom-color]');
+            if (customPicker && /^#[0-9a-f]{6}$/i.test(hex)) customPicker.value = hex;
             closeAllPopovers();
           }
         });
+      });
+      toolbarEl.querySelector('[data-ctx-custom-color]')?.addEventListener('input', (e) => {
+        e.stopPropagation();
+        const hex = e.target.value;
+        if (hex) {
+          applyColorToSelectedObject(hex);
+          toolbarEl.querySelectorAll('[data-ctx-swatch]').forEach((b) => {
+            b.classList.toggle('is-active', (b.getAttribute('data-ctx-swatch') || '').toLowerCase() === hex.toLowerCase());
+          });
+        }
       });
 
       // Bind Quick Style preset items inside Aa Style popover
@@ -7700,6 +7718,38 @@
       requestAnimationFrame(updatePosition);
     };
 
+    const cssColorToHex = (val) => {
+      if (!val) return null;
+      const s = String(val).trim();
+      if (/^#[0-9a-f]{6}$/i.test(s)) return s;
+      const shortHex = s.match(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/i);
+      if (shortHex) return `#${shortHex[1]}${shortHex[1]}${shortHex[2]}${shortHex[2]}${shortHex[3]}${shortHex[3]}`;
+      const rgb = s.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+      if (!rgb) return null;
+      const h = (n) => Math.max(0, Math.min(255, Number(n))).toString(16).padStart(2, '0');
+      return `#${h(rgb[1])}${h(rgb[2])}${h(rgb[3])}`;
+    };
+
+    const readObjectColorHex = (el, key) => {
+      const tplId = window.topCustomizerState?.currentTpl?.id;
+      const data = (tplId && typeof window.tplGetContextualData === 'function')
+        ? (window.tplGetContextualData(tplId) || {})
+        : {};
+      if (key === 'sp-subtitle' && data.subColor) return cssColorToHex(data.subColor);
+      if (key === 'sp-spotlight' && data.spotRingColor) return cssColorToHex(data.spotRingColor);
+      if (key === 'text' && (tplId === 'anim-dark-spotlight' || tplId === 'spotlight-lens-sweep') && data.titleColor) {
+        return cssColorToHex(data.titleColor);
+      }
+      if (el && el.isConnected) {
+        const cs = window.getComputedStyle(el);
+        if (key === 'sp-spotlight') return cssColorToHex(cs.borderTopColor || cs.borderColor);
+        if (state.variant === 'text' || key === 'text' || key === 'sp-subtitle') {
+          return cssColorToHex(el.style.color || cs.color);
+        }
+      }
+      return null;
+    };
+
     const showForObject = (opts) => {
       if (document.body.classList.contains('rg-cutout-editor-active') || document.getElementById('rg-inline-layer-editor')) {
         hide();
@@ -7729,6 +7779,9 @@
       state.previewOrbit = !!opts?.previewOrbit;
       state.confirmMode = null;
 
+      const syncedHex = readObjectColorHex(state.anchorElement, key);
+      if (syncedHex) state.colorHex = syncedHex;
+
       // Rewrite any selection box hover badge so engineering Z=3 // ... strings never appear
       const bpHoverTag = document.getElementById('magnates-bp-hover-tag');
       if (bpHoverTag) bpHoverTag.textContent = state.objectName;
@@ -7751,6 +7804,13 @@
       toolbarEl.classList.remove('is-visible');
       if (selectionFrameEl) selectionFrameEl.classList.remove('is-visible');
     };
+
+    // Keep active contenteditable text focused when clicking toolbar buttons so blur doesn't swallow actions
+    toolbarEl.addEventListener('mousedown', (e) => {
+      if (e.target && e.target.closest('button, [data-ctx-swatch], [data-ctx-cmd], [data-ctx-popover-trigger], [data-ctx-quick-style], [data-ctx-focus-inspector]')) {
+        e.preventDefault();
+      }
+    });
 
     // Allow dragging the contextual toolbar anywhere on the stage by grabbing its surface
     let tbDragging = false;
