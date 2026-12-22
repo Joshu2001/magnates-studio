@@ -2493,9 +2493,9 @@ body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="di
 #top-nav-bar .rg-sticky-search-bar {
   flex: 1 1 auto;
   min-width: 0;
-  max-width: 520px;
+  max-width: 960px;
   margin: 0 auto;
-  padding: 0 16px;
+  padding: 0 24px;
   display: flex;
   justify-content: center;
   opacity: 0;
@@ -2510,29 +2510,29 @@ body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="di
 }
 .rg-sticky-search-inner {
   width: 100%;
-  max-width: 500px;
+  max-width: 920px;
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 38px;
-  padding: 5px 12px;
+  height: 40px;
+  padding: 6px 14px;
   border-radius: 10px;
   background: #19191d;
-  border: 1px solid #262332;
+  border: 1px solid #312d40;
   box-shadow: none;
   box-sizing: border-box;
   transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 .rg-sticky-search-inner:hover {
-  border-color: #383447;
+  border-color: #413c54;
 }
 .rg-sticky-search-inner:focus-within {
   border-color: rgba(168, 128, 232, 0.6);
   box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.16);
 }
 .rg-sticky-search-inner svg {
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
   fill: none;
   stroke: #9C96AD;
   stroke-width: 1.9;
@@ -2546,7 +2546,7 @@ body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="di
   outline: none;
   background: transparent;
   color: #F6F4FA;
-  font-size: 13px;
+  font-size: 13.5px;
   font-family: inherit;
 }
 .rg-sticky-search-inner input::-webkit-search-cancel-button {
