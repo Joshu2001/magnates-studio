@@ -3379,14 +3379,14 @@ body.rg-ctx-toolbar-active #stage-tf-label {
   box-shadow: 0 0 28px rgba(155, 107, 255, 0.52), inset 0 0 16px rgba(155, 107, 255, 0.18) !important;
 }
 
-/* Active Selection Frame Overlay with 4 Crisp Corner Handles & Contoured Lasso Mode */
+/* Active Selection Frame Overlay with 4 Crisp Corner Handles (Calm, No Neon Glow) */
 .rg-ctx-selection-frame {
   position: fixed;
   z-index: 100040;
   pointer-events: none;
-  border: 2px solid #9B6BFF;
-  border-radius: 10px;
-  box-shadow: 0 0 12px rgba(155, 107, 255, 0.28);
+  border: 1.5px solid #9B6BFF;
+  border-radius: 6px;
+  box-shadow: none;
   display: none;
   transition: opacity 0.12s ease;
 }
@@ -3398,20 +3398,20 @@ body.rg-ctx-toolbar-active #stage-tf-label {
 .rg-ctx-selection-frame.is-light-bg,
 body.rm-theme-light .rg-ctx-selection-frame {
   border-color: var(--accent-primary, #2E0A29);
-  box-shadow: 0 0 22px rgba(46, 10, 41, 0.42), inset 0 0 12px rgba(46, 10, 41, 0.14);
+  box-shadow: none;
 }
 
 .rg-ctx-selection-frame.is-light-bg .rg-ctx-corner-handle,
 body.rm-theme-light .rg-ctx-selection-frame .rg-ctx-corner-handle {
   border-color: var(--accent-primary, #2E0A29);
-  box-shadow: 0 0 8px rgba(46, 10, 41, 0.65), 0 2px 4px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 
 /* Contoured Dashed Lasso / Capsule Silhouette */
 .rg-ctx-selection-frame.is-lasso {
-  border: 2px dashed #C084FC !important;
+  border: 1.5px dashed rgba(192, 132, 252, 0.85) !important;
   border-radius: 9999px !important;
-  box-shadow: 0 0 28px rgba(192, 132, 252, 0.65), inset 0 0 16px rgba(155, 107, 255, 0.35) !important;
+  box-shadow: none !important;
 }
 
 .rg-ctx-selection-frame.is-lasso .rg-ctx-corner-handle {
@@ -3420,12 +3420,12 @@ body.rm-theme-light .rg-ctx-selection-frame .rg-ctx-corner-handle {
 
 .rg-ctx-corner-handle {
   position: absolute;
-  width: 10px;
-  height: 10px;
-  background: #F5F0FF;
-  border: 2px solid #823CF0;
-  border-radius: 2.5px;
-  box-shadow: 0 0 10px rgba(155, 107, 255, 0.9), 0 2px 4px rgba(0, 0, 0, 0.5);
+  width: 9px;
+  height: 9px;
+  background: #FFFFFF;
+  border: 1.5px solid #823CF0;
+  border-radius: 2px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
   pointer-events: auto;
 }
 
@@ -3506,13 +3506,13 @@ body.rg-cutout-editor-active #stage-tf-box {
   z-index: 100045;
   height: 40px;
   min-height: 40px;
-  padding: 0 6px;
-  background: rgba(24, 21, 34, 0.96);
-  border: 1px solid rgba(155, 107, 255, 0.24);
-  border-radius: 10px;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  padding: 0 10px;
+  background: rgba(18, 17, 24, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(28px) saturate(140%);
+  -webkit-backdrop-filter: blur(28px) saturate(140%);
   display: none;
   align-items: center;
   gap: 4px;
@@ -3520,27 +3520,16 @@ body.rg-cutout-editor-active #stage-tf-box {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   color: var(--rg-toolbar-icon-primary);
   pointer-events: auto;
-  transition: opacity 0.14s cubic-bezier(0.16, 1, 0.3, 1), transform 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 0.14s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .rg-ctx-toolbar.is-visible {
   display: inline-flex;
 }
 
-/* Pointer Caret / Beak Visually Connecting Toolbar to Selected Object */
+/* Hidden on pill-style glass toolbar for cleaner silhouette */
 .rg-ctx-pointer-beak {
-  position: absolute;
-  bottom: -6px;
-  left: 50%;
-  width: 10px;
-  height: 10px;
-  background: #181522;
-  border-right: 1px solid rgba(155, 107, 255, 0.28);
-  border-bottom: 1px solid rgba(155, 107, 255, 0.28);
-  transform: translateX(-50%) rotate(45deg);
-  pointer-events: none;
-  box-shadow: none;
-  z-index: -1;
+  display: none !important;
 }
 
 .rg-ctx-pointer-beak.is-top {
@@ -5504,11 +5493,11 @@ body.rg-cutout-editor-active #stage-tf-box {
   transition: opacity 0.16s ease, filter 0.16s ease;
 }
 
-/* Mute the slim top stage strip whenever the floating contextual toolbar is active so the active tool always leads. */
-body.rg-ctx-toolbar-active #tpl-modal-preview-canvas-box > #tpl-modal-stage-toolbar:not(:hover):not(:focus-within) {
-  opacity: 0.38;
-  filter: saturate(0.2);
-  box-shadow: none;
+/* Hide the persistent top stage strip whenever the floating glass pill toolbar is active so the two never clash. */
+body.rg-ctx-toolbar-active #tpl-modal-preview-canvas-box > #tpl-modal-stage-toolbar {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  box-shadow: none !important;
 }
 
 #tpl-modal-stage-toolbar #paper-rip-mode-switcher,

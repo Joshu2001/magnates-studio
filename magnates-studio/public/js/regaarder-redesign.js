@@ -6741,39 +6741,18 @@
       const margin = 14;
       const positionRect=state.anchorRect || targetRect;
 
-      // Default: center horizontally above the selected object's bounding box
-      const objectCenterX = positionRect.left + (positionRect.width / 2);
-      let left = objectCenterX - (tbWidth / 2);
-      let top = positionRect.top - tbHeight - margin;
+      // Anchor the floating pill toolbar stably centered relative to the stage (never jumps with selection box drags!)
+      const stageCenterX = stageRect.left + (stageRect.width / 2);
+      let left = stageCenterX - (tbWidth / 2);
+      const isFullBleedTarget = state.objectKey === 'sp-dim' || (targetRect.height >= stageRect.height * 0.65 && targetRect.width >= stageRect.width * 0.65);
+      let top = (stageRect.top - tbHeight - 10) >= 64
+        ? (stageRect.top - tbHeight - 10)
+        : Math.max(106, stageRect.top + 8);
       let isFlippedBelow = false;
 
-      // Collision awareness against top navigation / scene toolbar
-      const minTop = Math.max(106, stageRect.top + 8);
-      const maxBottom = Math.min(window.innerHeight - 64, stageRect.bottom - 54);
-      const isFullBleedTarget = targetRect.height >= stageRect.height * 0.65 && targetRect.width >= stageRect.width * 0.65;
-
-      if (isFullBleedTarget && (stageRect.top - tbHeight - 10) >= 64) {
-        // Keep full-bleed stage selections completely uncovered by docking cleanly above the preview frame
-        top = stageRect.top - tbHeight - 10;
-        isFlippedBelow = false;
-      } else if (top < minTop) {
-        const belowTop = positionRect.bottom + margin;
-        if (belowTop + tbHeight <= maxBottom) {
-          top = belowTop;
-          isFlippedBelow = true;
-        } else {
-          top = minTop;
-        }
-      }
-      if (!isFullBleedTarget && top + tbHeight > maxBottom) {
-        top = Math.max(minTop, maxBottom - tbHeight);
-      }
-
-      // Apply user drag offset, then clamp within stage/viewport bounds
+      // Apply user drag offset, then clamp horizontally within stage/viewport bounds
       left += state.dragOffsetX || 0;
       top += state.dragOffsetY || 0;
-      if (!isFullBleedTarget && top < minTop) top = minTop;
-      if (!isFullBleedTarget && top + tbHeight > maxBottom) top = Math.max(minTop, maxBottom - tbHeight);
 
       // Collision awareness against left rail and right inspector sidebar
       const previewCol = document.getElementById('tpl-modal-preview-column');
@@ -6798,7 +6777,7 @@
       if (beakEl) {
         const isDetached = Math.abs(state.dragOffsetX || 0) > 6 || Math.abs(state.dragOffsetY || 0) > 6;
         beakEl.style.display = isDetached ? 'none' : '';
-        const beakLeft = Math.max(24, Math.min(tbWidth - 24, objectCenterX - left));
+        const beakLeft = Math.max(24, Math.min(tbWidth - 24, stageCenterX - left));
         beakEl.style.left = `${Math.round(beakLeft)}px`;
         beakEl.classList.toggle('is-top', isFlippedBelow);
       }
@@ -7411,7 +7390,7 @@
           ${primaryButtonsHtml}
         </div>
 
-        ${state.contextType === 'template' && (state.objectKey === 'text' || state.variant === 'text' || state.variant === 'media') ? `
+        ${state.contextType === 'template' ? `
           <div class="rg-ctx-section rg-caption-tools" aria-label="Animation tools">
             <button type="button" class="rg-ctx-prop-btn" data-caption-animation-open aria-label="Open Animations Library" title="Open Animations Library">
               ${LUCIDE_ICONS.effectsTab}
