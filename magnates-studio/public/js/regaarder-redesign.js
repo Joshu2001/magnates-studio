@@ -5161,9 +5161,9 @@
     const toolbarTitleEl = universalShellRefs.sceneToolbar.querySelector('.rg-scene-title');
     const activeStateRef = (typeof topCustomizerState !== 'undefined' ? topCustomizerState : window.topCustomizerState);
     const activeScTitle = (Array.isArray(window.projectScenes) && window.projectScenes[window.activeStoryboardSceneIndex || 0]?.title) || '';
-    const sceneTitleText = (legacyTitleEl && legacyTitleEl.textContent.trim())
-      || activeStateRef?.currentTpl?.title
+    const sceneTitleText = activeStateRef?.currentTpl?.title
       || activeStateRef?.currentTpl?.name
+      || (legacyTitleEl && legacyTitleEl.textContent.trim())
       || activeScTitle
       || 'Studio Scene Editor';
     if (toolbarTitleEl) {
@@ -5489,7 +5489,15 @@
         }
       }
     } else if (liveCustomLayerRoot) {
+      distributedNodesLog.push({ node: liveCustomLayerRoot, parent: liveCustomLayerRoot.parentNode, nextSibling: liveCustomLayerRoot.nextSibling });
       panes.content.appendChild(liveCustomLayerRoot);
+    } else if (activeTplId && window.MotionTemplateEffects?.supports?.(activeTplId) && typeof window.MotionTemplateEffects.inspector === 'function') {
+      const mteHost = document.createElement('div');
+      mteHost.className = 'rg-mte-content-host';
+      try {
+        window.MotionTemplateEffects.inspector(activeTplId, mteHost);
+        if (mteHost.children.length > 0) panes.content.appendChild(mteHost);
+      } catch (e) { console.warn('[organizeUniversalTemplateControls] MotionTemplateEffects inspector failed:', activeTplId, e); }
     } else {
       if (activeTplId === 'balance' && liveDyn?.querySelector('[data-stage-backdrops]')) {
         const backdrop = liveDyn.querySelector('[data-stage-backdrops]');
@@ -6839,6 +6847,12 @@
             }
             const subEl = document.getElementById('sp-subtitle-span');
             if (subEl) subEl.style.color = hex;
+          } else if (state.objectKey === 'gf-frame') {
+            if (activeTplId === 'gold-frame-spin') {
+              window.tplSetContextualData?.(activeTplId, { frameColor: hex });
+            }
+            const frameEl = document.getElementById('customizer-live-frame');
+            if (frameEl) frameEl.style.borderColor = hex;
           } else if (state.objectKey === 'sp-dim') {
             if (activeTplId === 'anim-dark-spotlight' || activeTplId === 'spotlight-lens-sweep') {
               window.tplSetContextualData?.(activeTplId, { dimColor: hex });
@@ -6886,6 +6900,16 @@
       }
       if (String(state.objectKey || '').startsWith('cw_') && typeof window.applyCorporateWallToolbarAction === 'function') {
         window.applyCorporateWallToolbarAction('opacity', state.objectKey, val);
+        return;
+      }
+      if (state.objectKey === 'gf-frame') {
+        const activeTplId = window.topCustomizerState?.currentTpl?.id;
+        const op = Math.max(0.1, Math.min(1, val / 100));
+        if (activeTplId === 'gold-frame-spin') {
+          window.tplSetContextualData?.(activeTplId, { frameOpacity: op });
+        }
+        const frameEl = document.getElementById('customizer-live-frame');
+        if (frameEl) frameEl.style.opacity = String(op);
         return;
       }
       if (state.objectKey === 'sp-dim') {
@@ -7882,6 +7906,7 @@
       const data = (tplId && typeof window.tplGetContextualData === 'function')
         ? (window.tplGetContextualData(tplId) || {})
         : {};
+      if (key === 'gf-frame') return cssColorToHex(data.frameColor || '#f59e0b');
       if (key === 'sp-subtitle' && data.subColor) return cssColorToHex(data.subColor);
       if (key === 'sp-dim') return cssColorToHex(data.dimColor || '#000000');
       if (key === 'sp-spotlight' && data.spotRingColor) return cssColorToHex(data.spotRingColor);

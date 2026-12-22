@@ -9965,6 +9965,16 @@
       fxc = stage.querySelector(`#fx-container-${tplId}`);
     }
 
+    if (tplId === 'gold-frame-spin') {
+      const frame = stage.querySelector('#customizer-live-frame');
+      if (frame) {
+        if (data.frameColor) frame.style.borderColor = data.frameColor;
+        if (data.frameWidth !== undefined) frame.style.borderWidth = Number(data.frameWidth) + 'px';
+        if (data.frameOpacity !== undefined) frame.style.opacity = String(data.frameOpacity);
+        return;
+      }
+    }
+
     if (tplId === 'anim-dark-spotlight' || tplId === 'spotlight-lens-sweep') {
       const spot = stage.querySelector('#customizer-live-spotlight');
       const kfs = (typeof window.__getSpotlightKfs === 'function') ? window.__getSpotlightKfs(data) : null;

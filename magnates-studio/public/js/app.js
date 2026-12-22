@@ -26477,6 +26477,16 @@ async function handleConfirmSaveAsTemplate() {
     timeToApply: 'Instant',
     requires: ['custom'],
     isCustom: true,
+    sourceTplId: topCustomizerState?.currentTpl?.sourceTplId || topCustomizerState?.currentTpl?.id || '',
+    savedCustomData: (topCustomizerState?.currentTpl && typeof window.tplGetContextualData === 'function')
+      ? (() => { try { return JSON.parse(JSON.stringify(window.tplGetContextualData(topCustomizerState.currentTpl.id) || {})); } catch (_) { return null; } })()
+      : null,
+    savedTransforms: topCustomizerState?.transforms
+      ? (() => { try { return JSON.parse(JSON.stringify(topCustomizerState.transforms)); } catch (_) { return null; } })()
+      : null,
+    savedMainText: topCustomizerState?.mainText || '',
+    savedSubText: topCustomizerState?.subText || '',
+    savedTextColor: topCustomizerState?.textColor || '',
     createdAt: Date.now(),
     tags: ['Custom', 'My Templates', chosenCategory],
     defaultImage: thumbDataUrl || (topCustomizerState?.primaryUrl) || 'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?w=400',
@@ -35188,7 +35198,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
     } else if (tplId === 'gold-frame-spin') {
       fxContainer.innerHTML = `
         <div style="position: absolute; inset: 0; background: #0a0806; display: flex; align-items: center; justify-content: center; padding: 16px; overflow: hidden;">
-          <div id="fx-frame-${tplId}" style="position: relative; width: 80%; height: 80%; border-radius: 8px; overflow: hidden; border: 4px solid rgba(245, 158, 11, 0.95); box-shadow: 0 15px 35px rgba(0,0,0,0.95);">
+          <div id="fx-frame-${tplId}" style="position: relative; width: 80%; height: 80%; border-radius: 8px; overflow: hidden; border: 4px solid ${(typeof window.tplGetContextualData === 'function' && window.tplGetContextualData(tplId)?.frameColor) || 'rgba(245, 158, 11, 0.95)'}; box-shadow: 0 15px 35px rgba(0,0,0,0.95);">
             <img src="${tpl.defaultImage}" alt="Gold Frame" style="width: 100%; height: 100%; object-fit: cover; filter: sepia(0.35) contrast(1.25);" />
           </div>
         </div>
@@ -38296,6 +38306,22 @@ window.syncUniversal3DStageMode = function (is3D) {
       lbl.textContent = is3D ? 'Edit mode' : 'Enable editing';
     }
   });
+
+  if (!is3D) {
+    // Switching back to Video mode: hide object toolbar & replay using the latest edited state
+    window.RegaarderContextualToolbar?.hide?.();
+    const activeId = topCustomizerState.currentTpl?.id;
+    if (activeId && typeof window.tplGetContextualData === 'function' && typeof window.tplUpdateStageWithContextualData === 'function') {
+      try {
+        window.tplUpdateStageWithContextualData(activeId, window.tplGetContextualData(activeId) || {});
+      } catch (_) {}
+    }
+    if (typeof window.renderCustomizerFrameAtTime === 'function') {
+      try {
+        window.renderCustomizerFrameAtTime(topCustomizerState.currentTime || 0);
+      } catch (_) {}
+    }
+  }
 };
 
 window.openNative3DWorkshop = async function () {
@@ -39045,6 +39071,29 @@ function openTopTemplateCustomizer(tpl) {
       ], customTracedRoutes: []
     });
   }
+  // 1. Populate Header info FIRST so contextual inspector & scene toolbar never fall back to 'Studio Scene Editor'
+  const titleEl = document.getElementById('tpl-modal-title');
+  if (titleEl) titleEl.textContent = (tpl.title || tpl.name || 'Untitled Scene').split('(')[0].trim();
+  const badgeEl = document.getElementById('tpl-modal-badge');
+  if (badgeEl) badgeEl.textContent = tpl.badge || 'PRO FX';
+  const descEl = document.getElementById('tpl-modal-desc');
+  if (descEl) descEl.textContent = tpl.description || 'Customize template layers before applying to timeline.';
+
+  // Restore saved customizations when reopening a user-created template ("Turn into template")
+  if (tpl.isCustom && tpl.savedCustomData && typeof tpl.savedCustomData === 'object') {
+    topCustomizerState.customData = topCustomizerState.customData || {};
+    topCustomizerState.customData[tpl.id] = JSON.parse(JSON.stringify(tpl.savedCustomData));
+    if (tpl.sourceTplId) {
+      topCustomizerState.customData[tpl.sourceTplId] = JSON.parse(JSON.stringify(tpl.savedCustomData));
+    }
+  }
+  if (tpl.isCustom && tpl.savedTransforms) {
+    topCustomizerState.transforms = JSON.parse(JSON.stringify(tpl.savedTransforms));
+  }
+  if (tpl.isCustom && tpl.savedMainText) topCustomizerState.mainText = tpl.savedMainText;
+  if (tpl.isCustom && tpl.savedSubText) topCustomizerState.subText = tpl.savedSubText;
+  if (tpl.isCustom && tpl.savedTextColor) topCustomizerState.textColor = tpl.savedTextColor;
+
   if (typeof window.tplRenderContextualInspector === 'function') {
     try {
       window.tplRenderContextualInspector(tpl.id);
@@ -39052,14 +39101,6 @@ function openTopTemplateCustomizer(tpl) {
       console.error('[openTopTemplateCustomizer] Contextual inspector error for', tpl.id, inspErr);
     }
   }
-
-  // 1. Populate Header info
-  const titleEl = document.getElementById('tpl-modal-title');
-  if (titleEl) titleEl.textContent = tpl.title.split('(')[0].trim();
-  const badgeEl = document.getElementById('tpl-modal-badge');
-  if (badgeEl) badgeEl.textContent = tpl.badge || 'PRO FX';
-  const descEl = document.getElementById('tpl-modal-desc');
-  if (descEl) descEl.textContent = tpl.description || 'Customize template layers before applying to timeline.';
 
   // 2. Populate Media inputs and thumbs
   const primaryThumb = document.getElementById('tpl-modal-thumb-primary');
@@ -41335,14 +41376,39 @@ function renderTopTemplatePreviewStage() {
       </div>
     `;
   } else if (tplId === 'gold-frame-spin') {
+    const gfData = (typeof window.tplGetContextualData === 'function') ? (window.tplGetContextualData(tplId) || {}) : {};
+    const frameCol = gfData.frameColor || 'rgba(245, 158, 11, 0.95)';
+    const frameW = Number(gfData.frameWidth ?? 4);
+    const frameOp = gfData.frameOpacity !== undefined ? Number(gfData.frameOpacity) : currentOpacity;
     stage.innerHTML = `
       <div id="customizer-stage-inner" style="position: absolute; inset: 0; background: #090807; display: flex; align-items: center; justify-content: center; padding: 20px; overflow: hidden; cursor: crosshair;">
         ${textBehindHtml}
-        <div id="customizer-live-frame" style="position: relative; width: 82%; height: 82%; border-radius: 8px; overflow: hidden; border: 4px solid rgba(245, 158, 11, 0.95); box-shadow: 0 20px 45px rgba(0,0,0,0.95); z-index: ${subjectZ}; opacity: ${currentOpacity};">
-          <img id="customizer-live-fg" src="${prim}" alt="Framed" style="width: 100%; height: 100%; object-fit: cover; filter: sepia(0.3) contrast(1.2);" />
+        <div id="customizer-live-frame" data-object-key="gf-frame" aria-label="Frame Border" style="position: relative; width: 82%; height: 82%; border-radius: 8px; overflow: hidden; border: ${frameW}px solid ${frameCol}; box-shadow: 0 20px 45px rgba(0,0,0,0.95); z-index: ${subjectZ}; opacity: ${frameOp}; cursor: pointer;">
+          <img id="customizer-live-fg" data-object-type="foreground" data-object-key="fg" src="${prim}" alt="Framed" style="width: 100%; height: 100%; object-fit: cover; filter: sepia(0.3) contrast(1.2); cursor: pointer;" />
         </div>
       </div>
     `;
+    const gfFrame = stage.querySelector('#customizer-live-frame');
+    const gfImg = stage.querySelector('#customizer-live-fg');
+    const ensureGfEditMode = () => {
+      if (typeof topCustomizerState !== 'undefined' && !topCustomizerState.is3DMode && typeof window.syncUniversal3DStageMode === 'function') {
+        window.syncUniversal3DStageMode(true);
+      }
+    };
+    if (gfFrame) {
+      gfFrame.addEventListener('click', (ev) => {
+        if (ev.target.closest?.('.rg-ctx-toolbar')) return;
+        ev.stopPropagation();
+        ensureGfEditMode();
+        const r = gfFrame.getBoundingClientRect();
+        const nearEdge = (ev.clientX - r.left <= 24) || (r.right - ev.clientX <= 24) || (ev.clientY - r.top <= 24) || (r.bottom - ev.clientY <= 24);
+        if (nearEdge) {
+          window.RegaarderContextualToolbar?.showForObject({ contextType: 'template', objectKey: 'gf-frame', label: 'Frame Border', variant: 'shape', anchorElement: gfFrame });
+        } else if (gfImg) {
+          window.RegaarderContextualToolbar?.showForObject({ contextType: 'template', objectKey: 'fg', label: 'Framed Image', variant: 'media', anchorElement: gfImg });
+        }
+      });
+    }
   } else if (tplId === 'magnates-paper-vector-cutout') {
     stage.innerHTML = `
       <div id="customizer-stage-inner" style="position: absolute; inset: 0; background: #08090d; overflow: hidden; cursor: crosshair;">
@@ -42996,6 +43062,9 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
   } else if (tplId === 'gold-frame-spin') {
     const frame = document.getElementById('customizer-live-frame');
     if (frame) {
+      const gfData = (typeof window.tplGetContextualData === 'function') ? (window.tplGetContextualData(tplId) || {}) : {};
+      if (gfData.frameColor) frame.style.borderColor = gfData.frameColor;
+      if (gfData.frameOpacity !== undefined) frame.style.opacity = String(gfData.frameOpacity);
       const tiltX = Math.sin(localSceneT * 1.2) * 8 * depthFactor;
       const tiltY = Math.cos(localSceneT * 1.0) * 10 * depthFactor;
       frame.style.transform = `perspective(800px) rotateX(${tiltX}deg) rotateY(${tiltY}deg) scale(1.02)`;
