@@ -31,8 +31,7 @@
       id: 'portrait',
       label: 'Live Background Swap',
       durationMs: 9000,
-      kicker: 'One Cutout · Any World',
-      title: 'Motion Stories',
+      hideTitle: true,
       headline: ['Cinematic edits,'],
       accent: 'already built for you.',
       subtitle: 'Swap in your photos and text. No effects, layers, or guesswork to figure out.',
@@ -59,7 +58,6 @@
           cls: 'is-card-3',
           alt: 'Renaissance coastal colonnade at sunset',
           cast: {
-            title: 'EMPIRES & LEGENDS',
             subject: '/assets/landing/royal-king-concept-01.webp',
             // Exact 8-spectator lineup mirrored from carnival-archive.js
             crowd: [
@@ -664,8 +662,6 @@
                   <div class="rg-lp-archive-viewport">
                     <img class="rg-lp-arch-bg" src="${c.src}" alt="" loading="lazy" decoding="async">
                     ${c.cast ? `
-                      <div class="rg-lp-arch-streak"></div>
-                      <div class="rg-lp-arch-title">${c.cast.title}</div>
                       <img class="rg-lp-arch-subject" src="${c.cast.subject}" alt="" loading="lazy" decoding="async">
                       ${c.cast.crowd.map((m) => `<img class="rg-lp-arch-crowd ${m.cls}" src="${m.src}" alt="" loading="lazy" decoding="async">`).join('')}
                     ` : ''}
