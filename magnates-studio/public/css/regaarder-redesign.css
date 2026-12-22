@@ -5606,9 +5606,9 @@ body.rg-ctx-toolbar-active #tpl-modal-preview-canvas-box > #tpl-modal-stage-tool
 
 @media (min-width: 1024px) {
   .rg-template-layout #tpl-modal-layers-panel {
-    flex-basis: var(--rg-template-inspector, 388px) !important;
-    width: var(--rg-template-inspector, 388px) !important;
-    max-width: var(--rg-template-inspector, 388px) !important;
+    flex-basis: var(--rg-template-inspector, 308px) !important;
+    width: var(--rg-template-inspector, 308px) !important;
+    max-width: var(--rg-template-inspector, 308px) !important;
     box-sizing: border-box;
   }
 
@@ -6495,7 +6495,13 @@ body.rg-ctx-toolbar-active #tpl-modal-preview-canvas-box > #tpl-modal-stage-tool
 .rg-ai-select-menu button:is(:hover,:focus-visible,[aria-selected="true"]) { background: #292335; }
 #modal-top-template-customizer:has(.rg-inline-storyboard-host[style*="display: flex"]) #tpl-modal-stage-toolbar { opacity: 1 !important; pointer-events: auto !important; }
 /* Shared dark native scrollbars retain wheel, touch and keyboard scrolling. */
-#modal-top-template-customizer *, #rg-global-search-modal * { scrollbar-color: #514a5d transparent; scrollbar-width: thin; }
+#modal-top-template-customizer *, #rg-global-search-modal * { scrollbar-color: transparent transparent; scrollbar-width: auto; }
+#modal-top-template-customizer *:hover, #rg-global-search-modal *:hover { scrollbar-color: rgba(255,255,255,0.18) transparent; }
+#modal-top-template-customizer *::-webkit-scrollbar, #rg-global-search-modal *::-webkit-scrollbar { width: 8px; height: 8px; }
+#modal-top-template-customizer *::-webkit-scrollbar-track, #rg-global-search-modal *::-webkit-scrollbar-track { background: transparent; }
+#modal-top-template-customizer *::-webkit-scrollbar-thumb, #rg-global-search-modal *::-webkit-scrollbar-thumb { background: transparent; border-radius: 999px; border: 2px solid transparent; background-clip: content-box; }
+#modal-top-template-customizer *:hover::-webkit-scrollbar-thumb, #rg-global-search-modal *:hover::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.20); background-clip: content-box; }
+#modal-top-template-customizer *::-webkit-scrollbar-thumb:hover, #rg-global-search-modal *::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.34); background-clip: content-box; }
 #modal-top-template-customizer *::-webkit-scrollbar, #rg-global-search-modal *::-webkit-scrollbar { width: 12px; height: 12px; background: transparent; }
 #modal-top-template-customizer *::-webkit-scrollbar-track, #rg-global-search-modal *::-webkit-scrollbar-track { background: transparent; }
 #modal-top-template-customizer *::-webkit-scrollbar-button, #rg-global-search-modal *::-webkit-scrollbar-button { display: none; }
