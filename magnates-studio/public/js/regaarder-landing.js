@@ -21,10 +21,10 @@
       accent: 'cinematic videos.',
       subtitle: 'Pick a scene, drop in your images, and get the documentary look. No editing theory or complex tools required.',
       layers: [
-        { src: '/clean_mountain_backdrop.png', cls: 'is-bg' },
-        { src: '/parallax_cloud_wisps.png', cls: 'is-clouds' },
-        { src: '/parallax_mountain_ridge_cutout.png', cls: 'is-mid' },
-        { src: '/parallax_hiker_cutout.png', cls: 'is-fg' },
+        { src: '/clean_mountain_backdrop.webp', cls: 'is-bg' },
+        { src: '/parallax_cloud_wisps.webp', cls: 'is-clouds' },
+        { src: '/parallax_mountain_ridge_cutout.webp', cls: 'is-mid' },
+        { src: '/parallax_hiker_cutout.webp', cls: 'is-fg' },
       ],
     },
     {
@@ -38,9 +38,9 @@
       subtitle: 'Swap in your photos and text. No effects, layers, or guesswork to figure out.',
       hasWipe: true,
       layers: [
-        { src: '/boardroom_scene_hd.jpg', cls: 'is-bg is-swap-base' },
-        { src: '/tokyo_1987_cinematic.jpg', cls: 'is-bg is-swap-alt' },
-        { src: '/ceo_portrait_alpha_cutout.png', cls: 'is-fg is-ceo' },
+        { src: '/boardroom_scene_hd.webp', cls: 'is-bg is-swap-base' },
+        { src: '/tokyo_1987_cinematic.webp', cls: 'is-bg is-swap-alt' },
+        { src: '/ceo_portrait_alpha_cutout.webp', cls: 'is-fg is-ceo' },
       ],
     },
     {
@@ -60,7 +60,7 @@
           alt: 'Renaissance coastal colonnade at sunset',
           cast: {
             title: 'EMPIRES & LEGENDS',
-            subject: '/assets/landing/royal-king-concept-01.png',
+            subject: '/assets/landing/royal-king-concept-01.webp',
             // Exact 8-spectator lineup mirrored from carnival-archive.js
             crowd: [
               { src: '/assets/carnival-archive/spectator-hat.webp',   cls: 'is-sp-1' }, // left-hat     (.300, .440, .51)
@@ -87,8 +87,8 @@
       title: 'Documentary Portraits',
       kicker: 'Depth Cutout',
       tag: '4K Ready',
-      bg: '/creator_background_plate.png',
-      fg: '/portrait_cutout_clean.png',
+      bg: '/creator_background_plate.webp',
+      fg: '/portrait_cutout_clean.webp',
       fgCls: 'is-fg-portrait',
       query: 'portrait',
     },
@@ -96,9 +96,9 @@
       title: 'Historical Scenes',
       kicker: 'Parallax World',
       tag: 'Multi-Layer',
-      bg: '/clean_mountain_backdrop.png',
-      mid: '/parallax_mountain_ridge_cutout.png',
-      fg: '/parallax_cloud_wisps.png',
+      bg: '/clean_mountain_backdrop.webp',
+      mid: '/parallax_mountain_ridge_cutout.webp',
+      fg: '/parallax_cloud_wisps.webp',
       fgCls: 'is-fg-clouds',
       query: 'documentary',
     },
@@ -106,8 +106,8 @@
       title: 'Business Storytelling',
       kicker: 'Press Reveal',
       tag: '3D Motion',
-      bg: '/countdown_warroom_clean_bg.png',
-      fg: '/forbes_article_reference.png',
+      bg: '/countdown_warroom_clean_bg.webp',
+      fg: '/forbes_article_reference.webp',
       fgCls: 'is-fg-card',
       query: 'forbes',
     },
@@ -115,9 +115,9 @@
       title: 'Cinematic Reveals',
       kicker: '2.5D Camera',
       tag: 'Auto Depth',
-      bg: '/clean_mountain_backdrop.png',
-      mid: '/parallax_mountain_ridge_cutout.png',
-      fg: '/parallax_hiker_cutout.png',
+      bg: '/clean_mountain_backdrop.webp',
+      mid: '/parallax_mountain_ridge_cutout.webp',
+      fg: '/parallax_hiker_cutout.webp',
       fgCls: 'is-fg-hiker',
       titleOverlay: 'THE HIDDEN PEAK',
       query: 'parallax',
@@ -273,6 +273,7 @@
     playToken++;
     el.classList.add('is-leaving');
     setTimeout(() => el.classList.add('is-hidden'), 260);
+    window.RegaarderEngineLoader?.loadAll();
   }
 
   function scheduleNext(overlay, delayMs) {
@@ -808,9 +809,9 @@
               <span class="rg-lp-pipe-arrow" aria-hidden="true">›</span>
               <div class="rg-lp-pipe-step">
                 <div class="rg-lp-pipe-vis is-tpl-swap">
-                  <div class="rg-lp-swap-plane is-old"><img src="/ceo_portrait_alpha_cutout.png" alt="" loading="lazy" decoding="async"></div>
+                  <div class="rg-lp-swap-plane is-old"><img src="/ceo_portrait_alpha_cutout.webp" alt="" loading="lazy" decoding="async"></div>
                   <span class="rg-lp-swap-mid" aria-hidden="true">→</span>
-                  <div class="rg-lp-swap-plane is-new"><img src="/portrait_cutout_clean.png" alt="" loading="lazy" decoding="async"></div>
+                  <div class="rg-lp-swap-plane is-new"><img src="/portrait_cutout_clean.webp" alt="" loading="lazy" decoding="async"></div>
                 </div>
                 <span class="rg-lp-step-pill">02</span>
                 <h3>Make it yours</h3>
@@ -819,8 +820,8 @@
               <span class="rg-lp-pipe-arrow" aria-hidden="true">›</span>
               <div class="rg-lp-pipe-step">
                 <div class="rg-lp-pipe-vis is-tpl-motion" id="rg-lp-motion-demo">
-                  <img class="rg-lp-m-ghost" src="/clean_mountain_backdrop.png" alt="" loading="lazy" decoding="async">
-                  <img class="rg-lp-m-main" src="/clean_mountain_backdrop.png" alt="" loading="lazy" decoding="async">
+                  <img class="rg-lp-m-ghost" src="/clean_mountain_backdrop.webp" alt="" loading="lazy" decoding="async">
+                  <img class="rg-lp-m-main" src="/clean_mountain_backdrop.webp" alt="" loading="lazy" decoding="async">
                   <button type="button" class="rg-lp-m-rev-badge" id="rg-lp-rev-toggle" aria-pressed="false" title="Preview Reverse motion">⇄ Reverse</button>
                   <div class="rg-lp-mini-tl">
                     <span class="is-dot"></span><span class="is-line"></span><span class="is-dot is-on"></span><span class="is-line"></span><span class="is-dot"></span>
@@ -834,7 +835,7 @@
               <div class="rg-lp-pipe-step">
                 <div class="rg-lp-pipe-vis is-tpl-finish">
                   <div class="rg-lp-fin-split">
-                    <img src="/clean_mountain_backdrop.png" alt="" loading="lazy" decoding="async">
+                    <img src="/clean_mountain_backdrop.webp" alt="" loading="lazy" decoding="async">
                     <img src="/assets/landing/hero-archive-back.webp" alt="" loading="lazy" decoding="async">
                   </div>
                   <span class="rg-lp-fin-bowtie" aria-hidden="true">⋈</span>
@@ -863,8 +864,8 @@
             <div class="rg-lp-pipeline">
               <div class="rg-lp-pipe-step">
                 <div class="rg-lp-pipe-vis is-upload">
-                  <div class="rg-lp-card-stack is-back"><img src="/clean_mountain_backdrop.png" alt="" loading="lazy" decoding="async"><span>scene.png</span></div>
-                  <div class="rg-lp-card-stack is-front"><img src="/portrait_cutout_clean.png" alt="" loading="lazy" decoding="async"><span>portrait.png</span></div>
+                  <div class="rg-lp-card-stack is-back"><img src="/clean_mountain_backdrop.webp" alt="" loading="lazy" decoding="async"><span>scene.png</span></div>
+                  <div class="rg-lp-card-stack is-front"><img src="/portrait_cutout_clean.webp" alt="" loading="lazy" decoding="async"><span>portrait.png</span></div>
                 </div>
                 <span class="rg-lp-step-pill">01</span>
                 <h3>Upload media</h3>
@@ -873,8 +874,8 @@
               <span class="rg-lp-pipe-arrow" aria-hidden="true">›</span>
               <div class="rg-lp-pipe-step">
                 <div class="rg-lp-pipe-vis is-layers">
-                  <div class="rg-lp-layer-plane is-bg"><img src="/clean_mountain_backdrop.png" alt="" loading="lazy" decoding="async"></div>
-                  <div class="rg-lp-layer-plane is-fg"><img src="/portrait_cutout_clean.png" alt="" loading="lazy" decoding="async"></div>
+                  <div class="rg-lp-layer-plane is-bg"><img src="/clean_mountain_backdrop.webp" alt="" loading="lazy" decoding="async"></div>
+                  <div class="rg-lp-layer-plane is-fg"><img src="/portrait_cutout_clean.webp" alt="" loading="lazy" decoding="async"></div>
                 </div>
                 <span class="rg-lp-step-pill">02</span>
                 <h3>Separate layers</h3>
@@ -883,8 +884,8 @@
               <span class="rg-lp-pipe-arrow" aria-hidden="true">›</span>
               <div class="rg-lp-pipe-step">
                 <div class="rg-lp-pipe-vis is-animate">
-                  <img class="rg-lp-ghost-a" src="/portrait_cutout_clean.png" alt="" loading="lazy" decoding="async">
-                  <img class="rg-lp-ghost-b" src="/portrait_cutout_clean.png" alt="" loading="lazy" decoding="async">
+                  <img class="rg-lp-ghost-a" src="/portrait_cutout_clean.webp" alt="" loading="lazy" decoding="async">
+                  <img class="rg-lp-ghost-b" src="/portrait_cutout_clean.webp" alt="" loading="lazy" decoding="async">
                   <div class="rg-lp-mini-tl">
                     <span class="is-dot"></span><span class="is-line"></span><span class="is-dot is-on"></span><span class="is-line"></span><span class="is-dot"></span>
                   </div>
@@ -896,8 +897,8 @@
               <span class="rg-lp-pipe-arrow" aria-hidden="true">›</span>
               <div class="rg-lp-pipe-step">
                 <div class="rg-lp-pipe-vis is-export">
-                  <img class="is-exp-bg" src="/clean_mountain_backdrop.png" alt="" loading="lazy" decoding="async">
-                  <img class="is-exp-fg" src="/portrait_cutout_clean.png" alt="" loading="lazy" decoding="async">
+                  <img class="is-exp-bg" src="/clean_mountain_backdrop.webp" alt="" loading="lazy" decoding="async">
+                  <img class="is-exp-fg" src="/portrait_cutout_clean.webp" alt="" loading="lazy" decoding="async">
                   <span class="rg-lp-mini-badge">MP4</span>
                   <div class="rg-lp-mini-player">
                     <span class="is-play">▶</span>

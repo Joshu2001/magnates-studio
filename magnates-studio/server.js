@@ -70,9 +70,18 @@ app.use(express.json({
     }
   }
 }));
-// Fast in-memory gzip + ETag revalidation for static text assets (cuts ~5MB transfer by ~75%)
+// Async Brotli/gzip + bounded LRU cache + smart Cache-Control for static assets
+const util = require('util');
+const brotliCompressAsync = util.promisify(zlib.brotliCompress);
+const gzipAsync = util.promisify(zlib.gzip);
+
 const publicRoot = path.join(__dirname, 'public');
-const gzipCache = new Map();
+const compressedCache = new Map();
+const inFlightCompress = new Map();
+let compressedCacheBytes = 0;
+const MAX_CACHE_ENTRIES = 250;
+const MAX_CACHE_BYTES = 64 * 1024 * 1024; // 64 MB cap
+
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
@@ -80,6 +89,60 @@ const MIME_TYPES = {
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml'
 };
+
+const IMMUTABLE_EXTS = new Set(['.ttf', '.woff', '.woff2', '.otf']);
+const MEDIA_EXTS = new Set([
+  '.png', '.jpg', '.jpeg', '.webp', '.gif', '.ico',
+  '.mp4', '.webm', '.mp3', '.wav', '.ogg', '.glb'
+]);
+
+function cacheGet(key) {
+  const buf = compressedCache.get(key);
+  if (!buf) return null;
+  compressedCache.delete(key);
+  compressedCache.set(key, buf);
+  return buf;
+}
+
+function cacheSet(key, buf) {
+  if (buf.length > MAX_CACHE_BYTES / 4) return;
+  if (compressedCache.has(key)) {
+    compressedCacheBytes -= compressedCache.get(key).length;
+    compressedCache.delete(key);
+  }
+  while (
+    compressedCache.size >= MAX_CACHE_ENTRIES ||
+    compressedCacheBytes + buf.length > MAX_CACHE_BYTES
+  ) {
+    const oldestKey = compressedCache.keys().next().value;
+    if (oldestKey === undefined) break;
+    compressedCacheBytes -= compressedCache.get(oldestKey).length;
+    compressedCache.delete(oldestKey);
+  }
+  compressedCache.set(key, buf);
+  compressedCacheBytes += buf.length;
+}
+
+async function getCompressedAsset(cacheKey, resolved, encoding) {
+  const cached = cacheGet(cacheKey);
+  if (cached) return cached;
+  let pending = inFlightCompress.get(cacheKey);
+  if (!pending) {
+    pending = (async () => {
+      const raw = await fs.promises.readFile(resolved);
+      const buf = encoding === 'br'
+        ? await brotliCompressAsync(raw, {
+            params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 4 }
+          })
+        : await gzipAsync(raw, { level: 6 });
+      cacheSet(cacheKey, buf);
+      return buf;
+    })();
+    inFlightCompress.set(cacheKey, pending);
+    pending.finally(() => inFlightCompress.delete(cacheKey));
+  }
+  return pending;
+}
 
 app.use(async (req, res, next) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') return next();
@@ -89,44 +152,61 @@ app.use(async (req, res, next) => {
   if (!mime) return next();
 
   const resolved = path.resolve(publicRoot, '.' + reqPath);
-  if (!resolved.startsWith(publicRoot)) return next();
+  if (!resolved.startsWith(publicRoot + path.sep)) return next();
 
   try {
     const stat = await fs.promises.stat(resolved);
     if (!stat.isFile()) return next();
 
     const etag = `W/"${stat.size}-${Math.floor(stat.mtimeMs)}"`;
+    const isVersioned = ext !== '.html' && typeof req.query.v === 'string' && req.query.v.length > 0;
     res.setHeader('Content-Type', mime);
     res.setHeader('ETag', etag);
-    res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+    res.setHeader(
+      'Cache-Control',
+      isVersioned ? 'public, max-age=31536000, immutable' : 'public, max-age=0, must-revalidate'
+    );
     res.setHeader('Vary', 'Accept-Encoding');
 
     if (req.headers['if-none-match'] === etag) {
       return res.sendStatus(304);
     }
 
-    const acceptsGzip = /\bgzip\b/i.test(req.headers['accept-encoding'] || '');
-    if (!acceptsGzip || stat.size < 1024) {
+    const acceptEncoding = req.headers['accept-encoding'] || '';
+    const encoding = stat.size >= 1024
+      ? (/\bbr\b/i.test(acceptEncoding) ? 'br' : (/\bgzip\b/i.test(acceptEncoding) ? 'gzip' : null))
+      : null;
+
+    if (!encoding) {
       return res.sendFile(reqPath.replace(/^\/+/, ''), { root: publicRoot });
     }
 
-    const cacheKey = `${resolved}:${stat.mtimeMs}`;
-    let gz = gzipCache.get(cacheKey);
-    if (!gz) {
-      const raw = await fs.promises.readFile(resolved);
-      gz = zlib.gzipSync(raw, { level: 6 });
-      if (gzipCache.size > 150) gzipCache.clear();
-      gzipCache.set(cacheKey, gz);
-    }
+    const cacheKey = `${resolved}:${stat.mtimeMs}:${encoding}`;
+    const compressed = await getCompressedAsset(cacheKey, resolved, encoding);
 
-    res.setHeader('Content-Encoding', 'gzip');
-    res.setHeader('Content-Length', String(gz.length));
-    return res.end(req.method === 'HEAD' ? undefined : gz);
+    res.setHeader('Content-Encoding', encoding);
+    res.setHeader('Content-Length', String(compressed.length));
+    return res.end(req.method === 'HEAD' ? undefined : compressed);
   } catch {
     return next();
   }
 });
-app.use(express.static(publicRoot));
+app.use(express.static(publicRoot, {
+  setHeaders: (res, filePath) => {
+    const ext = path.extname(filePath).toLowerCase();
+    const reqUrl = res.req && res.req.originalUrl ? res.req.originalUrl : '';
+    if (IMMUTABLE_EXTS.has(ext)) {
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    } else if (MEDIA_EXTS.has(ext)) {
+      res.setHeader(
+        'Cache-Control',
+        /[?&]v=[^&]+/.test(reqUrl)
+          ? 'public, max-age=31536000, immutable'
+          : 'public, max-age=86400, stale-while-revalidate=604800'
+      );
+    }
+  }
+}));
 // Restored documentary assets are immutable source files from the user's original
 // repository. Keep the 550 MB media pack out of the editor's deployment bundle.
 // Local vendored media wins above; otherwise stream the pinned original asset.

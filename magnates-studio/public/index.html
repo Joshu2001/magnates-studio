@@ -96,6 +96,8 @@
 <style>#modal-top-template-customizer [data-rm-inspector="action"]{padding:16px;background:#111116;border:1px solid #36333f;border-radius:10px;color:#edebf2}#modal-top-template-customizer [data-rm-inspector="action"] h3{font-size:13px;margin:0 0 12px}#modal-top-template-customizer [data-rm-inspector="action"] p,#modal-top-template-customizer [data-rm-inspector="action"] small{font-size:11px;color:#aeabb8;line-height:1.45}#modal-top-template-customizer [data-rm-inspector="action"] label{display:block;margin:12px 0;font-size:11px;color:#c8c5d0}#modal-top-template-customizer [data-rm-inspector="action"] label select,#modal-top-template-customizer [data-rm-inspector="action"] input[type="range"]{display:block;width:100%;margin-top:6px}#modal-top-template-customizer [data-rm-inspector="action"] button{background:#211d2d;color:#e1ceff;border:1px solid #514064;border-radius:7px;padding:6px 9px;font-size:11px;cursor:pointer}#modal-top-template-customizer [data-rm-inspector="action"] button:disabled{opacity:.4;cursor:default}#modal-top-template-customizer [data-rm-inspector="action"] .wf-layer-card{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px;margin:8px 0;background:#1b1921;border:1px solid #36333f;border-radius:8px}</style>
 <style>#customizer-transform-box{border:1px solid #b77af7!important;box-shadow:none!important}#customizer-transform-box #tf-handle-label{display:none!important}#customizer-transform-box .tf-handle{border:1px solid #e5d1ff!important;background:#b77af7!important;box-shadow:none!important}</style>
 <style>#modal-top-template-customizer [data-rm-inspector="action"] label[hidden]{display:none!important}</style>
+  <link rel="stylesheet" href="trailer-layer-editor.css?v=1">
+  <link rel="stylesheet" href="regaarder-settings.css?v=30">
 </head>
 <body>
   <div class="app-container">
@@ -3721,37 +3723,6 @@
             <a href="/legal.html#cookies" style="color: #9ca3b8; text-decoration: none;">Cookies</a>
             <a href="/legal.html#support" style="color: #c084fc; text-decoration: none; font-weight: 600;">Support</a>
           </nav>
-      <script>
-        (()=>{
-          const rail=document.getElementById('main-nav-rail'),create=document.getElementById('rm-create-menu');
-          if(!rail)return;
-          if(create){
-            const s=create.querySelector('summary');
-            if(s&&!s.querySelector('.rm-create-plus')){
-              s.innerHTML='<span class="rm-create-plus" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="rail-label">Create</span>';
-            }
-            rail.prepend(create);
-          }
-          const primaryOrder=['templates','projects','all'],primarySet=new Set(primaryOrder);
-          const allBtns=[...rail.querySelectorAll(':scope > .rail-btn[data-rail-tab]')];
-          const byTab=Object.fromEntries(allBtns.map(b=>[b.dataset.railTab,b]));
-          for(const tab of primaryOrder){if(byTab[tab])rail.appendChild(byTab[tab]);}
-          const secondary=allBtns.filter(b=>!primarySet.has(b.dataset.railTab));
-          if(secondary.length&&!rail.querySelector('.rm-rail-more')){
-            const moreWrap=document.createElement('details');moreWrap.className='rm-rail-more';
-            moreWrap.innerHTML='<summary class="rm-rail-action-btn rm-rail-more-btn" title="More tools &amp; layers"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg><span class="rail-label">More</span></summary><div class="rm-rail-more-menu" role="menu"></div>';
-            const menu=moreWrap.querySelector('.rm-rail-more-menu');
-            secondary.forEach(btn=>menu.appendChild(btn));
-            rail.appendChild(moreWrap);
-          }
-          if(!rail.querySelector('.rm-rail-notif')){
-            const notifWrap=document.createElement('details');notifWrap.className='rm-rail-notif';
-            notifWrap.innerHTML='<summary class="rm-rail-action-btn rm-rail-notif-btn" title="Notifications" aria-label="Notifications"><span class="rm-notif-icon-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg><span class="rm-notif-badge" hidden>0</span></span><span class="rail-label">Alerts</span></summary><div class="rm-rail-notif-menu"><div class="rm-notif-head"><strong>Alerts</strong><button type="button" class="rm-notif-clear" data-notif-read-all>Mark all read</button></div><div class="rm-notif-list"><p class="rm-notif-empty">You\'re all caught up. Live alerts and support updates will appear here.</p></div></div>';
-            rail.appendChild(notifWrap);
-          }
-          rail.classList.add('rm-ready');
-        })();
-      </script>
         </footer>
       </div>
     </main>
@@ -5014,7 +4985,7 @@
               
               <!-- Background Image Layer -->
               <div id="flashback-bg-container" style="position: absolute; inset: 0; transition: transform 0.08s ease-out;">
-                <img id="flashback-canvas-img" src="https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=800&auto=format&fit=crop&q=80" alt="Flashback Footage" style="width: 100%; height: 100%; object-fit: cover; filter: grayscale(100%) contrast(150%);" />
+                <img id="flashback-canvas-img" src="https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=800&auto=format&fit=crop&q=80" alt="Flashback Footage" style="width: 100%; height: 100%; object-fit: cover; filter: grayscale(100%) contrast(150%);" loading="lazy" decoding="async" />
               </div>
 
               <!-- Center Title Plate Layer -->
@@ -5219,7 +5190,7 @@
                 
                 <!-- Piece 0: The Origin -->
                 <div id="puzzle-arc-card-0" style="position: relative; border-radius: 10px; overflow: hidden; border: 2px solid #a855f7; box-shadow: 0 0 20px rgba(168,85,247,0.35); background: #130e26; transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);">
-                  <img id="puzzle-arc-img-0" src="https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=800&auto=format&fit=crop&q=80" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.85; filter: contrast(120%);" />
+                  <img id="puzzle-arc-img-0" src="https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=800&auto=format&fit=crop&q=80" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.85; filter: contrast(120%);" loading="lazy" decoding="async" />
                   <div style="position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(19,14,38,0.4) 60%, transparent 100%);"></div>
                   <div style="position: absolute; bottom: 8px; left: 8px; right: 8px; display: flex; align-items: center; justify-content: space-between;">
                     <span id="puzzle-arc-tag-0" style="background: rgba(0,0,0,0.8); border: 1px solid #a855f7; color: #c084fc; font-family: monospace; font-size: 9.5px; font-weight: 800; padding: 2px 7px; border-radius: 4px;">
@@ -5231,7 +5202,7 @@
 
                 <!-- Piece 1: The Catalyst -->
                 <div id="puzzle-arc-card-1" style="position: relative; border-radius: 10px; overflow: hidden; border: 2px solid #06b6d4; box-shadow: 0 0 20px rgba(6,182,212,0.35); background: #081528; transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);">
-                  <img id="puzzle-arc-img-1" src="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&auto=format&fit=crop&q=80" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.85; filter: contrast(120%);" />
+                  <img id="puzzle-arc-img-1" src="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&auto=format&fit=crop&q=80" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.85; filter: contrast(120%);" loading="lazy" decoding="async" />
                   <div style="position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(8,21,40,0.4) 60%, transparent 100%);"></div>
                   <div style="position: absolute; bottom: 8px; left: 8px; right: 8px; display: flex; align-items: center; justify-content: space-between;">
                     <span id="puzzle-arc-tag-1" style="background: rgba(0,0,0,0.8); border: 1px solid #06b6d4; color: #38bdf8; font-family: monospace; font-size: 9.5px; font-weight: 800; padding: 2px 7px; border-radius: 4px;">
@@ -5243,7 +5214,7 @@
 
                 <!-- Piece 2: The Illusion -->
                 <div id="puzzle-arc-card-2" style="position: relative; border-radius: 10px; overflow: hidden; border: 2px solid #f59e0b; box-shadow: 0 0 20px rgba(245,158,11,0.35); background: #1e1308; transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);">
-                  <img id="puzzle-arc-img-2" src="https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=800&auto=format&fit=crop&q=80" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.85; filter: contrast(120%);" />
+                  <img id="puzzle-arc-img-2" src="https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=800&auto=format&fit=crop&q=80" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.85; filter: contrast(120%);" loading="lazy" decoding="async" />
                   <div style="position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(30,19,8,0.4) 60%, transparent 100%);"></div>
                   <div style="position: absolute; bottom: 8px; left: 8px; right: 8px; display: flex; align-items: center; justify-content: space-between;">
                     <span id="puzzle-arc-tag-2" style="background: rgba(0,0,0,0.8); border: 1px solid #f59e0b; color: #fbbf24; font-family: monospace; font-size: 9.5px; font-weight: 800; padding: 2px 7px; border-radius: 4px;">
@@ -5255,7 +5226,7 @@
 
                 <!-- Piece 3: The Collapse -->
                 <div id="puzzle-arc-card-3" style="position: relative; border-radius: 10px; overflow: hidden; border: 2px solid #ef4444; box-shadow: 0 0 20px rgba(239,68,68,0.35); background: #24080e; transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);">
-                  <img id="puzzle-arc-img-3" src="https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=800&auto=format&fit=crop&q=80" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.85; filter: contrast(120%);" />
+                  <img id="puzzle-arc-img-3" src="https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=800&auto=format&fit=crop&q=80" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.85; filter: contrast(120%);" loading="lazy" decoding="async" />
                   <div style="position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(36,8,14,0.4) 60%, transparent 100%);"></div>
                   <div style="position: absolute; bottom: 8px; left: 8px; right: 8px; display: flex; align-items: center; justify-content: space-between;">
                     <span id="puzzle-arc-tag-3" style="background: rgba(0,0,0,0.8); border: 1px solid #ef4444; color: #f87171; font-family: monospace; font-size: 9.5px; font-weight: 800; padding: 2px 7px; border-radius: 4px;">
@@ -5468,7 +5439,7 @@
               
               <!-- Background Image Layer -->
               <div id="light-rays-bg-container" style="position: absolute; inset: 0; transition: transform 0.08s ease-out;">
-                <img id="light-rays-canvas-img" src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop&q=80" alt="Documentary Footage" style="width: 100%; height: 100%; object-fit: cover; filter: brightness(90%) contrast(115%);" />
+                <img id="light-rays-canvas-img" src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop&q=80" alt="Documentary Footage" style="width: 100%; height: 100%; object-fit: cover; filter: brightness(90%) contrast(115%);" loading="lazy" decoding="async" />
               </div>
 
               <!-- Volumetric Conic Ray Beams Layer -->
@@ -5659,12 +5630,12 @@
               
               <!-- Background Image Layer -->
               <div id="monochrome-bg-container" style="position: absolute; inset: 0; transition: transform 0.08s ease-out;">
-                <img id="monochrome-canvas-img" src="https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=800&auto=format&fit=crop&q=80" alt="Investigative Scene" style="width: 100%; height: 100%; object-fit: cover; filter: grayscale(80%) contrast(175%) brightness(70%);" />
+                <img id="monochrome-canvas-img" src="https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=800&auto=format&fit=crop&q=80" alt="Investigative Scene" style="width: 100%; height: 100%; object-fit: cover; filter: grayscale(80%) contrast(175%) brightness(70%);" loading="lazy" decoding="async" />
               </div>
 
               <!-- Cyan Channel Shift / RGB Offset Overlay Layer -->
               <div id="monochrome-channel-shift-layer" style="position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; opacity: 0.55; transform: translate(8px, 0); filter: grayscale(100%) sepia(90%) hue-rotate(180deg);">
-                <img id="monochrome-shift-img" src="https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=800&auto=format&fit=crop&q=80" style="width: 100%; height: 100%; object-fit: cover;" />
+                <img id="monochrome-shift-img" src="https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=800&auto=format&fit=crop&q=80" style="width: 100%; height: 100%; object-fit: cover;" loading="lazy" decoding="async" />
               </div>
 
               <!-- Deep Vignette Shadow Overlay -->
@@ -5854,7 +5825,7 @@
               
               <!-- Background Image Layer -->
               <div id="vignette-bg-container" style="position: absolute; inset: 0; transition: transform 0.08s ease-out;">
-                <img id="vignette-canvas-img" src="https://images.unsplash.com/photo-1590283603385-17ffb3a7f29f?w=800&auto=format&fit=crop&q=80" alt="Financial Thriller Scene" style="width: 100%; height: 100%; object-fit: cover; filter: contrast(135%) brightness(85%);" />
+                <img id="vignette-canvas-img" src="https://images.unsplash.com/photo-1590283603385-17ffb3a7f29f?w=800&auto=format&fit=crop&q=80" alt="Financial Thriller Scene" style="width: 100%; height: 100%; object-fit: cover; filter: contrast(135%) brightness(85%);" loading="lazy" decoding="async" />
               </div>
 
               <!-- Heavy Feathered Elliptical Mask Overlay -->
@@ -6049,7 +6020,7 @@
               
               <!-- Background Image Layer -->
               <div id="text-decode-bg-container" style="position: absolute; inset: 0; transition: transform 0.08s ease-out;">
-                <img id="text-decode-canvas-img" src="https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=800&auto=format&fit=crop&q=80" alt="Investigative Cyber Scene" style="width: 100%; height: 100%; object-fit: cover; opacity: 0.22; filter: contrast(160%) grayscale(100%);" />
+                <img id="text-decode-canvas-img" src="https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=800&auto=format&fit=crop&q=80" alt="Investigative Cyber Scene" style="width: 100%; height: 100%; object-fit: cover; opacity: 0.22; filter: contrast(160%) grayscale(100%);" loading="lazy" decoding="async" />
               </div>
 
               <!-- Matrix Scanlines Overlay -->
@@ -6235,7 +6206,7 @@
               
               <!-- Background Image Layer -->
               <div id="glow-shadows-bg-container" style="position: absolute; inset: 0; transition: transform 0.08s ease-out;">
-                <img id="glow-shadows-canvas-img" src="https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?w=800&auto=format&fit=crop&q=80" alt="Investigative Scene" style="width: 100%; height: 100%; object-fit: cover; filter: brightness(45%) contrast(140%);" />
+                <img id="glow-shadows-canvas-img" src="https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?w=800&auto=format&fit=crop&q=80" alt="Investigative Scene" style="width: 100%; height: 100%; object-fit: cover; filter: brightness(45%) contrast(140%);" loading="lazy" decoding="async" />
               </div>
 
               <!-- Radial Dark Vignette Underlay -->
@@ -6451,7 +6422,7 @@
                 
                 <!-- Layer 1: Background Archival Card (Z = -90px) -->
                 <div id="camera-3d-bg-card" style="position: absolute; width: 560px; height: 260px; background: rgba(15,23,42,0.9); border: 1px solid rgba(168,85,247,0.35); border-radius: 14px; overflow: hidden; transform: translateZ(-90px); box-shadow: 0 25px 60px rgba(0,0,0,0.95);">
-                  <img id="camera-3d-canvas-img" src="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&auto=format&fit=crop&q=80" alt="3D Archival Scene" style="width: 100%; height: 100%; object-fit: cover; opacity: 0.35; filter: contrast(130%) grayscale(40%);" />
+                  <img id="camera-3d-canvas-img" src="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&auto=format&fit=crop&q=80" alt="3D Archival Scene" style="width: 100%; height: 100%; object-fit: cover; opacity: 0.35; filter: contrast(130%) grayscale(40%);" loading="lazy" decoding="async" />
                   <div style="position: absolute; top: 12px; left: 16px; font-family: monospace; font-size: 9px; color: #c084fc; letter-spacing: 1px;">
                     EXHIBIT_PARALLAX_Z01 // CONFIDENTIAL DOSSIER
                   </div>
@@ -6646,7 +6617,7 @@
               
               <!-- Video Layer A (Scene A: Outgoing) -->
               <div id="jl-cuts-scene-a-container" style="position: absolute; inset: 0; transition: opacity 0.15s ease-out;">
-                <img id="jl-cuts-scene-a-img" src="https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=800&auto=format&fit=crop&q=80" alt="Scene A" style="width: 100%; height: 100%; object-fit: cover; filter: brightness(60%) contrast(120%);" />
+                <img id="jl-cuts-scene-a-img" src="https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=800&auto=format&fit=crop&q=80" alt="Scene A" style="width: 100%; height: 100%; object-fit: cover; filter: brightness(60%) contrast(120%);" loading="lazy" decoding="async" />
                 <div style="position: absolute; bottom: 16px; left: 16px; background: rgba(0,0,0,0.8); border: 1px solid rgba(255,255,255,0.12); padding: 3px 10px; border-radius: 5px; font-family: monospace; font-size: 8.5px; color: #94a3b8;">
                   SCENE A // OUTGOING
                 </div>
@@ -6654,7 +6625,7 @@
 
               <!-- Video Layer B (Scene B: Incoming) -->
               <div id="jl-cuts-scene-b-container" style="position: absolute; inset: 0; opacity: 0; transition: opacity 0.15s ease-out;">
-                <img id="jl-cuts-scene-b-img" src="https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?w=800&auto=format&fit=crop&q=80" alt="Scene B" style="width: 100%; height: 100%; object-fit: cover; filter: brightness(60%) contrast(130%);" />
+                <img id="jl-cuts-scene-b-img" src="https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?w=800&auto=format&fit=crop&q=80" alt="Scene B" style="width: 100%; height: 100%; object-fit: cover; filter: brightness(60%) contrast(130%);" loading="lazy" decoding="async" />
                 <div style="position: absolute; bottom: 16px; left: 16px; background: rgba(0,0,0,0.8); border: 1px solid rgba(168,85,247,0.4); padding: 3px 10px; border-radius: 5px; font-family: monospace; font-size: 8.5px; color: #c084fc;">
                   SCENE B // INCOMING
                 </div>
@@ -6890,7 +6861,7 @@
             <!-- Shaking Viewport Container -->
             <div id="subbass-stage-viewport" style="position: absolute; inset: 0; width: 100%; height: 100%; transition: none; transform-origin: center center;">
               <!-- Background Scene Footage -->
-              <img id="subbass-stage-bg-image" src="https://images.unsplash.com/photo-1550751827-4bd374c3f58b?w=800&auto=format&fit=crop&q=80" alt="Sub-bass Scene Footage" style="width: 100%; height: 100%; object-fit: cover; display: block;" />
+              <img id="subbass-stage-bg-image" src="https://images.unsplash.com/photo-1550751827-4bd374c3f58b?w=800&auto=format&fit=crop&q=80" alt="Sub-bass Scene Footage" style="width: 100%; height: 100%; object-fit: cover; display: block;" loading="lazy" decoding="async" />
               <!-- Cinematic Vignette & Dark Tint -->
               <div style="position: absolute; inset: 0; background: radial-gradient(circle at center, rgba(0,0,0,0.2) 20%, rgba(0,0,0,0.85) 90%);"></div>
               <!-- Grid Overlay -->
@@ -7084,7 +7055,7 @@
               
               <!-- Layer 1: Background Archival Newspaper / Document Plate (Z: -140px) -->
               <div id="magnates-stage-layer-archival" style="position: absolute; width: 62%; height: 60%; background: #1c1917; border: 1px solid rgba(255,255,255,0.15); border-radius: 10px; padding: 16px; box-shadow: 0 20px 45px rgba(0,0,0,0.9); opacity: 0.75; transform: translateZ(-140px) scale(0.9); display: flex; flex-direction: column; justify-content: space-between; overflow: hidden;">
-                <img id="magnates-stage-bg-plate-img" src="https://images.unsplash.com/photo-1590283603385-17ffb3a7f29f?w=800&auto=format&fit=crop&q=80" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.2; filter: grayscale(100%); pointer-events: none;" />
+                <img id="magnates-stage-bg-plate-img" src="https://images.unsplash.com/photo-1590283603385-17ffb3a7f29f?w=800&auto=format&fit=crop&q=80" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.2; filter: grayscale(100%); pointer-events: none;" loading="lazy" decoding="async" />
                 <div style="position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.15); pb: 4px;">
                   <span style="font-family: monospace; font-size: 8.5px; color: #c084fc; font-weight: 800;">ARCHIVAL_DOCUMENT_PLATE // Z:-140px</span>
                   <span style="font-size: 8px; font-family: monospace; color: #94a3b8;">CONFIDENTIAL</span>
@@ -7100,7 +7071,7 @@
 
               <!-- Layer 2: Midground 2D Cutout Portrait Layer (Z: 0px) -->
               <div id="magnates-stage-layer-portrait" style="position: absolute; width: 150px; height: 190px; background: #0f172a; border: 2.5px solid #a855f7; border-radius: 16px; overflow: hidden; transform: translateZ(0px); box-shadow: 0 15px 40px rgba(0,0,0,0.95), 0 0 35px rgba(168,85,247,0.5); display: flex; flex-direction: column; align-items: center; justify-content: center;">
-                <img id="magnates-stage-portrait-img" src="https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=600&auto=format&fit=crop&q=80" alt="Portrait Cutout" style="width: 100%; height: 100%; object-fit: cover; filter: contrast(125%); display: block;" />
+                <img id="magnates-stage-portrait-img" src="https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=600&auto=format&fit=crop&q=80" alt="Portrait Cutout" style="width: 100%; height: 100%; object-fit: cover; filter: contrast(125%); display: block;" loading="lazy" decoding="async" />
                 <div style="position: absolute; bottom: 8px; background: rgba(3,7,18,0.9); border: 1px solid #c084fc; padding: 2px 8px; border-radius: 4px; font-family: monospace; font-size: 8px; color: #c084fc; font-weight: 700; box-shadow: 0 2px 6px rgba(0,0,0,0.8);">
                   PORTRAIT CUTOUT (Z:0px)
                 </div>
@@ -7283,7 +7254,7 @@
           <div style="position: relative; width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 12px; overflow: hidden; border: 1px solid rgba(255,255,255,0.08); box-shadow: inset 0 0 30px rgba(0,0,0,0.95); display: flex; align-items: center; justify-content: center;">
             
             <!-- Blurred Background Footage / Archival Scene -->
-            <img id="magnates-vignette-bg-img" src="https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=800&auto=format&fit=crop&q=80" alt="Background Scene" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(10px) brightness(42%) contrast(125%); transition: filter 0.08s ease; display: block;" />
+            <img id="magnates-vignette-bg-img" src="https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=800&auto=format&fit=crop&q=80" alt="Background Scene" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(10px) brightness(42%) contrast(125%); transition: filter 0.08s ease; display: block;" loading="lazy" decoding="async" />
 
             <!-- Dynamic CC Vignette Lens Falloff Overlay -->
             <div id="magnates-vignette-overlay" style="position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, transparent 22%, rgba(2, 4, 12, 0.65) 65%, rgba(0, 0, 0, 0.85) 100%); pointer-events: none; transition: background 0.1s ease, transform 0.1s ease;"></div>
@@ -7298,7 +7269,7 @@
             <!-- In-Focus Sharp Foreground Cutout Subject -->
             <div id="magnates-vignette-subject-card" style="position: relative; z-index: 10; display: flex; flex-direction: column; align-items: center; padding: 10px; border-radius: 18px; background: rgba(8, 12, 22, 0.92); border: 2px solid #a855f7; box-shadow: 0 0 35px rgba(168, 85, 247, 0.45), 0 20px 45px rgba(0, 0, 0, 0.95); transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);">
               <div style="width: 130px; height: 165px; border-radius: 12px; overflow: hidden; position: relative;">
-                <img id="magnates-vignette-portrait-img" src="https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=600&auto=format&fit=crop&q=80" alt="Cutout Subject" style="width: 100%; height: 100%; object-fit: cover; filter: contrast(130%) brightness(105%); display: block;" />
+                <img id="magnates-vignette-portrait-img" src="https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=600&auto=format&fit=crop&q=80" alt="Cutout Subject" style="width: 100%; height: 100%; object-fit: cover; filter: contrast(130%) brightness(105%); display: block;" loading="lazy" decoding="async" />
               </div>
               <div style="margin-top: 8px; background: rgba(2, 6, 23, 0.95); border: 1px solid #c084fc; padding: 2px 10px; border-radius: 9999px; box-shadow: 0 2px 8px rgba(0,0,0,0.8);">
                 <span style="font-family: monospace; font-size: 8px; font-weight: 800; color: #c084fc; letter-spacing: 1px;">
@@ -7766,7 +7737,7 @@
             <div id="tpl-modal-wrap-primary" style="order: 2; display: flex; flex-direction: column; gap: 6px;">
               <div style="display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 6px 8px;">
                 <span style="font-size: 8.5px; font-family: monospace; font-weight: 800; color: #c084fc; background: rgba(168,85,247,0.14); border: 1px solid rgba(168,85,247,0.35); padding: 2px 4px; border-radius: 4px; flex-shrink: 0;">Z=1</span>
-                <img id="tpl-modal-thumb-primary" src="" alt="Subject" style="width: 32px; height: 32px; border-radius: 6px; object-fit: cover; border: 1px solid rgba(255,255,255,0.08); flex-shrink: 0;" />
+                <img id="tpl-modal-thumb-primary" src="" alt="Subject" style="width: 32px; height: 32px; border-radius: 6px; object-fit: cover; border: 1px solid rgba(255,255,255,0.08); flex-shrink: 0;" loading="lazy" decoding="async" />
                 <div style="flex: 1; min-width: 0; display: flex; flex-direction: column;">
                   <span id="tpl-modal-label-primary" style="font-size: 11px; font-weight: 600; color: #f1f5f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Cutout Subject</span>
                   <span id="tpl-modal-filename-primary" style="font-size: 9.5px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">portrait_subject.png</span>
@@ -7789,7 +7760,7 @@
             <div id="tpl-modal-wrap-secondary" style="order: 1; display: flex; align-items: center; gap: 8px; background: rgba(56,189,248,0.04); border: 1px solid rgba(56,189,248,0.18); border-radius: 8px; padding: 6px 8px; position: relative;">
               <span style="font-size: 8.5px; font-family: monospace; font-weight: 800; color: #38bdf8; background: rgba(56,189,248,0.14); border: 1px solid rgba(56,189,248,0.35); padding: 2px 4px; border-radius: 4px; flex-shrink: 0;">Z=0</span>
               <div id="tpl-modal-thumb-sec-wrap" style="width: 32px; height: 32px; border-radius: 6px; overflow: hidden; border: 1px solid rgba(255,255,255,0.08); flex-shrink: 0; position: relative; background: #0b0f19; display: flex; align-items: center; justify-content: center;">
-                <img id="tpl-modal-thumb-secondary" src="" alt="Background" style="width: 100%; height: 100%; object-fit: cover; display: block;" />
+                <img id="tpl-modal-thumb-secondary" src="" alt="Background" style="width: 100%; height: 100%; object-fit: cover; display: block;" loading="lazy" decoding="async" />
                 <video id="tpl-modal-thumb-secondary-video" autoplay loop muted playsinline style="width: 100%; height: 100%; object-fit: cover; display: none;"></video>
               </div>
               <div style="flex: 1; min-width: 0; display: flex; flex-direction: column;">
@@ -9012,7 +8983,7 @@
               <span class="rg-cutout-legacy-hidden">MASKED</span>
             </div>
             <div class="rg-cutout-preview-box rg-cutout-preview-checker">
-              <img id="cutout-preview-fg-thumb" src="" alt="Subject preview" />
+              <img id="cutout-preview-fg-thumb" src="" alt="Subject preview" loading="lazy" decoding="async" />
             </div>
           </div>
           <!-- Card 2: Background Plate Preview -->
@@ -9022,7 +8993,7 @@
               <span class="rg-cutout-legacy-hidden">CLEAN</span>
             </div>
             <div class="rg-cutout-preview-box rg-cutout-preview-plate">
-              <img id="cutout-preview-bg-thumb" src="" alt="Background plate preview" />
+              <img id="cutout-preview-bg-thumb" src="" alt="Background plate preview" loading="lazy" decoding="async" />
             </div>
           </div>
           <!-- Hidden legacy preset button preserved for JS listener compatibility -->
@@ -9189,7 +9160,7 @@
         <!-- Left Column: Stage & Visualizer -->
         <div style="flex: 1; display: flex; flex-direction: column; gap: 14px; min-width: 0;">
           <div style="position: relative; width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 12px; overflow: hidden; border: 1px solid rgba(255,255,255,0.08); box-shadow: inset 0 0 30px rgba(0,0,0,0.95); display: flex; align-items: center; justify-content: center;">
-            <img id="magnates-glow-bg-img" src="https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=800&auto=format&fit=crop&q=80" alt="Backdrop" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.3; filter: contrast(160%) brightness(35%) blur(6px); display: block;" />
+            <img id="magnates-glow-bg-img" src="https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=800&auto=format&fit=crop&q=80" alt="Backdrop" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.3; filter: contrast(160%) brightness(35%) blur(6px); display: block;" loading="lazy" decoding="async" />
             <div style="position: absolute; inset: 0; background: radial-gradient(circle at center, rgba(168, 85, 247, 0.25) 0%, rgba(4, 2, 8, 0.95) 75%); pointer-events: none;"></div>
 
             <!-- Subject with stacked glow layers -->
@@ -9198,7 +9169,7 @@
               <div id="magnates-glow-halo-outer" style="position: absolute; inset: -22px; border-radius: 28px; background: radial-gradient(circle, rgba(168,85,247,0.6) 0%, transparent 70%); filter: blur(20px); pointer-events: none;"></div>
               
               <div id="magnates-glow-card-element" style="width: 140px; height: 180px; border-radius: 14px; overflow: hidden; position: relative; border: 2px solid #a855f7; box-shadow: 0 0 35px rgba(168,85,247,0.7), inset 0 0 24px rgba(192,132,252,0.5), 0 25px 50px rgba(0,0,0,0.95); transition: all 0.1s ease;">
-                <img id="magnates-glow-portrait-img" src="https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=600&auto=format&fit=crop&q=80" alt="Cutout" style="width: 100%; height: 100%; object-fit: cover; filter: brightness(130%) contrast(145%) saturate(125%); display: block;" />
+                <img id="magnates-glow-portrait-img" src="https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=600&auto=format&fit=crop&q=80" alt="Cutout" style="width: 100%; height: 100%; object-fit: cover; filter: brightness(130%) contrast(145%) saturate(125%); display: block;" loading="lazy" decoding="async" />
                 <!-- Inner Rim Glow Overlay -->
                 <div id="magnates-glow-inner-rim" style="position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 20px #c084fc; opacity: 0.85;"></div>
               </div>
@@ -9328,13 +9299,13 @@
         <!-- Left Column: Stage & Visualizer -->
         <div style="flex: 1; display: flex; flex-direction: column; gap: 14px; min-width: 0;">
           <div style="position: relative; width: 100%; aspect-ratio: 16/9; background: #02040a; border-radius: 12px; overflow: hidden; border: 1px solid rgba(255,255,255,0.08); box-shadow: inset 0 0 30px rgba(0,0,0,0.95); display: flex; align-items: center; justify-content: center; perspective: 800px;">
-            <img id="magnates-shadows-bg-img" src="https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=800&auto=format&fit=crop&q=80" alt="Backdrop" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.2; filter: grayscale(90%) brightness(35%); display: block;" />
+            <img id="magnates-shadows-bg-img" src="https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=800&auto=format&fit=crop&q=80" alt="Backdrop" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.2; filter: grayscale(90%) brightness(35%); display: block;" loading="lazy" decoding="async" />
             <div style="position: absolute; inset: 0; background-size: 24px 24px; background-image: radial-gradient(rgba(168,85,247,0.18) 1.2px, transparent 1.2px); opacity: 0.6; pointer-events: none;"></div>
 
             <!-- Floating Cutout Rig with 3-Layer Shadow -->
             <div id="magnates-shadows-rig-wrap" style="position: relative; z-index: 10; display: flex; flex-direction: column; align-items: center; transform-style: preserve-3d; transition: transform 0.08s ease-out;">
               <div id="magnates-shadows-card-element" style="width: 140px; height: 180px; border-radius: 14px; overflow: hidden; position: relative; border: 1.5px solid rgba(168,85,247,0.6); background: #0a1120; transition: box-shadow 0.08s ease;">
-                <img id="magnates-shadows-portrait-img" src="https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=600&auto=format&fit=crop&q=80" alt="Cutout" style="width: 100%; height: 100%; object-fit: cover; filter: contrast(125%) brightness(105%); display: block;" />
+                <img id="magnates-shadows-portrait-img" src="https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=600&auto=format&fit=crop&q=80" alt="Cutout" style="width: 100%; height: 100%; object-fit: cover; filter: contrast(125%) brightness(105%); display: block;" loading="lazy" decoding="async" />
               </div>
 
               <div style="margin-top: 8px; background: rgba(2,6,23,0.95); border: 1px solid rgba(168,85,247,0.5); padding: 2px 10px; border-radius: 9999px;">
@@ -9462,13 +9433,13 @@
         <!-- Left Column: Stage & Visualizer -->
         <div style="flex: 1; display: flex; flex-direction: column; gap: 14px; min-width: 0;">
           <div style="position: relative; width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 12px; overflow: hidden; border: 1px solid rgba(255,255,255,0.08); box-shadow: inset 0 0 30px rgba(0,0,0,0.95); display: flex; align-items: center; justify-content: center;">
-            <img id="magnates-shadowize-bg-img" src="https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=800&auto=format&fit=crop&q=80" alt="Backdrop" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.18; filter: contrast(180%) grayscale(100%); display: block;" />
+            <img id="magnates-shadowize-bg-img" src="https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=800&auto=format&fit=crop&q=80" alt="Backdrop" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.18; filter: contrast(180%) grayscale(100%); display: block;" loading="lazy" decoding="async" />
             <div id="magnates-shadowize-stage-grad" style="position: absolute; inset: 0; background: radial-gradient(circle at center, rgba(168, 85, 247, 0.35) 0%, rgba(8, 1, 4, 0.98) 75%); pointer-events: none;"></div>
 
             <!-- Subject with Shadowization Fill / Colorize -->
             <div id="magnates-shadowize-subject-wrap" style="position: relative; z-index: 10; display: flex; flex-direction: column; align-items: center;">
               <div id="magnates-shadowize-card-element" style="width: 140px; height: 180px; border-radius: 14px; overflow: hidden; position: relative; border: 1.5px solid #a855f7; box-shadow: 0 0 35px rgba(168,85,247,0.5), 0 20px 45px rgba(0,0,0,0.95); background: #000;">
-                <img id="magnates-shadowize-portrait-img" src="https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=600&auto=format&fit=crop&q=80" alt="Cutout" style="width: 100%; height: 100%; object-fit: cover; transition: filter 0.1s ease; display: block;" />
+                <img id="magnates-shadowize-portrait-img" src="https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=600&auto=format&fit=crop&q=80" alt="Cutout" style="width: 100%; height: 100%; object-fit: cover; transition: filter 0.1s ease; display: block;" loading="lazy" decoding="async" />
                 <div id="magnates-shadowize-fill-overlay" style="position: absolute; inset: 0; background: #000000; opacity: 0.8; pointer-events: none; mix-blend-mode: multiply; transition: opacity 0.1s ease;"></div>
               </div>
 
@@ -9591,7 +9562,7 @@
         <!-- Left Column: Stage & Visualizer -->
         <div style="flex: 1; display: flex; flex-direction: column; gap: 14px; min-width: 0;">
           <div id="magnates-blend-stage-frame" style="position: relative; width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 12px; overflow: hidden; border: 1px solid rgba(255,255,255,0.08); box-shadow: inset 0 0 30px rgba(0,0,0,0.95); display: flex; align-items: center; justify-content: center;">
-            <img id="magnates-blend-bg-img" src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop&q=80" alt="Backdrop" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: contrast(130%) brightness(55%); display: block;" />
+            <img id="magnates-blend-bg-img" src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop&q=80" alt="Backdrop" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: contrast(130%) brightness(55%); display: block;" loading="lazy" decoding="async" />
 
             <!-- Particle & Environmental FX Blend Layers -->
             <div id="magnates-blend-particles" style="position: absolute; inset: 0; mix-blend-mode: screen; pointer-events: none; background-image: radial-gradient(#ffffff 1.2px, transparent 1.2px); background-size: 26px 26px; opacity: 0.85;"></div>
@@ -9741,7 +9712,7 @@
             <!-- Layer 4: Background Backdrop Plate -->
             <div id="magnates-blend-layer-row-bg" class="magnates-blend-layer-item" style="display: flex; align-items: center; justify-content: space-between; padding: 6px 8px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 6px; cursor: pointer; transition: all 0.15s;">
               <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
-                <img id="magnates-blend-layer-bg-thumb" src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=100&auto=format&fit=crop&q=80" style="width: 24px; height: 16px; border-radius: 3px; object-fit: cover; border: 1px solid rgba(255,255,255,0.1);" />
+                <img id="magnates-blend-layer-bg-thumb" src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=100&auto=format&fit=crop&q=80" style="width: 24px; height: 16px; border-radius: 3px; object-fit: cover; border: 1px solid rgba(255,255,255,0.1);" loading="lazy" decoding="async" />
                 <div style="display: flex; flex-direction: column; min-width: 0;">
                   <span style="font-size: 11px; font-weight: 600; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Backdrop Plate</span>
                   <span style="font-size: 9px; color: #64748b; font-family: monospace;">BASE &bull; Gothic Castle</span>
@@ -9953,7 +9924,7 @@
                 <div id="magnates-bp-crimson-bg" style="position: absolute; inset: 0; background: radial-gradient(circle at 20% 25%, rgba(165, 22, 22, 0.85) 0%, rgba(95, 10, 10, 0.68) 38%, rgba(28, 4, 4, 0.94) 75%, #070101 100%); display: none;"></div>
 
                 <!-- Scene Background Plate -->
-                <img id="magnates-bp-bg-plate" src="/room_empty_plate.png" alt="Scene Plate" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none;" />
+                <img id="magnates-bp-bg-plate" src="/room_empty_plate.png" alt="Scene Plate" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none;" loading="lazy" decoding="async" />
 
                 <!-- Blueprint Technical Grid Overlay -->
                 <div id="magnates-bp-grid-layer" style="position: absolute; inset: 0; background-size: 28px 28px; background-image: linear-gradient(to right, rgba(168,85,247,0.15) 1px, transparent 1px), linear-gradient(to bottom, rgba(168,85,247,0.15) 1px, transparent 1px); opacity: 0; pointer-events: none;"></div>
@@ -9971,12 +9942,12 @@
 
               <!-- Z=2 Cutout Layer 1: Left Standing Silhouette (or Full-Frame Room Desk Cutout) -->
               <div id="magnates-bp-layer-secondary" data-bp-layer="z2" style="position: absolute; left: 5%; bottom: 2%; height: 83%; z-index: 10; pointer-events: auto; cursor: pointer; display: flex; align-items: flex-end; justify-content: center;">
-                <img id="magnates-bp-img-secondary" src="/silhouette_standing_phone.png" alt="Cutout Layer 1" style="height: 100%; width: auto; object-fit: contain; filter: drop-shadow(0 0 14px rgba(255,255,255,0.95)) drop-shadow(0 0 32px rgba(255,255,255,0.55));" />
+                <img id="magnates-bp-img-secondary" src="/silhouette_standing_phone.png" alt="Cutout Layer 1" style="height: 100%; width: auto; object-fit: contain; filter: drop-shadow(0 0 14px rgba(255,255,255,0.95)) drop-shadow(0 0 32px rgba(255,255,255,0.55));" loading="lazy" decoding="async" />
               </div>
 
               <!-- Z=3 Cutout Layer 2: Right Sitting Silhouette -->
               <div id="magnates-bp-layer-primary" data-bp-layer="z3" style="position: absolute; right: 0%; bottom: 0%; height: 61%; z-index: 12; pointer-events: auto; cursor: pointer; display: flex; align-items: flex-end; justify-content: flex-end;">
-                <img id="magnates-bp-img-primary" src="/silhouette_sitting_phone.png" alt="Cutout Layer 2" style="height: 100%; width: auto; object-fit: contain; filter: drop-shadow(0 0 14px rgba(255,255,255,0.95)) drop-shadow(0 0 32px rgba(255,255,255,0.55));" />
+                <img id="magnates-bp-img-primary" src="/silhouette_sitting_phone.png" alt="Cutout Layer 2" style="height: 100%; width: auto; object-fit: contain; filter: drop-shadow(0 0 14px rgba(255,255,255,0.95)) drop-shadow(0 0 32px rgba(255,255,255,0.55));" loading="lazy" decoding="async" />
               </div>
 
               <!-- Dynamic Extra User Cutout Layers Container (Added via + ADD LAYER) -->
@@ -9985,7 +9956,7 @@
               <!-- Z=4 Brand Logo Cutout Card (Scene A: Brand Hook / TEMU Intro)
                    Calibrated size (22% width) & left shift so there is a crisp, unmistakable gap before the wavy text -->
               <div id="magnates-bp-layer-logo" data-bp-layer="z4" style="position: absolute; left: 50%; top: 50%; width: 22.5%; aspect-ratio: 1/1; z-index: 14; pointer-events: auto; cursor: pointer; display: none; align-items: center; justify-content: center;">
-                <img id="magnates-bp-img-logo" src="/temu_logo_cutout.png" alt="Brand Logo Cutout" style="width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 0 18px rgba(255,30,30,0.95)) drop-shadow(0 0 42px rgba(239,68,68,0.65));" />
+                <img id="magnates-bp-img-logo" src="/temu_logo_cutout.png" alt="Brand Logo Cutout" style="width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 0 18px rgba(255,30,30,0.95)) drop-shadow(0 0 42px rgba(239,68,68,0.65));" loading="lazy" decoding="async" />
               </div>
 
               <!-- Z=5 Wavy Kinetic Headline Block (Scene A: Brand Hook Lines 1 & 2)
@@ -10000,7 +9971,7 @@
                 <div id="magnates-bp-prod1-card" style="position: relative; width: 100%; height: 83%; border-radius: 22px; background: #5a0001; padding: 7%; box-sizing: border-box; overflow: hidden; display: flex; align-items: center; justify-content: center; box-shadow: 0 12px 28px rgba(0,0,0,0.75); will-change: clip-path, transform, opacity;">
                   <!-- Concentric Inner Shape 2 -->
                   <div id="magnates-bp-prod1-inner-shape" style="position: relative; width: 100%; height: 100%; border-radius: 17px; background: #800001; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 6%; box-sizing: border-box;">
-                    <img id="magnates-bp-img-prod1" src="/temu_product_left.png" alt="Left Product Cutout" style="width: 100%; height: 100%; object-fit: contain; position: relative; z-index: 2;" />
+                    <img id="magnates-bp-img-prod1" src="/temu_product_left.png" alt="Left Product Cutout" style="width: 100%; height: 100%; object-fit: contain; position: relative; z-index: 2;" loading="lazy" decoding="async" />
                     <!-- Optional Top Tint / Veil Layer (Covers/blends the left iPhone into the red palette like the original) -->
                     <div id="magnates-bp-prod1-veil" style="position: absolute; inset: 0; background: #990000; opacity: 0.32; mix-blend-mode: multiply; pointer-events: none; z-index: 3;"></div>
                   </div>
@@ -10015,7 +9986,7 @@
                 <div id="magnates-bp-prod2-card" style="position: relative; width: 100%; height: 83%; border-radius: 22px; background: #5a0001; padding: 7%; box-sizing: border-box; overflow: hidden; display: flex; align-items: center; justify-content: center; box-shadow: 0 12px 28px rgba(0,0,0,0.75); will-change: clip-path, transform, opacity;">
                   <!-- Concentric Inner Shape 2 -->
                   <div id="magnates-bp-prod2-inner-shape" style="position: relative; width: 100%; height: 100%; border-radius: 17px; background: #800001; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 6%; box-sizing: border-box;">
-                    <img id="magnates-bp-img-prod2" src="/temu_product_right.png" alt="Right Product Cutout" style="width: 100%; height: 100%; object-fit: contain; position: relative; z-index: 2;" />
+                    <img id="magnates-bp-img-prod2" src="/temu_product_right.png" alt="Right Product Cutout" style="width: 100%; height: 100%; object-fit: contain; position: relative; z-index: 2;" loading="lazy" decoding="async" />
                     <!-- Optional Top Tint / Veil Layer (0% on right Air Fryer by default so its brightness pops untouched) -->
                     <div id="magnates-bp-prod2-veil" style="position: absolute; inset: 0; background: #990000; opacity: 0; mix-blend-mode: multiply; pointer-events: none; z-index: 3;"></div>
                   </div>
@@ -10027,12 +9998,12 @@
 
               <!-- Z=8 Spinning Earth Globe (Glides Bottom->Up as Products glide Up, Spins Clockwise, then Exits Down as $1M Counter emerges) -->
               <div id="magnates-bp-layer-globe" data-bp-layer="z8" style="position: absolute; left: 50%; top: 50.5%; width: 91.5%; aspect-ratio: 1/1; z-index: 15; pointer-events: auto; cursor: pointer; display: none; align-items: center; justify-content: center; will-change: transform, opacity;">
-                <img id="magnates-bp-img-globe" src="/globe_atlantic_clean.svg" alt="Spinning Earth Globe" style="width: 100%; height: 100%; object-fit: contain; border-radius: 50%; filter: drop-shadow(0 -8px 28px rgba(255, 255, 255, 0.22)) drop-shadow(0 12px 35px rgba(0, 0, 0, 0.9)); will-change: transform;" />
+                <img id="magnates-bp-img-globe" src="/globe_atlantic_clean.svg" alt="Spinning Earth Globe" style="width: 100%; height: 100%; object-fit: contain; border-radius: 50%; filter: drop-shadow(0 -8px 28px rgba(255, 255, 255, 0.22)) drop-shadow(0 12px 35px rgba(0, 0, 0, 0.9)); will-change: transform;" loading="lazy" decoding="async" />
               </div>
 
               <!-- Scene 5 / Phase 2: Boardroom Office Photo (Instant cut, starts zoomed in scale ~3.15x on presenter face then tracks back & zooms out) -->
               <div id="magnates-bp-layer-office" data-bp-layer="z12" style="position: absolute; inset: 0; z-index: 17; pointer-events: auto; cursor: pointer; display: none; overflow: hidden; will-change: transform, opacity;">
-                <img id="magnates-bp-img-office" src="/temu_boardroom_office.png" alt="Temu Boardroom Office" style="width: 100%; height: 100%; object-fit: cover; transform-origin: 29.5% 15.5%; will-change: transform;" />
+                <img id="magnates-bp-img-office" src="/temu_boardroom_office.webp" alt="Temu Boardroom Office" style="width: 100%; height: 100%; object-fit: cover; transform-origin: 29.5% 15.5%; will-change: transform;" loading="lazy" decoding="async" />
               </div>
 
               <!-- Scene 5 / Phase 1: Centered Transparent Article Block & Kinetic Red Marker Highlight (Sits on crimson radial backdrop; supports Live Text Mode OR Custom Screenshot + Auto BG Removal Mode) -->
@@ -10052,14 +10023,14 @@
                 </div>
                 <!-- Mode B: Custom Uploaded Screenshot with Auto Background Removal + Overlay Highlight Bar -->
                 <div id="magnates-bp-article-screenshot-wrap" style="display: none; position: relative; width: 100%; align-items: center; justify-content: center;">
-                  <img id="magnates-bp-article-screenshot-img" src="" alt="Custom Article Screenshot" style="width: 100%; height: auto; max-height: 68vh; object-fit: contain; display: block;" />
+                  <img id="magnates-bp-article-screenshot-img" src="" alt="Custom Article Screenshot" style="width: 100%; height: auto; max-height: 68vh; object-fit: contain; display: block;" loading="lazy" decoding="async" />
                   <div id="magnates-bp-article-screenshot-hl" style="position: absolute; left: 4%; top: 24%; height: 14%; width: 0%; background: rgba(185, 28, 28, 0.78); mix-blend-mode: screen; border-radius: 4px; pointer-events: none; box-shadow: 0 0 18px rgba(220,38,38,0.5);"></div>
                 </div>
               </div>
 
               <!-- Scene 5: Pristine Transparent U.S. Capitol Building Cutout (Rises Bottom->Up to apex at top: 18% as Highlight sweeps, holds on instant cut, then exits down during Office Zoom-Out) -->
               <div id="magnates-bp-layer-capitol" data-bp-layer="z11" style="position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 82%; z-index: 19; pointer-events: auto; cursor: pointer; display: none; align-items: flex-end; justify-content: center; will-change: transform, opacity;">
-                <img id="magnates-bp-img-capitol" src="/capitol_dome_cutout.png" alt="U.S. Capitol Building Dome" style="width: 100%; height: 100%; object-fit: fill; object-position: bottom center; filter: drop-shadow(0 -8px 24px rgba(0,0,0,0.75)); will-change: transform;" />
+                <img id="magnates-bp-img-capitol" src="/capitol_dome_cutout.webp" alt="U.S. Capitol Building Dome" style="width: 100%; height: 100%; object-fit: fill; object-position: bottom center; filter: drop-shadow(0 -8px 24px rgba(0,0,0,0.75)); will-change: transform;" loading="lazy" decoding="async" />
               </div>
 
               <!-- Z=9 Globe Wavy-to-Flat Headline ("FOR ALMOST NOTHING.") -->
@@ -10072,10 +10043,10 @@
                 <!-- Plane 1 (Z=10): Inner Zoomable Tabletop & Accessories Container (Behind Top Spec Card & Printer) -->
                 <div id="magnates-bp-printer-zoom-wrap" style="position: absolute; inset: 0; width: 100%; height: 100%; z-index: 10; transform-origin: 51.2% 40.4%; will-change: transform;">
                   <!-- Background Empty Studio Table Plate (920x516 pixel-registered to Frame 2) -->
-                  <img id="magnates-bp-printer-bg" src="/printer_table_empty_920x516.png" alt="Studio Table Plate" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none;" />
+                  <img id="magnates-bp-printer-bg" src="/printer_table_empty_920x516.png" alt="Studio Table Plate" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none;" loading="lazy" decoding="async" />
                   
                   <!-- Desk Accessories: 3 Jewel Cases (Left) & Desk Pad (Right) Infinite-Resolution Vector Studio Plate -->
-                  <img id="magnates-bp-printer-accessories" src="/printer_accessories_vector.svg" alt="Desk Accessories" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; opacity: 0; pointer-events: none;" />
+                  <img id="magnates-bp-printer-accessories" src="/printer_accessories_vector.svg" alt="Desk Accessories" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; opacity: 0; pointer-events: none;" loading="lazy" decoding="async" />
                   <!-- Tight Interactive Hit-Box for Tabletop Accessories (Never covers the full player!) -->
                   <div id="magnates-bp-printer-accessories-hit" data-bp-layer="printer_accessories" style="position: absolute; left: 28.5%; top: 57.5%; width: 43.5%; height: 8.8%; pointer-events: auto; cursor: grab; z-index: 12;" title="Drag to reposition tabletop accessories"></div>
                 </div>
@@ -10101,7 +10072,7 @@
                     <div id="magnates-bp-spec-card-inner" style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 100%; height: 100%; display: flex; align-items: center; padding: 5.2% 5.8%; box-sizing: border-box; gap: 5%;">
                       <!-- Left: Product Mini Thumbnail -->
                       <div style="width: 40%; height: 84%; border-radius: 0.65cqw; background: #f8fafc; display: flex; align-items: center; justify-content: center; padding: 3%; box-sizing: border-box; overflow: hidden; flex-shrink: 0;">
-                        <img id="magnates-bp-card-thumb-img" src="/printer_card_thumb.png" alt="Card Preview" style="width: 100%; height: 100%; object-fit: contain;" />
+                        <img id="magnates-bp-card-thumb-img" src="/printer_card_thumb.png" alt="Card Preview" style="width: 100%; height: 100%; object-fit: contain;" loading="lazy" decoding="async" />
                       </div>
                       <!-- Right: Specs Typography, Strikethrough $149.99 -> $99.99 Morph, In Stock & Pale-to-Orange CTA -->
                       <div style="display: flex; flex-direction: column; justify-content: space-between; flex: 1; min-width: 0; text-align: left; height: 84%; box-sizing: border-box;">
@@ -10138,8 +10109,8 @@
                 <div id="magnates-bp-printer-hero-stage" style="position: absolute; inset: 0; width: 100%; height: 100%; z-index: 25; transform-origin: 51.2% 40.4%; pointer-events: none; will-change: transform;">
                   <div id="magnates-bp-printer-hero-wrap" style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none;">
                     <!-- 100% Resolution-Independent Pure SVG Vector Printer Master Plate (viewBox 920x516, preserveAspectRatio="none") -->
-                    <img id="magnates-bp-printer-hero-img" src="/printer_hero_vector.svg" alt="Pure Vector Printer Replica" style="width: 100%; height: 100%; object-fit: fill; display: block; pointer-events: none;" />
-                    <img id="magnates-bp-printer-vector-svg" src="/printer_hero_vector.svg" alt="Pure Vector Printer Replica" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; display: none; pointer-events: none; z-index: 2;" />
+                    <img id="magnates-bp-printer-hero-img" src="/printer_hero_vector.svg" alt="Pure Vector Printer Replica" style="width: 100%; height: 100%; object-fit: fill; display: block; pointer-events: none;" loading="lazy" decoding="async" />
+                    <img id="magnates-bp-printer-vector-svg" src="/printer_hero_vector.svg" alt="Pure Vector Printer Replica" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; display: none; pointer-events: none; z-index: 2;" loading="lazy" decoding="async" />
                     <!-- Tight Interactive Hit-Box for Printer Chassis Only (x=372..569, y=223..335 in 920x516 => left: 40.4%, top: 43.2%, width: 21.4%, height: 21.7%) -->
                     <div id="magnates-bp-printer-hero-hit" data-bp-layer="printer_hero" style="position: absolute; left: 40.43%; top: 43.22%; width: 21.42%; height: 21.70%; pointer-events: auto; cursor: grab; z-index: 3;" title="Drag to reposition Printer"></div>
 
@@ -10219,7 +10190,7 @@
                   <div id="magnates-bp-cartridge-card" style="position: relative; width: 100%; height: 100%; border-radius: 1.15cqw; background: rgba(255, 255, 255, 0.96); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65), 0 0 20px rgba(255, 255, 255, 0.38); display: flex; align-items: center; padding: 5.2% 5.8%; box-sizing: border-box; gap: 5.8%; overflow: hidden;">
                     <!-- Left: Crisp Vector + Raster Blue/Navy Ink Cartridge Thumbnail -->
                     <div style="width: 38%; height: 86%; border-radius: 0.65cqw; background: #f8fafc; display: flex; align-items: center; justify-content: center; padding: 5.5%; box-sizing: border-box; flex-shrink: 0; position: relative;">
-                      <img id="magnates-bp-cartridge-thumb-img" src="/cartridge_xl_thumb.png" alt="Original Brand Cartridge XL" style="width: 100%; height: 100%; object-fit: contain;" />
+                      <img id="magnates-bp-cartridge-thumb-img" src="/cartridge_xl_thumb.png" alt="Original Brand Cartridge XL" style="width: 100%; height: 100%; object-fit: contain;" loading="lazy" decoding="async" />
                     </div>
                     <!-- Right: Cartridge Specs & Progressive Zooming $79.99 Price -->
                     <div id="magnates-bp-cartridge-text-col" style="display: flex; flex-direction: column; justify-content: space-between; flex: 1; min-width: 0; text-align: left; height: 84%; padding: 1% 0; box-sizing: border-box; will-change: opacity;">
@@ -10245,7 +10216,7 @@
                   <div id="magnates-bp-compatible-card" style="position: relative; width: 100%; height: 100%; border-radius: 1.15cqw; background: rgba(255, 255, 255, 0.96); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65), 0 0 20px rgba(255, 255, 255, 0.38); display: flex; align-items: center; padding: 5.2% 5.8%; box-sizing: border-box; gap: 5.8%; overflow: hidden;">
                     <!-- Left: Slate Grey & Orange Band Compatible Cartridge Thumbnail -->
                     <div style="width: 38%; height: 86%; border-radius: 0.65cqw; background: #f8fafc; display: flex; align-items: center; justify-content: center; padding: 5.5%; box-sizing: border-box; flex-shrink: 0;">
-                      <img id="magnates-bp-compatible-thumb-img" src="/compatible_cartridge_xl_thumb.png" alt="Compatible Cartridge XL" style="width: 100%; height: 100%; object-fit: contain;" />
+                      <img id="magnates-bp-compatible-thumb-img" src="/compatible_cartridge_xl_thumb.png" alt="Compatible Cartridge XL" style="width: 100%; height: 100%; object-fit: contain;" loading="lazy" decoding="async" />
                     </div>
                     <!-- Right: Compatible Cartridge Specs, Growing/Boldening $19.99 & Dim-to-Solid Orange CTA -->
                     <div style="display: flex; flex-direction: column; justify-content: space-between; flex: 1; min-width: 0; text-align: left; height: 84%; padding: 1% 0; box-sizing: border-box;">
@@ -10401,7 +10372,7 @@
               <!-- Scene 1 Card: Brand Logo & Wavy Hook -->
               <div class="bp-storyboard-scene-card" data-scene-card="brand_wavy_intro" data-jump-time="0" style="display: flex; align-items: center; gap: 10px; min-width: 195px; padding: 8px 11px; border-radius: 10px; background: rgba(168,85,247,0.14); border: 1.5px solid #a855f7; cursor: pointer; transition: all 0.15s;">
                 <span style="width: 22px; height: 22px; border-radius: 50%; background: #a855f7; color: #fff; font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">1</span>
-                <img src="/temu_logo_cutout.png" style="width: 32px; height: 32px; border-radius: 6px; object-fit: contain; background: #1a0505; border: 1px solid rgba(255,255,255,0.12); flex-shrink: 0;" />
+                <img src="/temu_logo_cutout.png" style="width: 32px; height: 32px; border-radius: 6px; object-fit: contain; background: #1a0505; border: 1px solid rgba(255,255,255,0.12); flex-shrink: 0;" loading="lazy" decoding="async" />
                 <div style="min-width: 0; flex: 1;">
                   <div style="font-size: 11px; font-weight: 700; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Scene 1: Brand Hook</div>
                   <div style="font-size: 9px; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Logo Rise &amp; Wavy Text</div>
@@ -10411,7 +10382,7 @@
               <!-- Scene 2 Card: Logo Shift Right + Product Cards & Price Tags Unfurl -->
               <div class="bp-storyboard-scene-card" data-scene-card="products_unfurl" data-jump-time="3.1" style="display: flex; align-items: center; gap: 10px; min-width: 195px; padding: 8px 11px; border-radius: 10px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); cursor: pointer; transition: all 0.15s;">
                 <span style="width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,0.1); color: #cbd5e1; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">2</span>
-                <img src="/temu_product_left.png" style="width: 32px; height: 32px; border-radius: 6px; object-fit: contain; background: #1a0505; border: 1px solid rgba(255,255,255,0.12); flex-shrink: 0;" />
+                <img src="/temu_product_left.png" style="width: 32px; height: 32px; border-radius: 6px; object-fit: contain; background: #1a0505; border: 1px solid rgba(255,255,255,0.12); flex-shrink: 0;" loading="lazy" decoding="async" />
                 <div style="min-width: 0; flex: 1;">
                   <div style="font-size: 11px; font-weight: 700; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Scene 2: Price Unfurl</div>
                   <div style="font-size: 9px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">$2.00 &amp; $5.00 Split Reveal</div>
@@ -10421,7 +10392,7 @@
               <!-- Scene 3 Card: Spinning Globe & "FOR ALMOST NOTHING." Wavy-to-Flat Reveal -->
               <div class="bp-storyboard-scene-card" data-scene-card="globe_wavy_nothing" data-jump-time="6.5" style="display: flex; align-items: center; gap: 10px; min-width: 205px; padding: 8px 11px; border-radius: 10px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); cursor: pointer; transition: all 0.15s;">
                 <span style="width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,0.1); color: #cbd5e1; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">3</span>
-                <img src="/globe_atlantic_clean.svg" style="width: 32px; height: 32px; border-radius: 50%; object-fit: contain; background: #0c192c; border: 1px solid rgba(56,189,248,0.35); flex-shrink: 0;" />
+                <img src="/globe_atlantic_clean.svg" style="width: 32px; height: 32px; border-radius: 50%; object-fit: contain; background: #0c192c; border: 1px solid rgba(56,189,248,0.35); flex-shrink: 0;" loading="lazy" decoding="async" />
                 <div style="min-width: 0; flex: 1;">
                   <div style="font-size: 11px; font-weight: 700; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Scene 3: Spinning Globe</div>
                   <div style="font-size: 9px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">&ldquo;FOR ALMOST NOTHING.&rdquo;</div>
@@ -10431,7 +10402,7 @@
               <!-- Scene 4 Card: $1,000,000 Counter & Dual Silhouettes -->
               <div class="bp-storyboard-scene-card" data-scene-card="dual_silhouette" data-jump-time="10.1" style="display: flex; align-items: center; gap: 10px; min-width: 200px; padding: 8px 11px; border-radius: 10px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); cursor: pointer; transition: all 0.15s;">
                 <span style="width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,0.1); color: #cbd5e1; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">4</span>
-                <img src="/silhouette_standing_phone.png" style="width: 32px; height: 32px; border-radius: 6px; object-fit: contain; background: #1a0505; border: 1px solid rgba(255,255,255,0.12); flex-shrink: 0;" />
+                <img src="/silhouette_standing_phone.png" style="width: 32px; height: 32px; border-radius: 6px; object-fit: contain; background: #1a0505; border: 1px solid rgba(255,255,255,0.12); flex-shrink: 0;" loading="lazy" decoding="async" />
                 <div style="min-width: 0; flex: 1;">
                   <div style="font-size: 11px; font-weight: 700; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Scene 4: $1M Cutouts</div>
                   <div style="font-size: 9px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Dual Glowing Silhouettes</div>
@@ -10441,7 +10412,7 @@
               <!-- Scene 5 Card: Article Highlight, Capitol Rise & Office Zoom-Out -->
               <div class="bp-storyboard-scene-card" data-scene-card="article_capitol_zoom" data-jump-time="14.8" style="display: flex; align-items: center; gap: 10px; min-width: 215px; padding: 8px 11px; border-radius: 10px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); cursor: pointer; transition: all 0.15s;">
                 <span style="width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,0.1); color: #cbd5e1; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">5</span>
-                <img src="/capitol_dome_cutout.png" style="width: 32px; height: 32px; border-radius: 6px; object-fit: cover; background: #1a0505; border: 1px solid rgba(255,255,255,0.12); flex-shrink: 0;" />
+                <img src="/capitol_dome_cutout.webp" style="width: 32px; height: 32px; border-radius: 6px; object-fit: cover; background: #1a0505; border: 1px solid rgba(255,255,255,0.12); flex-shrink: 0;" loading="lazy" decoding="async" />
                 <div style="min-width: 0; flex: 1;">
                   <div style="font-size: 11px; font-weight: 700; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Scene 5: Capitol &amp; Temu Office</div>
                   <div style="font-size: 9px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Highlight &rarr; Instant Cut &rarr; Zoom-Out</div>
@@ -10451,7 +10422,7 @@
               <!-- Scene 6 Card: Cinematic White Glitch & Floating Card Reveal -->
               <div class="bp-storyboard-scene-card" data-scene-card="printer_glitch_card" data-jump-time="0" style="display: flex; align-items: center; gap: 10px; min-width: 215px; padding: 8px 11px; border-radius: 10px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); cursor: pointer; transition: all 0.15s;">
                 <span style="width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,0.1); color: #cbd5e1; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">6</span>
-                <img src="/assets/aistudio/image_f62432b9.png" style="width: 32px; height: 32px; border-radius: 6px; object-fit: cover; background: #0c1017; border: 1px solid rgba(255,255,255,0.12); flex-shrink: 0;" />
+                <img src="/assets/aistudio/image_f62432b9.png" style="width: 32px; height: 32px; border-radius: 6px; object-fit: cover; background: #0c1017; border: 1px solid rgba(255,255,255,0.12); flex-shrink: 0;" loading="lazy" decoding="async" />
                 <div style="min-width: 0; flex: 1;">
                   <div style="font-size: 11px; font-weight: 700; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Scene 6: Glitch &amp; Card</div>
                   <div style="font-size: 9px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">White Glitch &rarr; Zoom &rarr; Unfold</div>
@@ -10578,7 +10549,7 @@
             <div id="magnates-bp-layers-stack-container" style="display: flex; flex-direction: column; gap: 5px;">
               <!-- Printer Glitch Scene Layers (100% Pure Vector SVG) -->
               <div id="magnates-bp-row-printer-compatible" class="bp-inspector-layer-row" data-layer-id="printer_compatible" data-scene-tags="printer_glitch_card,ecommerce_cards,cursor_rig" style="display: flex; align-items: center; gap: 8px; background: #11141d; border: 1px solid rgba(255,255,255,0.07); border-radius: 6px; padding: 6px 8px; cursor: pointer;">
-                <img id="magnates-bp-thumb-printer-compatible" src="/compatible_cartridge_xl_thumb.png" style="width: 28px; height: 28px; border-radius: 5px; object-fit: contain; background: #ffffff; border: 1px solid rgba(255,255,255,0.25); flex-shrink: 0;" />
+                <img id="magnates-bp-thumb-printer-compatible" src="/compatible_cartridge_xl_thumb.png" style="width: 28px; height: 28px; border-radius: 5px; object-fit: contain; background: #ffffff; border: 1px solid rgba(255,255,255,0.25); flex-shrink: 0;" loading="lazy" decoding="async" />
                 <div style="flex: 1; min-width: 0; display: flex; flex-direction: column;">
                   <span style="font-size: 11px; font-weight: 600; color: #f1f5f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Compatible XL Card (Z=5)</span>
                   <span style="font-size: 9.5px; color: #64748b;">$19.99 Bold Zoom &middot; Orange CTA</span>
@@ -10590,7 +10561,7 @@
               </div>
 
               <div id="magnates-bp-row-printer-cartridge" class="bp-inspector-layer-row" data-layer-id="printer_cartridge" data-scene-tags="printer_glitch_card,ecommerce_cards" style="display: flex; align-items: center; gap: 8px; background: #11141d; border: 1px solid rgba(255,255,255,0.07); border-radius: 6px; padding: 6px 8px; cursor: pointer;">
-                <img id="magnates-bp-thumb-printer-cartridge" src="/cartridge_xl_thumb.png" style="width: 28px; height: 28px; border-radius: 5px; object-fit: contain; background: #ffffff; border: 1px solid rgba(255,255,255,0.25); flex-shrink: 0;" />
+                <img id="magnates-bp-thumb-printer-cartridge" src="/cartridge_xl_thumb.png" style="width: 28px; height: 28px; border-radius: 5px; object-fit: contain; background: #ffffff; border: 1px solid rgba(255,255,255,0.25); flex-shrink: 0;" loading="lazy" decoding="async" />
                 <div style="flex: 1; min-width: 0; display: flex; flex-direction: column;">
                   <span style="font-size: 11px; font-weight: 600; color: #f1f5f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Cartridge XL Card (Z=4)</span>
                   <span style="font-size: 9.5px; color: #64748b;">Parallax Emergence &middot; $79.99</span>
@@ -10602,7 +10573,7 @@
               </div>
 
               <div id="magnates-bp-row-printer-card" class="bp-inspector-layer-row" data-layer-id="printer_card" data-scene-tags="printer_glitch_card,ecommerce_cards" style="display: flex; align-items: center; gap: 8px; background: #11141d; border: 1px solid rgba(255,255,255,0.07); border-radius: 6px; padding: 6px 8px; cursor: pointer;">
-                <img id="magnates-bp-thumb-printer-card" src="/printer_card_thumb.png" style="width: 28px; height: 28px; border-radius: 5px; object-fit: contain; background: #ffffff; border: 1px solid rgba(255,255,255,0.25); flex-shrink: 0;" />
+                <img id="magnates-bp-thumb-printer-card" src="/printer_card_thumb.png" style="width: 28px; height: 28px; border-radius: 5px; object-fit: contain; background: #ffffff; border: 1px solid rgba(255,255,255,0.25); flex-shrink: 0;" loading="lazy" decoding="async" />
                 <div style="flex: 1; min-width: 0; display: flex; flex-direction: column;">
                   <span style="font-size: 11px; font-weight: 600; color: #f1f5f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Printer Spec Card (Z=3)</span>
                   <span style="font-size: 9.5px; color: #64748b;">Behind ADF Lid &middot; $149.99 &rarr; $99.99</span>
@@ -10614,7 +10585,7 @@
               </div>
 
               <div id="magnates-bp-row-printer-hero" class="bp-inspector-layer-row" data-layer-id="printer_hero" data-scene-tags="printer_glitch_card,vector_rig" style="display: flex; align-items: center; gap: 8px; background: #11141d; border: 1px solid rgba(255,255,255,0.07); border-radius: 6px; padding: 6px 8px; cursor: pointer;">
-                <img id="magnates-bp-thumb-printer-hero" src="/printer_hero_vector.svg" style="width: 28px; height: 28px; border-radius: 5px; object-fit: contain; background: #0b0d13; border: 1px solid rgba(255,255,255,0.12); flex-shrink: 0;" />
+                <img id="magnates-bp-thumb-printer-hero" src="/printer_hero_vector.svg" style="width: 28px; height: 28px; border-radius: 5px; object-fit: contain; background: #0b0d13; border: 1px solid rgba(255,255,255,0.12); flex-shrink: 0;" loading="lazy" decoding="async" />
                 <div style="flex: 1; min-width: 0; display: flex; flex-direction: column;">
                   <span style="font-size: 11px; font-weight: 600; color: #f1f5f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">HP Printer Vector SVG (Z=2)</span>
                   <span style="font-size: 9.5px; color: #64748b;">100% Pure Vector SVG &middot; Vector LCD</span>
@@ -10626,7 +10597,7 @@
               </div>
 
               <div id="magnates-bp-row-printer-acc" class="bp-inspector-layer-row" data-layer-id="printer_accessories" data-scene-tags="printer_glitch_card,vector_rig" style="display: flex; align-items: center; gap: 8px; background: #11141d; border: 1px solid rgba(255,255,255,0.07); border-radius: 6px; padding: 6px 8px; cursor: pointer;">
-                <img id="magnates-bp-thumb-printer-acc" src="/printer_accessories_vector.svg" style="width: 28px; height: 28px; border-radius: 5px; object-fit: cover; background: #0b0d13; border: 1px solid rgba(255,255,255,0.12); flex-shrink: 0;" />
+                <img id="magnates-bp-thumb-printer-acc" src="/printer_accessories_vector.svg" style="width: 28px; height: 28px; border-radius: 5px; object-fit: cover; background: #0b0d13; border: 1px solid rgba(255,255,255,0.12); flex-shrink: 0;" loading="lazy" decoding="async" />
                 <div style="flex: 1; min-width: 0; display: flex; flex-direction: column;">
                   <span style="font-size: 11px; font-weight: 600; color: #f1f5f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">3 Jewel Cases &amp; Pad (Z=1)</span>
                   <span style="font-size: 9.5px; color: #64748b;">100% Pure Vector SVG &middot; Desk Props</span>
@@ -10639,7 +10610,7 @@
 
               <!-- Z=12 Layer Row: Temu Boardroom Office Photo -->
               <div id="magnates-bp-row-z12" class="bp-inspector-layer-row" data-layer-id="z12" data-scene-tags="room_spawn,full_story_flow" style="display: flex; align-items: center; gap: 8px; background: #11141d; border: 1px solid rgba(255,255,255,0.07); border-radius: 6px; padding: 6px 8px; cursor: pointer;">
-                <img id="magnates-bp-thumb-z12" src="/temu_boardroom_office.png" style="width: 28px; height: 28px; border-radius: 5px; object-fit: cover; background: #0b0d13; border: 1px solid rgba(255,255,255,0.12); flex-shrink: 0;" />
+                <img id="magnates-bp-thumb-z12" src="/temu_boardroom_office.webp" style="width: 28px; height: 28px; border-radius: 5px; object-fit: cover; background: #0b0d13; border: 1px solid rgba(255,255,255,0.12); flex-shrink: 0;" loading="lazy" decoding="async" />
                 <div style="flex: 1; min-width: 0; display: flex; flex-direction: column;">
                   <span id="magnates-bp-label-z12" style="font-size: 11px; font-weight: 600; color: #f1f5f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Boardroom Office Photo</span>
                   <span id="magnates-bp-sub-z12" style="font-size: 9.5px; color: #64748b;">Instant Cut &middot; 2.2x &rarr; 1.0x Trackback</span>
@@ -10652,7 +10623,7 @@
 
               <!-- Z=11 Layer Row: Capitol Building Cutout -->
               <div id="magnates-bp-row-z11" class="bp-inspector-layer-row" data-layer-id="z11" data-scene-tags="room_spawn,full_story_flow" style="display: flex; align-items: center; gap: 8px; background: #11141d; border: 1px solid rgba(255,255,255,0.07); border-radius: 6px; padding: 6px 8px; cursor: pointer;">
-                <img id="magnates-bp-thumb-z11" src="/capitol_dome_cutout.png" style="width: 28px; height: 28px; border-radius: 5px; object-fit: cover; background: #0b0d13; border: 1px solid rgba(255,255,255,0.12); flex-shrink: 0;" />
+                <img id="magnates-bp-thumb-z11" src="/capitol_dome_cutout.webp" style="width: 28px; height: 28px; border-radius: 5px; object-fit: cover; background: #0b0d13; border: 1px solid rgba(255,255,255,0.12); flex-shrink: 0;" loading="lazy" decoding="async" />
                 <div style="flex: 1; min-width: 0; display: flex; flex-direction: column;">
                   <span id="magnates-bp-label-z11" style="font-size: 11px; font-weight: 600; color: #f1f5f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">U.S. Capitol Dome Cutout</span>
                   <span id="magnates-bp-sub-z11" style="font-size: 9.5px; color: #64748b;">In: Bottom&rarr;Up &middot; Hold &middot; Out: Down</span>
@@ -10685,7 +10656,7 @@
 
               <!-- Z=8 Layer Row: Spinning Earth Globe Cutout -->
               <div id="magnates-bp-row-z8" class="bp-inspector-layer-row" data-layer-id="z8" data-scene-tags="globe_wavy_nothing,full_story_flow" style="display: flex; align-items: center; gap: 8px; background: #11141d; border: 1px solid rgba(255,255,255,0.07); border-radius: 6px; padding: 6px 8px; cursor: pointer;">
-                <img id="magnates-bp-thumb-z8" src="/globe_atlantic_clean.svg" style="width: 28px; height: 28px; border-radius: 5px; object-fit: contain; background: #0b0d13; border: 1px solid rgba(255,255,255,0.12); flex-shrink: 0;" />
+                <img id="magnates-bp-thumb-z8" src="/globe_atlantic_clean.svg" style="width: 28px; height: 28px; border-radius: 5px; object-fit: contain; background: #0b0d13; border: 1px solid rgba(255,255,255,0.12); flex-shrink: 0;" loading="lazy" decoding="async" />
                 <div style="flex: 1; min-width: 0; display: flex; flex-direction: column;">
                   <span id="magnates-bp-label-z8" style="font-size: 11px; font-weight: 600; color: #f1f5f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Spinning Earth Globe</span>
                   <span id="magnates-bp-sub-z8" style="font-size: 9.5px; color: #64748b;">In: Bottom&rarr;Up &middot; Spin &middot; Out: Down</span>
@@ -10698,7 +10669,7 @@
 
               <!-- Z=7 Layer Row: Right Product Card & Price Tag ($5.00) -->
               <div id="magnates-bp-row-z7" class="bp-inspector-layer-row" data-layer-id="z7" data-scene-tags="products_unfurl,full_story_flow" style="display: flex; align-items: center; gap: 8px; background: #11141d; border: 1px solid rgba(255,255,255,0.07); border-radius: 6px; padding: 6px 8px; cursor: pointer;">
-                <img id="magnates-bp-thumb-z7" src="/temu_product_right.png" style="width: 28px; height: 28px; border-radius: 5px; object-fit: contain; background: #0b0d13; border: 1px solid rgba(255,255,255,0.12); flex-shrink: 0;" />
+                <img id="magnates-bp-thumb-z7" src="/temu_product_right.png" style="width: 28px; height: 28px; border-radius: 5px; object-fit: contain; background: #0b0d13; border: 1px solid rgba(255,255,255,0.12); flex-shrink: 0;" loading="lazy" decoding="async" />
                 <div style="flex: 1; min-width: 0; display: flex; flex-direction: column;">
                   <span id="magnates-bp-label-z7" style="font-size: 11px; font-weight: 600; color: #f1f5f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Right Product &amp; $5.00 Tag</span>
                   <span id="magnates-bp-sub-z7" style="font-size: 9.5px; color: #64748b;">Unfurl Top/Bottom &middot; Tag Left/Right</span>
@@ -10711,7 +10682,7 @@
 
               <!-- Z=6 Layer Row: Left Product Card & Price Tag ($2.00) -->
               <div id="magnates-bp-row-z6" class="bp-inspector-layer-row" data-layer-id="z6" data-scene-tags="products_unfurl,full_story_flow" style="display: flex; align-items: center; gap: 8px; background: #11141d; border: 1px solid rgba(255,255,255,0.07); border-radius: 6px; padding: 6px 8px; cursor: pointer;">
-                <img id="magnates-bp-thumb-z6" src="/temu_product_left.png" style="width: 28px; height: 28px; border-radius: 5px; object-fit: contain; background: #0b0d13; border: 1px solid rgba(255,255,255,0.12); flex-shrink: 0;" />
+                <img id="magnates-bp-thumb-z6" src="/temu_product_left.png" style="width: 28px; height: 28px; border-radius: 5px; object-fit: contain; background: #0b0d13; border: 1px solid rgba(255,255,255,0.12); flex-shrink: 0;" loading="lazy" decoding="async" />
                 <div style="flex: 1; min-width: 0; display: flex; flex-direction: column;">
                   <span id="magnates-bp-label-z6" style="font-size: 11px; font-weight: 600; color: #f1f5f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Left Product &amp; $2.00 Tag</span>
                   <span id="magnates-bp-sub-z6" style="font-size: 9.5px; color: #64748b;">Unfurl Top/Bottom &middot; Tag Left/Right</span>
@@ -10735,7 +10706,7 @@
 
               <!-- Z=4 Layer Row: Brand Logo Cutout (Scene A) -->
               <div id="magnates-bp-row-z4" class="bp-inspector-layer-row" data-layer-id="z4" data-scene-tags="brand_wavy_intro,products_unfurl,full_story_flow" style="display: flex; align-items: center; gap: 8px; background: #11141d; border: 1px solid rgba(255,255,255,0.07); border-radius: 6px; padding: 6px 8px; cursor: pointer;">
-                <img id="magnates-bp-thumb-z4" src="/temu_logo_cutout.png" style="width: 28px; height: 28px; border-radius: 5px; object-fit: contain; background: #0b0d13; border: 1px solid rgba(255,255,255,0.12); flex-shrink: 0;" />
+                <img id="magnates-bp-thumb-z4" src="/temu_logo_cutout.png" style="width: 28px; height: 28px; border-radius: 5px; object-fit: contain; background: #0b0d13; border: 1px solid rgba(255,255,255,0.12); flex-shrink: 0;" loading="lazy" decoding="async" />
                 <div style="flex: 1; min-width: 0; display: flex; flex-direction: column;">
                   <span id="magnates-bp-label-z4" style="font-size: 11px; font-weight: 600; color: #f1f5f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Brand Logo Cutout</span>
                   <span id="magnates-bp-sub-z4" style="font-size: 9.5px; color: #64748b;">temu_logo_cutout.png</span>
@@ -10748,7 +10719,7 @@
 
               <!-- Z=3 Layer Row: Right / Primary Cutout -->
               <div id="magnates-bp-row-z3" class="bp-inspector-layer-row" data-layer-id="z3" data-scene-tags="dual_silhouette,full_story_flow" style="display: flex; align-items: center; gap: 8px; background: #11141d; border: 1px solid rgba(255,255,255,0.07); border-radius: 6px; padding: 6px 8px; cursor: pointer;">
-                <img id="magnates-bp-thumb-z3" src="/silhouette_sitting_phone.png" style="width: 28px; height: 28px; border-radius: 5px; object-fit: contain; background: #0b0d13; border: 1px solid rgba(255,255,255,0.12); flex-shrink: 0;" />
+                <img id="magnates-bp-thumb-z3" src="/silhouette_sitting_phone.png" style="width: 28px; height: 28px; border-radius: 5px; object-fit: contain; background: #0b0d13; border: 1px solid rgba(255,255,255,0.12); flex-shrink: 0;" loading="lazy" decoding="async" />
                 <div style="flex: 1; min-width: 0; display: flex; flex-direction: column;">
                   <span id="magnates-bp-label-z3" style="font-size: 11px; font-weight: 600; color: #f1f5f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Right Silhouette Cutout</span>
                   <span id="magnates-bp-sub-z3" style="font-size: 9.5px; color: #64748b;">In: Bottom&rarr;Up &middot; Out: Left&rarr;Right</span>
@@ -10761,7 +10732,7 @@
 
               <!-- Z=2 Layer Row: Left / Secondary Cutout -->
               <div id="magnates-bp-row-z2" class="bp-inspector-layer-row" data-layer-id="z2" data-scene-tags="dual_silhouette,room_spawn,full_story_flow" style="display: flex; align-items: center; gap: 8px; background: #11141d; border: 1px solid rgba(255,255,255,0.07); border-radius: 6px; padding: 6px 8px; cursor: pointer;">
-                <img id="magnates-bp-thumb-z2" src="/silhouette_standing_phone.png" style="width: 28px; height: 28px; border-radius: 5px; object-fit: contain; background: #0b0d13; border: 1px solid rgba(255,255,255,0.12); flex-shrink: 0;" />
+                <img id="magnates-bp-thumb-z2" src="/silhouette_standing_phone.png" style="width: 28px; height: 28px; border-radius: 5px; object-fit: contain; background: #0b0d13; border: 1px solid rgba(255,255,255,0.12); flex-shrink: 0;" loading="lazy" decoding="async" />
                 <div style="flex: 1; min-width: 0; display: flex; flex-direction: column;">
                   <span id="magnates-bp-label-z2" style="font-size: 11px; font-weight: 600; color: #f1f5f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Left Silhouette Cutout</span>
                   <span id="magnates-bp-sub-z2" style="font-size: 9.5px; color: #64748b;">In: Left&rarr;Right &middot; Out: Right&rarr;Left</span>
@@ -11788,11 +11759,11 @@
           <!-- Split 1x Full Frame + 2.4x Detail Loupe Quality Check Viewport -->
           <div style="display: grid; grid-template-columns: 1.35fr 1fr; gap: 8px; height: 175px;">
             <div style="position: relative; background: repeating-conic-gradient(#141824 0% 25%, #0c0f17 0% 50%) 50% / 14px 14px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.1); overflow: hidden; display: flex; align-items: center; justify-content: center; padding: 6px;">
-              <img id="magnates-bp-qp-img-full" src="/printer_hero_vector.svg" alt="Layer Full Preview" style="max-width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 6px 16px rgba(0,0,0,0.65));" />
+              <img id="magnates-bp-qp-img-full" src="/printer_hero_vector.svg" alt="Layer Full Preview" style="max-width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 6px 16px rgba(0,0,0,0.65));" loading="lazy" decoding="async" />
               <span style="position: absolute; left: 6px; bottom: 5px; font-size: 8px; font-family: monospace; padding: 1px 5px; border-radius: 3px; background: rgba(0,0,0,0.75); color: #cbd5e1;">1x Full Asset</span>
             </div>
             <div style="position: relative; background: repeating-conic-gradient(#141824 0% 25%, #0c0f17 0% 50%) 50% / 14px 14px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.16); overflow: hidden; display: flex; align-items: center; justify-content: center;">
-              <img id="magnates-bp-qp-img-zoom" src="/printer_hero_vector.svg" alt="Layer 2.4x Loupe" style="width: 100%; height: 100%; object-fit: contain; transform: scale(2.35); transform-origin: 48% 52%;" />
+              <img id="magnates-bp-qp-img-zoom" src="/printer_hero_vector.svg" alt="Layer 2.4x Loupe" style="width: 100%; height: 100%; object-fit: contain; transform: scale(2.35); transform-origin: 48% 52%;" loading="lazy" decoding="async" />
               <span style="position: absolute; left: 6px; bottom: 5px; font-size: 8px; font-family: monospace; padding: 1px 5px; border-radius: 3px; background: rgba(15, 23, 42, 0.9); color: #e2e8f0; font-weight: 600;">2.4x Quality Loupe</span>
             </div>
           </div>
@@ -11831,7 +11802,7 @@
         <div style="flex: 1; display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 0;">
           <div style="position: relative; flex: 1; width: 100%; background: #05060a; border-radius: 12px; overflow: hidden; border: 1px solid rgba(255,255,255,0.06); display: flex; align-items: center; justify-content: center; min-height: 380px;">
             <!-- Parchment Texture Background -->
-            <img src="https://images.unsplash.com/photo-1457369804613-52c61a468e7d?w=800&auto=format&fit=crop&q=80" alt="Parchment" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.18; filter: contrast(160%) grayscale(100%); display: block;" />
+            <img src="https://images.unsplash.com/photo-1457369804613-52c61a468e7d?w=800&auto=format&fit=crop&q=80" alt="Parchment" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.18; filter: contrast(160%) grayscale(100%); display: block;" loading="lazy" decoding="async" />
 
             <!-- Organic Ink Bleed Blob -->
             <div id="magnates-ink-bleed-blob" style="position: absolute; width: 280px; height: 280px; border-radius: 50%; background: radial-gradient(circle, rgba(168,85,247,0.85) 0%, rgba(124,58,237,0.5) 45%, transparent 75%); filter: blur(28px); transform: scale(0.8); opacity: 0.9; transition: transform 0.1s ease; pointer-events: none;"></div>
@@ -12205,7 +12176,7 @@
         <!-- Left Stage Viewport -->
         <div style="flex: 1; display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 0;">
           <div style="position: relative; flex: 1; width: 100%; background: #05060a; border-radius: 12px; overflow: hidden; border: 1px solid rgba(255,255,255,0.06); display: flex; align-items: center; justify-content: center; min-height: 380px;">
-            <img id="magnates-vfx-bg-img" src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop&q=80" alt="Backdrop" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.35; filter: contrast(150%) brightness(40%); display: block;" />
+            <img id="magnates-vfx-bg-img" src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop&q=80" alt="Backdrop" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.35; filter: contrast(150%) brightness(40%); display: block;" loading="lazy" decoding="async" />
 
             <!-- Volumetric Smoke Layer -->
             <div id="magnates-vfx-smoke-layer" style="position: absolute; width: 340px; height: 240px; border-radius: 50%; background: radial-gradient(circle, rgba(148,163,184,0.3) 0%, transparent 70%); filter: blur(40px); pointer-events: none;"></div>
@@ -13666,65 +13637,29 @@
   <script defer src="js/motion-trail-sources.js?v=1"></script>
   <script defer src="js/motion-trail.js?v=2"></script>
   <script defer src="js/cinematic-flythrough.js?v=8"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script defer src="js/aureate-chronicle-3d.js?v=13"></script>
-<script defer src="js/region-spotlight-engine.js?v=3"></script>
-<script defer src="js/archival-pedestal-engine.js?v=1"></script>
+  <script defer src="js/regaarder-engine-loader.js?v=1"></script>
   <script defer src="js/motion-template-effects.js?v=70"></script>
   <script defer src="js/tpl-snapshots.js?v=44"></script>
   <script defer src="js/tester-templates/tester-templates.bundle.js?v=7"></script>
   <script defer src="js/tester-templates/tester-templates-data.js?v=25"></script>
   <script defer src="js/aura-match-cut.js?v=4"></script>
-  <link rel="stylesheet" href="trailer-layer-editor.css?v=1">
   <script defer src="js/photo-cycle.js?v=2"></script>
   <script defer src="js/trailer-titles.js?v=15"></script>
-  <script defer src="js/corporate-logo-wall-engine.js?v=6"></script>
-  <script defer src="js/google-search-pill-engine.js?v=2"></script>
-  <script defer src="js/google-search-typing-engine.js?v=4"></script>
-  <script defer src="js/imessage-chat-engine.js?v=1"></script>
-  <script defer src="js/device-screen-mockup-engine.js?v=20"></script>
-  <script defer src="js/connection-web-engine.js?v=7"></script>
-  <script defer src="js/document-article-fx-engine.js?v=2"></script>
-  <script defer src="js/window-flythrough-engine.js?v=7"></script>
   <script defer src="js/parallax-water-shader.js?v=1"></script>
   <script defer src="js/image-reveal.js?v=3"></script>
   <script defer src="js/regaarder-preview-audio.js?v=1"></script>
   <script defer src="js/cinematic-procedural-sound.js?v=1"></script>
   <script defer src="js/regaarder-sound-cues.js?v=2"></script>
   <script defer src="js/regaarder-sfx-timeline.js?v=1"></script>
-  <script defer src="js/app.js?v=533"></script>
+  <script defer src="js/app.js?v=534"></script>
   <script defer src="js/cutout-drafting-guides.js?v=4"></script>
   <script defer src="js/regaarder-unified-editor.js?v=26"></script>
-  <script defer src="js/regaarder-landing.js?v=20"></script>
+  <script defer src="js/regaarder-landing.js?v=21"></script>
   <script defer src="js/rg-inspector-primitives.js?v=25"></script>
-  <script defer src="js/zoom-product-3d-engine.js?v=1"></script>
-  <script defer src="js/jani-cinematic-letterbox-engine.js?v=14"></script>
   <script defer src="js/tpl-3d-inspector.js?v=33"></script>
   <script defer src="js/tpl-stage-transform.js?v=28"></script>
-  <script defer src="js/kinetic-3d-engine.js?v=1"></script>
-  <script defer src="js/tactical-decode-3d-engine.js?v=2"></script>
-  <script defer src="js/search-3d-engine.js?v=1"></script>
-  <script defer src="js/forbes-3d-engine.js?v=6"></script>
-  <script defer src="js/ponzi-minute7-engine.js?v=4"></script>
-  <script defer src="js/vane-parallax-engine.js?v=1"></script>
-  <script defer src="js/jani-cross-section-engine.js?v=5"></script>
-  <script defer src="js/jani-puzzle-engine.js?v=4"></script>
-  <script defer src="js/money-stack-3d-engine.js?v=4"></script>
-  <script defer src="js/wire-transfer-3d-engine.js?v=1"></script>
-  <script defer src="js/deal-term-sheet-3d-engine.js?v=26"></script>
   <script defer src="js/map-pin-drop-inspector.js?v=1"></script>
-  <script defer src="js/pyramid-collapse-3d-engine.js?v=2"></script>
-  <script defer src="js/fraud-dossier-3d-engine.js?v=5"></script>
-  <script defer src="js/red-string-3d-engine.js?v=1"></script>
-  <script defer src="js/checklist-3d-engine.js?v=3"></script>
-  <script defer src="js/instagram-3d-engine.js?v=4"></script>
-  <script defer src="js/jani-grunge-paper-engine.js?v=2"></script>
-  <script defer src="js/hypnotic-vertigo-engine.js?v=1"></script>
-  <script defer src="js/countdown-3d-engine.js?v=1"></script>
-  <script defer src="js/jani-ftx-logo-engine.js?v=1"></script>
-  <script defer src="js/jani-flash-quad-engine.js?v=7"></script>
-  <script defer src="js/jani-spin-flash-glitch-engine.js?v=6"></script>
-  <script defer src="js/regaarder-origins-slow-reveal-engine.js?v=1"></script>
   <script defer src="js/regaarder-chapters-engine.js?v=renderer-v9"></script>
   <script defer src="js/regaarder-native3d-engine.js?v=renderer-v5"></script>
   <script defer src="js/regaarder-depth-view.js?v=28"></script>
@@ -13733,15 +13668,6 @@
   <script defer src="js/regaarder-3d-mesh-studio.js?v=1"></script>
   <script defer src="js/regaarder-story-prompts.js?v=1"></script>
   <script defer src="js/regaarder-assets-tools.js?v=4"></script>
-  <script defer src="js/whip-pan-kinetic-engine.js?v=1"></script>
-  <script defer src="js/aether-3d-objects-engine.js?v=1"></script>
-  <script defer src="js/three-layer-cutout-engine.js?v=6"></script>
-  <script defer src="js/podcast-speaker-split-engine.js?v=13"></script>
-  <script defer src="js/podcast-pip-factcheck-engine.js?v=4"></script>
-  <script defer src="js/stop-motion-collage-engine.js?v=1"></script>
-  <script defer src="js/chronicle-timeline-engine.js?v=1"></script>
-  <script defer src="js/newspaper-3d-engine.js?v=2"></script>
-  <script defer src="js/headline-fly-3d-engine.js?v=7"></script>
   <script defer src="js/balance-sheet-layout.js?v=5"></script>
   <script defer src="js/tpl-contextual-inspector.js?v=160"></script>
   <script defer src="js/regaarder-comment-pins.js?v=1"></script>
@@ -13754,7 +13680,6 @@
   <script defer src="js/video-frame-analyzer.js?v=1"></script>
   <script defer src="js/hp-documentary-engine.js?v=3"></script>
   <script defer src="js/regaarder-wallet-check-reveal.js?v=1"></script>
-  <script defer src="js/cinematic-parallax-reveal.js?v=9"></script>
   <script>
     if (window.location.search.includes('open=countdown')) {
       window.addEventListener('DOMContentLoaded', () => {
@@ -13772,9 +13697,8 @@
   <script defer src="js/regaarder-draft-watermark.js?v=4"></script>
   <script defer src="js/regaarder-export-decision.js?v=1"></script>
   <script defer src="js/regaarder-analytics.js?v=2"></script>
-  <link rel="stylesheet" href="regaarder-settings.css?v=30">
   <script defer src="js/regaarder-settings.js?v=6"></script>
-  <script defer src="js/regaarder-shell.js?v=67-sse-auth-guard"></script>
+  <script defer src="js/regaarder-shell.js?v=68-dedup"></script>
   <script defer src="js/regaarder-ai-harness.js?v=1"></script>
 </body>
 </html>

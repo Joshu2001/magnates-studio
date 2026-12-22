@@ -30155,6 +30155,7 @@ function switchStudioView(viewName) {
     renderHomepageCategories();
     renderHomepageTemplates();
   } else {
+    window.RegaarderEngineLoader?.loadAll();
     if (homeView) homeView.style.display = 'none';
     if (editorView) editorView.style.display = 'grid';
     if (btnHome) {
@@ -38353,6 +38354,10 @@ window.openNative3DWorkshop = async function () {
 
 function openTopTemplateCustomizer(tpl) {
   if (!tpl) return;
+  if (window.RegaarderEngineLoader && !window.RegaarderEngineLoader.isLoaded()) {
+    window.RegaarderEngineLoader.loadAll().then(() => openTopTemplateCustomizer(tpl));
+    return;
+  }
   topCustomizerState.currentTpl = tpl;
   document.getElementById('modal-top-template-customizer')?.toggleAttribute('data-elements-template', tpl.id === 'elements');
   if (tpl.id === 'aura-match-cut') {
