@@ -46,6 +46,9 @@
     windowMask.closePath();
   }
 
+  const frameMask = new Path2D(windowMask);
+  frameMask.rect(0, 0, width, height);
+
   const images = new Map();
   const stages = new WeakMap();
   const inspectorUpdates = new WeakMap();
@@ -91,7 +94,47 @@
     ctx.translate(-aimX, -aimY);
   }
 
-  function glass(ctx, data, time, travel) {
+  function tracePolygon(ctx, [first, ...rest]) {
+    ctx.beginPath();
+    ctx.moveTo(...first);
+    for (const point of rest) ctx.lineTo(...point);
+    ctx.closePath();
+  }
+
+  function drawWindowReveals(ctx, { travel, x, y }) {
+    const frontDepth = .985;
+    const ratio = (frontDepth / Math.max(.034, frontDepth - travel)) /
+      (1 / Math.max(.034, 1 - travel));
+    const opacity = smooth(travel / .3) * (1 - smooth((travel - .91) / .045));
+    ctx.save();
+    ctx.globalAlpha *= opacity;
+    for (const pane of panes) {
+      const centerX = pane.reduce((sum, point) => sum + point[0], 0) / pane.length;
+      const centerY = pane.reduce((sum, point) => sum + point[1], 0) / pane.length;
+      for (let edge = 0; edge < pane.length; edge++) {
+        const a = pane[edge];
+        const b = pane[(edge + 1) % pane.length];
+        const outerA = [x + (a[0] - x) * ratio, y + (a[1] - y) * ratio];
+        const outerB = [x + (b[0] - x) * ratio, y + (b[1] - y) * ratio];
+        const interiorSide = (b[0] - a[0]) * (centerY - a[1]) - (b[1] - a[1]) * (centerX - a[0]);
+        const revealSide = (b[0] - a[0]) * (outerA[1] - a[1]) - (b[1] - a[1]) * (outerA[0] - a[0]);
+        if (interiorSide * revealSide >= 0) continue;
+        const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        const outerMid = [(outerA[0] + outerB[0]) / 2, (outerA[1] + outerB[1]) / 2];
+        const material = ctx.createLinearGradient(...mid, ...outerMid);
+        material.addColorStop(0, '#17191b');
+        material.addColorStop(.28, '#313337');
+        material.addColorStop(.86, '#45464a');
+        material.addColorStop(1, '#5b5b5d');
+        tracePolygon(ctx, [a, b, outerB, outerA]);
+        ctx.fillStyle = material;
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  function glass(ctx, data, time, travel, aimX, aimY) {
     // Keep the surface visible until the camera is almost at the pane.
     const strength = 1 - smooth((travel - .91) / .045);
     if (!strength || !visible(data, 'glassUrl')) return;
@@ -101,19 +144,34 @@
     if (data.glassUrl) cover(ctx, data.glassUrl, 0, 0, width, height);
 
     const tint = clamp(data.glassTint / 100);
-    const reflection = clamp(data.reflections / 100) * (.35 + .65*(1-smooth(travel)));
     ctx.fillStyle = `rgba(38,63,87,${tint * .28})`;
     ctx.fillRect(270, 70, 670, 320);
-    const sheen = ctx.createLinearGradient(320, 110, 610, 366);
-    sheen.addColorStop(0, 'transparent');
-    sheen.addColorStop(.27, `rgba(145,177,202,${reflection * .2})`);
-    sheen.addColorStop(.38, 'transparent');
-    sheen.addColorStop(.51, `rgba(238,207,164,${reflection * .32})`);
-    sheen.addColorStop(.60, `rgba(121,168,211,${reflection * .19})`);
-    sheen.addColorStop(.74, 'transparent');
-    sheen.addColorStop(1, 'transparent');
-    ctx.fillStyle = sheen;
-    ctx.fillRect(270, 70, 670, 320);
+
+    // Sample the ceiling from the room plate at a virtual depth behind the glass.
+    if (visible(data, 'roomUrl') && data.reflections > 0) {
+      const room = image(data.roomUrl);
+      if (room.complete && room.naturalWidth) {
+        const distance = 1 - travel;
+        for (const pane of panes) {
+          const centerX = pane.reduce((sum, point) => sum + point[0], 0) / pane.length;
+          const centerY = pane.reduce((sum, point) => sum + point[1], 0) / pane.length;
+          const lateral = Math.hypot((centerX - aimX) / width, (centerY - aimY) / width);
+          const cosine = distance / Math.hypot(distance, lateral);
+          const fresnel = .04 + .96 * (1 - cosine) ** 5;
+          ctx.save();
+          tracePolygon(ctx, pane);
+          ctx.clip();
+          ctx.globalAlpha *= clamp(data.reflections / 100) * fresnel;
+          const scale = distance / (distance + .28);
+          const reflectedWidth = width * scale;
+          const reflectedHeight = height * .28 * scale;
+          ctx.drawImage(room, 0, 0, room.naturalWidth, room.naturalHeight * .28,
+            aimX + (0 - aimX) * scale, aimY + (122 - aimY) * scale,
+            reflectedWidth, reflectedHeight);
+          ctx.restore();
+        }
+      }
+    }
 
     const rain = clamp(data.rain / 100);
     if (rain > 0) {
@@ -180,8 +238,15 @@
     if (travel < .955 && (visible(data, 'roomUrl') || visible(data, 'glassUrl'))) {
       ctx.save();
       project(ctx, 1, travel, x, y);
-      glass(ctx, data, time, travel);
-      if (visible(data, 'roomUrl')) cover(ctx, data.roomUrl, 0, 0, width, height);
+      glass(ctx, data, time, travel, x, y);
+      if (visible(data, 'roomUrl')) {
+        cover(ctx, data.roomUrl, 0, 0, width, height);
+        ctx.save();
+        // Keep the frame faces outside every pane opening.
+        ctx.clip(frameMask, 'evenodd');
+        drawWindowReveals(ctx, frame);
+        ctx.restore();
+      }
       ctx.restore();
     }
     for (const [key, depth] of [['tableUrl', .77], ['chairsUrl', .69]]) {
