@@ -22,9 +22,13 @@
     pm3dGestureSpeed: 100,
     pm3dActiveChar: 0,
     pm3dCharPoses: ['seated', 'seated', 'lean-in', 'seated', 'seated', 'lean-in', 'seated'],
-    pm3dCharHairs: ['bald', 'short', 'swept', 'bun-low', 'short', 'bun', 'crop'],
-    pm3dCharCostumes: ['suit', 'suit', 'blazer', 'coat', 'suit', 'turtleneck', 'suit'],
-    pm3dCharSuits: ['#140f0c', '#18110c', '#1d150e', '#1c140e', '#1a120d', '#18110c', '#16100b'],
+    pm3dCharHairs: ['bald', 'short', 'swept', 'bob-cards', 'short', 'bun', 'crop'],
+    pm3dCharHairColors: ['#0d0907', '#100b08', '#140e0a', '#0c0806', '#100c08', '#0a0705', '#100b08'],
+    pm3dCharCostumes: ['suit', 'suit', 'blazer', 'dress', 'suit', 'dress', 'suit'],
+    pm3dCharSuits: ['#080605', '#090706', '#0b0806', '#080605', '#090706', '#080605', '#090605'],
+    pm3dDressShroud: 88,
+    pm3dShadowsOn: true,
+    pm3dUnderLight: 58,
     pm3dRimStrength: 108,
     // Chairs (matches Window Flythrough assets!)
     pm3dChairStyle: 'tufted',
@@ -40,8 +44,8 @@
     pm3dBacklightOn: true,
     pm3dLightColor: '#ffdda8',
     pm3dLightBrightness: 112,
-    pm3dRoomFill: 10, // Dark silhouette interior matching reference!
-    pm3dFogDensity: 84,
+    pm3dRoomFill: 6, // Deep noir shadows with luminous golden backlight!
+    pm3dFogDensity: 86,
     pm3dFogSpeed: 50,
     pm3dShowFog: true,
     pm3dVignette: 66,
@@ -181,14 +185,14 @@
 
   /* Warm cognac-mahogany reflection streak with dark silhouette edges & glowing golden center column */
   function makeTableGlowTex(THREE) {
-    return makeTex(THREE, 'pmtblglow:v5', 256, 512, (ctx, w, h) => {
-      // Soft dark silhouette reflection bands along both sides of the polished wood table
+    return makeTex(THREE, 'pmtblglow:v6', 256, 512, (ctx, w, h) => {
+      // Deep dark silhouette shadow bands along both table edges matching original!
       const sideDark = ctx.createLinearGradient(0, 0, w, 0);
-      sideDark.addColorStop(0, 'rgba(20,8,3,0.72)');
-      sideDark.addColorStop(0.24, 'rgba(32,12,4,0.18)');
+      sideDark.addColorStop(0, 'rgba(12,4,1,0.86)');
+      sideDark.addColorStop(0.26, 'rgba(22,8,2,0.28)');
       sideDark.addColorStop(0.5, 'rgba(0,0,0,0)');
-      sideDark.addColorStop(0.76, 'rgba(32,12,4,0.18)');
-      sideDark.addColorStop(1, 'rgba(20,8,3,0.72)');
+      sideDark.addColorStop(0.74, 'rgba(22,8,2,0.28)');
+      sideDark.addColorStop(1, 'rgba(12,4,1,0.86)');
       ctx.fillStyle = sideDark;
       ctx.fillRect(0, 0, w, h);
 
@@ -765,8 +769,10 @@
 
     // Dark floor + ceiling + deep side enclosure (NO buildings, NO bright walls!)
     const voidMat = new THREE.MeshStandardMaterial({ color: 0x070605, roughness: 0.95 });
+    // Dark floor shadow catcher + subtle dark edge shadows around table perimeter
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), voidMat);
-    floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, -40); scene.add(floor);
+    floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, -40);
+    floor.receiveShadow = true; scene.add(floor);
 
     // Subtle ambient fill + warm mahogany reflection column balance (zero flat white edge!)
     const beamMat = new THREE.MeshBasicMaterial({
@@ -782,9 +788,9 @@
       { z: -280, y: 122, x: 0, w: 620, h: 350, seed: 1, sp: 1.0, op: 0.88 },
       { z: -250, y: 105, x: -30, w: 520, h: 280, seed: 4, sp: -0.7, op: 0.72 },
       { z: -222, y: 118, x: 40, w: 500, h: 270, seed: 8, sp: 0.55, op: 0.62 },
-      { z: -315, y: 162, x: 0, w: 680, h: 390, seed: 12, sp: 0.32, op: 0.88 },
-      { z: -182, y: 78, x: 0, w: 300, h: 185, seed: 17, sp: -0.35, op: 0.56 },
-      { z: -135, y: 88, x: 0, w: 460, h: 240, seed: 23, sp: 0.28, op: 0.30 }
+      { z: -315, y: 162, x: 0, w: 680, h: 390, seed: 12, sp: 0.32, op: 0.90 },
+      { z: -182, y: 78, x: 0, w: 300, h: 185, seed: 17, sp: -0.35, op: 0.50 },
+      { z: -135, y: 88, x: 0, w: 460, h: 240, seed: 23, sp: 0.28, op: 0.24 }
     ].map((s, idx) => {
       const mat = new THREE.MeshBasicMaterial({
         map: makeSmokeTex(THREE, s.seed), transparent: true, opacity: s.op,
@@ -797,24 +803,42 @@
     });
     scene.add(smokeGroup);
 
-    // Subtle real lights tuned for warm honey-gold smoke bloom + cognac mahogany wood
-    const hemi = new THREE.HemisphereLight(0xf6c47e, 0x261106, 0.42); scene.add(hemi);
-    const backLight = new THREE.DirectionalLight(0xffcb80, 0.48);
-    backLight.position.set(0, 220, -340); scene.add(backLight);
-    const fillLight = new THREE.DirectionalLight(0xd99452, 0.42);
+    // Real directional shadows & warm under-table bounce light matching the reference!
+    const hemi = new THREE.HemisphereLight(0xf6c47e, 0x1c0b04, 0.28); scene.add(hemi);
+    const backLight = new THREE.DirectionalLight(0xffd28f, 1.05);
+    backLight.position.set(0, 175, -310);
+    backLight.castShadow = true;
+    if (backLight.shadow) {
+      backLight.shadow.mapSize.width = 1024;
+      backLight.shadow.mapSize.height = 1024;
+      backLight.shadow.camera.near = 20;
+      backLight.shadow.camera.far = 760;
+      backLight.shadow.camera.left = -220;
+      backLight.shadow.camera.right = 220;
+      backLight.shadow.camera.top = 180;
+      backLight.shadow.camera.bottom = -120;
+      backLight.shadow.bias = -0.0008;
+    }
+    scene.add(backLight);
+    const fillLight = new THREE.DirectionalLight(0xd99452, 0.26);
     fillLight.position.set(-140, 200, 260); scene.add(fillLight);
+    // Warm subtle under-table & front-edge directional bounce light
+    const underLight = new THREE.PointLight(0xe89b52, 0.42, 340, 1.8);
+    underLight.position.set(0, 28, -45); scene.add(underLight);
 
-    // Rich glossy cognac-mahogany table matching REF RGB(174,128,91) — NO pale white specular wash!
+    // Rich glossy cognac-mahogany table receiving REAL cast shadows from executives, docs & glasses!
     const tableMat = new THREE.MeshStandardMaterial({
       map: makeTableTex(THREE, data.pm3dTableTexture || 'noir-walnut'),
       roughness: 0.78,
       metalness: 0.02,
-      emissive: 0x421c08,
-      emissiveIntensity: 0.36
+      emissive: 0x2c1104,
+      emissiveIntensity: 0.10
     });
     const tableTrimMat = makeMetalMat(THREE, data.pm3dTableTrim || 'matte-black');
     const tableTop = new THREE.Mesh(new THREE.BoxGeometry(118, 4.8, 325), tableMat);
-    tableTop.position.set(0, 42.5, -52); scene.add(tableTop);
+    tableTop.position.set(0, 42.5, -52);
+    tableTop.receiveShadow = true; tableTop.castShadow = true;
+    scene.add(tableTop);
     const tableBevel = new THREE.Mesh(new THREE.BoxGeometry(120, 1.5, 327), tableTrimMat);
     tableBevel.position.set(0, 39.8, -52); scene.add(tableBevel);
     const glowReflectMat = new THREE.MeshBasicMaterial({
@@ -847,6 +871,7 @@
       const d = createDocSet(THREE, docMat, folderMat, penMat);
       d.position.set(ds.x, 45.0, ds.z);
       d.rotation.y = ds.ry;
+      d.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
       docGroup.add(d);
     }
 
@@ -858,12 +883,13 @@
     const glassSpots = [
       { x: 18, z: -158 },
       { x: -20, z: -76 },
-      { x: 18, z: 62 }, // Directly aligned to reference foreground crystal tumbler!
+      { x: 14, z: 60 }, // Dead-center in reference tumbler ROI!
       { x: -22, z: -2 }
     ];
     for (const gs of glassSpots) {
       const wg = createWaterGlass(THREE, glassMat, waterMat, rimMat);
       wg.position.set(gs.x, 45.0, gs.z);
+      wg.traverse(o => { if (o.isMesh) o.castShadow = true; });
       glassGroup.add(wg);
     }
 
@@ -914,10 +940,54 @@
       ch.rig.root.traverse(o => { o.userData.pmPick = { asset: 'characters', charIdx: idx }; });
     });
 
-    // Asynchronously upgrade all 7 seats to real 30K-triangle scanned Humano executive models!
-    // Keeps procedural rigs visible instantaneously as fallback while loading or in headless offline mode.
+    // Custom per-part segmentation shader (R=Hair, G=Suit/Dress, B=Shirt/Trousers)
+    // Lets the user customize HAIR COLOR & DARK-SHROUDED DRESS/SUIT independently without shifting skin!
+    function createSegmentedHumanMat(map, normalMap, maskMap, initHair, initSuit, initShroud) {
+      const uniforms = {
+        uMaskMap: { value: maskMap },
+        uHairColor: { value: new THREE.Color(initHair || '#14100d') },
+        uSuitColor: { value: new THREE.Color(initSuit || '#0e0b0a') },
+        uShroud: { value: clamp((initShroud ?? 78) / 100) },
+        uRimCol: { value: new THREE.Color('#ffcf8c') },
+        uRimPow: { value: 3.1 }
+      };
+      const mat = new THREE.MeshStandardMaterial({
+        map,
+        normalMap,
+        normalScale: new THREE.Vector2(0.9, 0.9),
+        color: new THREE.Color(0xffffff),
+        roughness: 0.72,
+        metalness: 0.04
+      });
+      mat.onBeforeCompile = (shader) => {
+        Object.assign(shader.uniforms, uniforms);
+        shader.fragmentShader =
+          `uniform sampler2D uMaskMap;\nuniform vec3 uHairColor, uSuitColor, uRimCol;\nuniform float uShroud, uRimPow;\n` +
+          shader.fragmentShader.replace(
+            '#include <map_fragment>',
+            `#include <map_fragment>
+             vec3 segM = texture2D(uMaskMap, vUv).rgb;
+             float mHair = smoothstep(0.18, 0.65, segM.r);
+             float mSuit = smoothstep(0.18, 0.65, max(segM.g, segM.b));
+             // Independent photorealistic hair tinting (preserves scanned strand luminance!)
+             float hLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+             diffuseColor.rgb = mix(diffuseColor.rgb, uHairColor * (0.45 + hLum * 1.45), mHair);
+             // Deep noir shroud covering suit/dress while keeping real fabric folds & shading!
+             float sLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+             vec3 suitTinted = uSuitColor * (0.28 + sLum * 1.15) * (1.0 - uShroud * 0.76);
+             diffuseColor.rgb = mix(diffuseColor.rgb, suitTinted, mSuit * (1.0 - mHair));
+             // Dramatic dark shadow shroud over skin shadows matching original silhouette mood
+             diffuseColor.rgb *= mix(1.0, 0.44, uShroud * (1.0 - mHair) * (1.0 - mSuit));`
+          );
+      };
+      mat.userData.segUniforms = uniforms;
+      return mat;
+    }
+
+    // Asynchronously upgrade all 7 seats to real 30K-triangle scanned Humano executive models + RGB masks + Hair Cards!
     const scannedGroups = [];
     const scannedMats = [];
+    const scannedHairCards = [];
     if (data.pm3dUseScanned !== false && THREE.OBJLoader) {
       const assetsBase = '/assets/power-meeting-3d/';
       const objCache = window.__pmScannedObjCache || (window.__pmScannedObjCache = {});
@@ -928,44 +998,74 @@
         objCache[key] = new Promise((resolve) => {
           const map = texLoader.load(`${assetsBase}${key}-diffuse.webp`);
           const normalMap = texLoader.load(`${assetsBase}${key}-normal.webp`);
+          const maskMap = texLoader.load(`${assetsBase}${key}-mask.webp`);
           if (THREE.sRGBEncoding) map.encoding = THREE.sRGBEncoding;
-          objLoader.load(`${assetsBase}${key}.obj`, obj => resolve({ obj, map, normalMap }), undefined, () => resolve(null));
+          objLoader.load(`${assetsBase}${key}.obj`, obj => resolve({ obj, map, normalMap, maskMap }), undefined, () => resolve(null));
         });
         return objCache[key];
       };
-      // Exact seated alignment verified against the 50% visual overlay sheet!
+      const loadHairCards = () => {
+        if (objCache['hair-bob']) return objCache['hair-bob'];
+        objCache['hair-bob'] = new Promise((resolve) => {
+          const hMap = texLoader.load(`${assetsBase}hair-bob-strand.webp`);
+          const hNorm = texLoader.load(`${assetsBase}hair-bob-normal.webp`);
+          if (THREE.sRGBEncoding) hMap.encoding = THREE.sRGBEncoding;
+          objLoader.load(`${assetsBase}hair-bob.obj`, obj => resolve({ obj, map: hMap, normalMap: hNorm }), undefined, () => resolve(null));
+        });
+        return objCache['hair-bob'];
+      };
+
       const seatConfig = [
-        { key: 'exec-male', yOff: -12, sc: 0.52, ryExtra: 0, zOff: -2, tilt: 0.02 },               // 0: Chairperson dead-center behind table
-        { key: 'exec-male', yOff: -18, sc: 0.51, ryExtra: 0.16, zOff: -4, tilt: 0.06 },            // 1: Front left seated low
-        { key: 'exec-male', yOff: -14, sc: 0.51, ryExtra: 0.08, zOff: -4, tilt: 0.08 },            // 2: Mid left leaning toward center
-        { key: 'exec-female-seated', yOff: -6, sc: 0.63, ryExtra: -0.25, zOff: 2, tilt: 0.02 },    // 3: Back left (braided woman)
-        { key: 'exec-male', yOff: -15, sc: 0.50, ryExtra: -0.06, zOff: -4, tilt: 0.05 },           // 4: Back right
-        { key: 'exec-female-seated', yOff: -5, sc: 0.64, ryExtra: 0.12, zOff: 2, tilt: 0.03 },     // 5: Mid right (signature updo!)
-        { key: 'exec-male', yOff: -18, sc: 0.51, ryExtra: -0.16, zOff: -4, tilt: 0.06 }            // 6: Front right seated low
+        { key: 'exec-male', yOff: -12, sc: 0.52, ryExtra: 0, zOff: -2, tilt: 0.03, headY: 162, headZ: -6, isFemale: false },
+        { key: 'exec-male', yOff: -18, sc: 0.51, ryExtra: 0.16, zOff: 2, tilt: 0.12, headY: 162, headZ: -6, isFemale: false },
+        { key: 'exec-male', yOff: -14, sc: 0.51, ryExtra: 0.08, zOff: 2, tilt: 0.14, headY: 162, headZ: -6, isFemale: false },
+        { key: 'exec-female-seated', yOff: -6, sc: 0.63, ryExtra: -0.25, zOff: 4, tilt: 0.06, headY: 126, headZ: 1, isFemale: true },
+        { key: 'exec-male', yOff: -15, sc: 0.50, ryExtra: -0.06, zOff: 2, tilt: 0.10, headY: 162, headZ: -6, isFemale: false },
+        { key: 'exec-female-seated', yOff: -5, sc: 0.64, ryExtra: 0.12, zOff: 4, tilt: 0.08, headY: 126, headZ: 1, isFemale: true },
+        { key: 'exec-male', yOff: -18, sc: 0.51, ryExtra: -0.16, zOff: 2, tilt: 0.12, headY: 162, headZ: -6, isFemale: false }
       ];
-      Promise.all([loadPack('exec-male'), loadPack('exec-female-seated')]).then(([malePack, femalePack]) => {
+      const defHColors = defaults.pm3dCharHairColors;
+      const defSColors = defaults.pm3dCharSuits;
+      Promise.all([loadPack('exec-male'), loadPack('exec-female-seated'), loadHairCards()]).then(([malePack, femalePack, hairPack]) => {
         const packs = { 'exec-male': malePack, 'exec-female-seated': femalePack };
         seatConfig.forEach((scfg, idx) => {
           const pack = packs[scfg.key];
           if (!pack || !pack.obj || !characters[idx]) return;
           const clone = pack.obj.clone(true);
-          // Warm dark silhouette tint when Room Fill is low -> reveals FULL photorealistic suit/face when zoomed or brightened!
-          const mat = new THREE.MeshStandardMaterial({
-            map: pack.map,
-            normalMap: pack.normalMap,
-            normalScale: new THREE.Vector2(0.85, 0.85),
-            color: new THREE.Color(0x563d28),
-            roughness: 0.72,
-            metalness: 0.04,
-            emissive: new THREE.Color(0x1f140a),
-            emissiveIntensity: 0.18
-          });
+          const initHair = (data.pm3dCharHairColors || defHColors)[idx] || '#14100d';
+          const initSuit = (data.pm3dCharSuits || defSColors)[idx] || '#0e0b0a';
+          const mat = createSegmentedHumanMat(pack.map, pack.normalMap, pack.maskMap, initHair, initSuit, data.pm3dDressShroud ?? 78);
           clone.traverse(node => {
             if (node.isMesh) {
               node.material = mat;
+              node.castShadow = true;
+              node.receiveShadow = true;
               node.userData.pmPick = { asset: 'characters', charIdx: idx };
             }
           });
+          // Mount real Hair_Cards_01_Layered_Bob strand mesh (toggled when hair style === 'bob-cards'!)
+          let hairCardMesh = null;
+          if (hairPack && hairPack.obj) {
+            hairCardMesh = hairPack.obj.clone(true);
+            const hMat = new THREE.MeshStandardMaterial({
+              map: hairPack.map,
+              normalMap: hairPack.normalMap,
+              alphaTest: 0.35,
+              transparent: true,
+              side: THREE.DoubleSide,
+              color: new THREE.Color(initHair),
+              roughness: 0.48,
+              metalness: 0.06
+            });
+            hairCardMesh.traverse(n => { if (n.isMesh) { n.material = hMat; n.castShadow = true; } });
+            // Scale from meters to Humano centimeters & anchor atop crown!
+        const sc = scfg.isFemale ? 102 : 108;
+            hairCardMesh.scale.set(sc, sc, sc);
+            hairCardMesh.position.set(scfg.isFemale ? 0 : 6, scfg.headY, scfg.headZ);
+            hairCardMesh.visible = ((data.pm3dCharHairs || defaults.pm3dCharHairs)[idx] === 'bob-cards');
+            clone.add(hairCardMesh);
+            scannedHairCards.push({ mesh: hairCardMesh, mat: hMat, idx });
+          }
           clone.scale.set(scfg.sc, scfg.sc, scfg.sc);
           clone.position.set(0, scfg.yOff, scfg.zOff || 0);
           clone.rotation.set(scfg.tilt, scfg.ryExtra, 0);
@@ -973,13 +1073,11 @@
           holder.position.set(placements[idx].x, 0, placements[idx].z);
           holder.rotation.y = placements[idx].ry;
           holder.add(clone);
-          // Keep procedural rig hidden once real 30K scanned human mounts!
           characters[idx].rig.root.visible = false;
           scene.add(holder);
           scannedGroups.push({ holder, clone, baseY: scfg.yOff, baseTilt: scfg.tilt, phase: idx * 0.94, idx });
           scannedMats.push(mat);
         });
-        // Trigger immediate re-render once scanned 30K humans finish mounting!
         try {
           if (stRef && stRef.renderer && stRef.active) stRef.renderer.render(stRef.active.scene, stRef.active.camera);
         } catch (_) {}
@@ -988,8 +1086,8 @@
 
     return {
       mode: 'noir-3d', scene, camera, beam, beamMat, smokeGroup, smokeLayers,
-      hemi, backLight, fillLight, tableMat, tableTrimMat, glowReflectMat,
-      docGroup, glassGroup, characters, scannedGroups, scannedMats, rebuildChairs,
+      hemi, backLight, fillLight, underLight, tableMat, tableTrimMat, glowReflectMat,
+      docGroup, glassGroup, characters, scannedGroups, scannedMats, scannedHairCards, rebuildChairs,
       appliedTbl: data.pm3dTableTexture,
       appliedTrim: data.pm3dTableTrim,
       appliedChair: `${data.pm3dChairStyle}|${data.pm3dChairColor}|${data.pm3dChairFrame}`
@@ -1080,6 +1178,10 @@
       try {
         renderer = new THREE.WebGLRenderer({ alpha: false, antialias: true });
         renderer.setSize(960, 540, false);
+        if (renderer.shadowMap) {
+          renderer.shadowMap.enabled = true;
+          renderer.shadowMap.type = THREE.PCFSoftShadowMap || 2;
+        }
         if (THREE.ACESFilmicToneMapping) { renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08; }
         if (THREE.sRGBEncoding) renderer.outputEncoding = THREE.sRGBEncoding;
       } catch { return false; }
@@ -1157,6 +1259,23 @@
         renderToHost(host, window.tplGetContextualData?.('power-meeting') || d, window.topCustomizerState?.currentTime || 0);
       };
       el.addEventListener('dblclick', resetCam);
+      hud.querySelector('[data-pm-cam-reset]')?.addEventListener('click', resetCam);
+      // 6-DOF Keyboard free-roam navigation (W/S/Up/Down forward-back, A/D/Left/Right strafe, Q/E down-up)
+      const onKey = (e) => {
+        if (!el.isConnected || !['w','a','s','d','q','e','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)) return;
+        const tag = (e.target?.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+        uc.active = true;
+        if (e.key === 'w' || e.key === 'ArrowUp') uc.zoom = Math.min(280, uc.zoom + 14);
+        if (e.key === 's' || e.key === 'ArrowDown') uc.zoom = Math.max(-180, uc.zoom - 14);
+        if (e.key === 'a' || e.key === 'ArrowLeft') uc.panX -= 10;
+        if (e.key === 'd' || e.key === 'ArrowRight') uc.panX += 10;
+        if (e.key === 'q') uc.panY -= 8;
+        if (e.key === 'e') uc.panY += 8;
+        renderToHost(host, window.tplGetContextualData?.('power-meeting') || d, window.topCustomizerState?.currentTime || 0);
+      };
+      window.addEventListener('keydown', onKey);
+      hud.innerHTML = `<span title="Drag to orbit · Shift+Drag/Arrows to move · Scroll/W/S to zoom · Q/E up-down · Click character to edit">✋ Drag · WASD · Scroll · Click</span><button type="button" data-pm-cam-reset style="background:rgba(150,104,219,0.22);border:1px solid rgba(150,104,219,0.45);color:#EFE6FF;border-radius:999px;padding:1px 7px;font-size:10px;cursor:pointer;">Reset</button>`;
       hud.querySelector('[data-pm-cam-reset]')?.addEventListener('click', resetCam);
 
       stages.set(host, st);
@@ -1237,7 +1356,9 @@
         sl.mesh.position.x = sl.baseX + Math.sin(time * 0.28 * fogSpd * sl.sp + sl.idx * 1.4) * 44;
         sl.mesh.position.y = sl.baseY + Math.cos(time * 0.19 * fogSpd + sl.idx) * 14;
       }
-      // Live breathing, lean-in & photorealistic light reveal on real 30K scanned Humano models!
+      // Live breathing, lean-in, INDEPENDENT hair color, dark-shrouded dress/suit & strand hair cards!
+      const charHairCols = Array.isArray(d.pm3dCharHairColors) ? d.pm3dCharHairColors : defaults.pm3dCharHairColors;
+      const shroudAmt = clamp((d.pm3dDressShroud ?? 78) / 100);
       if (sc.scannedGroups && sc.scannedGroups.length) {
         const useScan = d.pm3dUseScanned !== false && gPose !== 'sit-to-stand' && gPose !== 'standing' && standBlend < 0.1;
         sc.scannedGroups.forEach(sg => {
@@ -1251,17 +1372,29 @@
             sg.clone.rotation.y = Math.sin(time * 0.45 * gSpeed + sg.phase * 1.7) * 0.04;
           }
         });
-        const shadeCol = new THREE.Color('#241a12').lerp(new THREE.Color('#ffffff'), clamp(fillAmt * 1.15));
-        for (const sm of sc.scannedMats) {
-          sm.color.copy(shadeCol);
-          sm.emissive.copy(lightCol);
-          sm.emissiveIntensity = backOn ? (0.04 + fillAmt * 0.14) : 0.02;
+        sc.scannedMats.forEach((sm, i) => {
+          const u = sm.userData?.segUniforms;
+          if (u) {
+            u.uHairColor.value.set(charHairCols[i] || '#14100d');
+            u.uSuitColor.value.set(charSuits[i] || '#0e0b0a');
+            u.uShroud.value = shroudAmt * (1.0 - clamp(fillAmt * 0.9));
+          }
+        });
+        for (const hc of sc.scannedHairCards || []) {
+          hc.mat.color.set(charHairCols[hc.idx] || '#14100d');
+          hc.mesh.visible = (charHairs[hc.idx] === 'bob-cards');
         }
       }
+      const shadowsOn = d.pm3dShadowsOn !== false;
+      sc.backLight.castShadow = shadowsOn;
       sc.backLight.color.copy(lightCol);
-      sc.backLight.intensity = backOn ? lightBri * 0.42 : 0.06;
-      sc.fillLight.intensity = 0.36 + fillAmt * 1.65;
-      sc.hemi.intensity = 0.32 + fillAmt * 1.15;
+      sc.backLight.intensity = backOn ? (0.78 + lightBri * 0.56) : 0.08;
+      if (sc.underLight) {
+        sc.underLight.color.copy(lightCol);
+        sc.underLight.intensity = backOn ? clamp((d.pm3dUnderLight ?? 42) / 100) * 1.2 : 0;
+      }
+      sc.fillLight.intensity = 0.22 + fillAmt * 1.65;
+      sc.hemi.intensity = 0.20 + fillAmt * 1.15;
       sc.hemi.color.copy(lightCol);
     } else {
       sc.sunLight.color.set(d.pm3dSunColor || '#ffd1a1');

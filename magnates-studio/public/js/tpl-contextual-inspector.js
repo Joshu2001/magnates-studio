@@ -18565,15 +18565,18 @@
         const activeIdx = Math.max(0, Math.min(6, Number(data.pm3dActiveChar) || 0));
         const charLabels = ['Chair (Head)', 'Front Left', 'Mid Left', 'Back Left', 'Back Right', 'Mid Right (Bun)', 'Front Right'];
         const defPoses = ['seated', 'seated', 'lean-in', 'seated', 'seated', 'lean-in', 'seated'];
-        const defHairs = ['bald', 'short', 'swept', 'bun-low', 'short', 'bun', 'crop'];
-        const defCostumes = ['suit', 'suit', 'blazer', 'coat', 'suit', 'turtleneck', 'suit'];
-        const defSuits = ['#080605', '#080605', '#0a0706', '#0b0806', '#090706', '#080605', '#080605'];
+        const defHairs = ['bald', 'short', 'swept', 'bob-cards', 'short', 'bun', 'crop'];
+        const defHairCols = ['#14100d', '#18120e', '#1e1610', '#16110d', '#1a130e', '#14100c', '#18120d'];
+        const defCostumes = ['suit', 'suit', 'blazer', 'dress', 'suit', 'dress', 'suit'];
+        const defSuits = ['#0e0b0a', '#100d0b', '#120e0c', '#0d0a09', '#110d0b', '#0d0a0a', '#0f0c0a'];
         const charPoses = Array.isArray(data.pm3dCharPoses) && data.pm3dCharPoses.length >= 7 ? data.pm3dCharPoses : defPoses;
         const charHairs = Array.isArray(data.pm3dCharHairs) && data.pm3dCharHairs.length >= 7 ? data.pm3dCharHairs : defHairs;
+        const charHairCols = Array.isArray(data.pm3dCharHairColors) && data.pm3dCharHairColors.length >= 7 ? data.pm3dCharHairColors : defHairCols;
         const charCostumes = Array.isArray(data.pm3dCharCostumes) && data.pm3dCharCostumes.length >= 7 ? data.pm3dCharCostumes : defCostumes;
         const charSuits = Array.isArray(data.pm3dCharSuits) && data.pm3dCharSuits.length >= 7 ? data.pm3dCharSuits : defSuits;
 
-        const suitSwatches = ['#100e0d', '#1d222c', '#182436', '#2b2421', '#3b2429', '#1e2a26'];
+        const hairSwatches = ['#0f0c0a', '#241812', '#4c3020', '#6b3b24', '#b69468', '#9c9b98'];
+        const suitSwatches = ['#0e0b0a', '#151822', '#261b18', '#3b2024', '#192420', '#2b2d34'];
         const chairSwatches = ['#191412', '#1f1b19', '#4a2f22', '#2b303a', '#4a3f37'];
         const lightSwatches = ['#ffd494', '#ffcb8c', '#ffe4be', '#e6f0ff', '#a9c9ff'];
         const swatchRow = (key, label, list, currentVal) => `<div style="display:flex;flex-direction:column;gap:6px;"><span style="${UI?.LB || ''}">${label}</span><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">${list.map(hex => `<button type="button" data-pm3d-swatch="${key}" data-hex="${hex}" style="width:20px;height:20px;border-radius:999px;border:1.5px solid ${String(currentVal).toLowerCase() === hex.toLowerCase() ? '#EDEBF2' : 'rgba(255,255,255,0.16)'};box-shadow:${String(currentVal).toLowerCase() === hex.toLowerCase() ? '0 0 0 2px #9668DB' : 'none'};background:${hex};cursor:pointer;padding:0;" aria-label="${hex}"></button>`).join('')}<input type="color" data-pm3d-field="${key}" value="${currentVal}" style="width:22px;height:22px;border:1px solid #36333F;border-radius:999px;background:transparent;padding:0;cursor:pointer;" aria-label="${label}"></div></div>`;
@@ -18610,9 +18613,12 @@
             if (isNoir) {
               return (
                 toggle3d('pm3dBacklightOn', 'Backlight spotlight', data.pm3dBacklightOn !== false) +
+                toggle3d('pm3dShadowsOn', 'Real cast shadows', data.pm3dShadowsOn !== false) +
                 swatchRow('pm3dLightColor', 'Spotlight color', lightSwatches, data.pm3dLightColor || '#ffd494') +
                 (UI?.range('pm3d-rng-lbright', 'Backlight intensity', 0, 180, 1, data.pm3dLightBrightness ?? 105, '%') || '') +
-                (UI?.range('pm3d-rng-fill', 'Room brightness (reveal 3D)', 0, 100, 1, data.pm3dRoomFill ?? 14, '%') || '') +
+                (UI?.range('pm3d-rng-under', 'Under-table light bounce', 0, 120, 1, data.pm3dUnderLight ?? 42, '%') || '') +
+                (UI?.range('pm3d-rng-fill', 'Room brightness (reveal 3D)', 0, 100, 1, data.pm3dRoomFill ?? 10, '%') || '') +
+                (UI?.range('pm3d-rng-shroud', 'Dress / suit shadow shroud', 0, 100, 1, data.pm3dDressShroud ?? 78, '%') || '') +
                 toggle3d('pm3dShowFog', 'Volumetric smoke / haze', data.pm3dShowFog !== false) +
                 (UI?.range('pm3d-rng-fog', 'Smoke density', 0, 100, 1, data.pm3dFogDensity ?? 78, '%') || '') +
                 (UI?.range('pm3d-rng-fspd', 'Smoke drift speed', 0, 220, 5, data.pm3dFogSpeed ?? 55, '%') || '') +
@@ -18634,10 +18640,12 @@
             (UI?.range('pm3d-rng-gest', 'Gesture speed', 10, 220, 5, data.pm3dGestureSpeed ?? 100, '%') || '') +
             (UI?.range('pm3d-rng-rim', 'Silhouette rim glow', 0, 160, 1, data.pm3dRimStrength ?? 100, '%') || '') +
             sel3d('pm3dActiveChar', 'Edit character', charLabels.map((lbl, idx) => [String(idx), lbl]), String(activeIdx)) +
-            sel3d('pm3dActiveHair', 'Hair style', [['short', 'Short Executive'], ['bun', 'Sleek High Bun'], ['bun-low', 'Low Chignon Bun'], ['bald', 'Bald / Shaved'], ['swept', 'Swept Back'], ['bob', 'Long Bob'], ['crop', 'Textured Crop']], charHairs[activeIdx] || 'short') +
-            sel3d('pm3dActiveCostume', 'Costume style', [['suit', 'Classic Suit'], ['double', 'Double-Breasted'], ['blazer', 'Open Blazer'], ['turtleneck', 'Turtleneck Blazer'], ['coat', 'Executive Coat']], charCostumes[activeIdx] || 'suit') +
+            sel3d('pm3dActiveHair', 'Hair style', [['bob-cards', 'Layered Bob (Real Strand Cards)'], ['short', 'Short Executive'], ['bun', 'Sleek High Bun'], ['bun-low', 'Low Chignon Bun'], ['bald', 'Bald / Shaved'], ['swept', 'Swept Back'], ['crop', 'Textured Crop']], charHairs[activeIdx] || 'bob-cards') +
+            swatchRow('pm3dActiveHairColor', 'Hair color', hairSwatches, charHairCols[activeIdx] || '#14100d') +
+            sel3d('pm3dActiveCostume', 'Dress / costume style', [['suit', 'Classic Executive Suit'], ['dress', 'Dark Shroud Dress'], ['double', 'Double-Breasted'], ['blazer', 'Open Blazer'], ['turtleneck', 'Soft Collar Knit'], ['coat', 'Executive Coat']], charCostumes[activeIdx] || 'suit') +
             sel3d('pm3dActivePose', 'Selected pose', [['seated', 'Seated (Hands on Table)'], ['lean-in', 'Lean In'], ['standing', 'Standing'], ['sit-to-stand', 'Sit → Stand'], ['presenting', 'Presenting']], charPoses[activeIdx] || 'seated') +
-            swatchRow('pm3dActiveSuit', 'Selected suit color', suitSwatches, charSuits[activeIdx] || '#100e0d')
+            swatchRow('pm3dActiveSuit', 'Dress / suit color', suitSwatches, charSuits[activeIdx] || '#0e0b0a') +
+            (UI?.range('pm3d-rng-shroud', 'Dress / suit shadow shroud', 0, 100, 1, data.pm3dDressShroud ?? 78, '%') || '')
           );
         })();
 
@@ -18685,6 +18693,7 @@
             if (key === 'pm3dActiveChar') { setPm({ pm3dActiveChar: Number(val) }); window.tplRenderContextualInspector?.('power-meeting'); return; }
             if (key === 'pm3dActivePose') { setPm({ pm3dGlobalPose: 'mixed', pm3dCharPoses: setCharArr('pm3dCharPoses', defPoses, val) }); return; }
             if (key === 'pm3dActiveHair') { setPm({ pm3dCharHairs: setCharArr('pm3dCharHairs', defHairs, val) }); return; }
+            if (key === 'pm3dActiveHairColor') { setPm({ pm3dCharHairColors: setCharArr('pm3dCharHairColors', defHairCols, val) }); return; }
             if (key === 'pm3dActiveCostume') { setPm({ pm3dCharCostumes: setCharArr('pm3dCharCostumes', defCostumes, val) }); return; }
             if (key === 'pm3dActiveSuit') { setPm({ pm3dCharSuits: setCharArr('pm3dCharSuits', defSuits, val) }); return; }
             setPm({ [key]: val });
@@ -18695,6 +18704,7 @@
           sw.addEventListener('click', () => {
             const key = sw.dataset.pm3dSwatch, hex = sw.dataset.hex;
             if (key === 'pm3dActiveSuit') setPm({ pm3dCharSuits: setCharArr('pm3dCharSuits', defSuits, hex) });
+            else if (key === 'pm3dActiveHairColor') setPm({ pm3dCharHairColors: setCharArr('pm3dCharHairColors', defHairCols, hex) });
             else setPm({ [key]: hex });
             window.tplRenderContextualInspector?.('power-meeting');
           });
@@ -18705,6 +18715,8 @@
         UI?.bindRange(container, '#pm3d-rng-rim', '%', v => setPm({ pm3dRimStrength: v }));
         UI?.bindRange(container, '#pm3d-rng-tgloss', '%', v => setPm({ pm3dTableGloss: v }));
         UI?.bindRange(container, '#pm3d-rng-lbright', '%', v => setPm({ pm3dLightBrightness: v }));
+        UI?.bindRange(container, '#pm3d-rng-under', '%', v => setPm({ pm3dUnderLight: v }));
+        UI?.bindRange(container, '#pm3d-rng-shroud', '%', v => setPm({ pm3dDressShroud: v }));
         UI?.bindRange(container, '#pm3d-rng-fill', '%', v => setPm({ pm3dRoomFill: v }));
         UI?.bindRange(container, '#pm3d-rng-fog', '%', v => setPm({ pm3dFogDensity: v }));
         UI?.bindRange(container, '#pm3d-rng-fspd', '%', v => setPm({ pm3dFogSpeed: v }));
