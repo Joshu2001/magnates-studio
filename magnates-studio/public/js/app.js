@@ -47170,16 +47170,16 @@ function bindTopTemplateCustomizerEvents() {
     toggleCustomizerFullscreen();
   });
 
-  // Double-click to toggle fullscreen
+  // Double-click to toggle fullscreen (except inside interactive 3D canvases!)
   previewStageContainer?.addEventListener('dblclick', (e) => {
-    if (e.target.closest('#tpl-modal-player-hud') || e.target.closest('button') || e.target.closest('input')) return;
+    if (e.target.closest('#tpl-modal-player-hud') || e.target.closest('button') || e.target.closest('input') || e.target.closest('.pm-3d-canvas, .pm-3d-hand-hud, .wf-3d-canvas')) return;
     toggleCustomizerFullscreen();
   });
 
-  // Mobile / Touch double-tap handler to toggle fullscreen
+  // Mobile / Touch double-tap handler to toggle fullscreen (except inside interactive 3D canvases!)
   let lastStageTouchTime = 0;
   previewStageContainer?.addEventListener('touchend', (e) => {
-    if (e.target.closest('#tpl-modal-player-hud') || e.target.closest('button') || e.target.closest('input')) return;
+    if (e.target.closest('#tpl-modal-player-hud') || e.target.closest('button') || e.target.closest('input') || e.target.closest('.pm-3d-canvas, .pm-3d-hand-hud, .wf-3d-canvas')) return;
     const now = performance.now();
     if (now - lastStageTouchTime < 320) {
       e.preventDefault();

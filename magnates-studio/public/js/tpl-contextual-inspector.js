@@ -18565,7 +18565,7 @@
         const activeIdx = Math.max(0, Math.min(6, Number(data.pm3dActiveChar) || 0));
         const charLabels = ['Chair (Head)', 'Front Left', 'Mid Left', 'Back Left', 'Back Right', 'Mid Right (Bun)', 'Front Right'];
         const defPoses = ['seated', 'seated', 'lean-in', 'seated', 'seated', 'lean-in', 'seated'];
-        const defHairs = ['bald', 'short', 'swept', 'bob-cards', 'short', 'bun', 'crop'];
+        const defHairs = ['scanned', 'scanned', 'scanned', 'bob-cards', 'scanned', 'ponytail', 'scanned'];
         const defHairCols = ['#14100d', '#18120e', '#1e1610', '#16110d', '#1a130e', '#14100c', '#18120d'];
         const defCostumes = ['suit', 'suit', 'blazer', 'dress', 'suit', 'dress', 'suit'];
         const defSuits = ['#0e0b0a', '#100d0b', '#120e0c', '#0d0a09', '#110d0b', '#0d0a0a', '#0f0c0a'];
@@ -18640,7 +18640,7 @@
             (UI?.range('pm3d-rng-gest', 'Gesture speed', 10, 220, 5, data.pm3dGestureSpeed ?? 100, '%') || '') +
             (UI?.range('pm3d-rng-rim', 'Silhouette rim glow', 0, 160, 1, data.pm3dRimStrength ?? 100, '%') || '') +
             sel3d('pm3dActiveChar', 'Edit character', charLabels.map((lbl, idx) => [String(idx), lbl]), String(activeIdx)) +
-            sel3d('pm3dActiveHair', 'Hair style', [['bob-cards', 'Layered Bob (Real Strand Cards)'], ['short', 'Short Executive'], ['bun', 'Sleek High Bun'], ['bun-low', 'Low Chignon Bun'], ['bald', 'Bald / Shaved'], ['swept', 'Swept Back'], ['crop', 'Textured Crop']], charHairs[activeIdx] || 'bob-cards') +
+            sel3d('pm3dActiveHair', 'Hair style', [['scanned', 'Natural Scanned Hair'], ['ponytail', 'Sleek High Ponytail / Bun'], ['bob-cards', 'Layered Bob (Real Strand Cards)'], ['bun', 'Sleek High Bun'], ['bun-low', 'Low Chignon Bun'], ['short', 'Short Executive'], ['bald', 'Bald / Shaved'], ['swept', 'Swept Back'], ['crop', 'Textured Crop']], charHairs[activeIdx] || 'scanned') +
             swatchRow('pm3dActiveHairColor', 'Hair color', hairSwatches, charHairCols[activeIdx] || '#14100d') +
             sel3d('pm3dActiveCostume', 'Dress / costume style', [['suit', 'Classic Executive Suit'], ['dress', 'Dark Shroud Dress'], ['double', 'Double-Breasted'], ['blazer', 'Open Blazer'], ['turtleneck', 'Soft Collar Knit'], ['coat', 'Executive Coat']], charCostumes[activeIdx] || 'suit') +
             sel3d('pm3dActivePose', 'Selected pose', [['seated', 'Seated (Hands on Table)'], ['lean-in', 'Lean In'], ['standing', 'Standing'], ['sit-to-stand', 'Sit → Stand'], ['presenting', 'Presenting']], charPoses[activeIdx] || 'seated') +
