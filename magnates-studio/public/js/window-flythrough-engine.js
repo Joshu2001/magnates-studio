@@ -15,7 +15,7 @@
     roomUrl: boardroom + 'room.webp',
     tableUrl: boardroom + 'table.webp',
     chairsUrl: boardroom + 'chairs.webp',
-    glassUrl: '', hiddenLayers: [], direction: 'out', travelTime: 68, acceleration: 125,
+    glassUrl: '', hiddenLayers: [], direction: 'out', cameraMotion: 'straight', travelTime: 68, acceleration: 125,
     cityZoom: 100, aimX: 0, aimY: 0, rain: 0, rainSpeed: 100, rainLength: 100,
     reflections: 7, glassTint: 18, wetTexture: 0, cloudStyle: 'original', cloudMotion: 'drift', cloudColor: '#dce6f2',
     cloudSpeed: 45, cloudScale: 100, cloudOpacity: 88, cloudTurbulence: 100, cloudHeight: 0,
@@ -29,9 +29,10 @@
     ['original', 'Original'],
     ['3d', '3D window'],
     ['room-3d', 'Full 3D room'],
+    ['pro-3d', '3D Pro · Room and city'],
     ['photo', 'Photographic skyline']
   ];
-  const skylineSource = data => data.sceneStyle === 'photo' && data.skylineUrl === defaults.skylineUrl
+  const skylineSource = data => data.sceneStyle !== 'original' && data.skylineUrl === defaults.skylineUrl
     ? photoSkyline : data.skylineUrl;
 
   const cloudStyles = [
@@ -197,7 +198,15 @@
       ? Math.pow(progress / crossing, data.acceleration / 100)
       : 1 + .23 * (1 - Math.exp(-(progress-crossing) * data.acceleration / (100*crossing*.23)));
     const aim = smooth(progress / (crossing * .8));
-    return { travel, x: 480 + (data.aimX - 2) * aim, y: 268 + (data.aimY - 41) * aim };
+    const approach = Math.sin(Math.PI * clamp(travel));
+    const exterior = smooth((travel - 1) / .14);
+    const lateral = data.cameraMotion === 'left' ? -1 : data.cameraMotion === 'right' ? 1 : 0;
+    const lift = data.cameraMotion === 'rise' ? 1 : 0;
+    return {
+      travel,
+      x: 480 + (data.aimX - 2) * aim + lateral * (65 * approach + 68 * exterior),
+      y: 268 + (data.aimY - 41) * aim - lift * (31 * approach + 47 * exterior)
+    };
   }
 
   let windowRenderer;
@@ -210,7 +219,26 @@
     const material = (color, roughness = .75, metalness = 0) =>
       new THREE.MeshStandardMaterial({ color, roughness, metalness });
     const plaster = material(0x494441);
-    const walnut = material(0x633823, .32);
+    const walnut = material(0x65432f, .39);
+    const tableWood = material(0xffffff, .32);
+    const woodCanvas = document.createElement('canvas');
+    woodCanvas.width = 256;
+    woodCanvas.height = 512;
+    const woodContext = woodCanvas.getContext('2d');
+    woodContext.fillStyle = '#765039';
+    woodContext.fillRect(0, 0, 256, 512);
+    const woodTexture = new THREE.CanvasTexture(woodCanvas);
+    woodTexture.encoding = THREE.sRGBEncoding;
+    tableWood.map = woodTexture;
+    const tablePlate = image(defaults.tableUrl);
+    const sampleWood = () => {
+      if (!tablePlate.naturalWidth) return;
+      const w = tablePlate.naturalWidth, h = tablePlate.naturalHeight;
+      woodContext.drawImage(tablePlate, w * .41, h * .78, w * .18, h * .12, 0, 0, 256, 512);
+      woodTexture.needsUpdate = true;
+    };
+    if (tablePlate.complete) sampleWood();
+    else tablePlate.addEventListener('load', sampleWood, { once: true });
     const carpet = material(0x322e2c);
     const metal = material(0x25292d, .35, .55);
     const leather = material(0x292321, .65);
@@ -227,13 +255,26 @@
 
     box(architecture, carpet, 450, 8, 970, 0, -84, 484);
     box(architecture, plaster, 450, 8, 970, 0, 108, 484);
-    for (const x of [-218, 218]) {
-      box(architecture, walnut, 8, 188, 970, x, 12, 484);
-      box(architecture, metal, 4, 10, 970, x * .976, -73, 484);
+    box(architecture, walnut, 8, 188, 970, -218, 12, 484);
+    box(architecture, walnut, 8, 188, 360, 218, 12, 790);
+    for (const x of [-216, 216]) {
+      box(architecture, metal, 4, 10, 970, x, -73, 484);
+      box(architecture, walnut, 28, 7, 970, x * .84, 100, 484);
     }
+    for (const z of [65, 195, 325, 455, 585]) {
+      box(architecture, metal, 8, 177, 6, 218, 12, z);
+    }
+    box(glazing, glass, 1, 171, 520, 218, 12, 325);
     for (const z of [90, 260, 430, 600, 770, 940]) {
       box(architecture, metal, 436, 5, 17, 0, 102, z);
-      for (const x of [-137, 137]) box(architecture, light, 22, 1, 8, x, 98.8, z);
+      for (const x of [-137, 137]) {
+        box(architecture, light, 22, 1, 8, x, 98.8, z);
+      }
+      if (z === 260 || z === 600 || z === 940) {
+        const fixture = new THREE.PointLight(0xffd5a4, .65, 570, 1.4);
+        fixture.position.set(0, 91, z);
+        architecture.add(fixture);
+      }
     }
 
     for (const y of [-77, 102]) box(architecture, metal, 440, 7, 15, 0, y, 3);
@@ -243,18 +284,73 @@
     }
     box(glazing, glass, 430, 171, 1, 0, 12, 0);
 
-    box(table, walnut, 138, 6, 490, 0, -27, 550);
+    box(table, tableWood, 138, 5, 490, 0, -27, 550);
+    box(table, walnut, 132, 3, 484, 0, -30, 550);
     for (const z of [362, 550, 738]) box(table, metal, 64, 50, 9, 0, -55, z);
     for (const x of [-96, 96]) {
       for (const z of [330, 410, 490, 570, 650, 730]) {
         box(chairs, leather, 40, 7, 39, x, -50, z);
-        box(chairs, leather, 6, 36, 39, x + Math.sign(x) * 20, -32, z);
+        const back = box(chairs, leather, 7, 38, 39, x + Math.sign(x) * 20, -32, z);
+        back.rotation.z = -Math.sign(x) * .12;
+        for (const arm of [-16, 16]) {
+          box(chairs, leather, 29, 4, 5, x, -39, z + arm);
+          box(chairs, metal, 4, 12, 4, x + Math.sign(x) * 8, -45, z + arm);
+        }
         box(chairs, metal, 4, 27, 4, x, -67, z);
         box(chairs, metal, 32, 3, 4, x, -78, z);
         box(chairs, metal, 4, 3, 32, x, -78, z);
       }
     }
     return { architecture, table, chairs, glazing, glass };
+  }
+
+  function buildCity(THREE) {
+    const city = new THREE.Group();
+    const facadeMaterials = Array.from({ length: 5 }, (_, palette) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 96;
+      canvas.height = 192;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = ['#222e3a', '#2d303a', '#39333a', '#243541', '#313947'][palette];
+      ctx.fillRect(0, 0, 96, 192);
+      for (let row = 0; row < 24; row++) {
+        for (let col = 0; col < 8; col++) {
+          const value = noise(palette * 401 + row * 29 + col * 17);
+          ctx.fillStyle = value > .66 ? (value > .87 ? '#f3cc85' : '#94b8c9') : '#182430';
+          ctx.fillRect(12 * col + 3, 8 * row + 2, 6, 4);
+        }
+      }
+      const map = new THREE.CanvasTexture(canvas);
+      map.encoding = THREE.sRGBEncoding;
+      return new THREE.MeshStandardMaterial({
+        map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: .52, roughness: .83
+      });
+    });
+    const roof = new THREE.MeshStandardMaterial({ color: 0x242e3a, roughness: .86 });
+    const ground = new THREE.MeshStandardMaterial({ color: 0x17232e, roughness: .8 });
+    function block(material, w, h, d, x, y, z) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+      mesh.position.set(x, y, z);
+      city.add(mesh);
+    }
+    block(ground, 2900, 12, 1530, 0, -307, -1040);
+    for (let row = 0; row < 3; row++) {
+      for (let col = -12; col <= 12; col++) {
+        const seed = row * 47 + col + 13;
+        const w = 34 + noise(seed + 32) * 26;
+        const h = 85 + noise(seed + 5) ** 1.6 * (row ? 410 : 260);
+        const d = 42 + noise(seed + 86) * 34;
+        const x = col * 83 + (row % 2) * 39;
+        const z = -525 - row * 285 - noise(seed + 19) * 72;
+        const facade = facadeMaterials[seed % facadeMaterials.length];
+        block([facade, facade, roof, roof, facade, facade], w, h, d, x, -301 + h / 2, z);
+        if (h > 280) {
+          block(facade, w * .64, 39, d * .68, x, -301 + h + 19.5, z);
+          block(roof, 4, 29, 4, x, -301 + h + 53.5, z);
+        }
+      }
+    }
+    return city;
   }
 
   function createWindowRenderer() {
@@ -314,7 +410,13 @@
     if (!windowRenderer) return false;
     const { renderer, scene, camera, focalLength, frameMaterial, sealMaterial } = windowRenderer;
     if (renderer.getContext().isContextLost()) return false;
-    const fullRoom = data.sceneStyle === 'room-3d';
+    const pro = data.sceneStyle === 'pro-3d';
+    const fullRoom = data.sceneStyle === 'room-3d' || pro;
+    if (pro && !windowRenderer.city) {
+      windowRenderer.city = buildCity(window.THREE);
+      scene.add(windowRenderer.city);
+    }
+    if (windowRenderer.city) windowRenderer.city.visible = pro && visible(data, 'skylineUrl');
     windowRenderer.windowFrame.visible = !fullRoom;
     if (fullRoom && !windowRenderer.room) {
       windowRenderer.room = buildBoardroom(window.THREE);
@@ -323,10 +425,10 @@
     }
     if (windowRenderer.room) {
       const { architecture, table, chairs, glazing, glass } = windowRenderer.room;
-      architecture.visible = fullRoom && visible(data, 'roomUrl');
-      table.visible = fullRoom && visible(data, 'tableUrl');
-      chairs.visible = fullRoom && visible(data, 'chairsUrl');
-      glazing.visible = fullRoom && visible(data, 'glassUrl');
+      architecture.visible = fullRoom && travel < .998 && visible(data, 'roomUrl');
+      table.visible = fullRoom && travel < .998 && visible(data, 'tableUrl');
+      chairs.visible = fullRoom && travel < .998 && visible(data, 'chairsUrl');
+      glazing.visible = fullRoom && travel < .998 && visible(data, 'glassUrl');
       glass.opacity = clamp(data.glassTint / 100) * .28;
     }
     const opacity = 1 - smooth((travel - .91) / .045);
@@ -411,9 +513,14 @@
     if (clouds) ctx.drawImage(clouds, 0, data.cloudHeight, width, height);
     const cityScale = 1.30 + frame.travel * .15 * data.cityZoom / 100;
     const cityAnchor = .98 - .32 * smooth(frame.travel);
+    if (data.sceneStyle === 'pro-3d' && drawWindowMesh(ctx, frame, data)) return;
     if (visible(data, 'skylineUrl')) {
-      cover(ctx, skylineSource(data), (width - width * cityScale) / 2,
-        (height - height * cityScale) * cityAnchor,
+      const horizontalRoom = (width * cityScale - width) / 2;
+      const horizontalShift = Math.max(-horizontalRoom, Math.min(horizontalRoom, (480 - frame.x) * .7));
+      const verticalRoom = height * cityScale - height;
+      const verticalShift = data.cameraMotion === 'rise' ? Math.min(verticalRoom * cityAnchor, (268 - frame.y) * .38) : 0;
+      cover(ctx, skylineSource(data), -horizontalRoom + horizontalShift,
+        -verticalRoom * cityAnchor + verticalShift,
         width * cityScale, height * cityScale);
     }
     interior(ctx, data, time, frame);
@@ -431,7 +538,7 @@
     const crossing = Math.exp(-Math.pow((progress - (data.travelTime / 100 - .07)) / .07, 2));
     const shutter = crossing * clamp(data.motionBlur / 100);
     const canvasScale = Math.max(outputWidth / width, outputHeight / height);
-    const clouds = visible(data, 'skylineUrl') && skylineSource(data) === photoSkyline ? null : cloudFrame(data, time);
+    const clouds = data.sceneStyle !== 'pro-3d' && visible(data, 'skylineUrl') && skylineSource(data) === photoSkyline ? null : cloudFrame(data, time);
     ctx.save();
     ctx.translate((outputWidth - width * canvasScale) / 2, (outputHeight - height * canvasScale) / 2);
     ctx.scale(canvasScale, canvasScale);
@@ -455,7 +562,7 @@
     if (state.canvas.width !== w) state.canvas.width = w;
     if (state.canvas.height !== h) state.canvas.height = h;
     const urls = layers.map(([key]) => state.data[key]).filter(Boolean);
-    if (state.data.sceneStyle === 'photo') urls.push(skylineSource(state.data));
+    urls.push(skylineSource(state.data));
     if (state.data.sceneStyle === '3d') urls.push(ceilingLights);
     if (!state.data.glassUrl) urls.push(wetPlate);
     if (state.data.cloudStyle !== 'original') urls.push(cloudAsset(state.data.cloudStyle));
@@ -632,14 +739,13 @@
             <select class="rg-anim-select" data-window-field="sceneStyle">
               ${sceneStyles.map(([value, title]) => `<option value="${value}">${title}</option>`).join('')}
             </select>
-            <span class="rg-anim-select-chevron" aria-hidden="true">⌄</span>
           </span>
         </label>
         <small data-wf-photo-credit hidden>Skyline photo by <a href="https://commons.wikimedia.org/wiki/File:New_York_skyline_at_night.jpg" target="_blank" rel="noopener noreferrer">Azeusss</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Resized and cropped in the scene.</small>
       </section>` +
       section('content', 'Scene layers', `<div class="wf-grid">${layers.map(([key, label]) => `
         <div class="wf-layer-card" data-window-media="${key}">
-          <div class="wf-thumb" aria-hidden="true"></div><strong>${label}</strong>
+          <strong>${label}</strong>
           <div class="wf-layer-buttons">
             <button type="button" data-wf-replace aria-label="Replace ${label}">Replace</button>
             <details class="rm-layer-actions"><summary aria-label="Actions for ${label}">⋯</summary>
@@ -652,6 +758,10 @@
         <button class="wf-preset" type="button" data-wf-cloud="${key}">
           <img src="/assets/cloud-${key}.png?v=1" alt=""><span>${label}</span>
         </button>`).join('')}</div>`, true) +
+      section('motion', 'Camera motion', `<div class="wf-grid" role="group" aria-label="Camera motion">
+        ${[['straight', 'Straight through'], ['left', 'Sweep left'], ['right', 'Sweep right'], ['rise', 'Rise and reveal']].map(([key, label]) =>
+          `<button class="wf-preset" type="button" data-wf-motion="${key}">${label}</button>`).join('')}
+        </div>`, true) +
       section('motion', 'Camera', select('direction', 'Direction', [['out', 'Room to city'], ['in', 'City to room']]) +
         slider('travelTime', 'Time to window', 32, 76) + slider('acceleration', 'Approach acceleration', 100, 250) +
         slider('cityZoom', 'Exterior zoom', 0, 240) + slider('aimX', 'Window aim horizontal', -10, 10, ' px') +
@@ -683,10 +793,18 @@
     const photoCredit = container.querySelector('[data-wf-photo-credit]');
     const sceneStyle = container.querySelector('[data-window-field="sceneStyle"]');
     const presets = Array.from(container.querySelectorAll('[data-wf-cloud]'));
+    const motions = Array.from(container.querySelectorAll('[data-wf-motion]'));
+    for (const button of motions) {
+      button.addEventListener('click', () => {
+        update({ cameraMotion: button.dataset.wfMotion });
+        refreshCards();
+      });
+    }
     const refreshCards = () => {
       const next = currentConfig();
       sceneStyle.value = next.sceneStyle;
-      photoCredit.hidden = next.sceneStyle !== 'photo' || skylineSource(next) !== photoSkyline;
+      for (const button of motions) button.setAttribute('aria-pressed', String(button.dataset.wfMotion === next.cameraMotion));
+      photoCredit.hidden = next.sceneStyle === 'pro-3d' || skylineSource(next) !== photoSkyline;
       for (const preset of presets) {
         preset.setAttribute('aria-pressed', String(preset.dataset.wfCloud === next.cloudStyle && visible(next, 'cloudsUrl')));
       }
@@ -702,20 +820,7 @@
         remove.textContent = on ? 'Hide' : 'Show';
         remove.setAttribute('aria-label', (on ? 'Remove ' : 'Show ') + label);
         row.classList.toggle('wf-hidden-layer', !on);
-        const thumb = row.querySelector('.wf-thumb');
-        const media = key === 'cloudsUrl' && next.cloudStyle !== 'original'
-          ? cloudAsset(next.cloudStyle) : key === 'skylineUrl' ? skylineSource(next) : next[key];
-        if (thumb.dataset.media === media) return;
-        thumb.dataset.media = media;
-        thumb.replaceChildren();
-        if (media) {
-          const img = new Image();
-          img.alt = '';
-          img.src = media;
-          thumb.appendChild(img);
-        } else {
-          thumb.classList.add('wf-glass-thumb');
-        }
+
       };
       reflectLayer();
       layerUpdates.push(reflectLayer);
