@@ -6860,6 +6860,10 @@
             }
             const subEl = document.getElementById('sp-subtitle-span');
             if (subEl) subEl.style.color = hex;
+          } else if (state.objectKey === 'sp-dim') {
+            if (activeTplId === 'anim-dark-spotlight' || activeTplId === 'spotlight-lens-sweep') {
+              window.tplSetContextualData?.(activeTplId, { dimColor: hex });
+            }
           } else if (state.objectKey === 'sp-spotlight') {
             if (activeTplId === 'anim-dark-spotlight' || activeTplId === 'spotlight-lens-sweep') {
               window.tplSetContextualData?.(activeTplId, { spotRingColor: hex });
@@ -6903,6 +6907,13 @@
       }
       if (String(state.objectKey || '').startsWith('cw_') && typeof window.applyCorporateWallToolbarAction === 'function') {
         window.applyCorporateWallToolbarAction('opacity', state.objectKey, val);
+        return;
+      }
+      if (state.objectKey === 'sp-dim') {
+        const activeTplId = window.topCustomizerState?.currentTpl?.id;
+        if (activeTplId === 'anim-dark-spotlight' || activeTplId === 'spotlight-lens-sweep') {
+          window.tplSetContextualData?.(activeTplId, { dimOpacity: Math.max(0.05, Math.min(0.98, val / 100)) });
+        }
         return;
       }
       const domEl = (() => {
@@ -7421,8 +7432,9 @@
         <div class="rg-ctx-section">
           ${quickPropsHtml}
           <div class="rg-ctx-identity-wrap">
-            <button type="button" class="rg-ctx-tool-btn" data-ctx-popover-trigger="more" title="More Actions" aria-label="More Actions">
+            <button type="button" class="rg-ctx-prop-btn" data-ctx-popover-trigger="more" title="More Actions" aria-label="More Actions">
               ${LUCIDE_ICONS.moreHorizontal}
+              <span>More</span>
             </button>
             <div class="rg-ctx-popover is-right" data-ctx-popover="more">
               <div class="rg-ctx-popover-header">Object</div>
@@ -7902,6 +7914,7 @@
         ? (window.tplGetContextualData(tplId) || {})
         : {};
       if (key === 'sp-subtitle' && data.subColor) return cssColorToHex(data.subColor);
+      if (key === 'sp-dim') return cssColorToHex(data.dimColor || '#000000');
       if (key === 'sp-spotlight' && data.spotRingColor) return cssColorToHex(data.spotRingColor);
       if (key === 'text' && (tplId === 'anim-dark-spotlight' || tplId === 'spotlight-lens-sweep') && data.titleColor) {
         return cssColorToHex(data.titleColor);

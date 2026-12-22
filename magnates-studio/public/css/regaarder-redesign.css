@@ -6097,10 +6097,10 @@ body.rg-ctx-toolbar-active #tpl-modal-preview-canvas-box > #tpl-modal-stage-tool
   }
 
   #modal-top-template-customizer.rg-template-layout #tpl-modal-storyboard-container {
-    flex: 0 0 var(--rg-template-storyboard, 120px) !important;
-    min-height: 112px !important;
-    max-height: 240px !important;
-    padding: 4px 0 12px !important;
+    flex: 0 0 var(--rg-template-storyboard, 142px) !important;
+    min-height: 136px !important;
+    max-height: 260px !important;
+    padding: 6px 0 18px !important;
     overflow: visible !important;
     transition: flex-basis .16s ease;
   }

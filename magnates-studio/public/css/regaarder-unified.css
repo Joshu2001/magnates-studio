@@ -1883,7 +1883,8 @@ body.rg-blank-project-mode #modal-top-template-customizer #tpl-modal-storyboard-
 
 /* Clean Storyboard strip: no top/bottom clipping, calm 60-30-10 cards & centered bowtie join */
 #modal-top-template-customizer #modal-scenes-storyboard-row {
-  padding: 6px 2px !important;
+  min-height: 82px !important;
+  padding: 6px 2px 10px !important;
   gap: 10px !important;
   align-items: center !important;
   box-sizing: border-box !important;

@@ -41524,8 +41524,16 @@ function renderTopTemplatePreviewStage() {
     const spotRingCol = spData.spotRingColor || 'rgba(168,85,247,0.55)';
     const subTxt = spData.subText !== undefined ? spData.subText : (topCustomizerState.subText || '');
     const mainTxtVal = spData.mainText !== undefined ? spData.mainText : (topCustomizerState.mainText || 'FOCAL TARGET');
-    const pinColor = (idx, total) => idx === 0 ? 'rgba(130,60,240,0.92)' : (idx === total - 1 ? 'rgba(56,189,248,0.92)' : 'rgba(245,158,11,0.92)');
-    const pinTextCol = (idx, total) => idx === 0 ? '#fff' : '#0f172a';
+    const dimHex = String(spData.dimColor || '#000000').replace('#', '');
+    const dFull = dimHex.length === 3 ? dimHex.split('').map(c => c + c).join('') : dimHex.padEnd(6, '0').slice(0, 6);
+    const dimRgb = `${parseInt(dFull.slice(0, 2), 16) || 0},${parseInt(dFull.slice(2, 4), 16) || 0},${parseInt(dFull.slice(4, 6), 16) || 0}`;
+    const PIN_PALETTE = ['#823cf0', '#38bdf8', '#10b981', '#f59e0b', '#f43f5e'];
+    const pinColor = (idx, total, kf) => (kf && kf.color) ? kf.color : (idx === 0 ? 'rgba(130,60,240,0.92)' : (idx === total - 1 ? 'rgba(56,189,248,0.92)' : PIN_PALETTE[(idx + 1) % PIN_PALETTE.length]));
+    const pinTextCol = (idx, total, kf) => {
+      const c = String((kf && kf.color) || '').toLowerCase();
+      if (c === '#38bdf8' || c === '#10b981' || c === '#f59e0b') return '#0f172a';
+      return (idx === 0 || c === '#823cf0' || c === '#f43f5e') ? '#fff' : '#0f172a';
+    };
     const hasUbg = Boolean(spData.bgMediaUrl || (spData.bgPreset && spData.bgPreset !== 'default') || (spData.backdropStyle && spData.backdropStyle !== 'default') || spData.fxFire || spData.fxEmbers || spData.fxGrid || spData.fxRain || spData.fxSnow || spData.fxStars || spData.fxCash || spData.fxBirds);
     const bgMode = spData.bgMode || (hasUbg ? 'backdrop-only' : 'photo');
     const bgLayerHtml = window.tplRenderUniversalBgLayer ? window.tplRenderUniversalBgLayer(spData) : '';
@@ -41538,11 +41546,11 @@ function renderTopTemplatePreviewStage() {
       <div id="customizer-stage-inner" style="position: absolute; inset: 0; background: #000; overflow: hidden; cursor: crosshair; display: flex; align-items: flex-end; justify-content: center;">
         ${bgLayerHtml}
         ${imgHtml}
-        <div id="customizer-live-spotlight" data-object-key="sp-spotlight" aria-label="Spotlight Ring" style="position: absolute; left: ${activeKf.x}%; top: ${activeKf.y}%; width: ${sizePx}px; height: ${sizePx}px; transform: translate(-50%, -50%); border-radius: 50%; box-shadow: inset 0 0 ${featherPx}px ${Math.round(featherPx*0.45)}px rgba(0,0,0,0.88), 0 0 0 9999px rgba(0,0,0,${dimOp}); pointer-events: none; border: 1.5px solid ${spotRingCol}; z-index: 2;"></div>
+        <div id="customizer-live-spotlight" data-object-key="sp-spotlight" aria-label="Spotlight Ring" style="position: absolute; left: ${activeKf.x}%; top: ${activeKf.y}%; width: ${sizePx}px; height: ${sizePx}px; transform: translate(-50%, -50%); border-radius: 50%; box-shadow: inset 0 0 ${featherPx}px ${Math.round(featherPx*0.45)}px rgba(${dimRgb},0.88), 0 0 0 9999px rgba(${dimRgb},${dimOp}); pointer-events: none; border: 1.5px solid ${spotRingCol}; z-index: 2;"></div>
         ${kfs.map((kf, idx) => {
           const lbl = idx === 0 ? 'S' : (idx === kfs.length - 1 ? 'E' : `K${idx + 1}`);
           const ring = idx === activeIdx ? 'box-shadow:0 0 0 3px rgba(255,255,255,0.45),0 0 12px rgba(155,107,255,0.85);' : 'box-shadow:0 0 8px rgba(0,0,0,0.6);';
-          return `<div class="sp-kf-pin" data-sp-idx="${idx}" title="${lbl} (${Number(kf.time).toFixed(1)}s) — Drag to move" style="position:absolute;left:${kf.x}%;top:${kf.y}%;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;background:${pinColor(idx, kfs.length)};border:2px solid #fff;color:${pinTextCol(idx, kfs.length)};font:800 9px/18px Inter,sans-serif;text-align:center;cursor:grab;z-index:8;${ring}">${lbl}</div>`;
+          return `<div class="sp-kf-pin" data-sp-idx="${idx}" title="${lbl} (${Number(kf.time).toFixed(1)}s) — Tap to add point or color, drag to move" style="position:absolute;left:${kf.x}%;top:${kf.y}%;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;background:${pinColor(idx, kfs.length, kf)};border:2px solid #fff;color:${pinTextCol(idx, kfs.length, kf)};font:800 9px/18px Inter,sans-serif;text-align:center;cursor:grab;z-index:8;${ring}">${lbl}</div>`;
         }).join('')}
         ${showTitle ? `
         <div id="tpl-modal-preview-text" data-tpl-target="text" style="position: absolute; bottom: 22px; left: 0; right: 0; margin: 0 auto; width: fit-content; padding: 4px 10px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; z-index: 9;">
@@ -41602,15 +41610,28 @@ function renderTopTemplatePreviewStage() {
     selectSpText(subEl, 'sp-subtitle', 'Subtitle', 'subText');
     if (inner) {
       inner.addEventListener('click', (ev) => {
-        if (ev.target.closest?.('#sp-title-h2, #sp-subtitle-span, .sp-kf-pin, .rg-ctx-toolbar')) return;
+        if (ev.target.closest?.('#sp-title-h2, #sp-subtitle-span, .sp-kf-pin, #sp-kf-pin-bar, .rg-ctx-toolbar')) return;
+        document.getElementById('sp-kf-pin-bar')?.remove();
         if (liveSpot) {
           const lr = liveSpot.getBoundingClientRect();
           const cx = lr.left + lr.width / 2;
           const cy = lr.top + lr.height / 2;
+          const radius = Math.max(lr.width, lr.height) / 2;
           const dist = Math.hypot(ev.clientX - cx, ev.clientY - cy);
-          if (dist <= (Math.max(lr.width, lr.height) / 2) + 12) {
+          // Ring border selects Spotlight Ring; inside circle selects Subject Image; outside circle selects Dim & Blur layer
+          if (Math.abs(dist - radius) <= 16) {
             ev.stopPropagation();
             showSpToolbar('sp-spotlight', 'Spotlight Ring', 'shape', liveSpot);
+            return;
+          }
+          if (dist < radius - 16 && subjectImg) {
+            ev.stopPropagation();
+            showSpToolbar('fg', 'Spotlight Image', 'media', subjectImg);
+            return;
+          }
+          if (dist > radius + 16) {
+            ev.stopPropagation();
+            showSpToolbar('sp-dim', 'Dim & Blur', 'shape', liveSpot);
             return;
           }
         }
@@ -41620,6 +41641,64 @@ function renderTopTemplatePreviewStage() {
         }
       });
     }
+    const openSpPinToolbar = (pin, idx) => {
+      document.getElementById('sp-kf-pin-bar')?.remove();
+      const curKfs = getKfs(window.tplGetContextualData?.(tplId) || {});
+      const kf = curKfs[idx];
+      if (!kf) return;
+      const isEnd = idx === 0 || idx === curKfs.length - 1;
+      const label = idx === 0 ? 'Start' : (idx === curKfs.length - 1 ? 'End' : `Point ${idx + 1}`);
+      const bar = document.createElement('div');
+      bar.id = 'sp-kf-pin-bar';
+      bar.style.cssText = 'position:fixed;z-index:100060;display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:10px;background:#181522;border:1px solid rgba(155,107,255,0.28);box-shadow:0 12px 28px rgba(0,0,0,0.62);font:500 12px Inter,sans-serif;color:#EDEBF2;';
+      bar.innerHTML = `
+        <span style="font-weight:600;font-size:11.5px;color:#C4B5FD;padding-right:4px;">${label}</span>
+        <button type="button" data-sp-add-kf style="height:26px;padding:0 9px;border-radius:7px;border:1px solid rgba(155,107,255,0.3);background:rgba(139,92,246,0.22);color:#EDE9FE;font-size:11.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:4px;">+ Add point</button>
+        <div style="display:flex;align-items:center;gap:4px;padding:0 4px;border-left:1px solid rgba(255,255,255,0.1);border-right:1px solid rgba(255,255,255,0.1);">
+          ${PIN_PALETTE.map(hex => `<button type="button" data-sp-pin-color="${hex}" title="${hex}" style="width:16px;height:16px;border-radius:50%;border:${String(kf.color || '').toLowerCase() === hex ? '2px solid #fff' : '1px solid rgba(255,255,255,0.25)'};background:${hex};cursor:pointer;padding:0;"></button>`).join('')}
+        </div>
+        ${!isEnd ? `<button type="button" data-sp-del-kf title="Delete point" style="height:26px;padding:0 8px;border-radius:7px;border:1px solid rgba(248,113,113,0.28);background:rgba(239,68,68,0.14);color:#fca5a5;font-size:11.5px;cursor:pointer;">Delete</button>` : ''}
+      `;
+      document.body.appendChild(bar);
+      const pr = pin.getBoundingClientRect();
+      const br = bar.getBoundingClientRect();
+      bar.style.left = `${Math.max(12, Math.min(window.innerWidth - br.width - 12, Math.round(pr.left + pr.width / 2 - br.width / 2)))}px`;
+      bar.style.top = `${Math.max(12, Math.round(pr.top - br.height - 10))}px`;
+      const saveAndRemount = (nextKfs) => {
+        bar.remove();
+        window.__spUndoStack.push(JSON.parse(JSON.stringify(curKfs)));
+        window.__spRedoStack = [];
+        window.tplSetContextualData?.(tplId, { keyframes: nextKfs, _forceRemount: true });
+        if (typeof renderTopTemplatePreviewStage === 'function') renderTopTemplatePreviewStage();
+        window.__spSyncInspector?.();
+      };
+      bar.querySelector('[data-sp-add-kf]')?.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const neighbor = idx < curKfs.length - 1 ? curKfs[idx + 1] : curKfs[idx - 1];
+        const newT = Number(((Number(kf.time) + Number(neighbor.time)) / 2).toFixed(2));
+        const newX = Math.max(8, Math.min(92, Math.round((Number(kf.x) + Number(neighbor.x)) / 2 + 8)));
+        const newY = Math.max(8, Math.min(92, Math.round((Number(kf.y) + Number(neighbor.y)) / 2)));
+        const nextColor = PIN_PALETTE[curKfs.length % PIN_PALETTE.length];
+        const nextKfs = [...curKfs, { id: `K${curKfs.length + 1}`, time: newT, x: newX, y: newY, size: Number(kf.size ?? spData.spotSize ?? 175), color: nextColor }]
+          .sort((a, b) => Number(a.time) - Number(b.time));
+        window.__spSelectedKfIdx = nextKfs.findIndex(item => item.time === newT && item.x === newX);
+        saveAndRemount(nextKfs);
+      });
+      bar.querySelectorAll('[data-sp-pin-color]').forEach((cb) => {
+        cb.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const col = cb.getAttribute('data-sp-pin-color');
+          const nextKfs = curKfs.map((k, kIdx) => kIdx === idx ? Object.assign({}, k, { color: col }) : k);
+          saveAndRemount(nextKfs);
+        });
+      });
+      bar.querySelector('[data-sp-del-kf]')?.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const nextKfs = curKfs.filter((_, kIdx) => kIdx !== idx);
+        window.__spSelectedKfIdx = Math.max(0, idx - 1);
+        saveAndRemount(nextKfs);
+      });
+    };
     window.__spUndoStack = window.__spUndoStack || [];
     window.__spRedoStack = window.__spRedoStack || [];
     inner?.querySelectorAll('.sp-kf-pin').forEach(pin => {
@@ -41630,6 +41709,9 @@ function renderTopTemplatePreviewStage() {
         ev.preventDefault();
         const idx = Number(pin.dataset.spIdx);
         window.__spSelectedKfIdx = idx;
+        const startClientX = ev.clientX;
+        const startClientY = ev.clientY;
+        let moved = false;
         const curKfs = getKfs(window.tplGetContextualData?.(tplId) || {});
         const prevSnapshot = JSON.stringify(curKfs);
         let lastPx = curKfs[idx]?.x ?? 50;
@@ -41643,6 +41725,7 @@ function renderTopTemplatePreviewStage() {
           }
         }
         const onMove = (me) => {
+          if (Math.hypot(me.clientX - startClientX, me.clientY - startClientY) > 4) moved = true;
           const r = inner.getBoundingClientRect();
           lastPx = Math.max(5, Math.min(95, Math.round(((me.clientX - r.left) / r.width) * 100)));
           lastPy = Math.max(5, Math.min(95, Math.round(((me.clientY - r.top) / r.height) * 100)));
@@ -41656,6 +41739,11 @@ function renderTopTemplatePreviewStage() {
         const onUp = () => {
           window.removeEventListener('pointermove', onMove);
           window.removeEventListener('pointerup', onUp);
+          if (!moved) {
+            ensureSpEditMode();
+            openSpPinToolbar(pin, idx);
+            return;
+          }
           const nextKfs = curKfs.map((k, kIdx) => kIdx === idx ? Object.assign({}, k, { x: lastPx, y: lastPy }) : k);
           if (JSON.stringify(nextKfs) !== prevSnapshot) {
             window.__spUndoStack.push(JSON.parse(prevSnapshot));

@@ -9977,9 +9977,14 @@
         const sizePx = Number(activeKf?.size ?? data.spotSize ?? 175);
         const featherPx = Number(data.spotFeather ?? 26);
         const dimOp = Number(data.dimOpacity ?? 0.86);
+        const dimHex = String(data.dimColor || '#000000').replace('#', '');
+        const dFull = dimHex.length === 3 ? dimHex.split('').map(c => c + c).join('') : dimHex.padEnd(6, '0').slice(0, 6);
+        const dr = parseInt(dFull.slice(0, 2), 16) || 0;
+        const dg = parseInt(dFull.slice(2, 4), 16) || 0;
+        const db = parseInt(dFull.slice(4, 6), 16) || 0;
         spot.style.width = sizePx + 'px';
         spot.style.height = sizePx + 'px';
-        spot.style.boxShadow = `inset 0 0 ${featherPx}px ${Math.round(featherPx * 0.45)}px rgba(0,0,0,0.88), 0 0 0 9999px rgba(0,0,0,${dimOp})`;
+        spot.style.boxShadow = `inset 0 0 ${featherPx}px ${Math.round(featherPx * 0.45)}px rgba(${dr},${dg},${db},0.88), 0 0 0 9999px rgba(${dr},${dg},${db},${dimOp})`;
         if (activeKf) {
           spot.style.left = activeKf.x + '%';
           spot.style.top = activeKf.y + '%';
