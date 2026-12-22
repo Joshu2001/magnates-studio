@@ -7411,30 +7411,24 @@
           ${primaryButtonsHtml}
         </div>
 
-        ${state.contextType === 'template' && state.objectKey === 'text' ? `
-          <div class="rg-ctx-section rg-caption-tools" aria-label="Caption tools">
-            <div class="rg-ctx-identity-wrap">
-              <button type="button" class="rg-ctx-prop-btn" data-caption-kinetic-trigger aria-label="Kinetic text animation">Kinetic <span aria-hidden="true">⌄</span></button>
-              <div class="rg-ctx-popover" data-caption-kinetic-menu>
-                <div class="rg-ctx-popover-header">Caption Animation</div>
-                ${[['typewriter','Typewriter'],['fade','Fade'],['rise','Rise'],['pop','Pop'],['static','None']].map(([id,label]) => `<button type="button" class="rg-ctx-menu-item" data-caption-anim="${id}"><span>${label}</span></button>`).join('')}
-              </div>
-            </div>
-            <button type="button" class="rg-ctx-tool-btn" data-caption-undo aria-label="Undo" title="Undo">↶</button>
-            <button type="button" class="rg-ctx-tool-btn" data-caption-redo aria-label="Redo" title="Redo">↷</button>
-            <button type="button" class="rg-ctx-tool-btn" data-caption-close aria-label="Close caption editing" title="Close">×</button>
+        ${state.contextType === 'template' && (state.objectKey === 'text' || state.variant === 'text' || state.variant === 'media') ? `
+          <div class="rg-ctx-section rg-caption-tools" aria-label="Animation tools">
+            <button type="button" class="rg-ctx-prop-btn" data-caption-animation-open aria-label="Open Animations Library" title="Open Animations Library">
+              ${LUCIDE_ICONS.effectsTab}
+              <span>Animation</span>
+              <span class="rg-ctx-identity-caret">${LUCIDE_ICONS.chevronDown}</span>
+            </button>
           </div>
         ` : ''}
 
         <div class="rg-ctx-divider"></div>
 
-        <!-- 3. QUICK PROPERTIES & OVERFLOW (Replace, Color, Aa Style, More) -->
+        <!-- 3. QUICK PROPERTIES & OVERFLOW (Replace, Color, Style, Effects, More) -->
         <div class="rg-ctx-section">
           ${quickPropsHtml}
           <div class="rg-ctx-identity-wrap">
-            <button type="button" class="rg-ctx-prop-btn" data-ctx-popover-trigger="more" title="More Actions" aria-label="More Actions">
+            <button type="button" class="rg-ctx-tool-btn" data-ctx-popover-trigger="more" title="More Actions" aria-label="More Actions">
               ${LUCIDE_ICONS.moreHorizontal}
-              <span>More</span>
             </button>
             <div class="rg-ctx-popover is-right" data-ctx-popover="more">
               <div class="rg-ctx-popover-header">Object</div>
@@ -7666,31 +7660,27 @@
         });
       });
 
-      toolbarEl.querySelector('[data-caption-kinetic-trigger]')?.addEventListener('click', (e) => {
+      toolbarEl.querySelector('[data-caption-animation-open]')?.addEventListener('click', (e) => {
         e.stopPropagation();
-        const menu = toolbarEl.querySelector('[data-caption-kinetic-menu]');
-        menu?.classList.toggle('is-open');
-      });
-      toolbarEl.querySelectorAll('[data-caption-anim]').forEach((button) => button.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const animVal = button.getAttribute('data-caption-anim') || '';
-        const activeTplId = window.topCustomizerState?.currentTpl?.id;
-        if (activeTplId === 'anim-dark-spotlight' || activeTplId === 'spotlight-lens-sweep') {
-          const mapAnim = { pop: 'pop', slide: 'slide-up', fade: 'fade', none: 'none' };
-          window.tplSetContextualData?.(activeTplId, { titleAnim: mapAnim[animVal] || 'fade' });
+        closeAllPopovers();
+        const activeIdx = typeof window.activeStoryboardSceneIndex === 'number' ? window.activeStoryboardSceneIndex : 0;
+        const isText = state.variant === 'text' || state.objectKey === 'text' || state.objectKey === 'sp-subtitle';
+        const isMedia = state.variant === 'media';
+        if (typeof window.modalOpenSceneTransitionPicker === 'function') {
+          window.modalOpenSceneTransitionPicker(activeIdx, e.currentTarget);
+          setTimeout(() => {
+            const dlg = document.getElementById('rg-sb-transition-dialog');
+            if (!dlg) return;
+            dlg.querySelector('[data-library="templates"]')?.click();
+            const searchInp = dlg.querySelector('input[type="search"], input[type="text"]');
+            if (searchInp && (isText || isMedia)) {
+              searchInp.value = isText ? 'text' : 'cutout';
+              searchInp.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+          }, 40);
+        } else {
+          document.querySelector('.rg-inspector-tab[data-tab="motion"]')?.click();
         }
-        const select = document.getElementById('jcl-select-caption-animation');
-        if (select) { select.value = button.dataset.captionAnim; select.dispatchEvent(new Event('change', {bubbles:true})); }
-        else document.querySelector('.rg-inspector-tab[data-tab="motion"]')?.click();
-        toolbarEl.querySelector('[data-caption-kinetic-menu]')?.classList.remove('is-open');
-      }));
-      toolbarEl.querySelector('[data-caption-undo]')?.addEventListener('click', () => window.undo?.());
-      toolbarEl.querySelector('[data-caption-redo]')?.addEventListener('click', () => window.redo?.());
-      toolbarEl.querySelector('[data-caption-close]')?.addEventListener('click', () => {
-        const host = document.getElementById('tpl-modal-preview-stage-container');
-        host?.classList.remove('jcl-caption-editing');
-        document.getElementById('jcl-caption-text')?.setAttribute('contenteditable','false');
-        toolbar.hide();
       });
 
       // Bind 3x3 Align preset buttons
@@ -8062,6 +8052,15 @@
         }
         hide();
       }
+    });
+
+    // Keep contextual toolbar & selection frame visible when entering fullscreen preview mode
+    document.addEventListener('fullscreenchange', () => {
+      const fsEl = document.fullscreenElement;
+      const host = fsEl || document.body;
+      if (selectionFrameEl && selectionFrameEl.parentElement !== host) host.appendChild(selectionFrameEl);
+      if (toolbarEl && toolbarEl.parentElement !== host) host.appendChild(toolbarEl);
+      if (state.visible) requestAnimationFrame(updatePosition);
     });
 
     window.addEventListener('resize', () => {
