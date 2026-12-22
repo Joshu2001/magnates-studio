@@ -390,7 +390,212 @@
     }, 120);
   }
 
+  /* Calm 60–30–10 unblur/spotlight guide triggered when clicking "Get started". */
+  function startGettingStartedGuide() {
+    document.getElementById('rg-guide-layer')?.remove();
+
+    const styleId = 'rg-guide-styles';
+    if (!document.getElementById(styleId)) {
+      const st = document.createElement('style');
+      st.id = styleId;
+      st.textContent = `
+        #rg-guide-layer { position: fixed; inset: 0; z-index: 120000; pointer-events: none; font-family: inherit; }
+        .rg-guide-shade { position: fixed; background: rgba(10, 10, 18, 0.68); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); pointer-events: auto; transition: all .22s ease; }
+        .rg-guide-ring { position: fixed; border-radius: 12px; border: 1.5px solid #9668DB; pointer-events: none; transition: all .22s ease; box-shadow: 0 0 0 1px rgba(150,104,219,0.28); }
+        .rg-guide-card {
+          position: fixed; z-index: 120002; width: min(296px, calc(100vw - 24px));
+          background: #14131C; border: 1px solid #262332; border-radius: 12px;
+          padding: 14px 16px; color: #EAE7F2; pointer-events: auto;
+          box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48); transition: top .2s ease, left .2s ease;
+        }
+        .rg-guide-step { font-size: 11px; color: #9D99AD; margin-bottom: 6px; font-weight: 500; }
+        .rg-guide-title { font-size: 14px; font-weight: 600; color: #F5F3FA; margin: 0 0 4px; line-height: 1.35; }
+        .rg-guide-desc { font-size: 12.5px; color: #B8B4C6; margin: 0 0 12px; line-height: 1.45; }
+        .rg-guide-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .rg-guide-skip { background: transparent; border: 0; color: #9D99AD; font-size: 12px; padding: 6px 4px; cursor: pointer; }
+        .rg-guide-skip:hover { color: #EAE7F2; }
+        .rg-guide-next { background: #532F6D; border: 0; color: #F8F6FC; font-size: 12px; font-weight: 600; padding: 7px 14px; border-radius: 999px; cursor: pointer; }
+        .rg-guide-next:hover { background: #643982; }
+      `;
+      document.head.appendChild(st);
+    }
+
+    const layer = document.createElement('div');
+    layer.id = 'rg-guide-layer';
+    layer.innerHTML = `
+      <div class="rg-guide-shade" data-pane="t"></div>
+      <div class="rg-guide-shade" data-pane="r"></div>
+      <div class="rg-guide-shade" data-pane="b"></div>
+      <div class="rg-guide-shade" data-pane="l"></div>
+      <div class="rg-guide-ring"></div>
+      <div class="rg-guide-card" role="dialog" aria-live="polite">
+        <div class="rg-guide-step"></div>
+        <h4 class="rg-guide-title"></h4>
+        <p class="rg-guide-desc"></p>
+        <div class="rg-guide-actions">
+          <button type="button" class="rg-guide-skip">Skip</button>
+          <button type="button" class="rg-guide-next">Next</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(layer);
+
+    const panes = {
+      t: layer.querySelector('[data-pane="t"]'),
+      r: layer.querySelector('[data-pane="r"]'),
+      b: layer.querySelector('[data-pane="b"]'),
+      l: layer.querySelector('[data-pane="l"]'),
+    };
+    const ring = layer.querySelector('.rg-guide-ring');
+    const card = layer.querySelector('.rg-guide-card');
+    const stepEl = layer.querySelector('.rg-guide-step');
+    const titleEl = layer.querySelector('.rg-guide-title');
+    const descEl = layer.querySelector('.rg-guide-desc');
+    const nextBtn = layer.querySelector('.rg-guide-next');
+    const skipBtn = layer.querySelector('.rg-guide-skip');
+
+    let step = 0;
+    let pollTimer = null;
+    let disposed = false;
+
+    const steps = [
+      {
+        label: 'Step 1 of 3',
+        title: 'Choose a template to start',
+        desc: 'Click any template card to open it in the editor with your scene already set up.',
+        cta: 'Got it',
+        getTarget: () => document.querySelector('#home-templates-grid .home-tpl-card'),
+      },
+      {
+        label: 'Step 2 of 3',
+        title: 'Add more scenes',
+        desc: 'Use Add scene in the storyboard strip to stack multiple templates into one video.',
+        cta: 'Next',
+        getTarget: () => document.querySelector('#modal-top-template-customizer .rg-sb-add, #btn-storyboard-add-scene'),
+      },
+      {
+        label: 'Step 3 of 3',
+        title: 'Customize in the inspector',
+        desc: 'Use the inspector panel to edit text, replace media, and adjust style or motion.',
+        cta: 'Done',
+        getTarget: () => document.querySelector('#modal-top-template-customizer .rg-inspector-shell'),
+      },
+    ];
+
+    const cleanup = () => {
+      if (disposed) return;
+      disposed = true;
+      clearInterval(pollTimer);
+      window.removeEventListener('resize', position);
+      window.removeEventListener('scroll', position, true);
+      window.removeEventListener('keydown', onKey);
+      document.removeEventListener('click', onDocClick, true);
+      layer.remove();
+    };
+
+    const position = () => {
+      if (disposed) return;
+      const cfg = steps[step];
+      const target = cfg?.getTarget();
+      if (!target) {
+        layer.style.display = 'none';
+        return;
+      }
+      const rect = target.getBoundingClientRect();
+      if (!rect.width || !rect.height) {
+        layer.style.display = 'none';
+        return;
+      }
+      layer.style.display = 'block';
+      const pad = 8;
+      const x1 = Math.max(0, rect.left - pad);
+      const y1 = Math.max(0, rect.top - pad);
+      const x2 = Math.min(window.innerWidth, rect.right + pad);
+      const y2 = Math.min(window.innerHeight, rect.bottom + pad);
+      panes.t.style.cssText = `top:0;left:0;right:0;height:${y1}px;`;
+      panes.b.style.cssText = `top:${y2}px;left:0;right:0;bottom:0;`;
+      panes.l.style.cssText = `top:${y1}px;left:0;width:${x1}px;height:${Math.max(0, y2 - y1)}px;`;
+      panes.r.style.cssText = `top:${y1}px;left:${x2}px;right:0;height:${Math.max(0, y2 - y1)}px;`;
+      ring.style.cssText = `top:${y1}px;left:${x1}px;width:${Math.max(0, x2 - x1)}px;height:${Math.max(0, y2 - y1)}px;`;
+
+      stepEl.textContent = cfg.label;
+      titleEl.textContent = cfg.title;
+      descEl.textContent = cfg.desc;
+      nextBtn.textContent = cfg.cta;
+
+      const cardW = card.offsetWidth || 296;
+      const cardH = card.offsetHeight || 138;
+      let cx = x2 + 16;
+      let cy = y1;
+      if (cx + cardW > window.innerWidth - 12) cx = x1 - cardW - 16;
+      if (cx < 12) {
+        cx = Math.max(12, Math.min(window.innerWidth - cardW - 12, x1));
+        cy = y2 + 14;
+      }
+      if (cy + cardH > window.innerHeight - 12) cy = Math.max(12, y1 - cardH - 14);
+      card.style.left = `${cx}px`;
+      card.style.top = `${cy}px`;
+    };
+
+    const waitForEditorThenStep2 = () => {
+      layer.style.display = 'none';
+      clearInterval(pollTimer);
+      let tries = 0;
+      pollTimer = setInterval(() => {
+        if (disposed || ++tries > 120) { clearInterval(pollTimer); return; }
+        const modal = document.getElementById('modal-top-template-customizer');
+        if (modal && getComputedStyle(modal).display !== 'none') {
+          clearInterval(pollTimer);
+          step = 1;
+          setTimeout(position, 280);
+        }
+      }, 250);
+    };
+
+    const onKey = (e) => { if (e.key === 'Escape') cleanup(); };
+    const onDocClick = (e) => {
+      if (step === 0 && e.target.closest?.('#home-templates-grid .home-tpl-card')) {
+        waitForEditorThenStep2();
+      }
+    };
+
+    skipBtn.addEventListener('click', cleanup);
+    Object.values(panes).forEach((p) => p.addEventListener('click', cleanup));
+    nextBtn.addEventListener('click', () => {
+      if (step === 0) {
+        waitForEditorThenStep2();
+        return;
+      }
+      if (step < steps.length - 1) {
+        step++;
+        position();
+        return;
+      }
+      cleanup();
+    });
+
+    window.addEventListener('resize', position);
+    window.addEventListener('scroll', position, true);
+    window.addEventListener('keydown', onKey);
+    document.addEventListener('click', onDocClick, true);
+    position();
+  }
+
   function enterTemplatesHome(optionalQuery) {
+    // Always land on the Templates gallery — close any open editor modal or blank project mode first.
+    document.body.classList.remove('rg-blank-project-mode');
+    if (typeof window.closeTopTemplateCustomizer === 'function') {
+      window.closeTopTemplateCustomizer();
+    } else {
+      const modal = document.getElementById('modal-top-template-customizer');
+      if (modal) modal.style.display = 'none';
+    }
+    if (typeof window.switchStudioView === 'function') {
+      window.switchStudioView('home');
+    } else {
+      const homeView = document.getElementById('home-templates-discovery');
+      if (homeView) homeView.style.display = 'block';
+    }
     hideLanding();
     setTimeout(() => {
       if (optionalQuery) {
@@ -399,9 +604,16 @@
           inp.value = optionalQuery;
           inp.dispatchEvent(new Event('input', { bubbles: true }));
         }
+        document.getElementById('home-templates-grid')?.scrollIntoView({ behavior: 'smooth' });
+      } else {
+        document.getElementById('home-templates-discovery')?.scrollTo?.({ top: 0, behavior: 'smooth' });
+        window.scrollTo?.({ top: 0, behavior: 'smooth' });
+        setTimeout(() => {
+          document.querySelector('#home-templates-grid .home-tpl-card')?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+          setTimeout(startGettingStartedGuide, 260);
+        }, 180);
       }
-      document.getElementById('home-templates-grid')?.scrollIntoView({ behavior: 'smooth' });
-    }, 200);
+    }, 260);
   }
 
   const CHECK_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><polyline points="3.5 8.5 6.8 11.8 12.8 4.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
