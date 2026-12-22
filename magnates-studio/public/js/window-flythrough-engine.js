@@ -28,6 +28,7 @@
   const sceneStyles = [
     ['original', 'Original'],
     ['3d', '3D window'],
+    ['room-3d', 'Full 3D room'],
     ['photo', 'Photographic skyline']
   ];
   const skylineSource = data => data.sceneStyle === 'photo' && data.skylineUrl === defaults.skylineUrl
@@ -201,6 +202,61 @@
 
   let windowRenderer;
 
+  function buildBoardroom(THREE) {
+    const architecture = new THREE.Group();
+    const table = new THREE.Group();
+    const chairs = new THREE.Group();
+    const glazing = new THREE.Group();
+    const material = (color, roughness = .75, metalness = 0) =>
+      new THREE.MeshStandardMaterial({ color, roughness, metalness });
+    const plaster = material(0x494441);
+    const walnut = material(0x633823, .32);
+    const carpet = material(0x322e2c);
+    const metal = material(0x25292d, .35, .55);
+    const leather = material(0x292321, .65);
+    const light = new THREE.MeshBasicMaterial({ color: 0xffdfab });
+    const glass = new THREE.MeshBasicMaterial({
+      color: 0x6088ab, transparent: true, opacity: .05, depthWrite: false
+    });
+    function box(group, surface, w, h, d, x, y, z) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), surface);
+      mesh.position.set(x, y, z);
+      group.add(mesh);
+      return mesh;
+    }
+
+    box(architecture, carpet, 450, 8, 970, 0, -84, 484);
+    box(architecture, plaster, 450, 8, 970, 0, 108, 484);
+    for (const x of [-218, 218]) {
+      box(architecture, walnut, 8, 188, 970, x, 12, 484);
+      box(architecture, metal, 4, 10, 970, x * .976, -73, 484);
+    }
+    for (const z of [90, 260, 430, 600, 770, 940]) {
+      box(architecture, metal, 436, 5, 17, 0, 102, z);
+      for (const x of [-137, 137]) box(architecture, light, 22, 1, 8, x, 98.8, z);
+    }
+
+    for (const y of [-77, 102]) box(architecture, metal, 440, 7, 15, 0, y, 3);
+    for (const x of [-216, -144, -72, 0, 72, 144, 216]) {
+      // Leave the center bay open along the camera's path.
+      if (x !== 0) box(architecture, metal, 5, 177, 15, x, 12, 3);
+    }
+    box(glazing, glass, 430, 171, 1, 0, 12, 0);
+
+    box(table, walnut, 138, 6, 490, 0, -27, 550);
+    for (const z of [362, 550, 738]) box(table, metal, 64, 50, 9, 0, -55, z);
+    for (const x of [-96, 96]) {
+      for (const z of [330, 410, 490, 570, 650, 730]) {
+        box(chairs, leather, 40, 7, 39, x, -50, z);
+        box(chairs, leather, 6, 36, 39, x + Math.sign(x) * 20, -32, z);
+        box(chairs, metal, 4, 27, 4, x, -67, z);
+        box(chairs, metal, 32, 3, 4, x, -78, z);
+        box(chairs, metal, 4, 3, 32, x, -78, z);
+      }
+    }
+    return { architecture, table, chairs, glazing, glass };
+  }
+
   function createWindowRenderer() {
     const THREE = window.THREE;
     const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
@@ -218,6 +274,8 @@
     const sealMaterial = new THREE.MeshStandardMaterial({
       color: 0x1b1b1d, roughness: .92, transparent: true
     });
+    const windowFrame = new THREE.Group();
+    scene.add(windowFrame);
     const point = ([x, y]) => new THREE.Vector2(x - width / 2, height / 2 - y);
     for (const pane of panes) {
       for (let i = 0; i < pane.length; i++) {
@@ -231,21 +289,21 @@
         const frame = new THREE.Mesh(new THREE.BoxGeometry(length + 2, 3.5, 14), frameMaterial);
         frame.position.set(center.x + normal.x * 2.4, center.y + normal.y * 2.4, 5);
         frame.rotation.z = angle;
-        scene.add(frame);
+        windowFrame.add(frame);
         const seal = new THREE.Mesh(new THREE.BoxGeometry(length, 1.2, 2.5), sealMaterial);
         seal.position.set(center.x, center.y, 1.5);
         seal.rotation.z = angle;
-        scene.add(seal);
+        windowFrame.add(seal);
       }
     }
     scene.add(new THREE.HemisphereLight(0xc3d6ee, 0x796552, 1.6));
     const roomLight = new THREE.DirectionalLight(0xffdcad, 1.2);
     roomLight.position.set(-240, 320, 260);
     scene.add(roomLight);
-    return { renderer, scene, camera, focalLength, frameMaterial, sealMaterial };
+    return { renderer, scene, camera, focalLength, frameMaterial, sealMaterial, windowFrame };
   }
 
-  function drawWindowMesh(ctx, { travel, x, y }) {
+  function drawWindowMesh(ctx, { travel, x, y }, data) {
     if (windowRenderer === undefined) {
       try {
         windowRenderer = window.THREE ? createWindowRenderer() : null;
@@ -253,26 +311,46 @@
         windowRenderer = null;
       }
     }
-    if (!windowRenderer) return;
+    if (!windowRenderer) return false;
     const { renderer, scene, camera, focalLength, frameMaterial, sealMaterial } = windowRenderer;
-    if (renderer.getContext().isContextLost()) return;
+    if (renderer.getContext().isContextLost()) return false;
+    const fullRoom = data.sceneStyle === 'room-3d';
+    windowRenderer.windowFrame.visible = !fullRoom;
+    if (fullRoom && !windowRenderer.room) {
+      windowRenderer.room = buildBoardroom(window.THREE);
+      const { architecture, table, chairs, glazing } = windowRenderer.room;
+      scene.add(architecture, table, chairs, glazing);
+    }
+    if (windowRenderer.room) {
+      const { architecture, table, chairs, glazing, glass } = windowRenderer.room;
+      architecture.visible = fullRoom && visible(data, 'roomUrl');
+      table.visible = fullRoom && visible(data, 'tableUrl');
+      chairs.visible = fullRoom && visible(data, 'chairsUrl');
+      glazing.visible = fullRoom && visible(data, 'glassUrl');
+      glass.opacity = clamp(data.glassTint / 100) * .28;
+    }
     const opacity = 1 - smooth((travel - .91) / .045);
     frameMaterial.opacity = opacity;
     sealMaterial.opacity = opacity;
     camera.position.set(x - width / 2, height / 2 - y, focalLength * (1 - travel));
     renderer.render(scene, camera);
     ctx.drawImage(renderer.domElement, 0, 0);
+    return true;
   }
 
   function interior(ctx, data, time, frame) {
     const { travel, x, y } = frame;
+    if (data.sceneStyle === 'room-3d') {
+      if (travel >= .998) return;
+      if (drawWindowMesh(ctx, frame, data)) return;
+    }
     if (travel < .955 && (visible(data, 'roomUrl') || visible(data, 'glassUrl'))) {
       ctx.save();
       project(ctx, 1, travel, x, y);
       glass(ctx, data, time, frame);
       if (visible(data, 'roomUrl')) cover(ctx, data.roomUrl, 0, 0, width, height);
       ctx.restore();
-      if (data.sceneStyle === '3d' && visible(data, 'roomUrl')) drawWindowMesh(ctx, frame);
+      if (data.sceneStyle === '3d' && visible(data, 'roomUrl')) drawWindowMesh(ctx, frame, data);
     }
     for (const [key, depth] of [['tableUrl', .77], ['chairsUrl', .69]]) {
       if (!visible(data, key) || travel >= depth - .024) continue;
