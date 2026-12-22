@@ -38819,7 +38819,7 @@ function openTopTemplateCustomizer(tpl) {
   const paperModeVideo = document.getElementById('btn-paper-rip-mode-video');
   const paperMode3D = document.getElementById('btn-paper-rip-mode-3d');
   const RELEVANT_3D_SWITCH_IDS = new Set([
-    'map', 'investigate-globe', 'paper-rip-shred',
+    'map', 'investigate-globe', 'paper-rip-shred', 'window-flythrough',
     'spooner-2-5d-photo-parallax', 'subject-25d-parallax', 'parallax-zoom',
     'directional-push-split-wipe', 'gold-frame-spin',
     'doc-highlighter-loupe-suite', 'magnates-media-article-highlight', 'empire-timeline', 'google', 'conspiracy-board', 'deal-term-sheet', 'scam-redaction', 'checklist', 'progress', 'receipt', 'typewriter', 'typewriter-ivory-feed', 'typewriter-bronze-roll'
@@ -38835,6 +38835,14 @@ function openTopTemplateCustomizer(tpl) {
   if (has3DCapability) {
     topCustomizerState.paperPreviewMode = '3d';
     topCustomizerState.is3DMode = true;
+    // Calm one-shot pulse on the 3D switch when opening a 3D scene
+    setTimeout(() => {
+      document.querySelectorAll('#btn-paper-rip-mode-3d, #rm-uni-mode-3d').forEach(btn => {
+        btn.classList.remove('is-3d-pill-pulse');
+        void btn.offsetWidth;
+        btn.classList.add('is-3d-pill-pulse');
+      });
+    }, 180);
     if ((tpl.id === 'map' || tpl.id === 'investigate-globe') && typeof window.tplSetContextualData === 'function') {
       window.tplSetContextualData('map', { is3DMode: true, drawOnScreenMode: true });
     }
@@ -38947,6 +38955,14 @@ function openTopTemplateCustomizer(tpl) {
 
     topCustomizerState.paperPreviewMode = '3d';
     topCustomizerState.is3DMode = true;
+    // Calm one-shot pulse on the 3D switch when opening a 3D scene
+    setTimeout(() => {
+      document.querySelectorAll('#btn-paper-rip-mode-3d, #rm-uni-mode-3d').forEach(btn => {
+        btn.classList.remove('is-3d-pill-pulse');
+        void btn.offsetWidth;
+        btn.classList.add('is-3d-pill-pulse');
+      });
+    }, 180);
     if ((tpl.id === 'map' || tpl.id === 'investigate-globe') && typeof window.tplSetContextualData === 'function') {
       window.tplSetContextualData('map', { is3DMode: true, drawOnScreenMode: true });
       if (typeof window.tplRenderContextualInspector === 'function') window.tplRenderContextualInspector('map');
