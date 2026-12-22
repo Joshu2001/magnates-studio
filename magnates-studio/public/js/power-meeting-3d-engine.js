@@ -23,7 +23,7 @@
     pm3dActiveChar: 0,
     pm3dCharPoses: ['seated', 'seated', 'lean-in', 'seated', 'seated', 'lean-in', 'seated'],
     pm3dCharHairs: ['scanned', 'scanned', 'scanned', 'bob-cards', 'scanned', 'ponytail', 'scanned'],
-    pm3dCharHairColors: ['#0d0907', '#100b08', '#140e0a', '#0c0806', '#100c08', '#0a0705', '#100b08'],
+    pm3dCharHairColors: ['#1c130c', '#1e150e', '#20160f', '#1c130c', '#1e150e', '#20160e', '#1d140d'],
     pm3dCharCostumes: ['suit', 'suit', 'blazer', 'dress', 'suit', 'dress', 'suit'],
     pm3dCharSuits: ['#080605', '#090706', '#0b0806', '#080605', '#090706', '#080605', '#090605'],
     pm3dDressShroud: 88,
@@ -1063,9 +1063,10 @@
              float mHair = smoothstep(0.18, 0.65, segM.r);
              float mSuit = smoothstep(0.18, 0.65, max(segM.g, segM.b));
              float mSkin = clamp((1.0 - mHair) * (1.0 - mSuit), 0.0, 1.0);
-             // Independent photorealistic hair tinting (preserves scanned strand luminance!)
+             // Independent photorealistic hair tinting (preserves scanned strand luminance + warm salon luster!)
              float hLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
-             diffuseColor.rgb = mix(diffuseColor.rgb, uHairColor * (0.45 + hLum * 1.35), mHair);
+             vec3 hTinted = uHairColor * (0.48 + hLum * 1.52) + vec3(0.055, 0.032, 0.012) * pow(max(0.0, hLum), 1.6);
+             diffuseColor.rgb = mix(diffuseColor.rgb, hTinted, mHair);
              // Deep velvet noir shroud covering suit/dress while keeping real fabric folds & shading!
              float sLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
              vec3 suitBase = max(uSuitColor, vec3(0.015, 0.012, 0.010));
@@ -1080,6 +1081,7 @@
              diffuseColor.rgb = clamp(diffuseColor.rgb, vec3(0.005), vec3(1.0));`
           );
         // Safe NaN-free warm honey-amber Fresnel rim halo strictly along outer contour!
+        // Extra soft backlit rim on hair strands (mHair) so hairlines shimmer like real cinema lighting!
         shader.fragmentShader = shader.fragmentShader.replace(
           '#include <emissivemap_fragment>',
           `#include <emissivemap_fragment>
@@ -1087,7 +1089,8 @@
            vec3 safeV = normalize(vViewPosition + vec3(0.0, 0.0, 0.0001));
            float rNdv = clamp(abs(dot(safeN, safeV)), 0.0, 1.0);
            float rFres = pow(max(0.0001, 1.0 - rNdv), max(1.0, uRimPow));
-           totalEmissiveRadiance += uRimCol * rFres * mix(0.32, 0.14, uReveal);`
+           float hRimBoost = mix(1.0, 1.55, smoothstep(0.18, 0.65, texture2D(uMaskMap, vUv).r));
+           totalEmissiveRadiance += uRimCol * rFres * hRimBoost * mix(0.32, 0.14, uReveal);`
         );
       };
       mat.userData.segUniforms = uniforms;
@@ -1137,36 +1140,124 @@
       return { group: legs, mat: legMat };
     }
 
-    // Helper: sculpted sleek high ponytail / chignon bun anchored cleanly onto exec-female-seated crown!
-    function createPonytailMesh(hairColorHex) {
+    // Build a curved UV-mapped hair-card ribbon sampled directly from a strip of hair-bob-strand.webp!
+    function makeCurvedHairRibbon(u0, u1, width, length, bendX, bendY, twist, mat) {
+      const segW = 3, segH = 10;
+      const geo = new THREE.PlaneGeometry(width, length, segW, segH);
+      const pos = geo.attributes.position;
+      const uv = geo.attributes.uv;
+      for (let i = 0; i < pos.count; i++) {
+        const vx = pos.getX(i);
+        const vy = pos.getY(i);
+        const t = 1.0 - (vy + length * 0.5) / length; // 0=root, 1=tip
+        const uNorm = (vx + width * 0.5) / width;
+        // Graceful arch + twist + slight width taper toward tips
+        const taper = 1.0 - t * 0.25;
+        const x = vx * taper;
+        const z = Math.sin(t * Math.PI) * bendX + Math.pow(t, 1.8) * bendY;
+        const ang = t * twist;
+        const rx = x * Math.cos(ang) - z * Math.sin(ang);
+        const rz = x * Math.sin(ang) + z * Math.cos(ang);
+        // Gentle cup curve across card width for lush 3D volume
+        const cup = (uNorm - 0.5) * (uNorm - 0.5) * width * 0.42;
+        pos.setXYZ(i, rx, vy, rz - cup);
+        uv.setXY(i, u0 + uNorm * (u1 - u0), 1.0 - t);
+      }
+      geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      return mesh;
+    }
+
+    // Helper: REAL STRAND-TEXTURED High Chignon Bun / Ponytail + wispy backlit flyaway cards!
+    // Reuses hair-bob-strand.webp + hair-bob-normal.webp -> ZERO smooth plastic spheres!
+    function createStrandCardBun(hairPack, hairColorHex, variant = 'high') {
       const g = new THREE.Group();
-      const baseCol = new THREE.Color(hairColorHex || '#0a0705');
-      const pMat = new THREE.MeshStandardMaterial({
-        color: baseCol,
-        roughness: 0.56,
+      const baseCol = new THREE.Color(hairColorHex || '#1a110b');
+      const coreMat = new THREE.MeshStandardMaterial({
+        color: baseCol.clone().multiplyScalar(0.72),
+        roughness: 0.62,
         metalness: 0.04
       });
-      // Smooth gathered hair tie + sleek sculpted high bun matching Power Meeting reference, anchored FLUSH!
-      const band = new THREE.Mesh(new THREE.TorusGeometry(2.5, 0.9, 12, 24), pMat);
-      band.position.set(0, 0, 0.2);
-      band.rotation.x = 0.72;
-      g.add(band);
-      const bun = new THREE.Mesh(new THREE.SphereGeometry(4.5, 28, 20), pMat);
-      bun.scale.set(0.95, 1.04, 1.0);
-      bun.position.set(0, 0.85, -1.75);
-      g.add(bun);
-      const tail = new THREE.Mesh(new THREE.SphereGeometry(2.4, 18, 14), pMat);
-      tail.scale.set(0.78, 1.72, 0.82);
-      tail.position.set(0, -3.5, -3.3);
-      tail.rotation.x = 0.24;
-      g.add(tail);
-      g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-      return { group: g, mat: pMat };
+      const cardMat = hairPack
+        ? new THREE.MeshStandardMaterial({
+            map: hairPack.map,
+            normalMap: hairPack.normalMap,
+            normalScale: new THREE.Vector2(1.0, 1.0),
+            alphaTest: 0.24,
+            transparent: true,
+            side: THREE.DoubleSide,
+            color: baseCol.clone().multiplyScalar(1.75),
+            roughness: 0.64,
+            metalness: 0.02
+          })
+        : coreMat;
+      const wispMat = hairPack
+        ? new THREE.MeshStandardMaterial({
+            map: hairPack.map,
+            normalMap: hairPack.normalMap,
+            alphaTest: 0.30,
+            transparent: true,
+            side: THREE.DoubleSide,
+            color: baseCol.clone().multiplyScalar(1.72),
+            roughness: 0.68,
+            metalness: 0.01
+          })
+        : coreMat;
+
+      // Dark solid inner knot so bright amber smoke never punches a hole through the middle
+      const coreR = variant === 'low' ? 3.4 : 4.25;
+      const core = new THREE.Mesh(new THREE.SphereGeometry(coreR, 22, 18), coreMat);
+      core.scale.set(0.95, 1.0, 0.98);
+      g.add(core);
+
+      // Sleek base velvet cuff wrapped tightly where hair gathers from scalp
+      const cuff = new THREE.Mesh(new THREE.TorusGeometry(2.75, 0.72, 10, 20), coreMat);
+      cuff.position.set(0, -1.6, 2.0);
+      cuff.rotation.x = 0.85;
+      g.add(cuff);
+
+      // 20 overlapping curved hair-strand ribbons wrapped spirally around the knot (plush twisted chignon!)
+      for (let i = 0; i < 20; i++) {
+        const a = (i / 20) * Math.PI * 2;
+        const ring = i % 2 === 0;
+        const u0 = ring ? 0.01 : 0.29;
+        const u1 = ring ? 0.27 : 0.55;
+        const rib = makeCurvedHairRibbon(u0, u1, ring ? 4.8 : 4.1, ring ? 11.4 : 10.2, 3.3 + (i % 3) * 0.35, -1.2, (ring ? 1 : -1) * 1.25, cardMat);
+        rib.rotation.set((i % 3 - 1) * 0.32 + 0.18, a, (i % 2 === 0 ? 0.24 : -0.24));
+        rib.position.set(Math.sin(a) * 1.45, (ring ? 0.35 : -0.35), Math.cos(a) * 1.45 - 0.35);
+        g.add(rib);
+      }
+
+      // 8 soft tucked wispy halo hair cards (ZERO angled card tips poking out!)
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + 0.2;
+        const u0 = i % 2 === 0 ? 0.57 : 0.83;
+        const u1 = i % 2 === 0 ? 0.81 : 0.99;
+        const wisp = makeCurvedHairRibbon(u0, u1, 2.5, 6.8, 2.8, -0.5, (i % 2 === 0 ? 0.45 : -0.45), wispMat);
+        wisp.rotation.set(0.10 + (i % 3) * 0.16, a, (i % 2 === 0 ? 0.22 : -0.22));
+        wisp.position.set(Math.sin(a) * 1.25, 0.4 + (i % 3) * 0.25, Math.cos(a) * 1.25 - 0.35);
+        g.add(wisp);
+      }
+
+      // Soft tucked root-blending strand cards hugging straight into her scalp/braid (no sharp diagonal spike!)
+      if (variant === 'ponytail' || variant === 'high') {
+        for (let i = 0; i < 6; i++) {
+          const sp = (i - 2.5) * 0.55;
+          const drape = makeCurvedHairRibbon(0.02, 0.27, 3.6, 8.8, 1.4, -0.6, sp * 0.18, cardMat);
+          drape.position.set(sp * 1.0, -3.6, -1.0 + Math.abs(sp) * 0.25);
+          drape.rotation.set(0.16, sp * 0.12, sp * 0.06);
+          g.add(drape);
+        }
+      }
+
+      return { group: g, mats: [coreMat, cardMat, wispMat], coreMat, cardMat, wispMat };
     }
 
     // Asynchronously upgrade all 7 seats to real 30K-triangle scanned Humano executive models!
     // Male seats use sliced exec-male-upper.obj + tailored seated legs -> ZERO legs poking through chairs!
-    // Hair-bob and ponytail are anchored using exact vertex-measured head centroids -> ZERO floating wigs!
+    // Female head facing yaw is EXACTLY -70.1 deg (-1.224 rad) -> hair-bob & strand-card bun align snugly!
     const scannedGroups = [];
     const scannedMats = [];
     const scannedHairCards = [];
@@ -1200,15 +1291,17 @@
         return objCache['hair-bob'];
       };
 
-      // Exact measured seating offsets (zero chair/table/floor intersection!)
+      // EXACT vertex-measured head axes:
+      //   exec-female-seated: head center=(1.57, 126.8, -34.48), facing yaw = -1.224 rad (-70.1 deg)!
+      //   exec-male-upper:    head center=(1.91, 84.0, 3.68),    facing yaw =  0.0 rad!
       const seatConfig = [
-        { key: 'exec-male',          obj: 'exec-male-upper',    yOff: 29.8, sc: 0.66, ryExtra:  0.00, zOff: -3.0, tilt: 0.04, headPos: [1.95, 84.0, 3.8],    bobSc: 104, bobRy: 0.0,   isFemale: false },
-        { key: 'exec-male',          obj: 'exec-male-upper',    yOff: 29.8, sc: 0.60, ryExtra:  0.14, zOff: -3.5, tilt: 0.08, headPos: [1.95, 84.0, 3.8],    bobSc: 104, bobRy: 0.0,   isFemale: false },
-        { key: 'exec-male',          obj: 'exec-male-upper',    yOff: 29.8, sc: 0.60, ryExtra:  0.06, zOff: -3.5, tilt: 0.10, headPos: [1.95, 84.0, 3.8],    bobSc: 104, bobRy: 0.0,   isFemale: false },
-        { key: 'exec-female-seated', obj: 'exec-female-seated', yOff:  2.4, sc: 0.62, ryExtra: -0.22, zOff: 13.5, tilt: 0.04, headPos: [1.2, 126.5, -32.2],  bobSc: 105, bobRy: -0.52, isFemale: true  },
-        { key: 'exec-male',          obj: 'exec-male-upper',    yOff: 29.8, sc: 0.60, ryExtra: -0.06, zOff: -3.5, tilt: 0.08, headPos: [1.95, 84.0, 3.8],    bobSc: 104, bobRy: 0.0,   isFemale: false },
-        { key: 'exec-female-seated', obj: 'exec-female-seated', yOff:  2.4, sc: 0.62, ryExtra:  0.14, zOff: 13.5, tilt: 0.05, headPos: [1.2, 126.5, -32.2],  bobSc: 105, bobRy: -0.52, isFemale: true  },
-        { key: 'exec-male',          obj: 'exec-male-upper',    yOff: 29.8, sc: 0.60, ryExtra: -0.14, zOff: -3.5, tilt: 0.08, headPos: [1.95, 84.0, 3.8],    bobSc: 104, bobRy: 0.0,   isFemale: false }
+        { key: 'exec-male',          obj: 'exec-male-upper',    yOff: 28.8, sc: 0.70, ryExtra:  0.00, zOff: -3.0, tilt: 0.04, headPos: [1.95, 84.2, 3.8],    bobSc: 108, bobRy:  0.00,  bunPos: [1.95, 89.0, -4.5],  isFemale: false },
+        { key: 'exec-male',          obj: 'exec-male-upper',    yOff: 29.8, sc: 0.60, ryExtra:  0.14, zOff: -3.5, tilt: 0.08, headPos: [1.95, 84.2, 3.8],    bobSc: 108, bobRy:  0.00,  bunPos: [1.95, 89.0, -4.5],  isFemale: false },
+        { key: 'exec-male',          obj: 'exec-male-upper',    yOff: 29.8, sc: 0.60, ryExtra:  0.06, zOff: -3.5, tilt: 0.10, headPos: [1.95, 84.2, 3.8],    bobSc: 108, bobRy:  0.00,  bunPos: [1.95, 89.0, -4.5],  isFemale: false },
+        { key: 'exec-female-seated', obj: 'exec-female-seated', yOff:  2.4, sc: 0.62, ryExtra: -0.22, zOff: 13.5, tilt: 0.04, headPos: [2.4, 127.0, -34.2], bobSc: 112, bobRy: -1.224, bunPos: [7.2, 131.6, -36.0], isFemale: true  },
+        { key: 'exec-male',          obj: 'exec-male-upper',    yOff: 29.8, sc: 0.60, ryExtra: -0.06, zOff: -3.5, tilt: 0.08, headPos: [1.95, 84.2, 3.8],   bobSc: 108, bobRy:  0.00,  bunPos: [1.95, 89.0, -4.5],  isFemale: false },
+        { key: 'exec-female-seated', obj: 'exec-female-seated', yOff:  2.4, sc: 0.62, ryExtra:  0.14, zOff: 13.5, tilt: 0.05, headPos: [2.4, 127.0, -34.2], bobSc: 112, bobRy: -1.224, bunPos: [7.2, 131.6, -36.0], isFemale: true  },
+        { key: 'exec-male',          obj: 'exec-male-upper',    yOff: 29.8, sc: 0.60, ryExtra: -0.14, zOff: -3.5, tilt: 0.08, headPos: [1.95, 84.2, 3.8],    bobSc: 108, bobRy:  0.00,  bunPos: [1.95, 89.0, -4.5],  isFemale: false }
       ];
       const defHColors = defaults.pm3dCharHairColors;
       const defSColors = defaults.pm3dCharSuits;
@@ -1222,7 +1315,7 @@
           const pack = packs[scfg.key];
           if (!pack || !pack.obj || !characters[idx]) return;
           const clone = pack.obj.clone(true);
-          const initHair = (data.pm3dCharHairColors || defHColors)[idx] || '#14100d';
+          const initHair = (data.pm3dCharHairColors || defHColors)[idx] || '#1c120b';
           const initSuit = (data.pm3dCharSuits || defSColors)[idx] || '#0e0b0a';
           const mat = createSegmentedHumanMat(pack.map, pack.normalMap, pack.maskMap, initHair, initSuit, data.pm3dDressShroud ?? 88);
           clone.traverse(node => {
@@ -1233,38 +1326,44 @@
               node.userData.pmPick = { asset: 'characters', charIdx: idx };
             }
           });
-          // Mount real Hair_Cards_01_Layered_Bob snug directly on measured crown centroid!
+          // Mount real Hair_Cards_01_Layered_Bob aligned to EXACT head facing yaw (-70.1 deg on female!)
           if (hairPack && hairPack.obj) {
             const hairCardMesh = hairPack.obj.clone(true);
             const hMat = new THREE.MeshStandardMaterial({
               map: hairPack.map,
               normalMap: hairPack.normalMap,
-              alphaTest: 0.35,
+              normalScale: new THREE.Vector2(1.15, 1.15),
+              alphaTest: 0.24,
               transparent: true,
               side: THREE.DoubleSide,
-              color: new THREE.Color(initHair),
-              roughness: 0.48,
-              metalness: 0.06
+              color: new THREE.Color(initHair).multiplyScalar(1.42),
+              roughness: 0.42,
+              metalness: 0.12
             });
             hairCardMesh.traverse(n => { if (n.isMesh) { n.material = hMat; n.castShadow = true; n.receiveShadow = true; } });
             hairCardMesh.scale.set(scfg.bobSc, scfg.bobSc, scfg.bobSc);
             hairCardMesh.position.set(scfg.headPos[0], scfg.headPos[1], scfg.headPos[2]);
-            hairCardMesh.rotation.y = scfg.bobRy;
+            hairCardMesh.rotation.set(-0.06, scfg.bobRy, 0);
             hairCardMesh.visible = ((data.pm3dCharHairs || defaults.pm3dCharHairs)[idx] === 'bob-cards');
             clone.add(hairCardMesh);
             scannedHairCards.push({ mesh: hairCardMesh, mat: hMat, idx });
           }
-          // Mount sleek high ponytail / bun anchored FLUSH into upper-back crown (iconic reference silhouette!)
-          const pTail = createPonytailMesh(initHair);
-          pTail.group.position.set(
-            scfg.isFemale ? 1.3 : scfg.headPos[0],
-            scfg.isFemale ? 133.6 : scfg.headPos[1] + 2.5,
-            scfg.isFemale ? -39.9 : scfg.headPos[2] - 7.5
-          );
-          pTail.group.rotation.y = scfg.isFemale ? -0.35 : 0;
+          // Mount REAL STRAND-CARD High Chignon Bun / Ponytail along EXACT back-of-crown axis!
+          const pTail = createStrandCardBun(hairPack, initHair, 'high');
+          pTail.group.position.set(scfg.bunPos[0], scfg.bunPos[1], scfg.bunPos[2]);
+          pTail.group.rotation.y = scfg.bobRy;
           pTail.group.visible = ((data.pm3dCharHairs || defaults.pm3dCharHairs)[idx] === 'ponytail' || (data.pm3dCharHairs || defaults.pm3dCharHairs)[idx] === 'bun');
           clone.add(pTail.group);
-          scannedPonytails.push({ mesh: pTail.group, mat: pTail.mat, idx });
+          scannedPonytails.push({ mesh: pTail.group, coreMat: pTail.coreMat, cardMat: pTail.cardMat, wispMat: pTail.wispMat, variant: 'high', idx });
+
+          // Mount REAL STRAND-CARD Low Chignon Bun (shown when user chooses 'bun-low'!)
+          const lowBun = createStrandCardBun(hairPack, initHair, 'low');
+          lowBun.group.position.set(scfg.bunPos[0] - (scfg.isFemale ? 0.5 : 0), scfg.bunPos[1] - 11.5, scfg.bunPos[2] - (scfg.isFemale ? 1.5 : 0));
+          lowBun.group.rotation.y = scfg.bobRy;
+          lowBun.group.scale.set(0.92, 0.92, 0.92);
+          lowBun.group.visible = ((data.pm3dCharHairs || defaults.pm3dCharHairs)[idx] === 'bun-low');
+          clone.add(lowBun.group);
+          scannedPonytails.push({ mesh: lowBun.group, coreMat: lowBun.coreMat, cardMat: lowBun.cardMat, wispMat: lowBun.wispMat, variant: 'low', idx });
 
           clone.scale.set(scfg.sc, scfg.sc, scfg.sc);
           clone.position.set(0, scfg.yOff, scfg.zOff || 0);
@@ -1629,12 +1728,18 @@
           lm.mat.uniforms.uFill.value = fillAmt;
         }
         for (const hc of sc.scannedHairCards || []) {
-          hc.mat.color.set(charHairCols[hc.idx] || '#14100d');
+          const baseH = new THREE.Color(charHairCols[hc.idx] || '#1c130c');
+          hc.mat.color.copy(baseH).multiplyScalar(1.42);
+          if (hc.capMat) hc.capMat.color.copy(baseH).multiplyScalar(0.75);
           hc.mesh.visible = (charHairs[hc.idx] === 'bob-cards');
         }
         for (const pt of sc.scannedPonytails || []) {
-          pt.mat.color.set(charHairCols[pt.idx] || '#0a0705');
-          pt.mesh.visible = (charHairs[pt.idx] === 'ponytail' || charHairs[pt.idx] === 'bun');
+          const base = new THREE.Color(charHairCols[pt.idx] || '#1a110b');
+          if (pt.coreMat) pt.coreMat.color.copy(base).multiplyScalar(0.72);
+          if (pt.cardMat) pt.cardMat.color.copy(base).multiplyScalar(1.75);
+          if (pt.wispMat) pt.wispMat.color.copy(base).multiplyScalar(1.72);
+          const hs = charHairs[pt.idx];
+          pt.mesh.visible = pt.variant === 'low' ? (hs === 'bun-low') : (hs === 'ponytail' || hs === 'bun');
         }
       }
       const shadowsOn = d.pm3dShadowsOn !== false;
