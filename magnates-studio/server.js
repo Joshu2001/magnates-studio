@@ -87,7 +87,9 @@ const MIME_TYPES = {
   '.js': 'application/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
-  '.svg': 'image/svg+xml'
+  '.svg': 'image/svg+xml',
+  '.xml': 'application/xml; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8'
 };
 
 const IMMUTABLE_EXTS = new Set(['.ttf', '.woff', '.woff2', '.otf']);
@@ -819,8 +821,19 @@ app.delete('/api/auth/account', async (req, res) => {
   });
 });
 
-// Public Pricing & Legal Compliance page routes
-for (const page of ['pricing', 'terms', 'privacy', 'refunds', 'licensing']) {
+// Public Product, Pricing & Legal Compliance page routes
+const PUBLIC_SEO_PAGES = [
+  'pricing',
+  'terms',
+  'privacy',
+  'refunds',
+  'licensing',
+  'cinematic-video-editor',
+  'cutout-animation',
+  'parallax-photo-animation',
+  'documentary-video-templates',
+];
+for (const page of PUBLIC_SEO_PAGES) {
   app.get(`/${page}`, (_req, res) => {
     res.sendFile(`${page}.html`, { root: publicRoot });
   });

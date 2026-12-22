@@ -1,0 +1,17 @@
+User-agent: *
+Allow: /
+Allow: /cinematic-video-editor
+Allow: /cutout-animation
+Allow: /parallax-photo-animation
+Allow: /documentary-video-templates
+Allow: /pricing
+Allow: /licensing
+Allow: /privacy
+Allow: /terms
+Allow: /refunds
+Disallow: /api/
+Disallow: /uploads/
+Disallow: /proxies/
+Disallow: /watch
+
+Sitemap: https://regaarder.com/sitemap.xml

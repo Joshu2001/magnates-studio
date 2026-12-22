@@ -24,17 +24,87 @@
     (function(){var b=(location.pathname==='/motion'||location.pathname.indexOf('/motion/')===0)?'/motion':'';document.write('<base href="'+(b?b+'/':'/')+'">');})();
   </script>
   <script src="js/regaarder-basepath.js?v=1"></script>
-  <title>Regaarder Studio</title>
+  <title>Regaarder-Motion | Cinematic Video Editor for Creators</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23111116'/%3E%3Crect x='2' y='2' width='60' height='60' rx='14' fill='none' stroke='%239863E5' stroke-opacity='0.45' stroke-width='2'/%3E%3Cpath d='M14 44 L22 20 L32 34 L42 20 L50 44 L42.5 44 L38.5 31.5 L32 40 L25.5 31.5 L21.5 44 Z' fill='%23A855F7'/%3E%3C/svg%3E">
-  <meta name="description" content="Professional creative documentary and 3D visual effects video editor with timeline compositing, kinetic typography, and 3D scene engines.">
-  <meta property="og:title" content="Regaarder Studio">
-  <meta property="og:description" content="Professional creative documentary and 3D visual effects video editor with timeline compositing, kinetic typography, and 3D scene engines.">
+  <meta name="description" content="Turn still photos into cinematic documentary videos with editable cutouts, parallax motion and ready-made animation templates.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://regaarder.com/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Regaarder-Motion">
+  <meta property="og:title" content="Regaarder-Motion | Cinematic Video Editor for Creators">
+  <meta property="og:description" content="Turn still photos into cinematic documentary videos with editable cutouts, parallax motion and ready-made animation templates.">
+  <meta property="og:url" content="https://regaarder.com/">
+  <meta property="og:image" content="https://regaarder.com/assets/landing/og-regaarder-motion.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Regaarder-Motion cinematic video editor showing a mountain parallax scene">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Regaarder-Motion | Cinematic Video Editor for Creators">
+  <meta name="twitter:description" content="Turn still photos into cinematic documentary videos with editable cutouts, parallax motion and ready-made animation templates.">
+  <meta name="twitter:image" content="https://regaarder.com/assets/landing/og-regaarder-motion.jpg">
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "https://regaarder.com/#organization",
+          "name": "Regaarder-Motion",
+          "url": "https://regaarder.com/",
+          "logo": "https://regaarder.com/assets/regaarder-ribbon.svg",
+          "description": "Regaarder-Motion is a browser-based cinematic video editor for creators who turn still photos into documentary scenes with editable cutouts, parallax motion, and ready-made animation templates."
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://regaarder.com/#website",
+          "url": "https://regaarder.com/",
+          "name": "Regaarder-Motion",
+          "publisher": { "@id": "https://regaarder.com/#organization" }
+        },
+        {
+          "@type": "SoftwareApplication",
+          "@id": "https://regaarder.com/#app",
+          "name": "Regaarder-Motion",
+          "alternateName": "Regaarder Motion",
+          "applicationCategory": "MultimediaApplication",
+          "operatingSystem": "Web",
+          "url": "https://regaarder.com/",
+          "image": "https://regaarder.com/assets/landing/og-regaarder-motion.jpg",
+          "description": "Turn still photos into cinematic documentary videos with editable cutouts, parallax motion and ready-made animation templates.",
+          "publisher": { "@id": "https://regaarder.com/#organization" },
+          "offers": [
+            {
+              "@type": "Offer",
+              "name": "Free",
+              "price": "0",
+              "priceCurrency": "USD",
+              "url": "https://regaarder.com/pricing"
+            },
+            {
+              "@type": "Offer",
+              "name": "Creator",
+              "price": "19.99",
+              "priceCurrency": "USD",
+              "url": "https://regaarder.com/pricing"
+            },
+            {
+              "@type": "Offer",
+              "name": "Pro",
+              "price": "39.99",
+              "priceCurrency": "USD",
+              "url": "https://regaarder.com/pricing"
+            }
+          ]
+        }
+      ]
+    }
+  </script>
   <link rel="stylesheet" href="css/style.css?v=365">
   <link rel="stylesheet" href="css/window-flythrough.css?v=1">
   <link rel="stylesheet" href="js/tester-templates/tester-templates.scoped.css?v=1">
   <link rel="stylesheet" href="css/regaarder-redesign.css?v=84">
   <link rel="stylesheet" href="css/regaarder-unified.css?v=32">
-  <link rel="stylesheet" href="css/regaarder-landing.css?v=32">
+  <link rel="stylesheet" href="css/regaarder-landing.css?v=33">
   <link rel="stylesheet" href="native3d-v97/editor.css?v=motion-v108">
   <link rel="stylesheet" href="css/regaarder-shell.css?v=44">
   <style>
@@ -42,8 +112,17 @@
     #rg-preview-timeline { padding-top: 8px; border-top: 1px solid #302b38; }
     #rg-preview-timeline .timeline-container { display: flex; position: relative; inset: auto; width: 100%; height: clamp(150px, 27vh, 310px); min-height: 0; }
     .rg-home-start { width: 100%; text-align: left; }
-    .rg-home-start h1 { font-size: clamp(24px, 4vw, 42px); margin: 0 0 12px; }
-    .rg-home-start h1 span { color: #b78cf2; }
+    .rg-home-start h1, .rg-home-start h2 { font-size: clamp(24px, 4vw, 42px); margin: 0 0 12px; }
+    .rg-home-start h1 span, .rg-home-start h2 span { color: #b78cf2; }
+    .rg-seo-landing { max-width: 960px; margin: 0 auto; padding: 48px 24px 64px; background: #0A0A12; color: #f1f0f6; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; line-height: 1.65; }
+    .rg-seo-landing a { color: #c4b5fd; text-decoration: none; }
+    .rg-seo-landing a:hover { text-decoration: underline; }
+    .rg-seo-landing h1 { font-family: 'Space Grotesk', 'Inter', sans-serif; font-size: clamp(32px, 5vw, 52px); line-height: 1.1; margin: 0 0 16px; color: #fff; }
+    .rg-seo-landing h2 { font-size: 20px; margin: 32px 0 10px; color: #fff; }
+    .rg-seo-landing ul { list-style: none; padding: 0; margin: 16px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    .rg-seo-landing li { padding: 16px; background: #14131C; border: 1px solid #262332; border-radius: 10px; }
+    .rg-seo-landing footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid #262332; display: flex; flex-wrap: wrap; gap: 18px; font-size: 13px; color: #a7a4b6; }
+    body.rg-has-landing .rg-seo-landing, body.rg-app-mounted .rg-seo-landing { display: none; }
     .rg-home-start button, .rg-home-recents button { color: inherit; background: #19171f; border: 1px solid #443654; border-radius: 10px; padding: 12px 16px; cursor: pointer; }
     .rg-home-recents { margin: 24px auto; width: 100%; max-width: 1200px; text-align: left; }
     .rg-home-recents header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
@@ -100,6 +179,42 @@
   <link rel="stylesheet" href="regaarder-settings.css?v=30">
 </head>
 <body>
+  <article id="rg-seo-landing" class="rg-seo-landing" aria-label="About Regaarder-Motion">
+    <p><strong>Regaarder-Motion</strong> &middot; Cinematic video editor for creators</p>
+    <h1>Create cinematic videos from still photos</h1>
+    <p>Regaarder-Motion is a browser-based cinematic video editor for creators, storytellers, and documentary filmmakers. Turn still photos into animated scenes using editable subject cutouts, layered 2.5D parallax camera motion, and ready-made documentary video templates—without learning complex keyframing software.</p>
+    <h2>What you can build in Regaarder-Motion</h2>
+    <ul>
+      <li>
+        <strong><a href="/cinematic-video-editor">Cinematic Video Editor</a></strong>
+        <p>Arrange scenes on a unified storyboard and timeline, swap photos and headlines, layer audio, and export in HD or 4K.</p>
+      </li>
+      <li>
+        <strong><a href="/cutout-animation">Cutout Animation</a></strong>
+        <p>Separate subjects from backgrounds with brush, eraser, and drafting guides, then animate foreground and background independently.</p>
+      </li>
+      <li>
+        <strong><a href="/parallax-photo-animation">Parallax Photo Animation</a></strong>
+        <p>Add realistic depth and smooth camera push-ins to archival photographs, portraits, and landscapes in minutes.</p>
+      </li>
+      <li>
+        <strong><a href="/documentary-video-templates">Documentary Video Templates</a></strong>
+        <p>Start with pre-built narrative scenes for historical stories, business profiles, and press reveals, then customize every layer.</p>
+      </li>
+    </ul>
+    <p style="margin-top:24px;">Try Regaarder-Motion free in your browser—no account required to start editing. Upgrade to <a href="/pricing">Creator or Pro plans</a> when you are ready for clean unwatermarked exports.</p>
+    <footer>
+      <a href="/cinematic-video-editor">Cinematic Editor</a>
+      <a href="/cutout-animation">Cutout Animation</a>
+      <a href="/parallax-photo-animation">Parallax Motion</a>
+      <a href="/documentary-video-templates">Documentary Templates</a>
+      <a href="/pricing">Pricing</a>
+      <a href="/licensing">Licensing</a>
+      <a href="/privacy">Privacy</a>
+      <a href="/terms">Terms</a>
+      <a href="/refunds">Refunds</a>
+    </footer>
+  </article>
   <div class="app-container">
     <!-- Top Pro Navigation Bar -->
     <header class="top-nav" id="top-nav-bar">
