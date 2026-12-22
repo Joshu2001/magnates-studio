@@ -18642,7 +18642,7 @@
         })();
 
         const camera3dHtml =
-          sel3d('pm3dCamera', 'Camera move', [['push', 'Wide to Tight Push'], ['sweep', 'Table Sweep'], ['low', 'Low Power Angle'], ['orbit', 'Subtle Orbit']], data.pm3dCamera || 'push') +
+          sel3d('pm3dCamera', 'Camera move', [['push', 'Wide to Tight Push'], ['closeup', 'Chair Face Close-Up'], ['sweep', 'Table Sweep'], ['low', 'Low Power Angle'], ['orbit', 'Subtle Orbit']], data.pm3dCamera || 'push') +
           (UI?.range('pm3d-rng-speed', 'Camera speed', 15, 220, 5, data.pm3dSpeed ?? 100, '%') || '');
 
         const copyHtml =

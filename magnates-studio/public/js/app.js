@@ -32755,6 +32755,8 @@ window.tplSyncPowerMeeting = function(root, data) {
   }
   if (existing3D) existing3D.style.display = 'none';
   if (existingVig) existingVig.style.display = 'none';
+  const existingHud = root.querySelector('.pm-3d-hand-hud');
+  if (existingHud) existingHud.style.display = 'none';
   if (!composition) return;
   composition.style.display = '';
   const key = JSON.stringify([

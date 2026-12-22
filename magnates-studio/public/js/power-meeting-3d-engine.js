@@ -23,8 +23,8 @@
     pm3dCharPoses: ['seated', 'seated', 'lean-in', 'seated', 'seated', 'lean-in', 'seated'],
     pm3dCharHairs: ['bald', 'short', 'swept', 'bun-low', 'short', 'bun', 'crop'],
     pm3dCharCostumes: ['suit', 'suit', 'blazer', 'coat', 'suit', 'turtleneck', 'suit'],
-    pm3dCharSuits: ['#080605', '#080605', '#0a0706', '#0b0806', '#090706', '#080605', '#080605'],
-    pm3dRimStrength: 100,
+    pm3dCharSuits: ['#140f0c', '#18110c', '#1d150e', '#1c140e', '#1a120d', '#18110c', '#16100b'],
+    pm3dRimStrength: 108,
     // Chairs (matches Window Flythrough assets!)
     pm3dChairStyle: 'tufted',
     pm3dChairColor: '#120d0a',
@@ -39,7 +39,7 @@
     pm3dBacklightOn: true,
     pm3dLightColor: '#ffdda8',
     pm3dLightBrightness: 112,
-    pm3dRoomFill: 6, // Very dark silhouette interior matching Image 2!
+    pm3dRoomFill: 10, // Dark silhouette interior matching reference!
     pm3dFogDensity: 84,
     pm3dFogSpeed: 50,
     pm3dShowFog: true,
@@ -137,12 +137,13 @@
           const wx = fbm(nx * 3.8 + seed * 1.3, ny * 3.6 + seed * 0.8, 3);
           const wy = fbm(nx * 3.6 + 4.1, ny * 3.8 + seed * 1.7, 3);
           const n1 = fbm(nx * 5.0 + wx * 1.35 + seed * 1.9, ny * 4.6 + wy * 1.25 + seed * 0.7, 5);
-          const n2 = fbm(nx * 11.2 - seed * 0.6, ny * 10.4 + seed * 1.5, 4);
-          const billows = clamp((n1 * 0.68 + n2 * 0.32 - 0.25) * 2.8);
+          // Multi-scale turbulent wispy filaments + subtle 35mm cinema smoke grain
+          const n2 = fbm(nx * 14.5 - seed * 0.6, ny * 13.5 + seed * 1.5, 4);
+          const grain = (noise(x * 12.9898 + y * 78.233 + seed * 19.1) - 0.5) * 16;
+          const billows = clamp((n1 * 0.62 + n2 * 0.38 - 0.24) * 3.0);
           // Steeper radial feather guarantees ZERO visible plane border!
-          const alpha = Math.pow(radial, 2.05) * (0.22 + 0.78 * billows);
-          // Exact honey-taupe luminance matching REF RGB(177, 148, 112)
-          const lum = 128 + billows * 102 + Math.pow(radial, 2.0) * 34;
+          const alpha = Math.pow(radial, 2.0) * (0.20 + 0.80 * billows);
+          const lum = 126 + billows * 108 + Math.pow(radial, 2.0) * 30 + grain;
           const i = (y * w + x) * 4;
           d[i] = Math.min(255, Math.round(lum));
           d[i + 1] = Math.min(255, Math.round(lum * 0.835));
@@ -306,9 +307,10 @@
         ctx.fillRect(x, 0, 1, h);
       }
       ctx.globalAlpha = 1;
-      for (let i = 0; i < 420; i++) {
-        ctx.fillStyle = i % 3 === 0 ? 'rgba(0,0,0,0.24)' : 'rgba(255,212,162,0.06)';
-        ctx.fillRect(noise(i * 19.1) * w, noise(i * 37.3) * h, 1, 34 + noise(i * 7.7) * 100);
+      // Fine crisp longitudinal mahogany pores for high-frequency realism up close!
+      for (let i = 0; i < 1150; i++) {
+        ctx.fillStyle = i % 3 === 0 ? 'rgba(20,6,2,0.34)' : 'rgba(255,205,148,0.12)';
+        ctx.fillRect(noise(i * 19.1) * w, noise(i * 37.3) * h, 1, 22 + noise(i * 7.7) * 90);
       }
       ctx.fillStyle = 'rgba(0,0,0,0.26)'; ctx.fillRect(w / 2 - 1, 0, 2, h);
     });
@@ -481,7 +483,7 @@
   /* High-vertex sculpted, rim-lit executive silhouette character with detailed head,
    * seamless shoulders/elbows, changeable hair & costume, and LIVE articulated 5-finger hands! */
   function createNoirCharacter(THREE, opts) {
-    const suitMat = createNoirSilhouetteMat(THREE, opts.suit || '#0a0807', { rimStrength: 1.38, rimPower: 3.6, weave: 1.0, sheen: 0.08 });
+    const suitMat = createNoirSilhouetteMat(THREE, opts.suit || '#120d0a', { rimStrength: 1.48, rimPower: 3.45, weave: 1.0, sheen: 0.14 });
     const skinMat = createNoirSilhouetteMat(THREE, opts.skin || '#9e6f56', { rimStrength: 1.38, rimPower: 3.35, weave: 0, sheen: 0.14 });
     const hairMat = createNoirSilhouetteMat(THREE, '#090706', { rimStrength: 1.48, rimPower: 3.25, weave: 0.4, sheen: 0.1 });
     const shirtMat = createNoirSilhouetteMat(THREE, '#2e2926', { rimStrength: 1.0, rimPower: 3.6, weave: 0.5, sheen: 0.05 });
@@ -552,7 +554,23 @@
       const ear = new THREE.Mesh(new THREE.SphereGeometry(1.55, 16, 12), skinMat);
       ear.scale.set(0.42, 1.2, 0.75); ear.position.set(s * 5.65, 9.9, -0.45); headPivot.add(ear);
     }
-    // Smoothly blended brow ridge & natural profile nose/lips (zero protruding rim line!)
+    // Detailed facial anatomy (subtle natural eye sockets, lids, pupils, nostrils)
+    // Stays velvety dark in wide noir silhouettes; softly revealed when zooming close!
+    const eyeSocketMat = createNoirSilhouetteMat(THREE, '#070504', { rimStrength: 0.08, rimPower: 4.5, weave: 0, sheen: 0.02 });
+    const eyeWhiteMat = createNoirSilhouetteMat(THREE, '#1a1410', { rimStrength: 0.06, rimPower: 4.0, weave: 0, sheen: 0.25 });
+    const irisMat = createNoirSilhouetteMat(THREE, '#090604', { rimStrength: 0.04, rimPower: 3.5, weave: 0, sheen: 0.55 });
+    for (const s of [-1, 1]) {
+      const socket = new THREE.Mesh(new THREE.SphereGeometry(1.45, 14, 12), eyeSocketMat);
+      socket.scale.set(1.15, 0.72, 0.55); socket.position.set(s * 2.05, 10.6, 5.25); headPivot.add(socket);
+      const eyeball = new THREE.Mesh(new THREE.SphereGeometry(0.76, 12, 10), eyeWhiteMat);
+      eyeball.position.set(s * 2.05, 10.55, 5.58); headPivot.add(eyeball);
+      const iris = new THREE.Mesh(new THREE.SphereGeometry(0.38, 10, 8), irisMat);
+      iris.position.set(s * 2.05, 10.55, 6.22); headPivot.add(iris);
+      const browHair = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.34, 0.48), hairMat);
+      browHair.position.set(s * 2.05, 11.42, 5.65); browHair.rotation.z = s * -0.08; headPivot.add(browHair);
+      const nostril = new THREE.Mesh(new THREE.SphereGeometry(0.34, 8, 8), eyeSocketMat);
+      nostril.position.set(s * 0.62, 8.2, 6.55); headPivot.add(nostril);
+    }
     const brow = new THREE.Mesh(new THREE.SphereGeometry(3.0, 20, 12), skinMat);
     brow.scale.set(1.26, 0.34, 0.72); brow.position.set(0, 11.7, 4.45); headPivot.add(brow);
     const nScale = opts.noseScale || 1.0;
@@ -721,16 +739,16 @@
     return g;
   }
 
-  /* Photorealistic crystal water glass using gradient refraction texture (NO wireframe look!) */
+  /* Photorealistic compact crystal water tumbler matching Image 2 proportions */
   function createWaterGlass(THREE, glassMat, waterMat, rimMat) {
     const g = new THREE.Group();
-    const outer = new THREE.Mesh(new THREE.CylinderGeometry(3.05, 2.45, 9.6, 36, 1, true), glassMat);
-    outer.position.y = 4.8; g.add(outer);
-    const darkBaseMat = new THREE.MeshBasicMaterial({ color: 0x160a04, transparent: true, opacity: 0.72, depthWrite: false });
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(2.45, 2.45, 1.5, 32), darkBaseMat);
-    base.position.y = 0.75; g.add(base);
-    const waterDisc = new THREE.Mesh(new THREE.CircleGeometry(2.72, 32), rimMat);
-    waterDisc.rotation.x = -Math.PI / 2; waterDisc.position.y = 5.45; g.add(waterDisc);
+    const outer = new THREE.Mesh(new THREE.CylinderGeometry(2.85, 2.25, 8.2, 36, 1, true), glassMat);
+    outer.position.y = 4.1; g.add(outer);
+    const darkBaseMat = new THREE.MeshBasicMaterial({ color: 0x120803, transparent: true, opacity: 0.78, depthWrite: false });
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(2.25, 2.25, 1.35, 32), darkBaseMat);
+    base.position.y = 0.68; g.add(base);
+    const waterDisc = new THREE.Mesh(new THREE.CircleGeometry(2.55, 32), rimMat);
+    waterDisc.rotation.x = -Math.PI / 2; waterDisc.position.y = 4.75; g.add(waterDisc);
     return g;
   }
 
@@ -742,7 +760,7 @@
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x050404);
     scene.fog = new THREE.FogExp2(0x080604, 0.0022);
-    const camera = new THREE.PerspectiveCamera(40, 960 / 540, 1, 1800);
+    const camera = new THREE.PerspectiveCamera(44, 960 / 540, 1, 1800);
 
     // Dark floor + ceiling + deep side enclosure (NO buildings, NO bright walls!)
     const voidMat = new THREE.MeshStandardMaterial({ color: 0x070605, roughness: 0.95 });
@@ -757,15 +775,15 @@
     const beam = new THREE.Mesh(new THREE.PlaneGeometry(430, 320), beamMat);
     beam.position.set(0, 140, -295); scene.add(beam);
 
-    // Subtle real smoke plumes — wider soft edges eliminate any visible rectangular cutoff!
     const smokeGroup = new THREE.Group();
+    // Add dedicated warm golden-amber atmospheric veil right in front of the Chairperson (z = -182)
     const smokeLayers = [
       { z: -280, y: 122, x: 0, w: 620, h: 350, seed: 1, sp: 1.0, op: 0.88 },
       { z: -250, y: 105, x: -30, w: 520, h: 280, seed: 4, sp: -0.7, op: 0.72 },
       { z: -222, y: 118, x: 40, w: 500, h: 270, seed: 8, sp: 0.55, op: 0.62 },
-      { z: -315, y: 158, x: 0, w: 680, h: 390, seed: 12, sp: 0.32, op: 0.80 },
-      // Foreground haze veil wrapping distant seated figures seamlessly into the amber smoke!
-      { z: -155, y: 92, x: 0, w: 420, h: 240, seed: 17, sp: -0.45, op: 0.36 }
+      { z: -315, y: 162, x: 0, w: 680, h: 390, seed: 12, sp: 0.32, op: 0.88 },
+      { z: -182, y: 78, x: 0, w: 300, h: 185, seed: 17, sp: -0.35, op: 0.56 },
+      { z: -135, y: 88, x: 0, w: 460, h: 240, seed: 23, sp: 0.28, op: 0.30 }
     ].map((s, idx) => {
       const mat = new THREE.MeshBasicMaterial({
         map: makeSmokeTex(THREE, s.seed), transparent: true, opacity: s.op,
@@ -778,8 +796,8 @@
     });
     scene.add(smokeGroup);
 
-    // Subtle real lights tuned for rich cognac-mahogany wood (NO white-out mirror wash!)
-    const hemi = new THREE.HemisphereLight(0xf2bc74, 0x241006, 0.36); scene.add(hemi);
+    // Subtle real lights tuned for warm honey-gold smoke bloom + cognac mahogany wood
+    const hemi = new THREE.HemisphereLight(0xf6c47e, 0x261106, 0.42); scene.add(hemi);
     const backLight = new THREE.DirectionalLight(0xffcb80, 0.48);
     backLight.position.set(0, 220, -340); scene.add(backLight);
     const fillLight = new THREE.DirectionalLight(0xd99452, 0.42);
@@ -798,10 +816,9 @@
     tableTop.position.set(0, 42.5, -52); scene.add(tableTop);
     const tableBevel = new THREE.Mesh(new THREE.BoxGeometry(120, 1.5, 327), tableTrimMat);
     tableBevel.position.set(0, 39.8, -52); scene.add(tableBevel);
-    // Tighter warm reflection pool + deep cognac-black silhouette vignette along outer wood edges
     const glowReflectMat = new THREE.MeshBasicMaterial({
-      map: makeTableGlowTex(THREE), transparent: true, opacity: 0.62,
-      blending: THREE.NormalBlending, depthWrite: false, fog: false, color: 0xe6a158
+      map: makeTableGlowTex(THREE), transparent: true, opacity: 0.68,
+      blending: THREE.NormalBlending, depthWrite: false, fog: false, color: 0xe8a55c
     });
     const tableGlow = new THREE.Mesh(new THREE.PlaneGeometry(108, 310), glowReflectMat);
     tableGlow.rotation.x = -Math.PI / 2; tableGlow.position.set(0, 45.15, -52); scene.add(tableGlow);
@@ -840,7 +857,7 @@
     const glassSpots = [
       { x: 18, z: -158 },
       { x: -20, z: -76 },
-      { x: 24, z: 36 }, // Prominent foreground-right crystal glass matching Image 2!
+      { x: 18, z: 62 }, // Directly aligned to reference foreground crystal tumbler!
       { x: -22, z: -2 }
     ];
     for (const gs of glassSpots) {
@@ -849,15 +866,15 @@
       glassGroup.add(wg);
     }
 
-    // 7 EXACT Executive Seats matching original Power Meeting composition!
+    // 7 EXACT Executive Seats aligned directly to the reference framing & silhouette scale!
     const placements = [
-      { x: 0, z: -202, ry: 0 },                  // 0: Chairperson centered in smoke
-      { x: -67, z: 44, ry: Math.PI * 0.46 },     // 1: Foreground left (bald profile)
-      { x: -72, z: -38, ry: Math.PI * 0.49 },    // 2: Mid left (swept hair, hands on table)
-      { x: -69, z: -120, ry: Math.PI * 0.52 },   // 3: Back left (bob profile)
-      { x: 69, z: -120, ry: -Math.PI * 0.52 },   // 4: Back right (short hair)
-      { x: 72, z: -38, ry: -Math.PI * 0.49 },    // 5: Mid right (sleek high bun silhouette!)
-      { x: 67, z: 44, ry: -Math.PI * 0.46 }      // 6: Foreground right (crop profile)
+      { x: 0, z: -206, ry: 0, sc: 1.15 },                  // 0: Chairperson centered larger in smoke halo
+      { x: -64, z: 54, ry: Math.PI * 0.44, sc: 1.05 },     // 1: Foreground left anchoring left edge
+      { x: -64, z: -22, ry: Math.PI * 0.47, sc: 1.08 },    // 2: Mid left leaning into frame
+      { x: -64, z: -110, ry: Math.PI * 0.51, sc: 1.0 },    // 3: Back left (low bun in haze)
+      { x: 64, z: -110, ry: -Math.PI * 0.51, sc: 1.0 },    // 4: Back right (short hair in haze)
+      { x: 64, z: -22, ry: -Math.PI * 0.47, sc: 1.08 },    // 5: Mid right (signature sleek high bun!)
+      { x: 64, z: 54, ry: -Math.PI * 0.44, sc: 1.05 }      // 6: Foreground right anchoring right edge
     ];
 
     const chairGroup = new THREE.Group(); scene.add(chairGroup);
@@ -882,8 +899,18 @@
       });
       rig.root.position.set(p.x, 0, p.z);
       rig.root.rotation.y = p.ry;
+      if (p.sc) rig.root.scale.set(p.sc, p.sc, p.sc);
       scene.add(rig.root);
       return { rig, phase: i * 0.94 };
+    });
+
+    // Tag every 3D object for instant Raycaster click-to-select!
+    tableTop.userData.pmPick = { asset: 'table' };
+    docGroup.traverse(o => { o.userData.pmPick = { asset: 'table' }; });
+    glassGroup.traverse(o => { o.userData.pmPick = { asset: 'table' }; });
+    chairGroup.traverse(o => { o.userData.pmPick = { asset: 'chairs' }; });
+    characters.forEach((ch, idx) => {
+      ch.rig.root.traverse(o => { o.userData.pmPick = { asset: 'characters', charIdx: idx }; });
     });
 
     return {
@@ -984,11 +1011,81 @@
         if (THREE.sRGBEncoding) renderer.outputEncoding = THREE.sRGBEncoding;
       } catch { return false; }
       renderer.domElement.className = 'pm-3d-canvas';
-      renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:1;';
+      renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:auto;cursor:grab;z-index:1;touch-action:none;';
       const vig = document.createElement('div');
       vig.className = 'pm-3d-vignette';
       vig.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:2;';
-      st = { renderer, vignette: vig, active: null, cache: {} };
+      // Tiny calm interactive hand HUD pill inside 3D viewport (no clutter!)
+      const hud = document.createElement('div');
+      hud.className = 'pm-3d-hand-hud';
+      hud.style.cssText = 'position:absolute;bottom:10px;left:10px;z-index:5;display:flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;background:rgba(12,11,16,0.72);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.12);color:#DCD7E8;font-size:10.5px;pointer-events:auto;user-select:none;';
+      hud.innerHTML = `<span title="Drag to orbit, Shift+Drag to pan, Scroll to zoom, Click character to select">✋ Drag · Scroll · Click object</span><button type="button" data-pm-cam-reset style="background:rgba(150,104,219,0.22);border:1px solid rgba(150,104,219,0.45);color:#EFE6FF;border-radius:999px;padding:1px 7px;font-size:10px;cursor:pointer;">Reset</button>`;
+      st = {
+        renderer, vignette: vig, hud, active: null, cache: {},
+        userCam: { yaw: 0, pitch: 0, panX: 0, panY: 0, zoom: 0, active: false, dragging: false, moved: false, lx: 0, ly: 0, button: 0 }
+      };
+
+      // Wire interactive Hand Orbit / Pan / Zoom + Raycaster Click-to-Select!
+      const el = renderer.domElement;
+      const uc = st.userCam;
+      el.addEventListener('pointerdown', e => {
+        uc.dragging = true; uc.moved = false; uc.lx = e.clientX; uc.ly = e.clientY; uc.button = e.button;
+        el.style.cursor = 'grabbing';
+        try { el.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+      el.addEventListener('pointermove', e => {
+        if (!uc.dragging) return;
+        const dx = e.clientX - uc.lx, dy = e.clientY - uc.ly;
+        if (Math.hypot(dx, dy) > 2) uc.moved = true;
+        uc.lx = e.clientX; uc.ly = e.clientY;
+        uc.active = true;
+        if (e.shiftKey || uc.button === 2) {
+          uc.panX -= dx * 0.35; uc.panY += dy * 0.28;
+        } else {
+          uc.yaw -= dx * 0.0065;
+          uc.pitch = Math.max(-0.48, Math.min(0.55, uc.pitch + dy * 0.005));
+        }
+        renderToHost(host, window.tplGetContextualData?.('power-meeting') || d, window.topCustomizerState?.currentTime || 0);
+      });
+      const stopDrag = e => {
+        if (!uc.dragging) return;
+        uc.dragging = false;
+        el.style.cursor = 'grab';
+        // Single click without dragging -> Raycaster pick character/object!
+        if (!uc.moved && st.active && THREE.Raycaster && THREE.Vector2) {
+          const rect = el.getBoundingClientRect();
+          const ndc = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+          const ray = new THREE.Raycaster();
+          ray.setFromCamera(ndc, st.active.camera);
+          const hits = ray.intersectObjects(st.active.scene.children, true);
+          for (const h of hits) {
+            const pick = h.object?.userData?.pmPick;
+            if (pick) {
+              const patch = { pmSelectedAsset: pick.asset };
+              if (pick.charIdx !== undefined) patch.pm3dActiveChar = pick.charIdx;
+              window.tplSetContextualData?.('power-meeting', patch);
+              window.tplRenderContextualInspector?.('power-meeting');
+              break;
+            }
+          }
+        }
+      };
+      el.addEventListener('pointerup', stopDrag);
+      el.addEventListener('pointercancel', stopDrag);
+      el.addEventListener('contextmenu', e => e.preventDefault());
+      el.addEventListener('wheel', e => {
+        e.preventDefault();
+        uc.active = true;
+        uc.zoom = Math.max(-180, Math.min(280, uc.zoom - e.deltaY * 0.28));
+        renderToHost(host, window.tplGetContextualData?.('power-meeting') || d, window.topCustomizerState?.currentTime || 0);
+      }, { passive: false });
+      const resetCam = () => {
+        uc.yaw = 0; uc.pitch = 0; uc.panX = 0; uc.panY = 0; uc.zoom = 0; uc.active = false;
+        renderToHost(host, window.tplGetContextualData?.('power-meeting') || d, window.topCustomizerState?.currentTime || 0);
+      };
+      el.addEventListener('dblclick', resetCam);
+      hud.querySelector('[data-pm-cam-reset]')?.addEventListener('click', resetCam);
+
       stages.set(host, st);
     }
     if (!st.cache[wantedMode]) {
@@ -999,8 +1096,10 @@
 
     if (!host.contains(st.renderer.domElement)) host.appendChild(st.renderer.domElement);
     if (!host.contains(st.vignette)) host.appendChild(st.vignette);
+    if (st.hud && !host.contains(st.hud)) host.appendChild(st.hud);
     st.renderer.domElement.style.display = '';
     st.vignette.style.display = '';
+    if (st.hud) st.hud.style.display = 'flex';
 
     // Shared updates: rebuildable chairs, table, character hair/costume/pose
     if (sc.appliedTbl !== d.pm3dTableTexture) {
@@ -1077,23 +1176,49 @@
       sc.towerMat.emissiveIntensity = d.pm3dCityLightsOn !== false ? 0.28 : 0.0;
     }
 
-    // Exact Power Meeting cinematic camera push (low dramatic framing showing foreground docs & water glass!)
+    // Camera animation + live interactive Hand Orbit / Pan / Zoom + Chair Close-Up preset!
     const sp = Math.max(0.15, (d.pm3dSpeed ?? 100) / 100);
     const t = time * sp;
-    if (d.pm3dCamera === 'sweep') {
-      sc.camera.position.set(Math.sin(t * 0.42) * 58, 72, 136);
-      sc.camera.lookAt(0, 62, -160);
+    let cx = 0, cy = 74, cz = 146, lx = 0, ly = 62, lz = -210;
+    if (d.pm3dCamera === 'closeup') {
+      // Dramatic zoom right up to the Chairperson's face (reveals eyes, brows, nose, lips & hair!)
+      const p = clamp((t % 5) / 5);
+      cx = Math.sin(t * 0.25) * 6; cy = 73; cz = lerp(-128, -162, smooth(p));
+      lx = 0; ly = 72; lz = -202;
+    } else if (d.pm3dCamera === 'sweep') {
+      cx = Math.sin(t * 0.42) * 58; cy = 72; cz = 136; lx = 0; ly = 62; lz = -160;
     } else if (d.pm3dCamera === 'low') {
-      sc.camera.position.set(0, 56, 138 - Math.sin(t * 0.35) * 36);
-      sc.camera.lookAt(0, 68, -200);
+      cx = 0; cy = 56; cz = 138 - Math.sin(t * 0.35) * 36; lx = 0; ly = 68; lz = -200;
     } else if (d.pm3dCamera === 'orbit') {
       const a = Math.sin(t * 0.35) * 0.34;
-      sc.camera.position.set(Math.sin(a) * 145, 76, Math.cos(a) * 138);
-      sc.camera.lookAt(0, 62, -120);
+      cx = Math.sin(a) * 145; cy = 76; cz = Math.cos(a) * 138; lx = 0; ly = 62; lz = -120;
     } else {
       const p = clamp((t % 6) / 6);
-      sc.camera.position.set(0, 74 - p * 4, 146 - smooth(p) * 58);
-      sc.camera.lookAt(0, 62, -210);
+      cx = 0; cy = 67 - p * 3; cz = 126 - smooth(p) * 52; lx = 0; ly = 64; lz = -206;
+    }
+    const uc = st.userCam;
+    if (uc && uc.active) {
+      const targetZ = lz + 95;
+      const dist = Math.max(24, cz - targetZ - uc.zoom);
+      cx = Math.sin(uc.yaw) * dist + uc.panX;
+      cy = Math.max(26, cy + Math.sin(uc.pitch) * dist * 0.72 + uc.panY);
+      cz = targetZ + Math.cos(uc.yaw) * dist;
+      lx = uc.panX; ly = Math.max(20, ly + uc.panY * 0.5);
+    }
+    sc.camera.position.set(cx, cy, cz);
+    sc.camera.lookAt(lx, ly, lz);
+
+    // Auto-reveal subtle warm facial lighting whenever camera zooms close to a character's face!
+    if (wantedMode === 'noir-3d') {
+      const camToChair = Math.hypot(cx, cz - (-202));
+      const closeBoost = clamp((95 - camToChair) / 55) * 0.52;
+      if (closeBoost > 0.01) {
+        const effFill = Math.max(fillAmt, closeBoost);
+        for (const ch of sc.characters) {
+          for (const m of ch.rig.mats) m.uniforms.uFill.value = effFill;
+        }
+        sc.fillLight.intensity = Math.max(sc.fillLight.intensity, 0.36 + effFill * 1.45);
+      }
     }
 
     const vigAmt = clamp((d.pm3dVignette ?? 58) / 100);
