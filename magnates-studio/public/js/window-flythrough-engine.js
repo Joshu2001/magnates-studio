@@ -14,7 +14,7 @@
 
   const defaults = {
     sceneStyle: 'pro-3d',
-    skylineMode: 'photo', // 'photo' | 'hybrid-3d' | 'city-3d'
+    skylineMode: 'city-3d', // Default to TRUE 3D skyscrapers reacting to real sun/lights! ('city-3d' | 'hybrid-3d' | 'photo')
     selectedLayer: 'chairs',
     skylineUrl: assets + 'skyline.webp',
     cloudsUrl: boardroom + 'clouds.webp',
@@ -182,9 +182,9 @@
     cityLight: ['#ffdfb0', '#ffeac6', '#c8e1ff', '#9ec7ff', '#ffba82']
   };
   const skylineModes = [
-    ['photo', 'Real Photo Skyline'],
-    ['hybrid-3d', 'Photo + Atmospheric Depth'],
-    ['city-3d', 'Detailed 3D Skyline']
+    ['city-3d', 'Real 3D Skyscrapers'],
+    ['hybrid-3d', '3D City + Horizon Depth'],
+    ['photo', 'Flat Photo Backdrop']
   ];
   const chairRenderModes = [
     ['cutout', 'Cutout'],
@@ -638,11 +638,23 @@
     actx.fillStyle = 'rgba(195,215,240,0.08)';
     for (let c = 0; c < cols; c++) actx.fillRect(c * cw, 0, 1.4, H);
 
+    // Also generate a matching curtain-wall spandrel/mullion bump map so sunlight rakes across every floor!
+    const bumpCanvas = document.createElement('canvas');
+    bumpCanvas.width = W; bumpCanvas.height = H;
+    const bctx = bumpCanvas.getContext('2d');
+    bctx.fillStyle = '#383838';
+    bctx.fillRect(0, 0, W, H);
+    bctx.fillStyle = '#d0d0d0';
+    for (let f = 0; f < floors; f++) bctx.fillRect(0, f * fh + fh - 3.2, W, 3.2);
+    bctx.fillStyle = '#bcbcbc';
+    for (let c = 0; c < cols; c++) bctx.fillRect(c * cw, 0, 2.2, H);
+
     const map = new THREE.CanvasTexture(albedo);
     const emap = new THREE.CanvasTexture(emissive);
+    const bmap = new THREE.CanvasTexture(bumpCanvas);
     if (THREE.sRGBEncoding) { map.encoding = THREE.sRGBEncoding; emap.encoding = THREE.sRGBEncoding; }
-    map.anisotropy = 4; emap.anisotropy = 4;
-    const out = { map, emap };
+    map.anisotropy = 4; emap.anisotropy = 4; bmap.anisotropy = 4;
+    const out = { map, emap, bmap };
     texCache.set(key, out);
     return out;
   }
@@ -941,8 +953,8 @@
         transparent: true,
         opacity: m.opacity,
         depthWrite: false,
-        fog: true,
-        color: 0xd0ddef
+        fog: false, // Keep high-altitude clouds crisp and visible above atmospheric city haze!
+        color: 0xd8e4f5
       });
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(m.w, m.h), mat);
       mesh.position.set(m.x, m.y, m.z);
@@ -990,31 +1002,34 @@
     const city = new THREE.Group();
     const emissiveMats = [];
     const facadeMats = Array.from({ length: 4 }, (_, i) => {
-      const { map, emap } = getSkyscraperMaps(THREE, style, i, tintHex);
+      const { map, emap, bmap } = getSkyscraperMaps(THREE, style, i, tintHex);
       const mat = new THREE.MeshStandardMaterial({
         map,
+        bumpMap: bmap,
+        bumpScale: 1.6,
         emissiveMap: emap,
         emissive: 0xffdfb0,
-        emissiveIntensity: 0.56,
-        roughness: style === 'manhattan' ? 0.3 : 0.44,
-        metalness: style === 'manhattan' ? 0.68 : 0.38
+        emissiveIntensity: 0.42,
+        roughness: style === 'manhattan' ? 0.26 : 0.40,
+        metalness: style === 'manhattan' ? 0.72 : 0.42
       });
       emissiveMats.push(mat);
       return mat;
     });
-    const roofMat = new THREE.MeshStandardMaterial({ color: 0x161c26, roughness: 0.78, metalness: 0.3 });
+    const finMat = new THREE.MeshStandardMaterial({ color: 0x3b485c, roughness: 0.34, metalness: 0.78 });
+    const roofMat = new THREE.MeshStandardMaterial({ color: 0x222a38, roughness: 0.72, metalness: 0.36 });
     const crownMats = [];
     const beacons = [];
-    const groundMat = new THREE.MeshStandardMaterial({ color: 0x0b111a, roughness: 0.85, metalness: 0.15 });
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(4600, 3200), groundMat);
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0x0e1522, roughness: 0.85, metalness: 0.2 });
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(4800, 3400), groundMat);
     ground.rotation.x = -Math.PI / 2;
-    ground.position.set(0, -410, -1350);
+    ground.position.set(0, -400, -1350);
     city.add(ground);
 
     // Distant horizon street-glow ribbon for natural city bounce
-    const glowMat = new THREE.MeshBasicMaterial({ color: 0x5c7292, transparent: true, opacity: 0.24, depthWrite: false });
-    const glowBand = new THREE.Mesh(new THREE.PlaneGeometry(4200, 170), glowMat);
-    glowBand.position.set(0, -290, -1820);
+    const glowMat = new THREE.MeshBasicMaterial({ color: 0x5c7292, transparent: true, opacity: 0.26, depthWrite: false });
+    const glowBand = new THREE.Mesh(new THREE.PlaneGeometry(4400, 180), glowMat);
+    glowBand.position.set(0, -280, -1880);
     city.add(glowBand);
     crownMats.push(glowMat);
 
@@ -1025,47 +1040,61 @@
       return mesh;
     };
 
-    // Pushed further back & lower with wide avenues so sky & clouds dominate the upper viewport!
+    // Architectural 3D skyscrapers with wide avenues, corner fins, setbacks, louvers, and spires!
     for (let row = 0; row < 4; row++) {
-      const cols = 12;
+      const cols = 11;
       for (let col = -cols; col <= cols; col++) {
         const seed = row * 89 + col * 17 + 123;
         const gap = noise(seed + 11);
-        if (gap < 0.24 && Math.abs(col) > 0) continue; // real open skyline breathing room!
-        const w = 44 + noise(seed + 32) * 38;
-        const d = 44 + noise(seed + 86) * 42;
-        const hBase = row === 0 ? 110 : row === 1 ? 145 : 195;
-        const h = hBase + Math.pow(noise(seed + 5), 1.75) * (row >= 2 ? 320 : 210);
-        const x = col * 124 + (row % 2) * 62 + (noise(seed + 3) - 0.5) * 28;
-        const z = -820 - row * 280 - noise(seed + 19) * 110;
+        if (gap < 0.22 && Math.abs(col) > 0) continue;
+        const w = 48 + noise(seed + 32) * 42;
+        const d = 50 + noise(seed + 86) * 44;
+        const hBase = row === 0 ? 115 : row === 1 ? 155 : 215;
+        const h = hBase + Math.pow(noise(seed + 5), 1.65) * (row >= 2 ? 320 : 215);
+        const x = col * 136 + (row % 2) * 68 + (noise(seed + 3) - 0.5) * 28;
+        const z = -760 - row * 285 - noise(seed + 19) * 110;
         const facade = facadeMats[Math.abs(seed) % facadeMats.length];
 
         // Podium base
         if (h > 140) {
-          addBox([facade, facade, roofMat, roofMat, facade, facade], w * 1.18, 44, d * 1.14, x, -410 + 22, z);
+          addBox([facade, facade, roofMat, roofMat, facade, facade], w * 1.18, 46, d * 1.14, x, -400 + 23, z);
         }
         // Main shaft
-        addBox([facade, facade, roofMat, roofMat, facade, facade], w, h, d, x, -410 + h / 2, z);
+        addBox([facade, facade, roofMat, roofMat, facade, facade], w, h, d, x, -400 + h / 2, z);
 
-        // Stepped architectural setbacks & crowns
-        if (h > 220) {
-          const h2 = 36 + noise(seed + 7) * 56;
-          addBox([facade, facade, roofMat, roofMat, facade, facade], w * 0.72, h2, d * 0.74, x, -410 + h + h2 / 2, z);
-          const crownY = -410 + h + h2;
-          addBox(roofMat, w * 0.44, 18, d * 0.46, x, crownY + 9, z);
-          if (h > 310) {
-            const cCol = noise(seed + 41) > 0.5 ? 0xd9e8ff : 0xffdfad;
-            const cMat = new THREE.MeshBasicMaterial({ color: cCol, transparent: true, opacity: 0.72 });
-            crownMats.push(cMat);
-            addBox(cMat, w * 0.74, 2.2, d * 0.76, x, crownY - 1, z);
+        // 4 real 3D vertical corner pilasters catching sunlight & moonlight edges!
+        if (row < 3 && h > 160) {
+          const fw = 2.6;
+          for (const sx of [-1, 1]) {
+            for (const sz of [-1, 1]) {
+              addBox(finMat, fw, h + 2, fw, x + sx * (w * 0.5 + 0.6), -400 + h / 2, z + sz * (d * 0.5 + 0.6));
+            }
           }
-          if (h > 350) {
-            const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 2.1, 52, 8), roofMat);
-            spire.position.set(x, crownY + 42, z);
+        }
+
+        // Stepped architectural setbacks, rooftop mechanical penthouse, cooling units & crown lighting
+        if (h > 210) {
+          const h2 = 38 + noise(seed + 7) * 60;
+          addBox([facade, facade, roofMat, roofMat, facade, facade], w * 0.72, h2, d * 0.74, x, -400 + h + h2 / 2, z);
+          const crownY = -400 + h + h2;
+          // Parapet collar catching top directional light
+          addBox(finMat, w * 0.76, 4.2, d * 0.78, x, crownY, z);
+          addBox(roofMat, w * 0.44, 18, d * 0.46, x, crownY + 11, z);
+          // Rooftop HVAC unit beside penthouse
+          addBox(finMat, w * 0.16, 10, d * 0.18, x + w * 0.2, crownY + 7, z - d * 0.14);
+          if (h > 300) {
+            const cCol = noise(seed + 41) > 0.5 ? 0xd9e8ff : 0xffdfad;
+            const cMat = new THREE.MeshBasicMaterial({ color: cCol, transparent: true, opacity: 0.75 });
+            crownMats.push(cMat);
+            addBox(cMat, w * 0.75, 2.6, d * 0.77, x, crownY - 2, z);
+          }
+          if (h > 340) {
+            const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 2.4, 56, 8), finMat);
+            spire.position.set(x, crownY + 46, z);
             city.add(spire);
             const bMat = new THREE.MeshBasicMaterial({ color: 0xff3b3b });
-            const beacon = new THREE.Mesh(new THREE.SphereGeometry(2.0, 8, 8), bMat);
-            beacon.position.set(x, crownY + 69, z);
+            const beacon = new THREE.Mesh(new THREE.SphereGeometry(2.2, 8, 8), bMat);
+            beacon.position.set(x, crownY + 74, z);
             city.add(beacon);
             beacons.push({ mat: bMat, phase: noise(seed + 99) * Math.PI * 2 });
           }
@@ -1440,8 +1469,22 @@
       }
     }
 
-    // Skyline rendering mode: 'photo' (real skyline, default), 'hybrid-3d' (photo + distant 3D), or 'city-3d' (upgraded high-density procedural)
-    const skyMode = data.skylineMode || 'photo';
+    // Update global 3D lighting unconditionally so real 3D skyscrapers react sharply to Sun/Key/Ambient!
+    const ceilOnGlobal = data.ceilingLightsOn !== false;
+    const ceilPowerGlobal = ceilOnGlobal ? clamp(data.lightIntensity / 100) * 1.4 : 0;
+    const lightHexGlobal = data.lightColor || mixHex('#dce8ff', '#ffcb8c', clamp(data.lightWarmth / 100));
+    const warmColorGlobal = new THREE.Color(lightHexGlobal);
+    // Cross-angle sun/moon key light so left vs right skyscraper faces have strong 3D form!
+    const sunCrossDir = new THREE.Vector3(0.68, Math.sin(sunElevRad) * 0.9 + 0.22, 0.52).normalize();
+    rimLight.color.copy(sunOn ? new THREE.Color(data.sunColor || '#ffd4a6') : new THREE.Color(0x6d93cc));
+    rimLight.intensity = sunOn ? (0.85 + clamp(data.rimLight / 100) * 1.9) : (0.18 + clamp(data.rimLight / 100) * 0.52);
+    rimLight.position.set(sunCrossDir.x * 1200, sunCrossDir.y * 1200, sunCrossDir.z * 1200);
+    keyLight.color.copy(warmColorGlobal);
+    keyLight.intensity = ceilOnGlobal ? ceilPowerGlobal * 0.85 : 0.08;
+    hemi.intensity = 0.24 + clamp(data.ambientLevel / 100) * 1.15;
+
+    // Skyline rendering mode: default 'city-3d' (TRUE 3D skyscrapers!), 'hybrid-3d', or optional 'photo'
+    const skyMode = data.skylineMode || 'city-3d';
     const showSkyline = pro && visible(data, 'skylineUrl');
     if (wr.photoBackdrop) {
       const usePhoto = showSkyline && (skyMode === 'photo' || skyMode === 'hybrid-3d');
@@ -1524,21 +1567,15 @@
         ci.group.rotation.y = ci.baseYaw + Math.sin(time * 0.75 + ci.phase) * swAmp;
       }
 
-      // Real lighting controls: independent light color, ceiling intensity, sun direction/on-off, rim, ambient
+      // Update interior ceiling fixture lights only (global sun/key/hemi already cross-light the 3D city & room!)
       const ceilOn = data.ceilingLightsOn !== false;
       const ceilPower = ceilOn ? clamp(data.lightIntensity / 100) * 1.25 : 0;
       const lightHex = data.lightColor || mixHex('#dce8ff', '#ffcb8c', clamp(data.lightWarmth / 100));
       const warmColor = new THREE.Color(lightHex);
-      for (const pl of r.ceilingPointLights) { pl.intensity = ceilPower * 0.62; pl.color.copy(warmColor); }
+      for (const pl of r.ceilingPointLights) { pl.intensity = ceilPower * 0.65; pl.color.copy(warmColor); }
       for (const fm of r.fixtureMats) {
         fm.color.copy(ceilOn ? warmColor : new THREE.Color(0x28292e));
       }
-      keyLight.intensity = ceilOn ? ceilPower * 0.56 : 0.06;
-      keyLight.color.copy(warmColor);
-      rimLight.color.copy(sunOn ? new THREE.Color(data.sunColor || '#ffd4a6') : new THREE.Color(0x88b0e6));
-      rimLight.intensity = sunOn ? (0.45 + clamp(data.rimLight / 100) * 1.25) : clamp(data.rimLight / 100) * 0.48;
-      rimLight.position.set(sunDir.x * 580, sunDir.y * 580 + 80, sunDir.z * 580);
-      hemi.intensity = 0.20 + clamp(data.ambientLevel / 100) * 1.05;
 
       // Glass transparency, frost & reflection sheen (fades seamlessly on crossing!)
       const passFade = 1 - smooth((frame.travel - 0.90) / 0.055);
