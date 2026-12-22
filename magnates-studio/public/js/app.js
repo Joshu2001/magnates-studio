@@ -38190,6 +38190,7 @@ function generateCutoutCanvasForUrl(url, callback) {
 }
 
 window.syncUniversal3DStageMode = function (is3D) {
+  const was3D = !!topCustomizerState.is3DMode;
   topCustomizerState.is3DMode = !!is3D;
   if (is3D && topCustomizerState.currentTpl?.id === 'regaarder-native3d-surface-builder') topCustomizerState.isPlaying = false;
   topCustomizerState.paperPreviewMode = is3D ? '3d' : 'video';
@@ -38307,19 +38308,23 @@ window.syncUniversal3DStageMode = function (is3D) {
     }
   });
 
-  if (!is3D) {
-    // Switching back to Video mode: hide object toolbar & replay using the latest edited state
+  if (!is3D && was3D) {
+    // Only when transitioning back from Edit (3D) mode -> Video mode on a live stage:
+    // hide object toolbar & replay using the latest edited state.
     window.RegaarderContextualToolbar?.hide?.();
+    const stageEl = document.getElementById('tpl-modal-preview-stage');
     const activeId = topCustomizerState.currentTpl?.id;
-    if (activeId && typeof window.tplGetContextualData === 'function' && typeof window.tplUpdateStageWithContextualData === 'function') {
-      try {
-        window.tplUpdateStageWithContextualData(activeId, window.tplGetContextualData(activeId) || {});
-      } catch (_) {}
-    }
-    if (typeof window.renderCustomizerFrameAtTime === 'function') {
-      try {
-        window.renderCustomizerFrameAtTime(topCustomizerState.currentTime || 0);
-      } catch (_) {}
+    if (stageEl && stageEl.firstElementChild && activeId) {
+      if (typeof window.tplGetContextualData === 'function' && typeof window.tplUpdateStageWithContextualData === 'function') {
+        try {
+          window.tplUpdateStageWithContextualData(activeId, window.tplGetContextualData(activeId) || {});
+        } catch (_) {}
+      }
+      if (typeof window.renderCustomizerFrameAtTime === 'function') {
+        try {
+          window.renderCustomizerFrameAtTime(topCustomizerState.currentTime || 0);
+        } catch (_) {}
+      }
     }
   }
 };
@@ -38381,8 +38386,17 @@ window.openNative3DWorkshop = async function () {
 function openTopTemplateCustomizer(tpl) {
   if (!tpl) return;
   if (window.RegaarderEngineLoader && !window.RegaarderEngineLoader.isLoaded()) {
-    window.RegaarderEngineLoader.loadAll().then(() => openTopTemplateCustomizer(tpl));
-    return;
+    const isEagerBuiltIn = Boolean(
+      window.MotionTemplateEffects?.supports?.(tpl.id) ||
+      window.CinematicParallaxReveal?.matches?.(tpl.id) ||
+      ['anim-dark-spotlight', 'spotlight-lens-sweep', 'gold-frame-spin', 'background-handoff', 'cinematic-parallax-reveal'].includes(tpl.id)
+    );
+    if (!isEagerBuiltIn) {
+      window.RegaarderEngineLoader.loadAll().then(() => openTopTemplateCustomizer(tpl));
+      return;
+    }
+    // Built-in template: open immediately and warm lazy engines in background
+    window.RegaarderEngineLoader.loadAll();
   }
   topCustomizerState.currentTpl = tpl;
   document.getElementById('modal-top-template-customizer')?.toggleAttribute('data-elements-template', tpl.id === 'elements');

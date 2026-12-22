@@ -5491,14 +5491,15 @@
     } else if (liveCustomLayerRoot) {
       distributedNodesLog.push({ node: liveCustomLayerRoot, parent: liveCustomLayerRoot.parentNode, nextSibling: liveCustomLayerRoot.nextSibling });
       panes.content.appendChild(liveCustomLayerRoot);
-    } else if (activeTplId && window.MotionTemplateEffects?.supports?.(activeTplId) && typeof window.MotionTemplateEffects.inspector === 'function') {
-      const mteHost = document.createElement('div');
-      mteHost.className = 'rg-mte-content-host';
-      try {
-        window.MotionTemplateEffects.inspector(activeTplId, mteHost);
-        if (mteHost.children.length > 0) panes.content.appendChild(mteHost);
-      } catch (e) { console.warn('[organizeUniversalTemplateControls] MotionTemplateEffects inspector failed:', activeTplId, e); }
     } else {
+      if (activeTplId && window.MotionTemplateEffects?.supports?.(activeTplId) && typeof window.MotionTemplateEffects.inspector === 'function' && !panes.content.querySelector('.motion-effect-controls')) {
+        const mteHost = document.createElement('div');
+        mteHost.className = 'rg-mte-content-host';
+        try {
+          window.MotionTemplateEffects.inspector(activeTplId, mteHost);
+          if (mteHost.children.length > 0) panes.content.appendChild(mteHost);
+        } catch (e) { console.warn('[organizeUniversalTemplateControls] MotionTemplateEffects inspector failed:', activeTplId, e); }
+      }
       if (activeTplId === 'balance' && liveDyn?.querySelector('[data-stage-backdrops]')) {
         const backdrop = liveDyn.querySelector('[data-stage-backdrops]');
         distributedNodesLog.push({ node: backdrop, parent: backdrop.parentNode, nextSibling: backdrop.nextSibling });

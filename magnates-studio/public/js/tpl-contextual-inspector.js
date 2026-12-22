@@ -9958,11 +9958,8 @@
     let fxc = stage.querySelector(`#fx-container-${tplId}`);
     if (!fxc && tplId === 'map') fxc = stage.querySelector('#fx-container-investigate-globe');
     if (!fxc && !stage.firstElementChild) {
-      stage.innerHTML = `
-        <div id="customizer-stage-inner" style="position: absolute; inset: 0; overflow: hidden; background: #000;">
-          <div id="fx-container-${tplId}" style="position: absolute; inset: 0; display: block;"></div>
-        </div>`;
-      fxc = stage.querySelector(`#fx-container-${tplId}`);
+      // Do not overwrite an unmounted stage with an empty black placeholder during boot.
+      return;
     }
 
     if (tplId === 'gold-frame-spin') {
