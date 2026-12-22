@@ -3504,18 +3504,18 @@ body.rg-cutout-editor-active #stage-tf-box {
 .rg-ctx-toolbar {
   position: fixed;
   z-index: 100045;
-  height: var(--rg-toolbar-height);
-  min-height: var(--rg-toolbar-height);
-  padding: 0 8px;
-  background: var(--rg-toolbar-bg);
-  border: 1px solid var(--rg-toolbar-border);
-  border-radius: var(--rg-toolbar-radius);
-  box-shadow: var(--rg-toolbar-shadow);
+  height: 40px;
+  min-height: 40px;
+  padding: 0 6px;
+  background: rgba(24, 21, 34, 0.96);
+  border: 1px solid rgba(155, 107, 255, 0.24);
+  border-radius: 10px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.06);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   display: none;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   user-select: none;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   color: var(--rg-toolbar-icon-primary);
@@ -3530,44 +3530,44 @@ body.rg-cutout-editor-active #stage-tf-box {
 /* Pointer Caret / Beak Visually Connecting Toolbar to Selected Object */
 .rg-ctx-pointer-beak {
   position: absolute;
-  bottom: -7px;
+  bottom: -6px;
   left: 50%;
-  width: 12px;
-  height: 12px;
-  background: #1B1628;
-  border-right: 1.5px solid rgba(155, 107, 255, 0.78);
-  border-bottom: 1.5px solid rgba(155, 107, 255, 0.78);
+  width: 10px;
+  height: 10px;
+  background: #181522;
+  border-right: 1px solid rgba(155, 107, 255, 0.28);
+  border-bottom: 1px solid rgba(155, 107, 255, 0.28);
   transform: translateX(-50%) rotate(45deg);
   pointer-events: none;
-  box-shadow: 2px 2px 8px rgba(155, 107, 255, 0.35);
+  box-shadow: none;
   z-index: -1;
 }
 
 .rg-ctx-pointer-beak.is-top {
   bottom: auto;
-  top: -7px;
-  background: #261C3D;
+  top: -6px;
+  background: #181522;
   border-right: none;
   border-bottom: none;
-  border-left: 1.5px solid rgba(155, 107, 255, 0.78);
-  border-top: 1.5px solid rgba(155, 107, 255, 0.78);
-  box-shadow: -2px -2px 8px rgba(155, 107, 255, 0.35);
+  border-left: 1px solid rgba(155, 107, 255, 0.28);
+  border-top: 1px solid rgba(155, 107, 255, 0.28);
+  box-shadow: none;
 }
 
 .rg-ctx-section {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 2px;
   height: 100%;
 }
 
 .rg-ctx-divider {
   width: 1px;
-  height: 24px;
-  background: #3B2A5F;
-  box-shadow: 1px 0 0 rgba(255, 255, 255, 0.04);
+  height: 18px;
+  background: rgba(255, 255, 255, 0.10);
+  box-shadow: none;
   flex-shrink: 0;
-  margin: 0 3px;
+  margin: 0 5px;
 }
 
 /* 1. Object Identity Pill & Switcher */
@@ -3640,12 +3640,12 @@ body.rg-cutout-editor-active #stage-tf-box {
 
 /* 2. Primary Tools & Icon Buttons (34px hit target, 17px icon) */
 .rg-ctx-tool-btn {
-  width: 34px;
-  height: 34px;
-  min-width: 34px;
-  min-height: 34px;
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  min-height: 30px;
   padding: 0;
-  border-radius: 8px;
+  border-radius: 7px;
   background: transparent;
   border: 1px solid transparent;
   color: var(--rg-toolbar-icon-primary);
@@ -3653,30 +3653,30 @@ body.rg-cutout-editor-active #stage-tf-box {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: background 0.13s ease, color 0.13s ease, border-color 0.13s ease, box-shadow 0.13s ease;
+  transition: background 0.13s ease, color 0.13s ease, border-color 0.13s ease;
   position: relative;
   font-family: inherit;
 }
 
 .rg-ctx-tool-btn svg {
-  width: 17px !important;
-  height: 17px !important;
+  width: 16px !important;
+  height: 16px !important;
   stroke: currentColor;
-  stroke-width: 1.95;
+  stroke-width: 1.75;
   fill: none;
   pointer-events: none;
 }
 
 .rg-ctx-tool-btn:hover {
-  background: var(--rg-toolbar-hover);
-  border-color: rgba(155, 107, 255, 0.28);
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.08);
   color: #FFFFFF;
 }
 
 .rg-ctx-tool-btn.is-active {
-  background: #35234E;
-  color: #E1CEFF;
-  border-color: #9863E5;
+  background: rgba(139, 92, 246, 0.22);
+  color: #EDE9FE;
+  border-color: rgba(155, 107, 255, 0.28);
   box-shadow: none;
 }
 
@@ -3690,17 +3690,17 @@ body.rg-cutout-editor-active #stage-tf-box {
 
 /* 3. Quick Properties Controls (Replace, Color, Aa Style) */
 .rg-ctx-prop-btn {
-  height: 34px;
-  padding: 0 10px;
-  border-radius: 8px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 7px;
   background: transparent;
   border: 1px solid transparent;
   color: var(--rg-toolbar-icon-primary);
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  font-size: 12.5px;
-  font-weight: 600;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
   letter-spacing: -0.01em;
   cursor: pointer;
   transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
@@ -3712,7 +3712,7 @@ body.rg-cutout-editor-active #stage-tf-box {
   width: 16px !important;
   height: 16px !important;
   stroke: currentColor;
-  stroke-width: 1.95;
+  stroke-width: 1.75;
   fill: none;
   color: #C4B5FD;
   flex-shrink: 0;
@@ -3720,17 +3720,17 @@ body.rg-cutout-editor-active #stage-tf-box {
 
 .rg-ctx-prop-btn:hover,
 .rg-ctx-prop-btn.is-open {
-  background: var(--rg-toolbar-hover);
-  border-color: rgba(155, 107, 255, 0.35);
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.08);
   color: #FFFFFF;
 }
 
 .rg-ctx-color-dot {
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
-  border: 1.5px solid rgba(255, 255, 255, 0.75);
-  box-shadow: 0 0 10px rgba(155, 107, 255, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow: none;
   flex-shrink: 0;
 }
 
@@ -5489,24 +5489,25 @@ body.rg-cutout-editor-active #stage-tf-box {
 }
 
 #tpl-modal-preview-canvas-box > #tpl-modal-stage-toolbar {
-  height: var(--rg-toolbar-height, 44px);
-  min-height: var(--rg-toolbar-height, 44px);
+  height: 34px;
+  min-height: 34px;
   margin-bottom: 0;
-  gap: 8px;
-  padding: 0 10px;
-  background: var(--rg-toolbar-bg, #1E1B26);
-  border: 1px solid var(--rg-toolbar-border, rgba(255, 255, 255, 0.10));
-  border-radius: var(--rg-toolbar-radius, 12px);
-  box-shadow: var(--rg-toolbar-shadow, 0 12px 32px rgba(0, 0, 0, 0.55));
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  transition: opacity 0.16s ease, filter 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  gap: 6px;
+  padding: 0 12px;
+  background: rgba(16, 15, 22, 0.76);
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: opacity 0.16s ease, filter 0.16s ease;
 }
 
-/* Mute the top stage toolbar whenever the floating contextual toolbar is active so the two never visually conflict. */
+/* Mute the slim top stage strip whenever the floating contextual toolbar is active so the active tool always leads. */
 body.rg-ctx-toolbar-active #tpl-modal-preview-canvas-box > #tpl-modal-stage-toolbar:not(:hover):not(:focus-within) {
-  opacity: 0.42;
-  filter: saturate(0.25);
+  opacity: 0.38;
+  filter: saturate(0.2);
   box-shadow: none;
 }
 
@@ -5538,8 +5539,8 @@ body.rg-ctx-toolbar-active #tpl-modal-preview-canvas-box > #tpl-modal-stage-tool
 }
 
 #tpl-modal-stage-toolbar #paper-rip-mode-switcher button[aria-pressed="true"] {
-  background: #292335 !important;
-  border-color: #9472BD !important;
+  background: rgba(139, 92, 246, 0.18) !important;
+  border-color: rgba(154, 114, 214, 0.24) !important;
   color: #E2DEE9 !important;
   box-shadow: none !important;
 }

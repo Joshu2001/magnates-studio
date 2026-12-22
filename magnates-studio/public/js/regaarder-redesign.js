@@ -6750,8 +6750,13 @@
       // Collision awareness against top navigation / scene toolbar
       const minTop = Math.max(106, stageRect.top + 8);
       const maxBottom = Math.min(window.innerHeight - 64, stageRect.bottom - 54);
+      const isFullBleedTarget = targetRect.height >= stageRect.height * 0.65 && targetRect.width >= stageRect.width * 0.65;
 
-      if (top < minTop) {
+      if (isFullBleedTarget && (stageRect.top - tbHeight - 10) >= 64) {
+        // Keep full-bleed stage selections completely uncovered by docking cleanly above the preview frame
+        top = stageRect.top - tbHeight - 10;
+        isFlippedBelow = false;
+      } else if (top < minTop) {
         const belowTop = positionRect.bottom + margin;
         if (belowTop + tbHeight <= maxBottom) {
           top = belowTop;
@@ -6760,15 +6765,15 @@
           top = minTop;
         }
       }
-      if (top + tbHeight > maxBottom) {
+      if (!isFullBleedTarget && top + tbHeight > maxBottom) {
         top = Math.max(minTop, maxBottom - tbHeight);
       }
 
       // Apply user drag offset, then clamp within stage/viewport bounds
       left += state.dragOffsetX || 0;
       top += state.dragOffsetY || 0;
-      if (top < minTop) top = minTop;
-      if (top + tbHeight > maxBottom) top = Math.max(minTop, maxBottom - tbHeight);
+      if (!isFullBleedTarget && top < minTop) top = minTop;
+      if (!isFullBleedTarget && top + tbHeight > maxBottom) top = Math.max(minTop, maxBottom - tbHeight);
 
       // Collision awareness against left rail and right inspector sidebar
       const previewCol = document.getElementById('tpl-modal-preview-column');
@@ -7297,7 +7302,7 @@
         </div>
         <div class="rg-ctx-identity-wrap">
           <button type="button" class="rg-ctx-prop-btn" data-ctx-popover-trigger="style" title="Quick Style & Opacity">
-            <span class="rg-ctx-aa-prefix">Aa</span>
+            ${isTextObject ? '<span class="rg-ctx-aa-prefix">Aa</span>' : (LUCIDE_ICONS.lookTab || LUCIDE_ICONS.sliders)}
             <span>Style</span>
           </button>
           <div class="rg-ctx-popover is-right" data-ctx-popover="style">
@@ -7342,7 +7347,7 @@
           return `<div class="rg-ctx-identity-wrap">
             <button type="button" class="rg-ctx-prop-btn ${hasFx ? 'is-active' : ''}" data-ctx-popover-trigger="fx" title="Studio Effects &amp; Transitions">
               ${LUCIDE_ICONS.effectsTab}
-              <span>FX</span>
+              <span>Effects</span>
             </button>
             <div class="rg-ctx-popover is-right rg-ctx-fx-popover" data-ctx-popover="fx">
               ${window.RegaarderStudioPreviewFx.buildToolbarPopoverHtml(tplId)}
