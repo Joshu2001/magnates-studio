@@ -6,7 +6,10 @@
   const height = 536;
   const boardroom = '/assets/boardroom/';
   const assets = '/assets/window-flythrough/';
+  const ceilingLights = boardroom + 'ceiling-lights.webp';
+  const photoSkyline = assets + 'skyline-photo.webp';
   const defaults = {
+    sceneStyle: 'original',
     skylineUrl: assets + 'skyline.webp',
     cloudsUrl: boardroom + 'clouds.webp',
     roomUrl: boardroom + 'room.webp',
@@ -22,6 +25,14 @@
     ['roomUrl', 'Room', 'Room'], ['tableUrl', 'Table', 'Table'], ['chairsUrl', 'Chairs', 'Seats'],
     ['glassUrl', 'Glass', 'Glass'], ['skylineUrl', 'Skyline', 'City'], ['cloudsUrl', 'Clouds', 'Sky']
   ];
+  const sceneStyles = [
+    ['original', 'Original'],
+    ['3d', '3D window'],
+    ['photo', 'Photographic skyline']
+  ];
+  const skylineSource = data => data.sceneStyle === 'photo' && data.skylineUrl === defaults.skylineUrl
+    ? photoSkyline : data.skylineUrl;
+
   const cloudStyles = [
     ['storm-bank', 'Storm Bank'], ['cumulus', 'Cumulus'], ['overcast', 'Dark Overcast'],
     ['anvil', 'Storm Puff'], ['cumulus-horizon', 'Cumulus Horizon']
@@ -91,7 +102,7 @@
     ctx.translate(-aimX, -aimY);
   }
 
-  function glass(ctx, data, time, travel) {
+  function glass(ctx, data, time, { travel, x, y }) {
     // Keep the surface visible until the camera is almost at the pane.
     const strength = 1 - smooth((travel - .91) / .045);
     if (!strength || !visible(data, 'glassUrl')) return;
@@ -104,16 +115,29 @@
     const reflection = clamp(data.reflections / 100) * (.35 + .65*(1-smooth(travel)));
     ctx.fillStyle = `rgba(38,63,87,${tint * .28})`;
     ctx.fillRect(270, 70, 670, 320);
-    const sheen = ctx.createLinearGradient(320, 110, 610, 366);
-    sheen.addColorStop(0, 'transparent');
-    sheen.addColorStop(.27, `rgba(145,177,202,${reflection * .2})`);
-    sheen.addColorStop(.38, 'transparent');
-    sheen.addColorStop(.51, `rgba(238,207,164,${reflection * .32})`);
-    sheen.addColorStop(.60, `rgba(121,168,211,${reflection * .19})`);
-    sheen.addColorStop(.74, 'transparent');
-    sheen.addColorStop(1, 'transparent');
-    ctx.fillStyle = sheen;
-    ctx.fillRect(270, 70, 670, 320);
+    if (data.sceneStyle === '3d') {
+      if (data.roomUrl === defaults.roomUrl && visible(data, 'roomUrl') && reflection > 0) {
+        const depth = 1 - travel;
+        const scale = depth / (depth + .24);
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        ctx.globalAlpha *= reflection;
+        cover(ctx, ceilingLights, x * (1 - scale), y * (1 - scale) + 62 * scale,
+          width * scale, height * scale);
+        ctx.restore();
+      }
+    } else {
+      const sheen = ctx.createLinearGradient(320, 110, 610, 366);
+      sheen.addColorStop(0, 'transparent');
+      sheen.addColorStop(.27, `rgba(145,177,202,${reflection * .2})`);
+      sheen.addColorStop(.38, 'transparent');
+      sheen.addColorStop(.51, `rgba(238,207,164,${reflection * .32})`);
+      sheen.addColorStop(.60, `rgba(121,168,211,${reflection * .19})`);
+      sheen.addColorStop(.74, 'transparent');
+      sheen.addColorStop(1, 'transparent');
+      ctx.fillStyle = sheen;
+      ctx.fillRect(270, 70, 670, 320);
+    }
 
     const rain = clamp(data.rain / 100);
     if (rain > 0) {
@@ -175,14 +199,80 @@
     return { travel, x: 480 + (data.aimX - 2) * aim, y: 268 + (data.aimY - 41) * aim };
   }
 
+  let windowRenderer;
+
+  function createWindowRenderer() {
+    const THREE = window.THREE;
+    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+    renderer.setSize(width, height, false);
+    renderer.setClearColor(0x000000, 0);
+    const scene = new THREE.Scene();
+    const focalLength = width;
+    const camera = new THREE.PerspectiveCamera(
+      THREE.MathUtils.radToDeg(2 * Math.atan(height / (2 * focalLength))),
+      width / height, 0.5, focalLength * 2
+    );
+    const frameMaterial = new THREE.MeshStandardMaterial({
+      color: 0x393b40, roughness: .48, metalness: .35, transparent: true
+    });
+    const sealMaterial = new THREE.MeshStandardMaterial({
+      color: 0x1b1b1d, roughness: .92, transparent: true
+    });
+    const point = ([x, y]) => new THREE.Vector2(x - width / 2, height / 2 - y);
+    for (const pane of panes) {
+      for (let i = 0; i < pane.length; i++) {
+        const a = point(pane[i]);
+        const b = point(pane[(i + 1) % pane.length]);
+        const center = a.clone().add(b).multiplyScalar(.5);
+        const angle = Math.atan2(b.y - a.y, b.x - a.x);
+        // Pane outlines define the inner edge. Place the metal on the solid side.
+        const normal = new THREE.Vector2(-Math.sin(angle), Math.cos(angle));
+        const length = a.distanceTo(b);
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(length + 2, 3.5, 14), frameMaterial);
+        frame.position.set(center.x + normal.x * 2.4, center.y + normal.y * 2.4, 5);
+        frame.rotation.z = angle;
+        scene.add(frame);
+        const seal = new THREE.Mesh(new THREE.BoxGeometry(length, 1.2, 2.5), sealMaterial);
+        seal.position.set(center.x, center.y, 1.5);
+        seal.rotation.z = angle;
+        scene.add(seal);
+      }
+    }
+    scene.add(new THREE.HemisphereLight(0xc3d6ee, 0x796552, 1.6));
+    const roomLight = new THREE.DirectionalLight(0xffdcad, 1.2);
+    roomLight.position.set(-240, 320, 260);
+    scene.add(roomLight);
+    return { renderer, scene, camera, focalLength, frameMaterial, sealMaterial };
+  }
+
+  function drawWindowMesh(ctx, { travel, x, y }) {
+    if (windowRenderer === undefined) {
+      try {
+        windowRenderer = window.THREE ? createWindowRenderer() : null;
+      } catch {
+        windowRenderer = null;
+      }
+    }
+    if (!windowRenderer) return;
+    const { renderer, scene, camera, focalLength, frameMaterial, sealMaterial } = windowRenderer;
+    if (renderer.getContext().isContextLost()) return;
+    const opacity = 1 - smooth((travel - .91) / .045);
+    frameMaterial.opacity = opacity;
+    sealMaterial.opacity = opacity;
+    camera.position.set(x - width / 2, height / 2 - y, focalLength * (1 - travel));
+    renderer.render(scene, camera);
+    ctx.drawImage(renderer.domElement, 0, 0);
+  }
+
   function interior(ctx, data, time, frame) {
     const { travel, x, y } = frame;
     if (travel < .955 && (visible(data, 'roomUrl') || visible(data, 'glassUrl'))) {
       ctx.save();
       project(ctx, 1, travel, x, y);
-      glass(ctx, data, time, travel);
+      glass(ctx, data, time, frame);
       if (visible(data, 'roomUrl')) cover(ctx, data.roomUrl, 0, 0, width, height);
       ctx.restore();
+      if (data.sceneStyle === '3d' && visible(data, 'roomUrl')) drawWindowMesh(ctx, frame);
     }
     for (const [key, depth] of [['tableUrl', .77], ['chairsUrl', .69]]) {
       if (!visible(data, key) || travel >= depth - .024) continue;
@@ -244,7 +334,7 @@
     const cityScale = 1.30 + frame.travel * .15 * data.cityZoom / 100;
     const cityAnchor = .98 - .32 * smooth(frame.travel);
     if (visible(data, 'skylineUrl')) {
-      cover(ctx, data.skylineUrl, (width - width * cityScale) / 2,
+      cover(ctx, skylineSource(data), (width - width * cityScale) / 2,
         (height - height * cityScale) * cityAnchor,
         width * cityScale, height * cityScale);
     }
@@ -263,7 +353,7 @@
     const crossing = Math.exp(-Math.pow((progress - (data.travelTime / 100 - .07)) / .07, 2));
     const shutter = crossing * clamp(data.motionBlur / 100);
     const canvasScale = Math.max(outputWidth / width, outputHeight / height);
-    const clouds = cloudFrame(data, time);
+    const clouds = visible(data, 'skylineUrl') && skylineSource(data) === photoSkyline ? null : cloudFrame(data, time);
     ctx.save();
     ctx.translate((outputWidth - width * canvasScale) / 2, (outputHeight - height * canvasScale) / 2);
     ctx.scale(canvasScale, canvasScale);
@@ -287,6 +377,8 @@
     if (state.canvas.width !== w) state.canvas.width = w;
     if (state.canvas.height !== h) state.canvas.height = h;
     const urls = layers.map(([key]) => state.data[key]).filter(Boolean);
+    if (state.data.sceneStyle === 'photo') urls.push(skylineSource(state.data));
+    if (state.data.sceneStyle === '3d') urls.push(ceilingLights);
     if (!state.data.glassUrl) urls.push(wetPlate);
     if (state.data.cloudStyle !== 'original') urls.push(cloudAsset(state.data.cloudStyle));
     for (const url of urls) {
@@ -454,6 +546,19 @@
         <summary>${title}</summary><div class="wf-fields">${fields}</div>
       </details>`;
     container.innerHTML =
+      `<section class="rg-inspector-section" data-window-pane="content" data-rm-inspector="window">
+        <div class="rg-section-title">Scene Artwork</div>
+        <label class="rg-field-group">
+          <span class="rg-field-label">Scene preset</span>
+          <span class="rg-anim-select-wrap">
+            <select class="rg-anim-select" data-window-field="sceneStyle">
+              ${sceneStyles.map(([value, title]) => `<option value="${value}">${title}</option>`).join('')}
+            </select>
+            <span class="rg-anim-select-chevron" aria-hidden="true">⌄</span>
+          </span>
+        </label>
+        <small data-wf-photo-credit hidden>Skyline photo by <a href="https://commons.wikimedia.org/wiki/File:New_York_skyline_at_night.jpg" target="_blank" rel="noopener noreferrer">Azeusss</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Resized and cropped in the scene.</small>
+      </section>` +
       section('content', 'Scene layers', `<div class="wf-grid">${layers.map(([key, label]) => `
         <div class="wf-layer-card" data-window-media="${key}">
           <div class="wf-thumb" aria-hidden="true"></div><strong>${label}</strong>
@@ -497,9 +602,13 @@
         update({ [key]: field.type === 'range' ? Number(field.value) : field.value });
       });
     }
+    const photoCredit = container.querySelector('[data-wf-photo-credit]');
+    const sceneStyle = container.querySelector('[data-window-field="sceneStyle"]');
     const presets = Array.from(container.querySelectorAll('[data-wf-cloud]'));
     const refreshCards = () => {
       const next = currentConfig();
+      sceneStyle.value = next.sceneStyle;
+      photoCredit.hidden = next.sceneStyle !== 'photo' || skylineSource(next) !== photoSkyline;
       for (const preset of presets) {
         preset.setAttribute('aria-pressed', String(preset.dataset.wfCloud === next.cloudStyle && visible(next, 'cloudsUrl')));
       }
@@ -517,7 +626,7 @@
         row.classList.toggle('wf-hidden-layer', !on);
         const thumb = row.querySelector('.wf-thumb');
         const media = key === 'cloudsUrl' && next.cloudStyle !== 'original'
-          ? cloudAsset(next.cloudStyle) : next[key];
+          ? cloudAsset(next.cloudStyle) : key === 'skylineUrl' ? skylineSource(next) : next[key];
         if (thumb.dataset.media === media) return;
         thumb.dataset.media = media;
         thumb.replaceChildren();

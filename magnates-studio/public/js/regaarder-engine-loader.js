@@ -14,7 +14,7 @@
   "js/device-screen-mockup-engine.js?v=20",
   "js/connection-web-engine.js?v=7",
   "js/document-article-fx-engine.js?v=2",
-  "js/window-flythrough-engine.js?v=7",
+  "js/window-flythrough-engine.js?v=scene-versions-1",
   "js/zoom-product-3d-engine.js?v=1",
   "js/jani-cinematic-letterbox-engine.js?v=14",
   "js/kinetic-3d-engine.js?v=1",
