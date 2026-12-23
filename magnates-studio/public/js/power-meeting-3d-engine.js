@@ -415,48 +415,50 @@
     }, { wrapS: THREE.ClampToEdgeWrapping, wrapT: THREE.ClampToEdgeWrapping });
   }
 
-  /* Soft feathered dark CEO & flanking silhouette mirror reflection stretched full-length across the oiled table! */
+  /* 100% soft feathered dark CEO & flanking silhouette mirror reflection (ZERO hard ellipse borders!) */
   function makeTableCharReflectTex(THREE) {
-    return makeTex(THREE, 'pmtblref:v2', 512, 512, (ctx, w, h) => {
+    return makeTex(THREE, 'pmtblref:v3', 512, 512, (ctx, w, h) => {
       ctx.clearRect(0, 0, w, h);
-      // 1. Long dark glossy mirror reflection of the CEO stretching continuously from far edge down toward foreground!
-      const ceoBody = ctx.createLinearGradient(0, 0, 0, h * 0.96);
-      ceoBody.addColorStop(0.00, 'rgba(8, 2, 0, 0.94)');
-      ceoBody.addColorStop(0.28, 'rgba(10, 3, 1, 0.80)');
-      ceoBody.addColorStop(0.58, 'rgba(16, 5, 1, 0.54)');
-      ceoBody.addColorStop(0.84, 'rgba(22, 8, 2, 0.22)');
-      ceoBody.addColorStop(1.00, 'rgba(0, 0, 0, 0)');
+      // 1. Central feathered radial gradient stretched lengthwise (smoothly fades to alpha=0 on ALL sides!)
       ctx.save();
-      ctx.beginPath();
-      ctx.ellipse(w * 0.5, h * 0.40, w * 0.145, h * 0.52, 0, 0, Math.PI * 2);
-      ctx.fillStyle = ceoBody;
-      ctx.fill();
+      ctx.translate(w * 0.5, h * 0.24);
+      ctx.scale(0.56, 1.95);
+      const ceoGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, w * 0.36);
+      ceoGrad.addColorStop(0.00, 'rgba(12, 4, 1, 0.80)');
+      ceoGrad.addColorStop(0.28, 'rgba(16, 5, 1, 0.56)');
+      ceoGrad.addColorStop(0.58, 'rgba(22, 8, 2, 0.24)');
+      ceoGrad.addColorStop(0.84, 'rgba(26, 10, 2, 0.06)');
+      ceoGrad.addColorStop(1.00, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = ceoGrad;
+      ctx.fillRect(-w, -h, w * 2, h * 2);
       ctx.restore();
-      // Softer wider outer penumbra framing the CEO mirror silhouette
-      const pen = ctx.createRadialGradient(w * 0.5, h * 0.34, w * 0.04, w * 0.5, h * 0.42, w * 0.30);
-      pen.addColorStop(0.0, 'rgba(12, 4, 1, 0.52)');
-      pen.addColorStop(0.55, 'rgba(20, 7, 2, 0.26)');
-      pen.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = pen;
-      ctx.fillRect(0, 0, w, h);
-      // 2. Soft dark flanking mirror reflections along left & right edges under all 6 seated executives
+      // Softer shoulder penumbra right behind far table edge
+      ctx.save();
+      ctx.translate(w * 0.5, h * 0.14);
+      ctx.scale(1.15, 0.65);
+      const shGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, w * 0.26);
+      shGrad.addColorStop(0.00, 'rgba(10, 3, 1, 0.62)');
+      shGrad.addColorStop(0.45, 'rgba(16, 5, 1, 0.30)');
+      shGrad.addColorStop(1.00, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = shGrad;
+      ctx.fillRect(-w, -h, w * 2, h * 2);
+      ctx.restore();
+      // 2. Soft feathered dark flanking reflections along left & right edges under all 6 seated executives
       const sides = [
-        [0.06, 0.28, 0.18, 0.22, 0.65], [0.94, 0.28, 0.18, 0.22, 0.65],
-        [0.05, 0.55, 0.20, 0.26, 0.72], [0.95, 0.55, 0.20, 0.26, 0.72],
-        [0.04, 0.82, 0.22, 0.24, 0.75], [0.96, 0.82, 0.22, 0.24, 0.75]
+        [0.06, 0.28, 0.18, 0.22, 0.55], [0.94, 0.28, 0.18, 0.22, 0.55],
+        [0.05, 0.55, 0.20, 0.26, 0.62], [0.95, 0.55, 0.20, 0.26, 0.62],
+        [0.04, 0.82, 0.22, 0.24, 0.65], [0.96, 0.82, 0.22, 0.24, 0.65]
       ];
       for (const [fx, fy, rx, ry, op] of sides) {
-        const sg = ctx.createRadialGradient(w * fx, h * fy, 2, w * fx, h * fy, w * rx);
-        sg.addColorStop(0.0, `rgba(6, 2, 0, ${op})`);
-        sg.addColorStop(0.55, `rgba(14, 5, 1, ${op * 0.45})`);
-        sg.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
         ctx.save();
         ctx.translate(w * fx, h * fy);
         ctx.scale(1.0, ry / rx);
+        const sg = ctx.createRadialGradient(0, 0, 0, 0, 0, w * rx);
+        sg.addColorStop(0.0, `rgba(6, 2, 0, ${op})`);
+        sg.addColorStop(0.48, `rgba(14, 5, 1, ${op * 0.42})`);
+        sg.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = sg;
-        ctx.beginPath();
-        ctx.arc(0, 0, w * rx, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.fillRect(-w, -h, w * 2, h * 2);
         ctx.restore();
       }
     }, { wrapS: THREE.ClampToEdgeWrapping, wrapT: THREE.ClampToEdgeWrapping });
@@ -2215,7 +2217,7 @@
         sc.beamMat.uniforms.uColor.value.copy(lightCol);
         sc.beamMat.uniforms.uOpacity.value = backOn ? clamp(lightBri * 0.28) : 0;
       }
-      if (sc.tableRefMat) sc.tableRefMat.opacity = clamp(0.46 + gFrac * 0.42);
+      if (sc.tableRefMat) sc.tableRefMat.opacity = clamp(0.42 + gFrac * 0.36);
       // Let the REAL overhead SpotLight drive the warm cognac reflection pool cleanly!
       sc.glowReflectMat.color.copy(new THREE.Color('#8e4816').lerp(lightCol, 0.14));
       sc.glowReflectMat.opacity = backOn ? clamp(0.14 + lightBri * 0.10 * (d.pm3dTableGloss ?? 78) / 100) : 0;
