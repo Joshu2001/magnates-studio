@@ -587,8 +587,8 @@
     toolbar.className = 'rg-scene-toolbar';
     toolbar.innerHTML = `
       <div class="rg-scene-toolbar-left" style="display:flex;align-items:center;gap:10px;">
-        <span style="width:28px;height:28px;border-radius:8px;background:#1C1B23;border:1px solid #36333F;display:inline-flex;align-items:center;justify-content:center;color:#9863E5;flex-shrink:0;">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+        <span style="width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;color:#AEABB8;flex-shrink:0;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7 4v16M17 4v16M3 9h4M17 9h4M3 15h4M17 15h4"/></svg>
         </span>
         <h2 class="rg-scene-title" style="font-size:14px;font-weight:600;color:#EDEBF2;margin:0;">${(options && options.title) || 'Scene Editor'}</h2>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#AEABB8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><polyline points="6 9 12 15 18 9"/></svg>

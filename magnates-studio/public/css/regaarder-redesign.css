@@ -5656,7 +5656,8 @@ body.rg-ctx-toolbar-active #tpl-modal-preview-canvas-box > #tpl-modal-stage-tool
     content: '';
     position: absolute;
     border-radius: 3px;
-    background: #8a63c6;
+    background: #3A3848;
+    transition: background 0.16s ease;
   }
 
   .rg-template-divider-vertical::before {
@@ -5673,7 +5674,7 @@ body.rg-ctx-toolbar-active #tpl-modal-preview-canvas-box > #tpl-modal-stage-tool
     height: 3px;
   }
 
-  .rg-template-divider:is(:hover, :focus-visible)::before { background: #c4a1ff; }
+  .rg-template-divider:is(:hover, :focus-visible)::before { background: #7B758E; }
 }
 
 @media (min-width: 1024px) {

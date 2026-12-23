@@ -930,7 +930,7 @@
   }
 
   /* Detailed sculpted executive chairs (high-back curved leather CEO chair for Seat 0!) */
-  function createChairProp(THREE, style, uphHex, frameFinish, darkNoir = false, isCeo = false) {
+  function createChairProp(THREE, style, uphHex, frameFinish, darkNoir = false, isCeo = false, envMap = null) {
     const g = new THREE.Group();
     const leather = darkNoir
       ? createNoirSilhouetteMat(THREE, uphHex || '#161210', { rimStrength: isCeo ? 1.45 : 1.05, rimPower: isCeo ? 3.2 : 2.6 })
@@ -938,9 +938,22 @@
     const frame = makeMetalMat(THREE, frameFinish || 'bronze');
     const wheelMat = new THREE.MeshStandardMaterial({ color: 0x121215, roughness: 0.65, metalness: 0.2 });
 
-    // Sculpted high-back rounded-crest leather CEO chair matching original Power Meeting close-up!
+    // Sculpted high-back rounded-crest glossy leather CEO chair matching original Power Meeting close-up!
     if (darkNoir && isCeo && style === 'tufted') {
-      const chairDarkMat = createNoirSilhouetteMat(THREE, uphHex || '#0e0a08', { rimStrength: 1.55, rimPower: 3.1 });
+      const LeatherCtor = THREE.MeshPhysicalMaterial || THREE.MeshStandardMaterial;
+      const chairDarkMat = new LeatherCtor({
+        color: new THREE.Color(uphHex || '#1c130d'),
+        roughness: 0.42,
+        metalness: 0.10,
+        envMap: envMap || null,
+        envMapIntensity: 0.88,
+        clearcoat: 0.56,
+        clearcoatRoughness: 0.38,
+        reflectivity: 0.68,
+        emissive: new THREE.Color('#28170b'),
+        emissiveIntensity: 0.16
+      });
+      const chairEdgeMat = createNoirSilhouetteMat(THREE, uphHex || '#120d09', { rimStrength: 2.15, rimPower: 2.4 });
       const hub = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.6, 4, 12), frame); hub.position.set(0, 4.5, 0); g.add(hub);
       const stem = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 2.2, 22, 12), frame); stem.position.set(0, 15, 0); g.add(stem);
       for (let i = 0; i < 5; i++) {
@@ -952,70 +965,64 @@
       }
       const seat = new THREE.Mesh(new THREE.BoxGeometry(36, 6.2, 30), chairDarkMat);
       seat.position.set(0, 27.5, 0); g.add(seat);
-      // Wide contoured high-back leather executive chair clearly framing CEO's shoulders & collar (matches Image 3/4!)
+      // Smooth contoured executive headrest matching Image 4's rounded curved corners & shoulder taper
       const sh = new THREE.Shape();
-      const hw = 27.5, topY = 60.0, botY = 0.0, r = 7.2;
-      sh.moveTo(-hw + 2.5, botY);
-      sh.lineTo(hw - 2.5, botY);
-      sh.quadraticCurveTo(hw, botY, hw, botY + 3.5);
-      sh.lineTo(hw - 2.2, topY - r);
-      sh.quadraticCurveTo(hw - 2.4, topY, hw - 2.4 - r, topY);
-      sh.lineTo(-(hw - 2.4 - r), topY);
-      sh.quadraticCurveTo(-(hw - 2.4), topY, -(hw - 2.2), topY - r);
-      sh.lineTo(-hw, botY + 3.5);
-      sh.quadraticCurveTo(-hw, botY, -hw + 2.5, botY);
+      const hw = 25.2, topY = 58.0, botY = 0.0, r = 9.2;
+      sh.moveTo(-hw + 3.2, botY);
+      sh.lineTo(hw - 3.2, botY);
+      sh.quadraticCurveTo(hw, botY, hw, botY + 4.0);
+      sh.lineTo(hw - 2.6, topY - r);
+      sh.quadraticCurveTo(hw - 2.8, topY, hw - 2.8 - r, topY);
+      sh.lineTo(-(hw - 2.8 - r), topY);
+      sh.quadraticCurveTo(-(hw - 2.8), topY, -(hw - 2.6), topY - r);
+      sh.lineTo(-hw, botY + 4.0);
+      sh.quadraticCurveTo(-hw, botY, -hw + 3.2, botY);
       const backGeo = new THREE.ExtrudeGeometry(sh, {
-        depth: 5.5, bevelEnabled: true, bevelThickness: 2.3, bevelSize: 2.0, bevelSegments: 6, curveSegments: 20
+        depth: 5.8, bevelEnabled: true, bevelThickness: 2.6, bevelSize: 2.4, bevelSegments: 7, curveSegments: 24
       });
       backGeo.center();
       const backMesh = new THREE.Mesh(backGeo, chairDarkMat);
-      backMesh.position.set(0, 62.5, -16.8);
+      backMesh.position.set(0, 63.0, -16.6);
       backMesh.rotation.x = -0.04;
       g.add(backMesh);
-      // Smooth rounded top headrest roll kissing the golden backlight
-      const crest = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 2.8, 39.5, 22), chairDarkMat);
+      // Smooth rounded top leather roll catching real glossy backlight specular reflection
+      const crest = new THREE.Mesh(new THREE.CylinderGeometry(3.0, 3.0, 31.0, 26), chairDarkMat);
       crest.rotation.z = Math.PI / 2;
-      crest.scale.set(1.0, 0.92, 1.38);
-      crest.position.set(0, 93.4, -17.8);
+      crest.scale.set(1.0, 0.88, 1.42);
+      crest.position.set(0, 92.4, -17.6);
       g.add(crest);
-      // Plush side leather bolsters wrapping subtly around the CEO's shoulders
+      // Softly curved leather side bolsters with warm rim catch-light tracing both shoulder flanks
       for (const s of [-1, 1]) {
-        const wing = new THREE.Mesh(new THREE.CylinderGeometry(3.1, 3.8, 52.0, 14), chairDarkMat);
-        wing.position.set(s * 25.8, 63.0, -14.8);
-        wing.scale.set(0.88, 1.0, 1.25);
-        wing.rotation.z = s * 0.045;
+        const wing = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.8, 49.0, 18), chairEdgeMat);
+        wing.position.set(s * 22.8, 63.5, -15.0);
+        wing.scale.set(0.88, 1.0, 1.28);
+        wing.rotation.z = s * 0.055;
         wing.rotation.x = -0.04;
         g.add(wing);
+        const cornerCap = new THREE.Mesh(new THREE.SphereGeometry(3.25, 18, 14), chairEdgeMat);
+        cornerCap.position.set(s * 18.8, 88.8, -16.4);
+        cornerCap.scale.set(1.15, 0.92, 1.25);
+        g.add(cornerCap);
         // Subtle vertical stitched welt crease inside leather backrest
-        const seam = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 46.0, 6), new THREE.MeshStandardMaterial({ color: 0x050302, roughness: 0.95 }));
-        seam.position.set(s * 18.8, 64.0, -11.5);
+        const seam = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.30, 44.0, 6), new THREE.MeshStandardMaterial({ color: 0x050302, roughness: 0.95 }));
+        seam.position.set(s * 16.5, 64.0, -11.4);
         seam.rotation.x = -0.04;
         g.add(seam);
       }
-      // Feathered horizontal gradient catch-light so top leather crest gleams organically with ZERO sharp edge!
-      const crestRimTex = makeTex(THREE, 'pmcrestrim:v1', 256, 32, (ctx, w, h) => {
-        const g = ctx.createLinearGradient(0, 0, w, 0);
-        g.addColorStop(0.0, 'rgba(255,224,174,0.0)');
-        g.addColorStop(0.18, 'rgba(255,224,174,0.85)');
-        g.addColorStop(0.50, 'rgba(255,232,190,1.0)');
-        g.addColorStop(0.82, 'rgba(255,224,174,0.85)');
-        g.addColorStop(1.0, 'rgba(255,224,174,0.0)');
-        ctx.fillStyle = g;
-        ctx.fillRect(0, 0, w, h);
-        // Soft vertical feather top/bottom
-        ctx.globalCompositeOperation = 'destination-in';
-        const vg = ctx.createLinearGradient(0, 0, 0, h);
-        vg.addColorStop(0.0, 'rgba(0,0,0,0)');
-        vg.addColorStop(0.45, 'rgba(0,0,0,1)');
-        vg.addColorStop(0.55, 'rgba(0,0,0,1)');
-        vg.addColorStop(1.0, 'rgba(0,0,0,0)');
-        ctx.fillStyle = vg;
+      // Soft atmospheric leather glow behind top rounded crest (ZERO intersecting flat white bar!)
+      const crestRimTex = makeTex(THREE, 'pmcrestrim:v3', 256, 64, (ctx, w, h) => {
+        ctx.clearRect(0, 0, w, h);
+        const rg = ctx.createRadialGradient(w * 0.5, h * 0.52, w * 0.04, w * 0.5, h * 0.52, w * 0.48);
+        rg.addColorStop(0.0, 'rgba(255, 224, 176, 0.72)');
+        rg.addColorStop(0.45, 'rgba(242, 194, 128, 0.40)');
+        rg.addColorStop(0.80, 'rgba(195, 138, 72, 0.12)');
+        rg.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
+        ctx.fillStyle = rg;
         ctx.fillRect(0, 0, w, h);
       }, { wrapS: THREE.ClampToEdgeWrapping, wrapT: THREE.ClampToEdgeWrapping });
-      const crestGlintMat = new THREE.MeshBasicMaterial({ map: crestRimTex, color: 0xffdfa8, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-      const crestGlint = new THREE.Mesh(new THREE.PlaneGeometry(45.5, 4.6), crestGlintMat);
-      crestGlint.rotation.x = -0.35;
-      crestGlint.position.set(0, 94.9, -17.2);
+      const crestGlintMat = new THREE.MeshBasicMaterial({ map: crestRimTex, color: 0xffd9a0, transparent: true, opacity: 0.46, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+      const crestGlint = new THREE.Mesh(new THREE.PlaneGeometry(52.0, 14.0), crestGlintMat);
+      crestGlint.position.set(0, 92.8, -19.2);
       crestGlint.name = 'ceoChairTopRim';
       g.add(crestGlint);
       return g;
@@ -1355,7 +1362,7 @@
     const rebuildChairs = (d) => {
       while (chairGroup.children.length) chairGroup.remove(chairGroup.children[0]);
       placements.forEach((p, idx) => {
-        const ch = createChairProp(THREE, d.pm3dChairStyle || 'tufted', d.pm3dChairColor || '#191412', d.pm3dChairFrame || 'bronze', true, idx === 0);
+        const ch = createChairProp(THREE, d.pm3dChairStyle || 'tufted', d.pm3dChairColor || '#191412', d.pm3dChairFrame || 'bronze', true, idx === 0, roomEnvTex);
         ch.position.set(p.x, 0, p.z);
         ch.rotation.y = p.ry;
         ch.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
@@ -2508,8 +2515,8 @@
       lz = lerp(-214, -75, p);
     } else if (d.pm3dCamera === 'closeup') {
       const p = smooth(clamp((t % 4) / 4));
-      cx = Math.sin(t * 0.22) * 0.7; cy = lerp(104.5, 103.5, p); cz = lerp(-138, -143, p);
-      lx = 0; ly = 104.8; lz = -214;
+      cx = Math.sin(t * 0.22) * 0.6; cy = lerp(103.5, 102.5, p); cz = lerp(-143, -148, p);
+      lx = 0; ly = 103.8; lz = -214;
       ceoCloseupBlend = 1.0;
     } else if (d.pm3dCamera === 'sweep') {
       cx = Math.sin(t * 0.42) * 58; cy = 72; cz = 136; lx = 0; ly = 62; lz = -160;
@@ -2526,10 +2533,10 @@
         ceoCloseupBlend = smooth(clamp((u - 0.50) / 0.14));
         const holdP = smooth(clamp((u - 0.60) / 0.40));
         cx = 0;
-        cy = lerp(67, lerp(104.5, 103.5, holdP), pushP);
-        cz = lerp(126, lerp(-137, -142, holdP), pushP);
+        cy = lerp(67, lerp(103.5, 102.5, holdP), pushP);
+        cz = lerp(126, lerp(-142, -147, holdP), pushP);
         lx = 0;
-        ly = lerp(65, 104.8, pushP);
+        ly = lerp(65, 103.8, pushP);
         lz = -214;
       } else {
         const p = clamp((t % 6) / 6);

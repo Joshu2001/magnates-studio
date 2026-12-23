@@ -1055,26 +1055,26 @@ body.rg-blank-project-mode #modal-top-template-customizer #tpl-modal-storyboard-
 
 .rg-sb-mode-switch button:hover { color: #EFEBF6 !important; }
 
-/* STRICT MUTUAL EXCLUSION: Only ONE of Storyboard | Timeline may EVER be purple! */
+/* Calm 60-30-10 Storyboard | Timeline switch: neutral active chip so the selected scene card holds the single purple accent */
 #tpl-modal-storyboard-container.is-timeline-view #rg-storyboard-toggle {
   background: transparent !important;
   border: 1px solid transparent !important;
-  color: #9A95A8 !important;
+  color: #8E899B !important;
 }
 #tpl-modal-storyboard-container.is-timeline-view #rg-preview-open-timeline {
-  background: #3C2651 !important;
-  border: 1px solid rgba(154, 114, 214, 0.22) !important;
-  color: #FFFFFF !important;
+  background: #23222E !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  color: #F2EFF8 !important;
 }
 #tpl-modal-storyboard-container:not(.is-timeline-view) #rg-storyboard-toggle {
-  background: #3C2651 !important;
-  border: 1px solid rgba(154, 114, 214, 0.22) !important;
-  color: #FFFFFF !important;
+  background: #23222E !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  color: #F2EFF8 !important;
 }
 #tpl-modal-storyboard-container:not(.is-timeline-view) #rg-preview-open-timeline {
   background: transparent !important;
   border: 1px solid transparent !important;
-  color: #9A95A8 !important;
+  color: #8E899B !important;
 }
 
 /* Remove dropdown chevron from Storyboard button so it matches clean Image 2 switch */
@@ -1902,8 +1902,8 @@ body.rg-blank-project-mode #modal-top-template-customizer #tpl-modal-storyboard-
 }
 
 #modal-top-template-customizer .rg-sb-scene[data-active="true"] {
-  background: #231934 !important;
-  border-color: rgba(142, 99, 201, 0.28) !important;
+  background: #1A1724 !important;
+  border-color: rgba(150, 104, 219, 0.52) !important;
 }
 
 #modal-top-template-customizer .rg-sb-select {
@@ -1954,9 +1954,15 @@ body.rg-blank-project-mode #modal-top-template-customizer #tpl-modal-storyboard-
   height: 68px !important;
   min-height: 68px !important;
   border-radius: 9px !important;
-  background: #171620 !important;
-  border: 1px solid #2A2736 !important;
+  background: rgba(255, 255, 255, 0.02) !important;
+  border: 1px dashed rgba(255, 255, 255, 0.12) !important;
+  color: #AEABB8 !important;
   box-shadow: none !important;
+}
+#modal-top-template-customizer #tpl-modal-storyboard-container .rg-sb-add:hover {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+  color: #EDEBF2 !important;
 }
 
 #modal-top-template-customizer .rg-sb-join {
