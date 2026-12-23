@@ -48,6 +48,20 @@
       vignette: 'rgba(14, 10, 8, 0.28)',
       rayTint: 'sunrise',
       heroScale: 0.71
+    },
+    'Tech Keynote (CEO)': {
+      bg: 'tech-arena-bg.webp',
+      hero: 'tech-ceo-cutout.webp',
+      overlay: 'rays-cool-mist.webp',
+      mode: 'rays',
+      baseFill: '#040a14',
+      vignette: 'rgba(3, 8, 18, 0.34)',
+      rayTint: 'cool',
+      heroScale: 0.80,
+      defaultRole: 'CEO',
+      defaultName: 'Mark Zuckerberg',
+      accent: '#38bdf8',
+      hideDefaultCrowd: true
     }
   };
 
@@ -72,7 +86,8 @@
     ['phoenixCrowdColorPreset', 'Silhouette color preset', [...Object.keys(SILHOUETTE_PRESETS), 'Custom']],
     ['phoenixCrowdNearColor', 'Closest silhouettes color', '#070504'],
     ['phoenixCrowdFarColor', 'Furthest silhouettes color', '#1c0f08'],
-    ['phoenixTitle', 'Optional headline', ''],
+    ['phoenixTitle', 'Optional headline / name', ''],
+    ['phoenixRole', 'Lower-third role label', ''],
     ['phoenixTextColor', 'Headline color', '#fff3d4'],
     ['phoenixDepth', '2.5D parallax depth', 0, 2, 0.05, 1.25],
     ['phoenixFireFlash', 'Fire flash / rays intensity', 0, 1.6, 0.05, 1.0],
@@ -332,7 +347,8 @@
     }
 
     // 2b. Crowd silhouettes BEHIND the hero (default video mode renders batch 2 behind his arms!)
-    if (crowdMode === 'Front + Behind (Video)') {
+    const skipCrowd = Boolean(preset.hideDefaultCrowd) && crowdMode === 'Front + Behind (Video)';
+    if (!skipCrowd && crowdMode === 'Front + Behind (Video)') {
       renderBackCrowd(0.84);
     } else if (crowdMode === 'Behind Only') {
       renderBackCrowd(0.76);
@@ -382,9 +398,33 @@
       drawAnimatedRays(ctx, wingImg, w, h, t, firePow, pScaleCfg * 0.96, wingEdit, 'phoenix-wings', capture);
     }
 
-    // 5. Optional Headline (hidden unless user enters text)
-    const headline = String(c.phoenixTitle || '').trim();
-    if (headline) {
+    // 5. Optional Headline / Lower-third Name Card
+    const headline = String(c.phoenixTitle || preset.defaultName || '').trim();
+    const roleLabel = String(c.phoenixRole || preset.defaultRole || '').trim();
+    if (headline && preset.defaultName) {
+      const ltIn = easeOut(span(t, 0.14, 0.34));
+      const lx = w * 0.048 - (1 - ltIn) * w * 0.03;
+      const ly = h * 0.875;
+      ctx.save();
+      ctx.globalAlpha = ltIn;
+      if (roleLabel) {
+        ctx.font = `700 ${Math.round(h * 0.025)}px "Inter", "Segoe UI", sans-serif`;
+        ctx.fillStyle = 'rgba(241, 245, 249, 0.92)';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(roleLabel.toUpperCase(), lx, ly - h * 0.056);
+        ctx.fillStyle = preset.accent || '#38bdf8';
+        ctx.fillRect(lx, ly - h * 0.050, w * 0.042, Math.max(2, h * 0.0045));
+      }
+      ctx.font = `800 ${Math.round(h * 0.046)}px "Inter", "Segoe UI", sans-serif`;
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'bottom';
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+      ctx.shadowBlur = Math.round(h * 0.02);
+      ctx.fillText(headline, lx, ly);
+      ctx.restore();
+    } else if (headline) {
       const hAlpha = smooth(span(t, 0.32, 0.46)) * (1 - 0.5 * smooth(span(t, 0.85, 1.0)));
       ctx.save();
       ctx.globalAlpha = hAlpha;
@@ -431,7 +471,7 @@
     }
 
     // 7. Crowd silhouettes IN FRONT of the hero
-    if (crowdMode === 'Front + Behind (Video)') {
+    if (!skipCrowd && crowdMode === 'Front + Behind (Video)') {
       renderFrontCrowd(1.0);
     } else if (crowdMode === 'In Front Only') {
       renderBackCrowd(0.76);
