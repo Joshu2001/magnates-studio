@@ -57,6 +57,7 @@
     pm3dFogTarget: 'ceo', // 'ceo' | 'full' | 'mid' | 'front'
     pm3dFogOffsetZ: 0,
     pm3dShowFog: true,
+    pm3dHeroCloseupEnabled: true,
     pm3dVignette: 72,
     // Skyline-3D room options (kept intact when user chooses 'skyline-3d')
     pm3dWallTexture: 'walnut-slats',
@@ -928,14 +929,97 @@
     };
   }
 
-  /* Detailed executive chairs (shared between both 3D modes) */
-  function createChairProp(THREE, style, uphHex, frameFinish, darkNoir = false) {
+  /* Detailed sculpted executive chairs (high-back curved leather CEO chair for Seat 0!) */
+  function createChairProp(THREE, style, uphHex, frameFinish, darkNoir = false, isCeo = false) {
     const g = new THREE.Group();
     const leather = darkNoir
-      ? createNoirSilhouetteMat(THREE, uphHex || '#161210', { rimStrength: 1.05, rimPower: 2.6 })
+      ? createNoirSilhouetteMat(THREE, uphHex || '#161210', { rimStrength: isCeo ? 1.45 : 1.05, rimPower: isCeo ? 3.2 : 2.6 })
       : new THREE.MeshStandardMaterial({ color: uphHex || '#1f1b19', roughness: 0.44, metalness: 0.08 });
     const frame = makeMetalMat(THREE, frameFinish || 'bronze');
     const wheelMat = new THREE.MeshStandardMaterial({ color: 0x121215, roughness: 0.65, metalness: 0.2 });
+
+    // Sculpted high-back rounded-crest leather CEO chair matching original Power Meeting close-up!
+    if (darkNoir && isCeo && style === 'tufted') {
+      const chairDarkMat = createNoirSilhouetteMat(THREE, uphHex || '#0e0a08', { rimStrength: 1.55, rimPower: 3.1 });
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.6, 4, 12), frame); hub.position.set(0, 4.5, 0); g.add(hub);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 2.2, 22, 12), frame); stem.position.set(0, 15, 0); g.add(stem);
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2;
+        const lg = new THREE.Group(); lg.rotation.y = a;
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(17, 1.9, 2.4), frame); arm.position.set(8.5, 3, 0); arm.rotation.z = -0.12; lg.add(arm);
+        const wh = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 2.2, 10), wheelMat); wh.rotation.x = Math.PI / 2; wh.position.set(16, 1.8, 0); lg.add(wh);
+        g.add(lg);
+      }
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(36, 6.2, 30), chairDarkMat);
+      seat.position.set(0, 27.5, 0); g.add(seat);
+      // Wide contoured high-back leather executive chair clearly framing CEO's shoulders & collar (matches Image 3/4!)
+      const sh = new THREE.Shape();
+      const hw = 27.5, topY = 60.0, botY = 0.0, r = 7.2;
+      sh.moveTo(-hw + 2.5, botY);
+      sh.lineTo(hw - 2.5, botY);
+      sh.quadraticCurveTo(hw, botY, hw, botY + 3.5);
+      sh.lineTo(hw - 2.2, topY - r);
+      sh.quadraticCurveTo(hw - 2.4, topY, hw - 2.4 - r, topY);
+      sh.lineTo(-(hw - 2.4 - r), topY);
+      sh.quadraticCurveTo(-(hw - 2.4), topY, -(hw - 2.2), topY - r);
+      sh.lineTo(-hw, botY + 3.5);
+      sh.quadraticCurveTo(-hw, botY, -hw + 2.5, botY);
+      const backGeo = new THREE.ExtrudeGeometry(sh, {
+        depth: 5.5, bevelEnabled: true, bevelThickness: 2.3, bevelSize: 2.0, bevelSegments: 6, curveSegments: 20
+      });
+      backGeo.center();
+      const backMesh = new THREE.Mesh(backGeo, chairDarkMat);
+      backMesh.position.set(0, 62.5, -16.8);
+      backMesh.rotation.x = -0.04;
+      g.add(backMesh);
+      // Smooth rounded top headrest roll kissing the golden backlight
+      const crest = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 2.8, 39.5, 22), chairDarkMat);
+      crest.rotation.z = Math.PI / 2;
+      crest.scale.set(1.0, 0.92, 1.38);
+      crest.position.set(0, 93.4, -17.8);
+      g.add(crest);
+      // Plush side leather bolsters wrapping subtly around the CEO's shoulders
+      for (const s of [-1, 1]) {
+        const wing = new THREE.Mesh(new THREE.CylinderGeometry(3.1, 3.8, 52.0, 14), chairDarkMat);
+        wing.position.set(s * 25.8, 63.0, -14.8);
+        wing.scale.set(0.88, 1.0, 1.25);
+        wing.rotation.z = s * 0.045;
+        wing.rotation.x = -0.04;
+        g.add(wing);
+        // Subtle vertical stitched welt crease inside leather backrest
+        const seam = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 46.0, 6), new THREE.MeshStandardMaterial({ color: 0x050302, roughness: 0.95 }));
+        seam.position.set(s * 18.8, 64.0, -11.5);
+        seam.rotation.x = -0.04;
+        g.add(seam);
+      }
+      // Feathered horizontal gradient catch-light so top leather crest gleams organically with ZERO sharp edge!
+      const crestRimTex = makeTex(THREE, 'pmcrestrim:v1', 256, 32, (ctx, w, h) => {
+        const g = ctx.createLinearGradient(0, 0, w, 0);
+        g.addColorStop(0.0, 'rgba(255,224,174,0.0)');
+        g.addColorStop(0.18, 'rgba(255,224,174,0.85)');
+        g.addColorStop(0.50, 'rgba(255,232,190,1.0)');
+        g.addColorStop(0.82, 'rgba(255,224,174,0.85)');
+        g.addColorStop(1.0, 'rgba(255,224,174,0.0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+        // Soft vertical feather top/bottom
+        ctx.globalCompositeOperation = 'destination-in';
+        const vg = ctx.createLinearGradient(0, 0, 0, h);
+        vg.addColorStop(0.0, 'rgba(0,0,0,0)');
+        vg.addColorStop(0.45, 'rgba(0,0,0,1)');
+        vg.addColorStop(0.55, 'rgba(0,0,0,1)');
+        vg.addColorStop(1.0, 'rgba(0,0,0,0)');
+        ctx.fillStyle = vg;
+        ctx.fillRect(0, 0, w, h);
+      }, { wrapS: THREE.ClampToEdgeWrapping, wrapT: THREE.ClampToEdgeWrapping });
+      const crestGlintMat = new THREE.MeshBasicMaterial({ map: crestRimTex, color: 0xffdfa8, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+      const crestGlint = new THREE.Mesh(new THREE.PlaneGeometry(45.5, 4.6), crestGlintMat);
+      crestGlint.rotation.x = -0.35;
+      crestGlint.position.set(0, 94.9, -17.2);
+      crestGlint.name = 'ceoChairTopRim';
+      g.add(crestGlint);
+      return g;
+    }
 
     if (style === 'cantilever') {
       const seat = new THREE.Mesh(new THREE.BoxGeometry(27, 4, 26), leather); seat.position.set(0, 27, 0); g.add(seat);
@@ -1270,17 +1354,20 @@
     const chairGroup = new THREE.Group(); scene.add(chairGroup);
     const rebuildChairs = (d) => {
       while (chairGroup.children.length) chairGroup.remove(chairGroup.children[0]);
-      for (const p of placements) {
-        const ch = createChairProp(THREE, d.pm3dChairStyle || 'tufted', d.pm3dChairColor || '#191412', d.pm3dChairFrame || 'bronze', true);
+      placements.forEach((p, idx) => {
+        const ch = createChairProp(THREE, d.pm3dChairStyle || 'tufted', d.pm3dChairColor || '#191412', d.pm3dChairFrame || 'bronze', true, idx === 0);
         ch.position.set(p.x, 0, p.z);
         ch.rotation.y = p.ry;
         ch.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
         chairGroup.add(ch);
         addContactShadow(chairGroup, p.x, 0.08, p.z, 54, 54);
-      }
+      });
     };
     rebuildChairs(data);
 
+    // Build fallback procedural rigs HIDDEN initially when scanned Humano models are enabled
+    // -> ELIMINATES Image 1's glitchy bald-mannequin flash before GLB/OBJ models finish loading!
+    const willLoadScanned = data.pm3dUseScanned !== false && !!THREE.OBJLoader;
     const characters = placements.map((p, i) => {
       const rig = createNoirCharacter(THREE, {
         skin: ['#ad785c', '#8e604d', '#c59274', '#9f6f58', '#c18b70', '#8a5c49', '#ac755e'][i],
@@ -1292,6 +1379,7 @@
       rig.root.position.set(p.x, 0, p.z);
       rig.root.rotation.y = p.ry;
       if (p.sc) rig.root.scale.set(p.sc, p.sc, p.sc);
+      if (willLoadScanned) rig.root.visible = false;
       scene.add(rig.root);
       return { rig, phase: i * 0.94 };
     });
@@ -1335,7 +1423,8 @@
         uRimCol: { value: new THREE.Color('#eba958') },
         uRimPow: { value: 3.6 },
         uReveal: { value: 0.0 },
-        uSilMode: { value: 1.0 }
+        uSilMode: { value: 1.0 },
+        uSuitLift: { value: 0.0 }
       };
       const mat = new THREE.MeshStandardMaterial({
         map,
@@ -1350,7 +1439,7 @@
       mat.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, uniforms);
         shader.fragmentShader =
-          `uniform sampler2D uMaskMap;\nuniform sampler2D uSkinMicro;\nuniform vec3 uHairColor, uSuitColor, uRimCol;\nuniform float uShroud, uRimPow, uReveal, uSilMode;\n` +
+          `uniform sampler2D uMaskMap;\nuniform sampler2D uSkinMicro;\nuniform vec3 uHairColor, uSuitColor, uRimCol;\nuniform float uShroud, uRimPow, uReveal, uSilMode, uSuitLift;\n` +
           shader.fragmentShader.replace(
             '#include <map_fragment>',
             `#include <map_fragment>
@@ -1367,7 +1456,7 @@
              float sLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
              vec3 suitBase = max(uSuitColor, vec3(0.008, 0.007, 0.006));
              float suitSil = mix(1.0 - uShroud * 0.72, mix(0.10, 0.65, uReveal), uSilMode);
-             vec3 suitTinted = suitBase * (0.32 + sLum * 0.88) * suitSil;
+             vec3 suitTinted = suitBase * (0.32 + sLum * 0.88) * suitSil + vec3(0.068, 0.048, 0.032) * uSuitLift * (0.45 + sLum * 0.95);
              diffuseColor.rgb = mix(diffuseColor.rgb, suitTinted, mSuit * (1.0 - mHair));
              // Multi-scale skin pore micro-variation + subtle warm subsurface ear/cheek scatter
              float pore = texture2D(uSkinMicro, vUv * 18.0).r - 0.5;
@@ -1377,7 +1466,7 @@
              diffuseColor.rgb = mix(diffuseColor.rgb, skinRich * darkMul, mSkin);
              diffuseColor.rgb = clamp(diffuseColor.rgb, vec3(0.003), vec3(1.0));`
           );
-        // Safe NaN-free subtle rim highlight ONLY on outer hair/backlit edges (NO glowy wash on shirts!)
+        // Safe NaN-free warm overhead backlight rim (NO bright chin-strap line under jaw!)
         shader.fragmentShader = shader.fragmentShader.replace(
           '#include <emissivemap_fragment>',
           `#include <emissivemap_fragment>
@@ -1385,10 +1474,15 @@
            vec3 safeV = normalize(vViewPosition + vec3(0.0, 0.0, 0.0001));
            float mHairRim = smoothstep(0.18, 0.65, texture2D(uMaskMap, vUv).r);
            float rNdv = clamp(abs(dot(safeN, safeV)), 0.0, 1.0);
-           float rFres = pow(max(0.0001, 1.0 - rNdv), max(1.0, mix(uRimPow, 6.2, uSilMode)));
-           float hRimBoost = mix(0.42, mix(2.2, 3.6, uSilMode), mHairRim);
-           float rimAmp = mix(mix(0.20, 0.08, uReveal), mix(0.28, 0.12, uReveal), uSilMode);
-           totalEmissiveRadiance += uRimCol * rFres * hRimBoost * rimAmp;`
+           float rFres = pow(max(0.0001, 1.0 - rNdv), max(1.0, mix(uRimPow, 5.2, uSilMode)));
+           // Bias rim light to come from ABOVE & BEHIND (kills icy white jaw/chin-strap outline!)
+           float topMask = smoothstep(-0.08, 0.55, safeN.y);
+           float sideMask = smoothstep(0.38, 0.95, abs(safeN.x));
+           float dirMask = mix(0.12 + topMask * 0.76 + sideMask * 0.34, 0.36 + topMask * 0.78, mHairRim);
+           float hRimBoost = mix(0.55 + uSuitLift * 1.15, mix(2.2, 3.8, uSilMode), mHairRim);
+           float rimAmp = mix(mix(0.20, 0.08, uReveal), mix(0.32 + uSuitLift * 0.25, 0.12, uReveal), uSilMode);
+           vec3 warmRim = mix(uRimCol, vec3(0.98, 0.78, 0.46), 0.42);
+           totalEmissiveRadiance += warmRim * rFres * dirMask * hRimBoost * rimAmp;`
         );
       };
       mat.userData.segUniforms = uniforms;
@@ -1896,11 +1990,67 @@
         try {
           if (stRef && stRef.renderer && stRef.active) stRef.renderer.render(stRef.active.scene, stRef.active.camera);
         } catch (_) {}
+      }).catch(() => {
+        // Fallback only if scanned assets genuinely fail to load
+        characters.forEach(ch => { if (ch && ch.rig) ch.rig.root.visible = true; });
       });
     }
 
+    // Dedicated moody dark-charcoal-to-amber diagonal swirling CEO close-up halo backdrop (matches Image 4 RGB [71, 58, 44]!)
+    const closeupFogTex = makeTex(THREE, 'pmceofog:v3', 512, 288, (ctx, w, h) => {
+      const img = ctx.createImageData(w, h);
+      const d = img.data;
+      for (let y = 0; y < h; y++) {
+        const ny = y / h;
+        for (let x = 0; x < w; x++) {
+          const nx = x / w;
+          const wx = fbm(nx * 4.2 + 1.5, ny * 3.8 + 0.9, 3);
+          const wy = fbm(nx * 3.6 + 5.2, ny * 4.1 + 2.1, 3);
+          const bill = fbm(nx * 5.0 + wx * 1.4, ny * 4.6 + wy * 1.3, 4);
+          const fine = fbm(nx * 12.5 - 0.8, ny * 12.5 + 1.4, 3);
+          const swirl = clamp((bill * 0.72 + fine * 0.28 - 0.26) * 2.1);
+          const upperLeftBeam = Math.exp(-(Math.pow((nx - 0.29) * 3.0, 2) + Math.pow((ny - 0.24) * 2.4, 2)));
+          const centerHalo = Math.exp(-(Math.pow((nx - 0.50) * 2.5, 2) + Math.pow((ny - 0.30) * 2.6, 2)));
+          const lowerRightWisp = Math.exp(-(Math.pow((nx - 0.74) * 2.6, 2) + Math.pow((ny - 0.66) * 2.4, 2)));
+          const darkTR = Math.exp(-(Math.pow((nx - 0.86) * 2.0, 2) + Math.pow((ny - 0.16) * 2.2, 2)));
+          const darkBL = Math.exp(-(Math.pow((nx - 0.10) * 2.4, 2) + Math.pow((ny - 0.82) * 2.4, 2)));
+          const raw = 0.04 + swirl * 0.17 + upperLeftBeam * (0.24 + swirl * 0.22) + centerHalo * (0.26 + swirl * 0.16) + lowerRightWisp * (0.11 + swirl * 0.14) - darkTR * 0.20 - darkBL * 0.14;
+          const lum = clamp(raw * 0.78);
+          const i = (y * w + x) * 4;
+          d[i] = Math.round(Math.min(255, lum * 208 + 10));
+          d[i + 1] = Math.round(Math.min(255, lum * 168 + 8));
+          d[i + 2] = Math.round(Math.min(255, lum * 122 + 6));
+          d[i + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+    }, { wrapS: THREE.ClampToEdgeWrapping, wrapT: THREE.ClampToEdgeWrapping });
+    const closeupFogMat = new THREE.MeshBasicMaterial({
+      map: closeupFogTex, transparent: true, opacity: 0, blending: THREE.NormalBlending, depthWrite: false, fog: false, color: 0xffffff
+    });
+    const closeupFogPlane = new THREE.Mesh(new THREE.PlaneGeometry(195, 110), closeupFogMat);
+    closeupFogPlane.position.set(0, 102, -252);
+    scene.add(closeupFogPlane);
+
+    // Subtle dark-void foreground vignette veil behind chair edges to deepen silhouette contrast in close-up
+    const ceoDarkAuraMat = new THREE.MeshBasicMaterial({
+      map: makeContactShadowTex(THREE), transparent: true, opacity: 0, blending: THREE.NormalBlending, depthWrite: false, fog: false, color: 0x050302
+    });
+    const ceoBackHaloPlane = new THREE.Mesh(new THREE.PlaneGeometry(120, 76), ceoDarkAuraMat);
+    ceoBackHaloPlane.position.set(0, 95, -238);
+    scene.add(ceoBackHaloPlane);
+
+    // Subtle feathered atmospheric front mist veil wrapping gently across CEO face/chest during close-up (depth!)
+    const closeupFrontVeilMat = new THREE.MeshBasicMaterial({
+      map: makeSmokeTex(THREE, 91), transparent: true, opacity: 0, blending: THREE.NormalBlending, depthWrite: false, fog: false, color: 0xd9a86c
+    });
+    const closeupFrontVeil = new THREE.Mesh(new THREE.PlaneGeometry(132, 84), closeupFrontVeilMat);
+    closeupFrontVeil.position.set(-4, 96, -182);
+    scene.add(closeupFrontVeil);
+
     return {
       mode: 'noir-3d', scene, camera, beam, beamMat, smokeGroup, smokeLayers,
+      closeupFogPlane, closeupFogMat, closeupFrontVeil, closeupFrontVeilMat, ceoBackHaloPlane, ceoDarkAuraMat,
       hemi, backLight, topSpot, fillLight, underLight, tableMat, tableTrimMat, glowReflectMat, tableRefMat,
       docGroup, docPack, glassGroup, glassMat, characters, placements,
       scannedGroups, scannedMats, scannedHairCards, scannedPonytails, scannedLegMats, rebuildChairs,
@@ -2225,8 +2375,8 @@
       // Live breathing, lean-in, INDEPENDENT hair color, dark-shrouded dress/suit & strand hair cards!
       const charHairCols = Array.isArray(d.pm3dCharHairColors) ? d.pm3dCharHairColors : defaults.pm3dCharHairColors;
       const shroudAmt = clamp((d.pm3dDressShroud ?? 88) / 100);
+      const useScan = d.pm3dUseScanned !== false && gPose !== 'sit-to-stand' && gPose !== 'standing' && standBlend < 0.1;
       if (sc.scannedGroups && sc.scannedGroups.length) {
-        const useScan = d.pm3dUseScanned !== false && gPose !== 'sit-to-stand' && gPose !== 'standing' && standBlend < 0.1;
         sc.scannedGroups.forEach(sg => {
           sg.holder.visible = useScan;
           if (sc.characters[sg.idx]) sc.characters[sg.idx].rig.root.visible = !useScan;
@@ -2323,13 +2473,17 @@
       sc.towerMat.emissiveIntensity = d.pm3dCityLightsOn !== false ? 0.28 : 0.0;
     }
 
-    // Camera angles & motions (default 'push' remains untouched as requested!)
+    // Camera angles & motions (default 'push' matches Original Power Meeting's 2s push → CEO Close-Up!)
     const sp = Math.max(0.15, (d.pm3dSpeed ?? 100) / 100);
     const t = time * sp;
+    const clipDur = Math.max(1.2, Math.min(12.0, Number(d.meetingDuration) || 2.0));
+    const closeupEnabled = d.pm3dHeroCloseupEnabled !== false;
+    let ceoCloseupBlend = 0.0;
     let cx = 0, cy = 74, cz = 146, lx = 0, ly = 62, lz = -214;
     if (d._debugCam) {
       cx = d._debugCam.cx; cy = d._debugCam.cy; cz = d._debugCam.cz;
       lx = d._debugCam.lx; ly = d._debugCam.ly; lz = d._debugCam.lz;
+      if (d._debugCloseupBlend !== undefined) ceoCloseupBlend = clamp(d._debugCloseupBlend);
     } else if (d.pm3dCamera === 'top-to-bottom') {
       const p = smooth(clamp((t % 6) / 6));
       cx = 0; cy = lerp(245, 66, p); cz = lerp(18, 118, p);
@@ -2353,9 +2507,10 @@
       ly = lerp(80, 62, p);
       lz = lerp(-214, -75, p);
     } else if (d.pm3dCamera === 'closeup') {
-      const p = clamp((t % 5) / 5);
-      cx = Math.sin(t * 0.25) * 4; cy = 88; cz = lerp(-132, -166, smooth(p));
-      lx = 0; ly = 82; lz = -214;
+      const p = smooth(clamp((t % 4) / 4));
+      cx = Math.sin(t * 0.22) * 0.7; cy = lerp(104.5, 103.5, p); cz = lerp(-138, -143, p);
+      lx = 0; ly = 104.8; lz = -214;
+      ceoCloseupBlend = 1.0;
     } else if (d.pm3dCamera === 'sweep') {
       cx = Math.sin(t * 0.42) * 58; cy = 72; cz = 136; lx = 0; ly = 62; lz = -160;
     } else if (d.pm3dCamera === 'low') {
@@ -2364,8 +2519,22 @@
       const a = Math.sin(t * 0.35) * 0.34;
       cx = Math.sin(a) * 145; cy = 76; cz = Math.cos(a) * 138; lx = 0; ly = 62; lz = -120;
     } else {
-      const p = clamp((t % 6) / 6);
-      cx = 0; cy = 67 - p * 3; cz = 126 - smooth(p) * 68; lx = 0; ly = 65; lz = -214;
+      if (closeupEnabled) {
+        // Exact Original Power Meeting rhythm: 0-14% wide hold -> 14-58% smooth push -> 58-100% CEO Close-Up!
+        const u = t <= clipDur ? clamp(t / clipDur) : clamp(((t - 0.0001) % clipDur) / clipDur);
+        const pushP = smooth(clamp((u - 0.14) / 0.44));
+        ceoCloseupBlend = smooth(clamp((u - 0.50) / 0.14));
+        const holdP = smooth(clamp((u - 0.60) / 0.40));
+        cx = 0;
+        cy = lerp(67, lerp(104.5, 103.5, holdP), pushP);
+        cz = lerp(126, lerp(-137, -142, holdP), pushP);
+        lx = 0;
+        ly = lerp(65, 104.8, pushP);
+        lz = -214;
+      } else {
+        const p = clamp((t % 6) / 6);
+        cx = 0; cy = 67 - p * 3; cz = 126 - smooth(p) * 68; lx = 0; ly = 65; lz = -214;
+      }
     }
     // Optional start angle offset when user chooses a starting vantage point ('front' stays exact default!)
     if (!d._debugCam && d.pm3dStartAngle && d.pm3dStartAngle !== 'front' && d.pm3dCamera === 'push') {
@@ -2417,31 +2586,67 @@
       const fogTargetOff = (fogTargetMap[d.pm3dFogTarget] ?? 0) + (Number(d.pm3dFogOffsetZ) || 0);
       const fogSpread = d.pm3dFogTarget === 'full' ? 1.55 : 1.0;
       for (const sl of sc.smokeLayers) {
+        // Fade wide-room front mist veils cleanly during CEO Close-Up so ZERO milky fog washes across his dark suit/face!
+        const closeDim = ceoCloseupBlend > 0.01 ? (sl.baseZ > -245 ? (1.0 - ceoCloseupBlend) : (1.0 - ceoCloseupBlend * 0.85)) : 1.0;
         sl.mat.color.copy(lightCol);
-        sl.mat.opacity = clamp(sl.baseOp * fogDens * rearFade * sideFade * (backOn ? Math.max(0.45, lightBri * 0.88) : 0.12));
+        sl.mat.opacity = clamp(sl.baseOp * fogDens * rearFade * sideFade * closeDim * (backOn ? Math.max(0.45, lightBri * 0.88) : 0.12));
         sl.mesh.position.x = sl.baseX + Math.sin(time * 0.28 * fogSpd * sl.sp + sl.idx * 1.4) * 32;
         sl.mesh.position.y = sl.baseY + Math.cos(time * 0.19 * fogSpd + sl.idx) * 10;
         sl.mesh.position.z = sl.baseZ + fogTargetOff + (sl.idx % 3 - 1) * 42 * (fogSpread - 1.0);
         sl.mesh.quaternion.copy(sc.camera.quaternion);
       }
 
-      // Auto-reveal warm facial detail & skin texture whenever camera zooms close to ANY executive!
+      // Fade volumetric cone down smoothly during CEO close-up so diagonal backdrop nebula drives the glow cleanly!
+      if (sc.beamMat.uniforms) {
+        sc.beamMat.uniforms.uOpacity.value *= (1.0 - ceoCloseupBlend * 0.82);
+      }
+
+      // Fade swirling golden CEO close-up halo backdrop cleanly (ONLY active during close-up shot + fog ON!)
+      const showFogOn = d.pm3dShowFog !== false && fogDens > 0.01;
+      if (sc.closeupFogPlane && sc.closeupFogMat) {
+        sc.closeupFogPlane.visible = showFogOn && ceoCloseupBlend > 0.01;
+        sc.closeupFogMat.color.copy(new THREE.Color(0xfff1dc).lerp(lightCol, 0.28));
+        sc.closeupFogMat.opacity = clamp(ceoCloseupBlend * Math.min(1.0, fogDens * 1.08) * (backOn ? Math.max(0.45, lightBri * 0.78) : 0.14));
+        sc.closeupFogPlane.position.x = Math.sin(time * 0.22 * fogSpd) * 3.5;
+        sc.closeupFogPlane.position.y = 104 + Math.cos(time * 0.17 * fogSpd) * 1.8;
+        sc.closeupFogPlane.quaternion.copy(sc.camera.quaternion);
+      }
+      if (sc.ceoBackHaloPlane && sc.ceoDarkAuraMat) {
+        sc.ceoBackHaloPlane.visible = ceoCloseupBlend > 0.01 && !showFogOn;
+        sc.ceoDarkAuraMat.opacity = ceoCloseupBlend * 0.45;
+      }
+      if (sc.closeupFrontVeil && sc.closeupFrontVeilMat) {
+        sc.closeupFrontVeil.visible = showFogOn && ceoCloseupBlend > 0.01;
+        sc.closeupFrontVeilMat.color.copy(new THREE.Color(0xc89a64).lerp(lightCol, 0.25));
+        sc.closeupFrontVeilMat.opacity = clamp(ceoCloseupBlend * fogDens * 0.22);
+        sc.closeupFrontVeil.position.x = -4 + Math.sin(time * 0.28 * fogSpd) * 5.0;
+        sc.closeupFrontVeil.quaternion.copy(sc.camera.quaternion);
+      }
+
+      // Keep CEO face richly shadowed in Silhouette Mode during Hero Close-Up (Images 3 & 4!)
+      // Only auto-reveal warm facial detail when double-clicking a character or turning Silhouette OFF!
       let minDist = 999;
       if (sc.placements) {
         for (const pl of sc.placements) {
           minDist = Math.min(minDist, Math.hypot(cx - pl.x, cz - pl.z));
         }
       }
-      const closeBoost = clamp((78 - minDist) / 42) * 0.72;
+      const userFocused = !!(uc && uc.active && uc.focusChar !== null && uc.focusChar !== undefined);
+      const suppressReveal = (d.pm3dSilhouetteMode !== false) && !userFocused && ceoCloseupBlend > 0.05;
+      const closeBoost = suppressReveal ? 0.0 : clamp((78 - minDist) / 42) * 0.72;
       if (sc.scannedMats) {
         for (const sm of sc.scannedMats) {
           const u = sm.userData?.segUniforms;
-          if (u) u.uReveal.value = Math.max(fillAmt, closeBoost);
+          if (u) {
+            u.uReveal.value = suppressReveal ? 0.0 : Math.max(fillAmt, closeBoost);
+            if (u.uRimPow) u.uRimPow.value = lerp(3.6, 2.55, ceoCloseupBlend);
+            if (u.uSuitLift) u.uSuitLift.value = ceoCloseupBlend * 0.56;
+          }
         }
       }
       if (sc.scannedPonytails) {
         for (const pt of sc.scannedPonytails) {
-          if (pt.coreMat?.userData?.bunUniforms) pt.coreMat.userData.bunUniforms.uReveal.value = Math.max(fillAmt, closeBoost);
+          if (pt.coreMat?.userData?.bunUniforms) pt.coreMat.userData.bunUniforms.uReveal.value = suppressReveal ? 0.0 : Math.max(fillAmt, closeBoost);
         }
       }
       if (closeBoost > 0.01) {
@@ -2450,6 +2655,9 @@
           for (const m of ch.rig.mats) m.uniforms.uFill.value = effFill;
         }
         sc.fillLight.intensity = Math.max(sc.fillLight.intensity, 0.34 + effFill * 1.75);
+      } else if (ceoCloseupBlend > 0.05 && d.pm3dSilhouetteMode !== false) {
+        // Keep face richly shadowed in noir silhouette while suit wool/chair rim lift gently from shader!
+        sc.fillLight.intensity = Math.max(sc.fillLight.intensity, 0.12 + ceoCloseupBlend * 0.10);
       }
     }
 

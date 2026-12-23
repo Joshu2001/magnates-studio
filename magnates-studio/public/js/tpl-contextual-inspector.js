@@ -1490,6 +1490,7 @@
         pm3dFogDensity: 78,
         pm3dFogSpeed: 55,
         pm3dShowFog: true,
+        pm3dHeroCloseupEnabled: true,
         pm3dVignette: 58,
         pm3dCityStyle: 'manhattan',
         pm3dCityLightsOn: true,
@@ -18629,6 +18630,8 @@
             if (isNoir) {
               return (
                 toggle3d('pm3dSilhouetteMode', 'Silhouette mode (dark backlit)', data.pm3dSilhouetteMode !== false) +
+                toggle3d('pm3dHeroCloseupEnabled', 'CEO close-up clip', data.pm3dHeroCloseupEnabled !== false) +
+                toggle3d('pm3dShowFog', 'Fog / smoke haze', data.pm3dShowFog !== false) +
                 toggle3d('pm3dTopLightOn', 'Overhead CEO spotlight', data.pm3dTopLightOn !== false) +
                 toggle3d('pm3dBacklightOn', 'Backlight spotlight', data.pm3dBacklightOn !== false) +
                 toggle3d('pm3dShadowsOn', 'Real cast shadows', data.pm3dShadowsOn !== false) +
@@ -18638,7 +18641,6 @@
                 (UI?.range('pm3d-rng-under', 'Under-table light bounce', 0, 120, 1, data.pm3dUnderLight ?? 42, '%') || '') +
                 (UI?.range('pm3d-rng-fill', 'Room brightness (reveal 3D)', 0, 100, 1, data.pm3dRoomFill ?? 10, '%') || '') +
                 (UI?.range('pm3d-rng-shroud', 'Dress / suit shadow shroud', 0, 100, 1, data.pm3dDressShroud ?? 78, '%') || '') +
-                toggle3d('pm3dShowFog', 'Volumetric smoke / haze', data.pm3dShowFog !== false) +
                 sel3d('pm3dFogTarget', 'Smoke focus', [['ceo', 'Behind CEO (Default)'], ['mid', 'Mid Table'], ['full', 'Across Full Table'], ['front', 'Foreground Executives']], data.pm3dFogTarget || 'ceo') +
                 (UI?.range('pm3d-rng-fogz', 'Smoke Z position', -120, 220, 5, data.pm3dFogOffsetZ ?? 0, '') || '') +
                 (UI?.range('pm3d-rng-fog', 'Smoke density', 0, 100, 1, data.pm3dFogDensity ?? 78, '%') || '') +
@@ -18657,6 +18659,8 @@
           // Default: 7 Sculpted Characters
           return (
             toggle3d('pm3dSilhouetteMode', 'Silhouette mode (dark backlit)', data.pm3dSilhouetteMode !== false) +
+            toggle3d('pm3dHeroCloseupEnabled', 'CEO close-up clip', data.pm3dHeroCloseupEnabled !== false) +
+            toggle3d('pm3dShowFog', 'Fog / smoke haze', data.pm3dShowFog !== false) +
             sel3d('pm3dGlobalPose', 'All characters pose', [['mixed', 'Mixed (Per Character)'], ['seated', 'All Seated (Hands on Table)'], ['lean-in', 'Lean In'], ['standing', 'All Standing'], ['sit-to-stand', 'Animate Sit → Stand'], ['presenting', 'Presenting']], data.pm3dGlobalPose || 'mixed') +
             (UI?.range('pm3d-rng-stand', 'Sit ↔ Stand blend', 0, 100, 1, data.pm3dStandBlend ?? 0, '%') || '') +
             (UI?.range('pm3d-rng-gest', 'Gesture speed', 10, 220, 5, data.pm3dGestureSpeed ?? 100, '%') || '') +
