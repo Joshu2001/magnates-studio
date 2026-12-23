@@ -47,15 +47,15 @@
       ctx.fillStyle = baseHex;
       ctx.fillRect(0, 0, w, h);
       for (let y = 0; y < h; y++) {
-        const wave = Math.sin(y * 0.09 + seed * 3.1) * 0.5 + Math.sin(y * 0.31 + seed) * 0.25 + (noise(y * 1.7 + seed) - 0.5) * 0.35;
+        const wave = Math.sin(y * 0.08 + seed * 3.1) * 0.5 + Math.sin(y * 0.27 + seed) * 0.25 + (noise(y * 1.4 + seed) - 0.5) * 0.30;
         ctx.fillStyle = darkHex;
-        ctx.globalAlpha = Math.max(0.02, Math.min(0.42, 0.14 + wave * 0.18));
+        ctx.globalAlpha = Math.max(0.02, Math.min(0.36, 0.12 + wave * 0.16));
         ctx.fillRect(0, y, w, 1);
       }
-      ctx.globalAlpha = 0.06;
-      for (let i = 0; i < 65; i++) {
+      ctx.globalAlpha = 0.08;
+      for (let i = 0; i < 75; i++) {
         const py = noise(i * 7.3 + seed) * h;
-        ctx.fillStyle = i % 2 === 0 ? '#0d0603' : '#c98e55';
+        ctx.fillStyle = i % 2 === 0 ? '#2b1406' : '#e0a25e';
         ctx.fillRect(0, py, w, 1 + noise(i * 3.1) * 2.5);
       }
       ctx.globalAlpha = 1;
@@ -63,21 +63,33 @@
   }
 
   function makeWallPanelTex(THREE) {
-    return makeTex(THREE, 'tv3dwall:v1', 512, 512, (ctx, w, h) => {
-      const g = ctx.createLinearGradient(0, 0, 0, h);
-      g.addColorStop(0.0, '#1f1611');
-      g.addColorStop(0.55, '#2b1e16');
-      g.addColorStop(1.0, '#18100b');
+    return makeTex(THREE, 'tv3dwall:v2', 512, 512, (ctx, w, h) => {
+      // Warm cozy honey-amber wooden living room wall matching original reference RGB [68, 49, 31]!
+      const g = ctx.createLinearGradient(0, 0, w, h);
+      g.addColorStop(0.0, '#62442a');
+      g.addColorStop(0.45, '#543922');
+      g.addColorStop(0.85, '#6d4724');
+      g.addColorStop(1.0, '#7d5022');
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h);
-      // Warm cozy wood slats & subtle plaster grain
-      for (let x = 0; x < w; x += 32) {
-        ctx.fillStyle = 'rgba(0,0,0,0.22)';
-        ctx.fillRect(x, 0, 2, h);
-        ctx.fillStyle = 'rgba(255,214,162,0.035)';
-        ctx.fillRect(x + 2, 0, 2, h);
+      // Subtle horizontal warm timber plank grain (no harsh dark vertical stripes!)
+      for (let y = 0; y < h; y += 64) {
+        ctx.fillStyle = 'rgba(32,16,6,0.12)';
+        ctx.fillRect(0, y, w, 2);
+        for (let i = 0; i < 18; i++) {
+          const ly = y + noise(y * 0.13 + i * 5.7) * 62;
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(255,204,132,0.04)' : 'rgba(38,18,6,0.06)';
+          ctx.fillRect(0, ly, w, 1.5);
+        }
       }
-    }, { repeat: [2.5, 1.2] });
+      // Warm ambient corner glow on right from golden yellow table lamp
+      const lg = ctx.createRadialGradient(w * 0.92, h * 0.48, 8, w * 0.92, h * 0.48, w * 0.55);
+      lg.addColorStop(0.0, 'rgba(255, 196, 86, 0.34)');
+      lg.addColorStop(0.5, 'rgba(218, 138, 48, 0.14)');
+      lg.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = lg;
+      ctx.fillRect(0, 0, w, h);
+    }, { wrapS: THREE.ClampToEdgeWrapping, wrapT: THREE.ClampToEdgeWrapping });
   }
 
   function makeRoomEnvTex(THREE) {
@@ -165,14 +177,14 @@
     const camera = new THREE.PerspectiveCamera(40, 960 / 540, 1, 1400);
 
     const envTex = makeRoomEnvTex(THREE);
-    const walnutTex = makeWalnutTex(THREE, 'tv3dwalnut:v1', '#6a4022', '#2f190b', 2);
-    const floorTex = makeWalnutTex(THREE, 'tv3dfloor:v1', '#2c1c12', '#120a05', 5);
+    const walnutTex = makeWalnutTex(THREE, 'tv3dwalnut:v3', '#5c3318', '#291408', 2);
+    const floorTex = makeWalnutTex(THREE, 'tv3dfloor:v2', '#3d2413', '#1a0d06', 5);
     floorTex.repeat.set(3, 3);
 
-    // Cozy living room wall, baseboard, and hardwood floor
+    // Cozy warm honey-wood living room wall matching original reference ambience!
     const wall = new THREE.Mesh(
-      new THREE.PlaneGeometry(520, 290),
-      new THREE.MeshStandardMaterial({ map: makeWallPanelTex(THREE), roughness: 0.82, metalness: 0.04 })
+      new THREE.PlaneGeometry(540, 310),
+      new THREE.MeshStandardMaterial({ map: makeWallPanelTex(THREE), roughness: 0.78, metalness: 0.02, emissive: new THREE.Color('#4a341f'), emissiveIntensity: 0.42 })
     );
     wall.position.set(0, 120, -148);
     wall.receiveShadow = true;
@@ -194,94 +206,123 @@
     baseboard.position.set(0, 6, -146);
     scene.add(baseboard);
 
-    // Sculpted Mid-Century Walnut TV Console Cabinet
+    // Sculpted Mid-Century Honey-Walnut TV Console Cabinet matching REF proportions!
     const consoleGroup = new THREE.Group();
-    const woodMat = new THREE.MeshStandardMaterial({ map: walnutTex, roughness: 0.46, metalness: 0.08, envMap: envTex, envMapIntensity: 0.55 });
-    const brassMat = new THREE.MeshStandardMaterial({ color: 0xc9a058, roughness: 0.28, metalness: 0.88 });
-    const consoleBody = new THREE.Mesh(new THREE.BoxGeometry(212, 34, 44), woodMat);
-    consoleBody.position.set(6, 26, -118);
+    const woodMat = new THREE.MeshStandardMaterial({ map: walnutTex, roughness: 0.44, metalness: 0.06, envMap: envTex, envMapIntensity: 0.55 });
+    const brassMat = new THREE.MeshStandardMaterial({ color: 0xcfa455, roughness: 0.26, metalness: 0.88 });
+    const consoleBody = new THREE.Mesh(new THREE.BoxGeometry(278, 36, 48), woodMat);
+    consoleBody.position.set(22, 22, -118);
     consoleBody.castShadow = true; consoleBody.receiveShadow = true;
     consoleGroup.add(consoleBody);
-    const consoleTop = new THREE.Mesh(new THREE.BoxGeometry(218, 3.2, 48), woodMat);
-    consoleTop.position.set(6, 44.2, -118);
+    const consoleTop = new THREE.Mesh(new THREE.BoxGeometry(284, 3.6, 52), woodMat);
+    consoleTop.position.set(22, 41.2, -118);
     consoleTop.receiveShadow = true;
     consoleGroup.add(consoleTop);
-    for (const dx of [-52, 64]) {
-      const panel = new THREE.Mesh(new THREE.BoxGeometry(88, 22, 1.5), woodMat);
-      panel.position.set(dx, 26, -95.8);
+    // Open recessed center media shelf + side drawer panels matching original console
+    const shelfBack = new THREE.Mesh(new THREE.BoxGeometry(74, 18, 2), new THREE.MeshStandardMaterial({ color: 0x0b0705, roughness: 0.9 }));
+    shelfBack.position.set(16, 26, -96.5);
+    consoleGroup.add(shelfBack);
+    for (const dx of [-66, 98]) {
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(92, 24, 1.5), woodMat);
+      panel.position.set(dx, 24, -93.8);
       consoleGroup.add(panel);
-      const handle = new THREE.Mesh(new THREE.BoxGeometry(16, 1.6, 2.4), brassMat);
-      handle.position.set(dx, 28, -94.2);
+      const handle = new THREE.Mesh(new THREE.BoxGeometry(16, 1.5, 2.2), brassMat);
+      handle.position.set(dx, 26, -92.4);
       consoleGroup.add(handle);
     }
-    // Console angled legs
-    for (const lx of [-86, 98]) {
-      for (const lz of [-132, -104]) {
-        const leg = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 1.2, 10, 10), woodMat);
-        leg.position.set(lx, 5, lz);
-        consoleGroup.add(leg);
-      }
-    }
-    // Dark matte set-top box with tiny green standby LED dot
-    const boxMesh = new THREE.Mesh(new THREE.BoxGeometry(38, 6.2, 22), new THREE.MeshStandardMaterial({ color: 0x111216, roughness: 0.42, metalness: 0.35 }));
-    boxMesh.position.set(-22, 48.9, -114);
+    // Dark matte set-top box tucked inside media bay with crisp indicator dot
+    const boxMesh = new THREE.Mesh(new THREE.BoxGeometry(42, 6.2, 24), new THREE.MeshStandardMaterial({ color: 0x0e0f14, roughness: 0.36, metalness: 0.45 }));
+    boxMesh.position.set(16, 22.8, -102);
     consoleGroup.add(boxMesh);
-    const boxLed = new THREE.Mesh(new THREE.SphereGeometry(0.65, 8, 8), new THREE.MeshBasicMaterial({ color: 0x4ade80 }));
-    boxLed.position.set(-8, 49.0, -102.8);
+    const boxLed = new THREE.Mesh(new THREE.SphereGeometry(0.68, 8, 8), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+    boxLed.position.set(28, 23.0, -89.8);
     consoleGroup.add(boxLed);
     scene.add(consoleGroup);
 
-    // Real 3D Widescreen TV (ultra-thin dark brushed bezel, stand feet, GLSL power-off screen)
+    // Real 3D Widescreen TV (sleek matte BLACK ultra-thin bezel, angled V-legs, GLSL power-off screen)
     const tvGroup = new THREE.Group();
-    const bezelMat = new THREE.MeshStandardMaterial({ color: 0x0f1014, roughness: 0.28, metalness: 0.72, envMap: envTex, envMapIntensity: 0.9 });
-    const tvBody = new THREE.Mesh(new THREE.BoxGeometry(156, 89, 3.6), bezelMat);
-    tvBody.position.set(0, 96, -124);
+    const bezelMat = new THREE.MeshStandardMaterial({ color: 0x060608, roughness: 0.24, metalness: 0.65, envMap: envTex, envMapIntensity: 0.72 });
+    const tvBody = new THREE.Mesh(new THREE.BoxGeometry(212, 118, 3.8), bezelMat);
+    tvBody.position.set(14, 108, -124);
     tvBody.castShadow = true;
     tvGroup.add(tvBody);
-    // TV stand feet resting cleanly on console top (y = 45.8)
-    for (const fx of [-50, 50]) {
-      const neck = new THREE.Mesh(new THREE.BoxGeometry(4, 7.5, 3), bezelMat);
-      neck.position.set(fx, 49.5, -124);
-      tvGroup.add(neck);
-      const foot = new THREE.Mesh(new THREE.BoxGeometry(18, 1.8, 18), bezelMat);
-      foot.position.set(fx, 46.7, -124);
-      tvGroup.add(foot);
+    // TWO angled dark metallic V-stand feet holding the TV firmly onto the walnut console (y = 43.0)!
+    for (const fx of [-72, 100]) {
+      const legFront = new THREE.Mesh(new THREE.BoxGeometry(2.4, 8.6, 2.2), bezelMat);
+      legFront.position.set(fx, 46.8, -120.5);
+      legFront.rotation.x = 0.42;
+      tvGroup.add(legFront);
+      const legBack = new THREE.Mesh(new THREE.BoxGeometry(2.4, 8.6, 2.2), bezelMat);
+      legBack.position.set(fx, 46.8, -127.5);
+      legBack.rotation.x = -0.42;
+      tvGroup.add(legBack);
+      const brace = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.8, 13.5), bezelMat);
+      brace.position.set(fx, 43.9, -124);
+      tvGroup.add(brace);
     }
     const screenMat = createScreenShaderMat(THREE, null);
-    const screenMesh = new THREE.Mesh(new THREE.PlaneGeometry(149, 83), screenMat);
-    screenMesh.position.set(0, 96.2, -122.05);
+    const screenMesh = new THREE.Mesh(new THREE.PlaneGeometry(206, 112.5), screenMat);
+    screenMesh.position.set(14, 108.2, -122.0);
     tvGroup.add(screenMesh);
     // Tiny standby red power LED on bottom-right TV bezel
     const standbyMat = new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.0 });
-    const standbyLed = new THREE.Mesh(new THREE.SphereGeometry(0.8, 10, 10), standbyMat);
-    standbyLed.position.set(66, 52.8, -121.9);
+    const standbyLed = new THREE.Mesh(new THREE.SphereGeometry(0.85, 10, 10), standbyMat);
+    standbyLed.position.set(106, 50.6, -121.8);
     tvGroup.add(standbyLed);
     scene.add(tvGroup);
 
-    // Warm floor lamp on the right (glowing linen shade + brass stem)
+    // Warm YELLOW/AMBER glowing lamp cropped naturally at the far-right frame edge (matches REF [143, 89, 38]!)
     const lampGroup = new THREE.Group();
-    const stemMat = new THREE.MeshStandardMaterial({ color: 0x26201a, roughness: 0.45, metalness: 0.72 });
-    const lampStem = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.4, 96, 12), stemMat);
-    lampStem.position.set(112, 48, -112);
+    const stemMat = new THREE.MeshStandardMaterial({ color: 0x3b2a16, roughness: 0.36, metalness: 0.78 });
+    const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(8.5, 10.5, 3.0, 20), stemMat);
+    lampBase.position.set(158, 44.5, -110);
+    lampGroup.add(lampBase);
+    const lampStem = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.8, 62, 12), stemMat);
+    lampStem.position.set(158, 74, -110);
     lampGroup.add(lampStem);
-    const lampShadeMat = new THREE.MeshStandardMaterial({ color: 0xffe4bc, emissive: 0xffb866, emissiveIntensity: 0.95, roughness: 0.85, side: THREE.DoubleSide });
-    const lampShade = new THREE.Mesh(new THREE.CylinderGeometry(11, 16, 28, 24, 1, true), lampShadeMat);
-    lampShade.position.set(112, 92, -112);
+    const lampShadeTex = makeTex(THREE, 'tv3dlamp:v1', 256, 256, (ctx, w, h) => {
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0.0, '#c2690c');
+      g.addColorStop(0.35, '#df8a14');
+      g.addColorStop(0.65, '#f0a620');
+      g.addColorStop(1.0, '#b55f08');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = 'rgba(60, 24, 2, 0.08)';
+      for (let x = 0; x < w; x += 6) ctx.fillRect(x, 0, 2, h);
+    });
+    const lampShadeMat = new THREE.MeshStandardMaterial({ map: lampShadeTex, color: 0xffe0b2, emissiveMap: lampShadeTex, emissive: 0xff9d1c, emissiveIntensity: 0.76, roughness: 0.88, side: THREE.DoubleSide });
+    const lampShade = new THREE.Mesh(new THREE.CylinderGeometry(20.5, 29.0, 48, 28, 1, true), lampShadeMat);
+    lampShade.position.set(160, 100, -110);
     lampGroup.add(lampShade);
     scene.add(lampGroup);
 
-    // Small sculpted potted plant on right side of console
+    // Lush multi-layered deep-green potted plant & delicate warm blossoms under the golden lamp glow!
     const plantGroup = new THREE.Group();
-    const pot = new THREE.Mesh(new THREE.CylinderGeometry(6.4, 4.8, 11, 16), new THREE.MeshStandardMaterial({ color: 0x3b2c22, roughness: 0.78 }));
-    pot.position.set(92, 51.3, -112);
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(9.0, 6.4, 13.0, 20), new THREE.MeshStandardMaterial({ color: 0x2c1d12, roughness: 0.62 }));
+    pot.position.set(134, 49.0, -108);
     plantGroup.add(pot);
-    const leafMat = new THREE.MeshStandardMaterial({ color: 0x2f4d28, roughness: 0.62, side: THREE.DoubleSide });
-    for (let i = 0; i < 9; i++) {
-      const a = (i / 9) * Math.PI * 2;
-      const leaf = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 13.5, 1, 3), leafMat);
-      leaf.position.set(92 + Math.cos(a) * 3.8, 60.5 + (i % 3) * 1.4, -112 + Math.sin(a) * 3.8);
-      leaf.rotation.set(0.55 + (i % 2) * 0.25, -a + Math.PI / 2, 0.15);
+    const soil = new THREE.Mesh(new THREE.CircleGeometry(8.4, 18), new THREE.MeshStandardMaterial({ color: 0x160e07, roughness: 0.96 }));
+    soil.rotation.x = -Math.PI / 2;
+    soil.position.set(134, 55.4, -108);
+    plantGroup.add(soil);
+    const leafMat1 = new THREE.MeshStandardMaterial({ color: 0x1e3b10, roughness: 0.62, side: THREE.DoubleSide });
+    const leafMat2 = new THREE.MeshStandardMaterial({ color: 0x2e5418, roughness: 0.66, side: THREE.DoubleSide });
+    const petalMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0x5c3406, emissiveIntensity: 0.22, roughness: 0.68, side: THREE.DoubleSide });
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2 + (i % 3) * 0.14;
+      const tier = i % 3;
+      const leaf = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 15.0 + tier * 2.5, 1, 3), i % 2 === 0 ? leafMat1 : leafMat2);
+      const rad = 2.8 + tier * 2.3;
+      leaf.position.set(134 + Math.cos(a) * rad, 59.0 + tier * 2.2, -108 + Math.sin(a) * rad);
+      leaf.rotation.set(0.48 + tier * 0.22, -a + Math.PI / 2, (i % 2 === 0 ? 0.12 : -0.12));
       plantGroup.add(leaf);
+    }
+    for (let f = 0; f < 5; f++) {
+      const fa = (f / 5) * Math.PI * 2 + 0.3;
+      const fl = new THREE.Mesh(new THREE.DodecahedronGeometry(1.3, 0), petalMat);
+      fl.position.set(134 + Math.cos(fa) * 5.2, 62.0 + (f % 2) * 2.6, -108 + Math.sin(fa) * 4.5);
+      plantGroup.add(fl);
     }
     scene.add(plantGroup);
 
@@ -304,10 +345,10 @@
       mesh.rotation.set(rx, ry, 0);
       return { mesh, mat };
     };
-    const viewerBody = makeAlphaPlane('/assets/device-flythrough/viewer-reference-clean.webp', 168, 94.5, -2, 85, -16);
+    const viewerBody = makeAlphaPlane('/assets/device-flythrough/viewer-reference-clean.webp', 168, 94.5, 16, 82, -16);
     viewerGroup.add(viewerBody.mesh);
     const remoteArm = new THREE.Group();
-    remoteArm.position.set(-2, 84, -10);
+    remoteArm.position.set(16, 81, -10);
     const viewerHand = makeAlphaPlane('/assets/device-flythrough/viewer-hand-clean.webp', 158, 89, 0, 0, 0);
     remoteArm.add(viewerHand.mesh);
     const irMat = new THREE.MeshBasicMaterial({ color: 0xffd2b8, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false });
@@ -317,17 +358,17 @@
     viewerGroup.add(remoteArm);
     scene.add(viewerGroup);
 
-    // Physical lighting: cozy TV fireplace glow (dims when TV turns off!) + right warm floor lamp + soft room fill
-    const hemi = new THREE.HemisphereLight(0x887466, 0x18100a, 0.36);
+    // Physical lighting: balanced warm honey wood fill + deep cozy walnut contrast + amber lamp glow
+    const hemi = new THREE.HemisphereLight(0xffcb82, 0x261206, 0.44);
     scene.add(hemi);
-    const tvLight = new THREE.PointLight(0xffaa5c, 2.2, 380, 1.6);
-    tvLight.position.set(0, 92, -88);
+    const tvLight = new THREE.PointLight(0xffb462, 1.45, 380, 1.6);
+    tvLight.position.set(14, 102, -78);
     scene.add(tvLight);
-    const lampLight = new THREE.PointLight(0xffc982, 1.85, 340, 1.6);
-    lampLight.position.set(106, 94, -98);
+    const lampLight = new THREE.PointLight(0xff9e1a, 2.15, 360, 1.6);
+    lampLight.position.set(148, 102, -92);
     scene.add(lampLight);
-    const rimFill = new THREE.DirectionalLight(0xffd29e, 0.38);
-    rimFill.position.set(-140, 120, 120);
+    const rimFill = new THREE.DirectionalLight(0xffcc7e, 0.36);
+    rimFill.position.set(-140, 130, 130);
     scene.add(rimFill);
 
     return {
@@ -431,10 +472,10 @@
     // Physical lighting reacts instantaneously when the TV turns OFF!
     const roomMul = clamp((Number(d.tv3dRoomLight ?? d.roomLight ?? 100)) / 100);
     const lampOn = d.tv3dLampOn !== false;
-    sc.lampLight.intensity = lampOn ? 1.85 * roomMul : 0.0;
-    sc.lampShadeMat.emissiveIntensity = lampOn ? 0.95 * roomMul : 0.0;
-    sc.tvLight.intensity = (1.0 - pOff * 0.92) * 2.2 * roomMul * (0.94 + 0.06 * Math.sin(time * 6.5));
-    sc.hemi.intensity = (0.38 - pOff * 0.14) * Math.max(0.35, roomMul);
+    sc.lampLight.intensity = lampOn ? 2.15 * roomMul : 0.0;
+    sc.lampShadeMat.emissiveIntensity = lampOn ? 0.76 * roomMul : 0.0;
+    sc.tvLight.intensity = (1.0 - pOff * 0.92) * 1.45 * roomMul * (0.94 + 0.06 * Math.sin(time * 6.5));
+    sc.hemi.intensity = (0.44 - pOff * 0.16) * Math.max(0.35, roomMul);
 
     // Standby red TV LED turns ON gently after shutdown!
     sc.standbyMat.opacity = d.tv3dStandbyLed !== false ? pOff * (0.65 + 0.35 * Math.sin(time * 2.4)) : 0.0;
@@ -445,28 +486,28 @@
     if (sc.viewerBody?.mat) sc.viewerBody.mat.color.setRGB(vLum, vLum * 0.94, vLum * 0.88);
     if (sc.viewerHand?.mat) sc.viewerHand.mat.color.setRGB(vLum, vLum * 0.94, vLum * 0.88);
     const pressWin = clamp(1.0 - Math.abs(p - (shutAt - 0.03)) / 0.06);
-    sc.remoteArm.position.y = 84 + pressWin * 2.4 + Math.sin(time * 1.1) * 0.35;
+    sc.remoteArm.position.y = 81 + pressWin * 2.4 + Math.sin(time * 1.1) * 0.35;
     sc.remoteArm.rotation.z = pressWin * 0.03;
     sc.irMat.opacity = pressWin * 0.82;
 
-    // Smooth camera choreography framing viewer silhouette + remote + full TV + console + lamp!
-    let cx = -8, cy = 88, cz = 104, lx = 4, ly = 84, lz = -124;
+    // Smooth camera choreography framing viewer + remote + LARGE TV + V-legs + console + plant + cropped yellow lamp!
+    let cx = 2, cy = 86, cz = 104, lx = 4, ly = 84, lz = -124;
     if (d._debugCam) {
       cx = d._debugCam.cx; cy = d._debugCam.cy; cz = d._debugCam.cz;
       lx = d._debugCam.lx; ly = d._debugCam.ly; lz = d._debugCam.lz;
     } else if (d.tv3dCamera === 'steady') {
-      cx = -6; cy = 88; cz = 102;
+      cx = 2; cy = 86; cz = 104;
     } else if (d.tv3dCamera === 'pan') {
-      cx = Math.sin(p * Math.PI * 2) * 26; cy = 88; cz = 98;
+      cx = Math.sin(p * Math.PI * 2) * 22; cy = 86; cz = 100;
     } else if (d.tv3dCamera === 'low') {
-      cx = -10; cy = 66; cz = lerp(108, 86, smooth(p)); ly = 90;
+      cx = -4; cy = 68; cz = lerp(108, 86, smooth(p)); ly = 88;
     } else if (d.tv3dCamera === 'orbit') {
-      const a = Math.sin(p * Math.PI * 2) * 0.22;
-      cx = Math.sin(a) * 226; cz = -124 + Math.cos(a) * 226; cy = 88;
+      const a = Math.sin(p * Math.PI * 2) * 0.20;
+      cx = Math.sin(a) * 226; cz = -124 + Math.cos(a) * 226; cy = 86;
     } else {
-      cx = lerp(-10, -2, smooth(p));
-      cy = lerp(90, 86, smooth(p));
-      cz = lerp(108, 82, smooth(p));
+      cx = lerp(0, 6, smooth(p));
+      cy = lerp(88, 84, smooth(p));
+      cz = lerp(106, 86, smooth(p));
     }
 
     const uc = st.userCam;
