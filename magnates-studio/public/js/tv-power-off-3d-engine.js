@@ -644,7 +644,7 @@
     const full3dGroup = new THREE.Group();
     full3dGroup.visible = false;
     const f3dState = {
-      ready: false, rigRoot: null, bones: {}, restQ: {}, irMat: null,
+      ready: false, rigRoot: null, bones: {}, restQ: {}, irMat: null, irMesh: null, remoteMesh: null,
       hairMats: [], tieMats: [], skinMats: [], earMeshes: [], hairLocksMeshes: []
     };
     if (THREE.GLTFLoader) {
@@ -657,6 +657,7 @@
             node.receiveShadow = true;
             if (node.isSkinnedMesh) node.frustumCulled = false;
             const nName = node.name || '';
+            if (nName.includes('RemoteControl')) f3dState.remoteMesh = node;
             const mats = Array.isArray(node.material) ? node.material : [node.material];
             // Match multi-material split primitives by BOTH node name and material name!
             mats.forEach(m => {
@@ -720,9 +721,10 @@
       });
     }
     const ir3dMat = new THREE.MeshBasicMaterial({ color: 0xffd2b8, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false });
-    const ir3d = new THREE.Mesh(new THREE.SphereGeometry(1.4, 12, 12), ir3dMat);
+    const ir3d = new THREE.Mesh(new THREE.SphereGeometry(1.1, 12, 12), ir3dMat);
     ir3d.position.set(-22, 65, -7); full3dGroup.add(ir3d);
     f3dState.irMat = ir3dMat;
+    f3dState.irMesh = ir3d;
     scene.add(full3dGroup);
 
     // Physical lighting with cast shadows (TV + Lamp + Ceiling + Left/Front Hair Rim)
@@ -969,8 +971,24 @@
       rotBone('lowerarm01.R', Math.sin(time * 1.1) * 0.025 - pressWin * 0.09, 0, 0);
       rotBone('handR', -0.06 - pressWin * 0.14, 0, 0);
       rotBone('wrist.R', Math.cos(time * 1.1) * 0.020 - pressWin * 0.14, 0, 0);
+      // Thumb presses the remote's power button during the shutdown window, with a tiny idle settle otherwise
+      rotBone('finger1-1.R', pressWin * 0.20 + Math.sin(time * 1.3) * 0.010, 0, 0);
+      rotBone('finger1-2.R', pressWin * 0.42, 0, 0);
+      rotBone('finger1-3.R', pressWin * 0.34, 0, 0);
     }
-    if (sc.f3dState?.irMat) sc.f3dState.irMat.opacity = pressWin * 0.88;
+    if (sc.f3dState?.irMat) {
+      sc.f3dState.irMat.opacity = pressWin * 0.88;
+      if (sc.f3dState.irMesh && sc.f3dState.remoteMesh) {
+        sc.f3dState.remoteMesh.updateWorldMatrix(true, false);
+        const box = new THREE.Box3().setFromObject(sc.f3dState.remoteMesh);
+        if (!box.isEmpty()) {
+          const c = new THREE.Vector3();
+          box.getCenter(c);
+          // Front tip toward the TV (-Z edge of the remote bounding box)
+          sc.f3dState.irMesh.position.set(c.x, c.y + 0.6, box.min.z - 0.6);
+        }
+      }
+    }
 
     // Camera Positioning: Starts cleanly at default camera position; supports full 4D free walk/look!
     let cx = 2, cy = 86, cz = 104, lx = 4, ly = 84, lz = -124;
