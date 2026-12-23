@@ -116,6 +116,8 @@
       uniforms: {
         uMap: { value: initTex },
         uHasMap: { value: initTex ? 1.0 : 0.0 },
+        uImgAspect: { value: 1.3333 },
+        uScreenAspect: { value: 206.0 / 112.5 },
         uCollapseV: { value: 0.0 },   // 0 = open, 1 = collapsed to thin horizontal beam
         uCollapseH: { value: 0.0 },   // 0 = full width, 1 = collapsed to bright center dot
         uPowerOff: { value: 0.0 },    // 0 = live ON, 1 = fully OFF smoked glass
@@ -131,8 +133,15 @@
       `,
       fragmentShader: `
         uniform sampler2D uMap;
-        uniform float uHasMap, uCollapseV, uCollapseH, uPowerOff, uGlare, uTime;
+        uniform float uHasMap, uImgAspect, uScreenAspect, uCollapseV, uCollapseH, uPowerOff, uGlare, uTime;
         varying vec2 vUv;
+        vec2 coverUv(vec2 p) {
+          float ratio = uScreenAspect / max(0.1, uImgAspect);
+          if (ratio > 1.0) {
+            return vec2(p.x, (p.y - 0.5) / ratio + 0.5);
+          }
+          return vec2((p.x - 0.5) * ratio + 0.5, p.y);
+        }
         void main() {
           vec2 uv = vUv;
           // Dark glossy smoked-glass reflection shown around collapsing beam & when TV is off
@@ -146,10 +155,11 @@
           vec2 cuv = (uv - 0.5) / vec2(sx, sy) + 0.5;
           float inBounds = step(0.0, cuv.x) * step(cuv.x, 1.0) * step(0.0, cuv.y) * step(cuv.y, 1.0);
 
-          // Sample live TV image (with cozy fallback fireplace gradient while loading)
+          // Sample live TV image using object-cover UV scaling (zero horizontal stretching!)
+          vec2 suv = coverUv(clamp(cuv, 0.0, 1.0));
           vec3 pic = vec3(0.28, 0.14, 0.06) + vec3(0.55, 0.25, 0.05) * (1.0 - cuv.y);
           if (uHasMap > 0.5 && inBounds > 0.5) {
-            pic = texture2D(uMap, clamp(cuv, 0.0, 1.0)).rgb;
+            pic = texture2D(uMap, clamp(suv, 0.0, 1.0)).rgb;
           }
           // Subtle living warmth & fireplace flicker when screen is ON
           float flicker = 0.96 + 0.04 * sin(uTime * 7.2) * sin(uTime * 3.1 + 1.4);
@@ -358,7 +368,7 @@
     viewerGroup.add(remoteArm);
     scene.add(viewerGroup);
 
-    // Mode 3 ('full-3d'): REAL 3D scanned woman (Blender-healed watertight Humano female + low ponytail + 3D remote!)
+    // Mode 3 ('full-3d'): REAL 3D scanned woman positioned to Ref height & scale + strand-textured raven hair/ponytail + sculpted 3D remote hand!
     const full3dGroup = new THREE.Group();
     full3dGroup.visible = false;
     const f3dState = { ready: false, mat: null, uniforms: null, remoteGrp: null, irMat: null };
@@ -368,43 +378,64 @@
       const map = vLoader.load(`${assetsBase}exec-female-seated-diffuse.webp`);
       const normalMap = vLoader.load(`${assetsBase}exec-female-seated-normal.webp`);
       const maskMap = vLoader.load(`${assetsBase}exec-female-seated-mask.webp`);
-      if (THREE.sRGBEncoding) map.encoding = THREE.sRGBEncoding;
+      const strandMap = vLoader.load(`${assetsBase}hair-bob-strand.webp`);
+      const strandNorm = vLoader.load(`${assetsBase}hair-bob-normal.webp`);
+      if (THREE.sRGBEncoding) { map.encoding = THREE.sRGBEncoding; strandMap.encoding = THREE.sRGBEncoding; }
       const u = {
         uMaskMap: { value: maskMap },
-        uHairCol: { value: new THREE.Color('#100b08') },
-        uShirtCol: { value: new THREE.Color('#162442') }, // Cozy dark navy crew-neck sweater matching REF
+        uHairCol: { value: new THREE.Color('#040303') }, // True raven-black hair matching REF [40, 30, 23]
+        uShirtCol: { value: new THREE.Color('#132444') }, // Deep cozy navy crew-neck top
         uTvGlow: { value: 1.0 }
       };
       const wMat = new THREE.MeshStandardMaterial({
-        map, normalMap, normalScale: new THREE.Vector2(0.9, 0.9),
-        color: new THREE.Color(0xffffff), roughness: 0.72, metalness: 0.03, side: THREE.DoubleSide
+        map, normalMap, normalScale: new THREE.Vector2(0.85, 0.85),
+        color: new THREE.Color(0xffffff), roughness: 0.74, metalness: 0.02, side: THREE.DoubleSide
       });
       wMat.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, u);
-        shader.fragmentShader = `uniform sampler2D uMaskMap;\nuniform vec3 uHairCol, uShirtCol;\nuniform float uTvGlow;\n` +
+        shader.vertexShader = `varying vec3 vObjPos;\n` + shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>\n vObjPos = position;`
+        );
+        shader.fragmentShader = `uniform sampler2D uMaskMap;\nuniform vec3 uHairCol, uShirtCol;\nuniform float uTvGlow;\nvarying vec3 vObjPos;\n` +
           shader.fragmentShader.replace(
             '#include <map_fragment>',
             `#include <map_fragment>
              vec3 sm = texture2D(uMaskMap, vUv).rgb;
-             float mHair = smoothstep(0.18, 0.65, sm.r);
-             float mSuit = smoothstep(0.18, 0.65, max(sm.g, sm.b));
+             // Force entire back skull, nape & trailing rear braid ribbon strictly behind collar into deep raven hair!
+             float rearSkull = smoothstep(116.5, 121.0, vObjPos.y) * smoothstep(1.2, 4.2, vObjPos.x);
+             float rearBraid = smoothstep(103.0, 108.0, vObjPos.y) * smoothstep(4.2, 7.2, vObjPos.x);
+             float mHair = max(max(rearSkull, rearBraid), smoothstep(0.06, 0.36, sm.r));
+             float aboveCollar = smoothstep(110.0, 113.5, vObjPos.y);
+             float mSuit = smoothstep(0.12, 0.52, max(sm.g, sm.b)) * (1.0 - aboveCollar) * (1.0 - mHair);
              float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
-             vec3 hCol = uHairCol * (0.45 + lum * 1.4) + vec3(0.04, 0.025, 0.015) * pow(max(0.0, lum), 1.4);
-             vec3 sCol = uShirtCol * (0.55 + lum * 1.05);
+             vec3 hCol = vec3(0.026, 0.021, 0.017) * (0.45 + lum * 0.92);
+             vec3 sCol = uShirtCol * (0.64 + lum * 1.15);
              diffuseColor.rgb = mix(diffuseColor.rgb, hCol, mHair);
-             diffuseColor.rgb = mix(diffuseColor.rgb, sCol, mSuit * (1.0 - mHair));
-             diffuseColor.rgb *= mix(0.42, 1.05, uTvGlow);`
+             diffuseColor.rgb = mix(diffuseColor.rgb, sCol, mSuit);
+             diffuseColor.rgb *= mix(0.36, 0.96, uTvGlow);`
           ).replace(
             '#include <emissivemap_fragment>',
             `#include <emissivemap_fragment>
              vec3 wn = normalize(normal + vec3(0.0,0.0,0.0001));
              vec3 wv = normalize(vViewPosition + vec3(0.0,0.0,0.0001));
-             float wf = pow(max(0.0001, 1.0 - clamp(abs(dot(wn, wv)), 0.0, 1.0)), 3.2);
-             totalEmissiveRadiance += vec3(0.95, 0.68, 0.38) * wf * (0.14 + 0.32 * uTvGlow);`
+             float wf = pow(max(0.0001, 1.0 - clamp(abs(dot(wn, wv)), 0.0, 1.0)), 3.8);
+             float mHairS = smoothstep(0.06, 0.36, texture2D(uMaskMap, vUv).r);
+             totalEmissiveRadiance += vec3(0.95, 0.68, 0.38) * wf * mix(0.10, 0.24, mHairS) * (0.14 + 0.30 * uTvGlow);`
           );
       };
       f3dState.mat = wMat;
       f3dState.uniforms = u;
+
+      // Rich deep raven-black sculpted hair shader with subtle strand grain (ZERO olive/tan tint!)
+      const sleekHairMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color('#070606'),
+        normalMap: strandNorm,
+        normalScale: new THREE.Vector2(0.42, 0.42),
+        roughness: 0.60,
+        metalness: 0.06,
+        side: THREE.DoubleSide
+      });
 
       const loadObj = url => new Promise(res => loader.load(url, o => res(o), undefined, () => res(null)));
       Promise.all([
@@ -412,29 +443,43 @@
       ]).then(([bodyObj]) => {
         if (!bodyObj) return;
         bodyObj.traverse(n => { if (n.isMesh) { n.material = wMat; n.castShadow = true; n.receiveShadow = true; } });
-        // Rear-recessed watertight dark espresso skull & nape core (ZERO blue patches!)
-        const hairDarkMat = new THREE.MeshStandardMaterial({ color: 0x0e0a08, roughness: 0.58, metalness: 0.08, side: THREE.DoubleSide });
-        const napeCap = new THREE.Mesh(new THREE.SphereGeometry(6.6, 24, 18), hairDarkMat);
-        napeCap.scale.set(0.92, 1.02, 0.90); napeCap.position.set(2.8, 129.0, -35.8);
-        bodyObj.add(napeCap);
-        const neckCore = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 4.4, 15.0, 16), hairDarkMat);
-        neckCore.position.set(4.6, 118.0, -36.8);
-        bodyObj.add(neckCore);
-        // Sleek sculpted dark ponytail matching original reference woman (ZERO intersecting artifacts!)
-        const ponyBase = new THREE.Mesh(new THREE.SphereGeometry(3.1, 18, 14), hairDarkMat);
-        ponyBase.scale.set(0.95, 1.15, 0.85);
-        ponyBase.position.set(8.2, 124.2, -37.2);
-        bodyObj.add(ponyBase);
-        const ponyTail = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 1.3, 18.0, 18), hairDarkMat);
-        ponyTail.position.set(10.0, 115.2, -38.0);
-        ponyTail.rotation.set(0.08, 0, -0.14);
-        bodyObj.add(ponyTail);
 
-        // Frame her cleanly at left edge three-quarter back view facing the TV!
+        // Tightly fitted raven-black crown cap, smooth rear nape volume, & tapered organic low ponytail!
+        const hairGrp = new THREE.Group();
+        hairGrp.position.set(1.6, 127.2, -34.4);
+        hairGrp.rotation.y = -1.224;
+        const crownCap = new THREE.Mesh(new THREE.SphereGeometry(7.3, 32, 24), sleekHairMat);
+        crownCap.scale.set(0.90, 1.03, 1.00);
+        crownCap.position.set(0.0, 0.8, -0.7);
+        hairGrp.add(crownCap);
+        const napeCover = new THREE.Mesh(new THREE.SphereGeometry(6.7, 26, 20), sleekHairMat);
+        napeCover.scale.set(0.86, 1.02, 0.84);
+        napeCover.position.set(0.0, -3.2, -2.6);
+        hairGrp.add(napeCover);
+        const hairTie = new THREE.Mesh(new THREE.TorusGeometry(2.15, 0.48, 10, 22), new THREE.MeshStandardMaterial({ color: 0x050506, roughness: 0.85 }));
+        hairTie.position.set(0.0, -3.4, -7.2);
+        hairTie.rotation.x = 0.28;
+        hairGrp.add(hairTie);
+        // Sculpted natural curving Lathe ponytail (thick plush gather -> soft tapered wisp tip, NO rigid cylinder!)
+        const pts = [];
+        for (let i = 0; i <= 16; i++) {
+          const t = i / 16;
+          const r = 2.35 * Math.sin(Math.min(0.92, 0.18 + t * 0.78) * Math.PI * 0.85) * (1.0 - t * 0.55) + 0.22;
+          pts.push(new THREE.Vector2(r, -t * 21.0));
+        }
+        const ponyGeo = new THREE.LatheGeometry(pts, 24);
+        const ponyTail = new THREE.Mesh(ponyGeo, sleekHairMat);
+        ponyTail.scale.set(0.92, 1.0, 0.76);
+        ponyTail.position.set(0.0, -3.5, -7.6);
+        ponyTail.rotation.x = 0.08;
+        hairGrp.add(ponyTail);
+        bodyObj.add(hairGrp);
+
+        // Position & rotate her cleanly at left foreground framing edge (crown at y ~16%, navy shoulder bottom-left!)
         const holder = new THREE.Group();
-        bodyObj.scale.set(1.04, 1.04, 1.04);
-        bodyObj.position.set(-64, -60, 22);
-        bodyObj.rotation.y = -2.06;
+        bodyObj.scale.set(1.42, 1.42, 1.42);
+        bodyObj.position.set(-70, -90, 20);
+        bodyObj.rotation.y = -1.86;
         holder.add(bodyObj);
         full3dGroup.add(holder);
         f3dState.ready = true;
@@ -442,41 +487,52 @@
       });
     }
 
-    // Real 3D sculpted forearm + hand + matte black remote control connected toward her shoulder!
+    // Anatomical 3D forearm + hand + remote positioned matching REF (overlapping bottom-left TV bezel!)
     const r3d = new THREE.Group();
-    r3d.position.set(-22, 46, -12);
-    const armSkinMat = new THREE.MeshStandardMaterial({ color: 0x7c5440, roughness: 0.72, metalness: 0.02 });
-    const remoteMat = new THREE.MeshStandardMaterial({ color: 0x0e0f14, roughness: 0.36, metalness: 0.42 });
-    const remoteBody = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.0, 17.5), remoteMat);
-    remoteBody.rotation.set(-0.48, -0.18, 0.10);
-    r3d.add(remoteBody);
-    const pwrBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.55, 12), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
-    pwrBtn.position.set(-1.1, 2.5, -4.6);
-    r3d.add(pwrBtn);
-    for (let r = 0; r < 5; r++) {
+    r3d.position.set(-16, 61, 10);
+    r3d.scale.set(1.26, 1.26, 1.26);
+    const armSkinMat = new THREE.MeshStandardMaterial({ color: 0xa6735b, roughness: 0.68, metalness: 0.02 });
+    const remoteMat = new THREE.MeshStandardMaterial({ color: 0x0f1014, roughness: 0.34, metalness: 0.42 });
+    // Remote tilted upright pointing into TV screen (-Z, +Y)
+    const rTilt = new THREE.Group();
+    rTilt.rotation.set(0.55, 0.14, 0.14); // Tilts top (+Y) forward toward -Z TV!
+    const remoteBody = new THREE.Mesh(new THREE.BoxGeometry(5.0, 20.5, 1.6), remoteMat);
+    rTilt.add(remoteBody);
+    const pwrBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.45, 12), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+    pwrBtn.rotation.x = Math.PI / 2;
+    pwrBtn.position.set(-1.2, 7.6, 0.95);
+    rTilt.add(pwrBtn);
+    for (let r = 0; r < 6; r++) {
       for (let c = -1; c <= 1; c++) {
-        const b = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.35, 1.0), new THREE.MeshStandardMaterial({ color: 0x353744, roughness: 0.5 }));
-        b.position.set(c * 1.2 + (r * 0.18), 1.5 - r * 0.5, -1.8 + r * 1.9);
-        b.rotation.x = -0.48;
-        r3d.add(b);
+        const b = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.0, 0.35), new THREE.MeshStandardMaterial({ color: 0x3b3d4a, roughness: 0.48 }));
+        b.position.set(c * 1.25, 5.2 - r * 1.75, 0.92);
+        rTilt.add(b);
       }
     }
-    const grip = new THREE.Mesh(new THREE.BoxGeometry(5.6, 3.8, 7.6), armSkinMat);
-    grip.position.set(1.2, -1.6, 3.8);
-    grip.rotation.set(-0.42, -0.15, 0.08);
-    r3d.add(grip);
-    const thumb = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.1, 4.6, 12), armSkinMat);
-    thumb.position.set(1.3, 0.7, -0.2);
-    thumb.rotation.set(0.95, 0.12, 0.16);
-    r3d.add(thumb);
-    const wrist = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.4, 24, 14), armSkinMat);
-    wrist.position.set(-3.2, -9.8, 12.6);
-    wrist.rotation.set(1.08, 0.24, -0.32);
-    r3d.add(wrist);
+    const palmArch = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.1, 7.4, 14), armSkinMat);
+    palmArch.scale.set(1.05, 1.0, 0.68);
+    palmArch.position.set(1.3, -4.8, -0.4);
+    rTilt.add(palmArch);
+    for (let f = 0; f < 4; f++) {
+      const fng = new THREE.Mesh(new THREE.CylinderGeometry(0.74, 0.66, 4.8, 10), armSkinMat);
+      fng.position.set(-1.5, -2.0 - f * 1.75, -0.2);
+      fng.rotation.z = Math.PI / 2;
+      rTilt.add(fng);
+    }
+    const thumb = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 1.0, 5.0, 12), armSkinMat);
+    thumb.position.set(1.6, -2.6, 1.05);
+    thumb.rotation.set(-0.22, 0.0, 0.42);
+    rTilt.add(thumb);
     const ir3dMat = new THREE.MeshBasicMaterial({ color: 0xffd2b8, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false });
-    const ir3d = new THREE.Mesh(new THREE.SphereGeometry(1.6, 12, 12), ir3dMat);
-    ir3d.position.set(-2.4, 5.2, -8.5);
-    r3d.add(ir3d);
+    const ir3d = new THREE.Mesh(new THREE.SphereGeometry(1.4, 12, 12), ir3dMat);
+    ir3d.position.set(0, 11.2, -0.2);
+    rTilt.add(ir3d);
+    r3d.add(rTilt);
+    // Forearm extending solidly DOWNWARD toward bottom-center-left edge (zero upside-down cylinder!)
+    const forearm = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 3.2, 26, 14), armSkinMat);
+    forearm.position.set(1.4, -19.5, 4.2);
+    forearm.rotation.set(-0.24, 0, -0.14);
+    r3d.add(forearm);
     f3dState.remoteGrp = r3d;
     f3dState.irMat = ir3dMat;
     full3dGroup.add(r3d);
@@ -562,7 +618,7 @@
     st.renderer.domElement.style.display = '';
     st.hud.style.display = '';
 
-    // Load exact user-configured TV screen texture (defaults to Santa by the fire!)
+    // Load exact user-configured TV screen texture (defaults to Santa by the fire) + preserve natural aspect!
     const screenUrl = d.screenUrl || '/assets/device-flythrough/santa-clean.webp';
     if (screenUrl && sc.loadedUrl !== screenUrl) {
       sc.loadedUrl = screenUrl;
@@ -570,6 +626,9 @@
         if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
         sc.screenMat.uniforms.uMap.value = tex;
         sc.screenMat.uniforms.uHasMap.value = 1.0;
+        if (tex.image && tex.image.width && tex.image.height) {
+          sc.screenMat.uniforms.uImgAspect.value = tex.image.width / tex.image.height;
+        }
         st.renderer.render(sc.scene, sc.camera);
       });
     }
@@ -619,7 +678,7 @@
     sc.irMat.opacity = pressWin * 0.82;
     if (sc.f3dState?.uniforms?.uTvGlow) sc.f3dState.uniforms.uTvGlow.value = lerp(1.0, 0.25, pOff) * Math.max(0.45, roomMul);
     if (sc.f3dState?.remoteGrp) {
-      sc.f3dState.remoteGrp.position.y = 46 + pressWin * 2.4 + Math.sin(time * 1.1) * 0.35;
+      sc.f3dState.remoteGrp.position.y = 61 + pressWin * 2.4 + Math.sin(time * 1.1) * 0.35;
       sc.f3dState.remoteGrp.rotation.x = pressWin * 0.06;
     }
     if (sc.f3dState?.irMat) sc.f3dState.irMat.opacity = pressWin * 0.88;
