@@ -18575,11 +18575,21 @@
         const charCostumes = Array.isArray(data.pm3dCharCostumes) && data.pm3dCharCostumes.length >= 7 ? data.pm3dCharCostumes : defCostumes;
         const charSuits = Array.isArray(data.pm3dCharSuits) && data.pm3dCharSuits.length >= 7 ? data.pm3dCharSuits : defSuits;
 
-        const hairSwatches = ['#0c0907', '#1e150e', '#2c1d13', '#4c2f1d', '#6e321b', '#5c1f1a', '#8c6239', '#b69258', '#b8ad99', '#d8d2c7', '#8e8f92', '#101522'];
-        const suitSwatches = ['#0e0b0a', '#151822', '#261b18', '#3b2024', '#192420', '#2b2d34'];
-        const chairSwatches = ['#191412', '#1f1b19', '#4a2f22', '#2b303a', '#4a3f37'];
-        const lightSwatches = ['#ffd494', '#ffcb8c', '#ffe4be', '#e6f0ff', '#a9c9ff'];
-        const swatchRow = (key, label, list, currentVal) => `<div style="display:flex;flex-direction:column;gap:6px;"><span style="${UI?.LB || ''}">${label}</span><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">${list.map(hex => `<button type="button" data-pm3d-swatch="${key}" data-hex="${hex}" style="width:20px;height:20px;border-radius:999px;border:1.5px solid ${String(currentVal).toLowerCase() === hex.toLowerCase() ? '#EDEBF2' : 'rgba(255,255,255,0.16)'};box-shadow:${String(currentVal).toLowerCase() === hex.toLowerCase() ? '0 0 0 2px #9668DB' : 'none'};background:${hex};cursor:pointer;padding:0;" aria-label="${hex}"></button>`).join('')}<input type="color" data-pm3d-field="${key}" value="${currentVal}" style="width:22px;height:22px;border:1px solid #36333F;border-radius:999px;background:transparent;padding:0;cursor:pointer;" aria-label="${label}"></div></div>`;
+        const hairSwatches = [
+          '#090706', '#140f0c', '#1e150e', '#2c1d13', '#3b2517', '#4c2f1d',
+          '#5e361f', '#6e321b', '#7d2f18', '#5c1f1a', '#8c6239', '#a47744',
+          '#b69258', '#cfa86b', '#d9be8c', '#b8ad99', '#d8d2c7', '#e8e4dc',
+          '#a6a8ad', '#787a80', '#4a4c52', '#5d343d', '#3a2232', '#101522'
+        ];
+        const suitSwatches = ['#0e0b0a', '#151822', '#261b18', '#3b2024', '#192420', '#2b2d34', '#1c1816', '#332e2c'];
+        const chairSwatches = ['#191412', '#1f1b19', '#4a2f22', '#2b303a', '#4a3f37', '#261c18'];
+        const lightSwatches = ['#ffd494', '#ffcb8c', '#ffe4be', '#fff1db', '#e6f0ff', '#a9c9ff'];
+        const swatchRow = (key, label, list, currentVal) => {
+          const customPicker = typeof window.tplBuildColorSwatchHtml === 'function'
+            ? `<div style="margin-top:2px;">${window.tplBuildColorSwatchHtml(key, 'Custom color', currentVal)}</div>`
+            : `<input type="color" data-pm3d-field="${key}" value="${currentVal}" style="width:22px;height:22px;border:1px solid #36333F;border-radius:999px;background:transparent;padding:0;cursor:pointer;" aria-label="${label}">`;
+          return `<div style="display:flex;flex-direction:column;gap:6px;"><span style="${UI?.LB || ''}">${label}</span><div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">${list.map(hex => `<button type="button" data-pm3d-swatch="${key}" data-hex="${hex}" style="width:18px;height:18px;border-radius:999px;border:1.5px solid ${String(currentVal).toLowerCase() === hex.toLowerCase() ? '#EDEBF2' : 'rgba(255,255,255,0.16)'};box-shadow:${String(currentVal).toLowerCase() === hex.toLowerCase() ? '0 0 0 2px #9668DB' : 'none'};background:${hex};cursor:pointer;padding:0;" aria-label="${hex}"></button>`).join('')}</div>${customPicker}</div>`;
+        };
         const toggle3d = (key, label, checked) => `<label style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#DDD9EE;cursor:pointer;"><span>${label}</span><input type="checkbox" data-pm3d-field="${key}" class="ts-uni-switch" ${checked ? 'checked' : ''}></label>`;
         const sel3d = (key, label, opts, val) => `<div style="display:flex;flex-direction:column;gap:6px;"><span style="${UI?.LB || ''}">${label}</span><select data-pm3d-field="${key}" style="${UI?.IN || ''}height:36px;cursor:pointer;">${opts.map(([v, t]) => `<option value="${v}" ${String(v) === String(val) ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`;
         const finishes = [['bronze', 'Dark Bronze'], ['chrome', 'Polished Chrome'], ['brass', 'Brushed Brass'], ['matte-black', 'Matte Graphite']];
@@ -18715,6 +18725,13 @@
             window.tplRenderContextualInspector?.('power-meeting');
           });
         });
+        if (typeof window.tplWireColorPickers === 'function') {
+          window.tplWireColorPickers(container, (key, hex) => {
+            if (key === 'pm3dActiveSuit') setPm({ pm3dCharSuits: setCharArr('pm3dCharSuits', defSuits, hex) });
+            else if (key === 'pm3dActiveHairColor') setPm({ pm3dCharHairColors: setCharArr('pm3dCharHairColors', defHairCols, hex) });
+            else setPm({ [key]: hex });
+          });
+        }
         UI?.bindRange(container, '#pm3d-rng-speed', '%', v => setPm({ pm3dSpeed: v }));
         UI?.bindRange(container, '#pm3d-rng-stand', '%', v => setPm({ pm3dStandBlend: v }));
         UI?.bindRange(container, '#pm3d-rng-gest', '%', v => setPm({ pm3dGestureSpeed: v }));

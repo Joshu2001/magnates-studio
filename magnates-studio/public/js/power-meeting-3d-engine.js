@@ -1062,7 +1062,7 @@
 
     // Soft neutral contact-shadow decal material for grounded folders, glasses & chair bases
     const contactTex = makeContactShadowTex(THREE);
-    const contactMat = new THREE.MeshBasicMaterial({ map: contactTex, transparent: true, opacity: 0.44, depthWrite: false });
+    const contactMat = new THREE.MeshBasicMaterial({ map: contactTex, transparent: true, opacity: 0.56, depthWrite: false });
     const addContactShadow = (parent, x, y, z, sx, sz) => {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(sx, sz), contactMat);
       m.rotation.x = -Math.PI / 2;
@@ -1202,7 +1202,7 @@
         uSuitColor: { value: new THREE.Color(initSuit || '#0e0b0a') },
         uShroud: { value: clamp((initShroud ?? 88) / 100) },
         uRimCol: { value: new THREE.Color('#eba958') },
-        uRimPow: { value: 3.3 },
+        uRimPow: { value: 3.6 },
         uReveal: { value: 0.0 }
       };
       const mat = new THREE.MeshStandardMaterial({
@@ -1251,7 +1251,7 @@
            float rNdv = clamp(abs(dot(safeN, safeV)), 0.0, 1.0);
            float rFres = pow(max(0.0001, 1.0 - rNdv), max(1.0, uRimPow));
            float hRimBoost = mix(1.0, 1.55, smoothstep(0.18, 0.65, texture2D(uMaskMap, vUv).r));
-           totalEmissiveRadiance += uRimCol * rFres * hRimBoost * mix(0.32, 0.14, uReveal);`
+           totalEmissiveRadiance += uRimCol * rFres * hRimBoost * mix(0.28, 0.13, uReveal);`
         );
       };
       mat.userData.segUniforms = uniforms;
@@ -1506,8 +1506,8 @@
             // Solid dark sweater-collar & nape fill tucked cleanly inside torso (zero edge peeking!)
             const patchMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(initSuit || '#080605').multiplyScalar(0.65), roughness: 0.88 });
             const backPatch = new THREE.Mesh(new THREE.SphereGeometry(5.6, 16, 12), patchMat);
-            backPatch.scale.set(0.65, 1.05, 0.36);
-            backPatch.position.set(2.4, 108.0, -34.8);
+            backPatch.scale.set(0.68, 1.12, 0.34);
+            backPatch.position.set(2.4, 109.5, -34.8);
             backPatch.rotation.y = -1.224;
             bodyNoBraid.add(backPatch);
             bodyBraid.visible = (initStyle === 'scanned');
@@ -1920,10 +1920,10 @@
               sg.bodyNoBraid.visible = (hs !== 'scanned');
             }
             const leanExtra = pName === 'lean-in' ? 0.08 : 0;
-            const breathe = Math.sin(time * 1.25 * gSpeed + sg.phase) * 0.012;
-            const sway = Math.sin(time * 0.65 * gSpeed + sg.phase * 1.3) * 0.008;
+            const breathe = Math.sin(time * 0.92 * gSpeed + sg.phase) * 0.008;
+            const sway = Math.sin(time * 0.48 * gSpeed + sg.phase * 1.3) * 0.005;
             sg.clone.rotation.x = sg.baseTilt + leanExtra + breathe;
-            sg.clone.rotation.y = Math.sin(time * 0.45 * gSpeed + sg.phase * 1.7) * 0.038;
+            sg.clone.rotation.y = Math.sin(time * 0.32 * gSpeed + sg.phase * 1.7) * 0.024;
             sg.clone.rotation.z = sway;
           }
         });
