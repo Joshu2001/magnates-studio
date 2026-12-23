@@ -167,7 +167,13 @@
       viewOriginX:draft.viewOriginX ?? .5, viewOriginY:draft.viewOriginY ?? .5 });
   }
   function sceneDuration(id, base = 2) {
-    if (id === 'freak-show-circus-25d') return settings(id).freakScene === window.CarnivalArchive.scene ? 18 : 12;
+    if (id === 'freak-show-phoenix-rise') return window.PhoenixRise?.duration || 5.5;
+    if (id === 'freak-show-circus-25d') {
+      const fs = settings(id).freakScene;
+      if (fs === window.CarnivalArchive.scene) return 18;
+      if (window.PhoenixRise && fs === window.PhoenixRise.scene) return window.PhoenixRise.duration || 5.5;
+      return 12;
+    }
     if (id === 'mask-reveal') return Number(settings(id).irisDuration);
     if (id === 'paper-cutout-transitions') return base * window.EditorialStage.paperTiming(settings(id)).scale;
     if (id === 'tension-text') {
@@ -183,7 +189,7 @@
     return c.reveal === 'Left slide' ? Math.max(base, 2 * c.revealAt + c.revealTime + .25) : base;
   }
   function syncDuration(id, root) {
-    if (!root || ![punch, 'tension-text', 'flash-frame', 'paper-cutout-transitions', 'mask-reveal', 'freak-show-circus-25d'].includes(id)) return;
+    if (!root || ![punch, 'tension-text', 'flash-frame', 'paper-cutout-transitions', 'mask-reveal', 'freak-show-circus-25d', 'freak-show-phoenix-rise'].includes(id)) return;
     const duration = sceneDuration(id, id === 'paper-cutout-transitions' ? 1 : id === 'tension-text' ? 3 : 2);
     root.dataset.duration = duration;
     if (window.topCustomizerState) window.topCustomizerState.duration = duration;
@@ -611,7 +617,7 @@
     root.className = 'motion-template-effect';
     root.dataset.effect = tpl.id;
     root.dataset.duration = String(tpl.previewDuration || parseFloat(tpl.timeToApply) || 2);
-    if (['paper-cutout-transitions', 'freak-show-circus-25d'].includes(tpl.id)) {
+    if (['paper-cutout-transitions', 'freak-show-circus-25d', 'freak-show-phoenix-rise'].includes(tpl.id)) {
       root.dataset.duration = sceneDuration(tpl.id, Number(root.dataset.duration));
     }
     const media = [punch, mono].includes(tpl.id) ? tpl.defaultImage : tpl.secondaryImage || tpl.defaultImage;

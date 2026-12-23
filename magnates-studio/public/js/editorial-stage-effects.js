@@ -553,8 +553,9 @@
   ];
 
   const archive = window.CarnivalArchive;
+  const phoenixRise = window.PhoenixRise;
   const freakShowFields = [
-    ['freakScene', 'Scene', ['Circus Stage', archive.scene]],
+    ['freakScene', 'Scene', ['Circus Stage', archive.scene, ...(phoenixRise ? [phoenixRise.scene] : [])]],
     ['freakTitle','Impact word','LIES'],
     ['freakTextColor','Impact word color','#f5f0e6'],
     photo('freakStageBackdrop','Replace circus stage backdrop'),
@@ -591,7 +592,8 @@
       range('alpinePeopleScale','Nearby people size',1,6,4,.1)
     ],
     'sky-drop-report': skyDropFields,
-    'freak-show-circus-25d': [...freakShowFields, ...archive.fields],
+    'freak-show-circus-25d': [...freakShowFields, ...archive.fields, ...(phoenixRise?.fields || [])],
+    'freak-show-phoenix-rise': [...(phoenixRise?.fields || [])],
     'carnival-archive-reveal': [...archive.fields],
     'cinematic-parallax-reveal': [...(window.CinematicParallaxReveal?.fields || [])],
     'whoosh-slide': [
@@ -5181,6 +5183,8 @@
       drawSkyDrop(ctx,w,h,c,seconds,time);
     } else if (tpl.id === 'carnival-archive-reveal' || (tpl.id === 'freak-show-circus-25d' && c.freakScene === archive.scene)) {
       archive.draw(ctx, w, h, c, time, loadImage);
+    } else if (phoenixRise && (tpl.id === 'freak-show-phoenix-rise' || (tpl.id === 'freak-show-circus-25d' && c.freakScene === phoenixRise.scene))) {
+      phoenixRise.draw(ctx, w, h, c, time, loadImage);
     } else if (tpl.id === 'cinematic-parallax-reveal' && window.CinematicParallaxReveal) {
       window.CinematicParallaxReveal.draw(ctx, w, h, c, time, loadImage);
     } else if (tpl.id === 'freak-show-circus-25d') {

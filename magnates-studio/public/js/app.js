@@ -28351,6 +28351,21 @@ const EFFECT_TEMPLATES_DATA = [
     previewGradient: 'linear-gradient(130deg, #3b0d0c, #b45309)'
   },
   {
+    id: 'freak-show-phoenix-rise',
+    title: 'Phoenix Rise 2.5D',
+    category: 'Cinematic',
+    origCategory: 'Cinematic',
+    badge: '2.5D Sequel',
+    difficulty: 'Editable',
+    timeToApply: '5.5 sec',
+    duration: 5.5,
+    previewDuration: 5.5,
+    description: 'Natural continuation after the circus fire: golden flash clears into a grand auditorium as fiery phoenix wings flare behind the showman and a cheering crowd rises.',
+    tags: ['Circus', 'Phoenix', '2.5D', 'Cutout', 'Fire', 'Crowd', 'Documentary'],
+    defaultImage: '/assets/phoenix-rise/preview.webp',
+    previewGradient: 'linear-gradient(130deg, #451a03, #f59e0b)'
+  },
+  {
     id: 'sky-drop-report',
     title: 'Sky Drop Report',
     category: 'Intro',
