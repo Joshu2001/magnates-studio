@@ -644,9 +644,24 @@
             if (node.isSkinnedMesh) node.frustumCulled = false;
             const nName = node.name || '';
             const mats = Array.isArray(node.material) ? node.material : [node.material];
-            if (nName.includes('HairScalp') || nName.includes('HairLocks')) {
-              mats.forEach(m => { if (m) { m.transparent = nName.includes('HairLocks'); m.alphaTest = nName.includes('HairLocks') ? 0.35 : 0; m.side = THREE.DoubleSide; hairMatSet.add(m); } });
-              if (nName.includes('HairLocks') && node.geometry?.attributes?.position) {
+            // Match multi-material split primitives by BOTH node name and material name!
+            mats.forEach(m => {
+              if (!m) return;
+              const mn = m.name || '';
+              if (mn.includes('RavenHair') || mn.includes('girl hair')) {
+                m.side = THREE.DoubleSide;
+                hairMatSet.add(m);
+              } else if (mn.includes('HairTie')) {
+                tieMatSet.add(m);
+              } else if (mn.includes('WomanBodySkin') || mn.includes('WomanSkin') || mn.includes('WomanEar') || mn.includes('WomanHead')) {
+                skinMatSet.add(m);
+              } else if (mn.includes('NavyShirt') || mn.includes('DarkPants')) {
+                m.side = THREE.DoubleSide;
+              }
+            });
+            if (nName.includes('HairScalp') || nName.includes('HairLocks') || nName.includes('HairPony')) {
+              mats.forEach(m => { if (m) { m.transparent = nName.includes('HairLocks') || nName.includes('HairPony'); m.alphaTest = 0.25; m.side = THREE.DoubleSide; hairMatSet.add(m); } });
+              if ((nName.includes('HairLocks') || nName.includes('HairPony')) && node.geometry?.attributes?.position) {
                 f3dState.hairLocksMesh = node;
                 node.userData.origPos = new Float32Array(node.geometry.attributes.position.array);
                 node.userData.lastLen = 1.0;
@@ -664,10 +679,6 @@
                 node.userData.earPivot = [sx / cnt, sy / cnt, sz / cnt];
                 node.userData.lastScale = 1.0;
               }
-            } else if (nName.includes('HeadFace')) {
-              mats.forEach(m => { if (m) skinMatSet.add(m); });
-            } else {
-              mats.forEach(m => { if (m && m.name === 'WomanSkin') skinMatSet.add(m); });
             }
           }
           if (node.isBone) {
@@ -678,9 +689,9 @@
         f3dState.hairMats = [...hairMatSet];
         f3dState.tieMats = [...tieMatSet];
         f3dState.skinMats = [...skinMatSet];
-        model.scale.set(0.86, 0.86, 0.86);
-        model.position.set(-39.5, -12.5, 33.5);
-        model.rotation.y = -0.14;
+        model.scale.set(0.96, 0.96, 0.96);
+        model.position.set(-36, -40.5, 42);
+        model.rotation.y = -0.15;
         full3dGroup.add(model);
         f3dState.rigRoot = model;
         f3dState.ready = true;
@@ -930,9 +941,12 @@
         b[name].quaternion.copy(rq[name]).multiply(q);
       };
       rotBone('chest', Math.sin(time * 1.1) * 0.012, 0.02, 0);
+      rotBone('spine03', Math.sin(time * 1.1) * 0.010, 0.01, 0);
       rotBone('head', 0.02 + Math.sin(time * 0.6) * 0.010, -0.02, 0);
       rotBone('forearmR', -0.14 - pressWin * 0.09, 0, 0);
+      rotBone('lowerarm01.R', -pressWin * 0.08, 0, 0);
       rotBone('handR', -0.06 - pressWin * 0.14, 0, 0);
+      rotBone('wrist.R', -pressWin * 0.12, 0, 0);
     }
     if (sc.f3dState?.irMat) sc.f3dState.irMat.opacity = pressWin * 0.88;
 
