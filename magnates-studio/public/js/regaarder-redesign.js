@@ -9386,6 +9386,33 @@ setInterval(() => {
     `;
     const activeTplId = ((typeof topCustomizerState !== 'undefined' ? topCustomizerState : window.topCustomizerState)?.currentTpl?.id) || '';
     const scrollHost = menu.querySelector('.rg-cta-scroll');
+    // Phoenix Rise quick layer-depth actions (Bring crowd to front / Send crowd to back)
+    const activeCtxData = activeTplId ? (window.tplGetContextualData?.(activeTplId)?.motionEffect || {}) : {};
+    if (window.PhoenixRise?.matches?.(activeTplId, activeCtxData) && scrollHost) {
+      const depthWrap = document.createElement('div');
+      depthWrap.innerHTML = `
+        <div class="rg-cta-group-label">Crowd Depth</div>
+        <button type="button" class="rg-cta-item" data-phoenix-depth="In Front Only">Bring crowd to front</button>
+        <button type="button" class="rg-cta-item" data-phoenix-depth="Behind Only">Send crowd to back</button>
+        <button type="button" class="rg-cta-item" data-phoenix-depth="Front + Behind (Video)">Front + Behind (Video)</button>
+        <div class="rg-cta-sep"></div>
+      `;
+      depthWrap.querySelectorAll('[data-phoenix-depth]').forEach(btn => {
+        btn.addEventListener('click', ev => {
+          ev.stopPropagation();
+          const mode = btn.getAttribute('data-phoenix-depth');
+          const draft = window.tplGetContextualData?.(activeTplId)?.motionEffect || {};
+          window.tplSetContextualData?.(activeTplId, { motionEffect: { ...draft, phoenixCrowdDepth: mode } });
+          const sel = document.getElementById('motion-effect-phoenixCrowdDepth');
+          if (sel) sel.value = mode;
+          const stage = document.getElementById('tpl-modal-preview-stage');
+          const root = stage?.querySelector('.motion-template-effect');
+          if (stage && root) window.MotionTemplateEffects?.step?.(stage, activeTplId, Number(root.dataset.time || 0));
+          closeMenu();
+        });
+      });
+      scrollHost.prepend(depthWrap);
+    }
     if (window.RegaarderStudioPreviewFx && scrollHost) {
       scrollHost.appendChild(window.RegaarderStudioPreviewFx.buildContextMenuSection(menu, activeTplId, closeMenu));
     }

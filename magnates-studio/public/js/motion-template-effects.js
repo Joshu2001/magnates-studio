@@ -1087,7 +1087,7 @@
         canvas.style.background=c.sceneBackdrop==='Black preview'?'#000':'';
         const fly = window.EditorialFlythrough?.fields[id] && host.id === 'tpl-modal-preview-stage';
         if (fly && window.topCustomizerState?.isPlaying) root.flyCamera = null;
-        const impact = (id === 'color-impact' || id === 'background-handoff' || id === 'alpine-scale-story' || id === 'cinematic-parallax-reveal') && canvas.closest('#tpl-modal-preview-stage');
+        const impact = (id === 'color-impact' || id === 'background-handoff' || id === 'alpine-scale-story' || id === 'cinematic-parallax-reveal' || id === 'freak-show-phoenix-rise' || (id === 'freak-show-circus-25d' && c.freakScene === window.PhoenixRise?.scene)) && canvas.closest('#tpl-modal-preview-stage');
         if (impact) root.impactFrame = [];
         const frame = renderer(id).draw(ctx,canvas.width,canvas.height,root.motionTemplate,
           fly ? {...c, flyLayers:root.flyDragLayers || c.flyLayers, liveCamera: root.flyCamera, inspectZoom: root.flyZoom, selectedLayer: root.flySelected} : impact
