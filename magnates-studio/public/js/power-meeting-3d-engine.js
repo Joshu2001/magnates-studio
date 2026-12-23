@@ -1194,7 +1194,7 @@
 
     // Custom per-part segmentation shader (R=Hair, G=Suit/Dress, B=Shirt/Trousers)
     // Adds skin pore micro-relief, warm subsurface scatter rim, independent hair color & deep noir shadows!
-    function createSegmentedHumanMat(map, normalMap, maskMap, initHair, initSuit, initShroud) {
+    function createSegmentedHumanMat(map, normalMap, maskMap, initHair, initSuit, initShroud, isSkinned = false) {
       const uniforms = {
         uMaskMap: { value: maskMap },
         uSkinMicro: { value: skinMicroTex },
@@ -1211,7 +1211,8 @@
         normalScale: new THREE.Vector2(0.95, 0.95),
         color: new THREE.Color(0xffffff),
         roughness: 0.76,
-        metalness: 0.02
+        metalness: 0.02,
+        skinning: !!isSkinned
       });
       mat.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, uniforms);
@@ -1450,7 +1451,7 @@
           });
           const loadObjP = (url) => new Promise(res => objLoader.load(url, o => res(o), undefined, () => res(null)));
           Promise.all([
-            loadObjP(`${assetsBase}hair-bob.obj`),
+            loadObjP(`${assetsBase}hair-bob-refined.obj`),
             loadTexP(`${assetsBase}hair-bob-strand.webp`, true),
             loadTexP(`${assetsBase}hair-bob-normal.webp`, false)
           ]).then(([obj, hMap, hNorm]) => resolve(obj ? { obj, map: hMap, normalMap: hNorm } : null));
@@ -1461,64 +1462,203 @@
       // EXACT vertex-measured head axes:
       //   exec-female-seated: head center=(1.57, 126.8, -34.48), facing yaw = -1.224 rad (-70.1 deg)!
       //   exec-male-upper:    head center=(1.91, 84.0, 3.68),    facing yaw =  0.0 rad!
+      // Safe Three.js r128 SkeletonUtils.clone equivalent so every seat owns an independent skeleton!
+      const cloneSkinnedGLTF = (source) => {
+        const sourceLookup = new Map();
+        const cloneLookup = new Map();
+        const clone = source.clone(true);
+        const parallelTraverse = (a, b, cb) => {
+          cb(a, b);
+          for (let i = 0; i < a.children.length; i++) parallelTraverse(a.children[i], b.children[i], cb);
+        };
+        parallelTraverse(source, clone, (srcNode, clnNode) => {
+          sourceLookup.set(clnNode, srcNode);
+          cloneLookup.set(srcNode, clnNode);
+        });
+        clone.traverse((node) => {
+          if (!node.isSkinnedMesh) return;
+          const srcMesh = sourceLookup.get(node);
+          const srcSkel = srcMesh && srcMesh.skeleton;
+          if (!srcSkel) return;
+          node.skeleton = new THREE.Skeleton(
+            srcSkel.bones.map(b => cloneLookup.get(b) || b),
+            srcSkel.boneInverses.map(m => m.clone())
+          );
+          node.bindMatrix.copy(srcMesh.bindMatrix);
+          node.bindMatrixInverse.copy(srcMesh.bindMatrixInverse);
+        });
+        return clone;
+      };
+      const loadBlenderMaleGLB = () => {
+        if (!THREE.GLTFLoader) return Promise.resolve(null);
+        const ck = 'blglb:exec-male-blender-rigged';
+        if (objCache[ck]) return objCache[ck];
+        const gltfLoader = new THREE.GLTFLoader();
+        objCache[ck] = new Promise((resolve) => {
+          const loadTexNoFlip = (url, srgb) => {
+            const t = texLoader.load(url);
+            t.flipY = false; // glTF exported UVs expect flipY=false!
+            if (srgb && THREE.sRGBEncoding) t.encoding = THREE.sRGBEncoding;
+            return t;
+          };
+          const map = loadTexNoFlip(`${assetsBase}exec-male-diffuse.webp`, true);
+          const normalMap = loadTexNoFlip(`${assetsBase}exec-male-normal.webp`, false);
+          const maskMap = loadTexNoFlip(`${assetsBase}exec-male-mask.webp`, false);
+          gltfLoader.load(`${assetsBase}exec-male-blender-rigged.glb`, g => resolve({ gltf: g, map, normalMap, maskMap }), undefined, () => resolve(null));
+        });
+        return objCache[ck];
+      };
+      // Character-local world-space Euler delta controller (immune to Blender bone roll!)
+      const createBlenderRigCtrl = (rigRoot) => {
+        const bones = {};
+        const restCharQ = {};
+        rigRoot.updateMatrixWorld(true);
+        const holderParent = rigRoot.parent;
+        const invHolderQ = new THREE.Quaternion();
+        if (holderParent) holderParent.getWorldQuaternion(invHolderQ).invert();
+        rigRoot.traverse(o => {
+          if (o.isBone) {
+            bones[o.name] = o;
+            const wq = new THREE.Quaternion();
+            o.getWorldQuaternion(wq);
+            restCharQ[o.name] = invHolderQ.clone().multiply(wq);
+          }
+        });
+        const restHipsPos = bones.hips ? bones.hips.position.clone() : new THREE.Vector3();
+        const qDelta = new THREE.Quaternion();
+        const qTargetC = new THREE.Quaternion();
+        const qParentC = new THREE.Quaternion();
+        const qInvH = new THREE.Quaternion();
+        const eTmp = new THREE.Euler(0, 0, 0, 'YXZ');
+        const setCharRot = (name, rx, ry, rz) => {
+          const b = bones[name];
+          if (!b || !b.parent || !restCharQ[name]) return;
+          eTmp.set(rx, ry, rz, 'YXZ');
+          qDelta.setFromEuler(eTmp);
+          qTargetC.copy(qDelta).multiply(restCharQ[name]);
+          if (holderParent) holderParent.getWorldQuaternion(qInvH).invert();
+          else qInvH.identity();
+          b.parent.updateWorldMatrix(true, false);
+          b.parent.getWorldQuaternion(qParentC);
+          qParentC.premultiply(qInvH);
+          b.quaternion.copy(qParentC.invert()).multiply(qTargetC);
+          b.updateMatrixWorld(true);
+        };
+        const applyPose = (poseName, standBlend, time, phase, charIdx) => {
+          const s = clamp(standBlend || 0);
+          const sit = 1.0 - s;
+          const isLean = poseName === 'lean-in' || charIdx === 2;
+          const breathe = Math.sin(time * 0.92 + phase) * 0.010;
+          const nod = Math.sin(time * 0.55 + phase * 1.4) * 0.020;
+          const turn = Math.sin(time * 0.32 + phase * 1.7) * 0.032;
+          if (bones.hips) {
+            bones.hips.position.set(restHipsPos.x, restHipsPos.y - 38.0 * sit, restHipsPos.z - 2.0 * sit);
+            bones.hips.updateMatrixWorld(true);
+          }
+          // Natural seated legs (thighs forward, shins down)
+          setCharRot('thighL', -1.48 * sit, -0.05 * sit, 0);
+          setCharRot('thighR', -1.48 * sit,  0.05 * sit, 0);
+          setCharRot('shinL',   0.04 * sit, 0, 0);
+          setCharRot('shinR',   0.04 * sit, 0, 0);
+          setCharRot('footL',   0, 0, 0);
+          setCharRot('footR',   0, 0, 0);
+          // Calm executive posture & breathing
+          const lean = (isLean ? 0.14 : 0.06) * sit + breathe;
+          setCharRot('spine', lean * 0.45, turn * 0.12, 0);
+          setCharRot('chest', lean * 0.55, turn * 0.18, 0);
+          setCharRot('neck', -lean * 0.25 + nod * 0.4, turn * 0.28, 0);
+          setCharRot('head', -lean * 0.18 + nod * 0.6, turn * 0.42, 0);
+          // Clean subtle natural resting arms using Blender's bone-heat weights (minimizes fused-scan hip stretch!)
+          const wave = Math.sin(time * 0.7 + phase * 1.2) * 0.012;
+          setCharRot('upperarmL', (-0.42 - (isLean ? 0.06 : 0)) * sit + wave, -0.04 * sit, -0.03 * sit);
+          setCharRot('upperarmR', (-0.42 - (isLean ? 0.06 : 0)) * sit + wave,  0.04 * sit,  0.03 * sit);
+          setCharRot('forearmL',  (-0.56 + (isLean ? 0.04 : 0)) * sit - wave * 0.3, -0.10 * sit, 0);
+          setCharRot('forearmR',  (-0.56 + (isLean ? 0.04 : 0)) * sit - wave * 0.3,  0.10 * sit, 0);
+          setCharRot('handL',     -0.25 * sit, -0.04 * sit, 0);
+          setCharRot('handR',     -0.25 * sit,  0.04 * sit, 0);
+          rigRoot.updateMatrixWorld(true);
+        };
+        return { bones, applyPose };
+      };
+
       const seatConfig = [
-        { key: 'exec-male',          obj: 'exec-male-upper',    yOff: 28.8, sc: 0.70, ryExtra:  0.00, zOff: -3.0, tilt: 0.04, headPos: [1.95, 84.2, 3.8],    bobSc: 108, bobRy:  0.00,  bunPos: [1.95, 89.0, -4.5],  isFemale: false },
-        { key: 'exec-male',          obj: 'exec-male-upper',    yOff: 29.8, sc: 0.60, ryExtra:  0.14, zOff: -3.5, tilt: 0.08, headPos: [1.95, 84.2, 3.8],    bobSc: 108, bobRy:  0.00,  bunPos: [1.95, 89.0, -4.5],  isFemale: false },
-        { key: 'exec-male',          obj: 'exec-male-upper',    yOff: 29.8, sc: 0.60, ryExtra:  0.06, zOff: -3.5, tilt: 0.10, headPos: [1.95, 84.2, 3.8],    bobSc: 108, bobRy:  0.00,  bunPos: [1.95, 89.0, -4.5],  isFemale: false },
+        { key: 'exec-male',          yOff:  0.0, sc: 0.72, ryExtra:  0.00, zOff: -4.0, tilt: 0.00, headPos: [1.1, 173.8, 5.8],    bobSc: 108, bobRy:  0.00,  bunPos: [1.1, 178.0, -3.5],  isFemale: false },
+        { key: 'exec-male',          yOff:  0.0, sc: 0.63, ryExtra:  0.14, zOff: -2.0, tilt: 0.00, headPos: [1.1, 173.8, 5.8],    bobSc: 108, bobRy:  0.00,  bunPos: [1.1, 178.0, -3.5],  isFemale: false },
+        { key: 'exec-male',          yOff:  0.0, sc: 0.64, ryExtra:  0.06, zOff: -2.0, tilt: 0.00, headPos: [1.1, 173.8, 5.8],    bobSc: 108, bobRy:  0.00,  bunPos: [1.1, 178.0, -3.5],  isFemale: false },
         { key: 'exec-female-seated', obj: 'exec-female-seated', yOff:  2.4, sc: 0.62, ryExtra: -0.22, zOff: 13.5, tilt: 0.04, headPos: [2.4, 127.0, -34.2], bobSc: 112, bobRy: -1.224, bunPos: [7.2, 131.6, -36.0], isFemale: true  },
-        { key: 'exec-male',          obj: 'exec-male-upper',    yOff: 29.8, sc: 0.60, ryExtra: -0.06, zOff: -3.5, tilt: 0.08, headPos: [1.95, 84.2, 3.8],   bobSc: 108, bobRy:  0.00,  bunPos: [1.95, 89.0, -4.5],  isFemale: false },
+        { key: 'exec-male',          yOff:  0.0, sc: 0.64, ryExtra: -0.06, zOff: -2.0, tilt: 0.00, headPos: [1.1, 173.8, 5.8],    bobSc: 108, bobRy:  0.00,  bunPos: [1.1, 178.0, -3.5],  isFemale: false },
         { key: 'exec-female-seated', obj: 'exec-female-seated', yOff:  2.4, sc: 0.62, ryExtra:  0.14, zOff: 13.5, tilt: 0.05, headPos: [2.4, 127.0, -34.2], bobSc: 112, bobRy: -1.224, bunPos: [7.2, 131.6, -36.0], isFemale: true  },
-        { key: 'exec-male',          obj: 'exec-male-upper',    yOff: 29.8, sc: 0.60, ryExtra: -0.14, zOff: -3.5, tilt: 0.08, headPos: [1.95, 84.2, 3.8],    bobSc: 108, bobRy:  0.00,  bunPos: [1.95, 89.0, -4.5],  isFemale: false }
+        { key: 'exec-male',          yOff:  0.0, sc: 0.63, ryExtra: -0.14, zOff: -2.0, tilt: 0.00, headPos: [1.1, 173.8, 5.8],    bobSc: 108, bobRy:  0.00,  bunPos: [1.1, 178.0, -3.5],  isFemale: false }
       ];
       const defHColors = defaults.pm3dCharHairColors;
       const defSColors = defaults.pm3dCharSuits;
       Promise.all([
-        loadPack('exec-male', 'exec-male-upper'),
+        loadBlenderMaleGLB(),
         loadPack('exec-female-seated', 'exec-female-seated'),
         loadPack('exec-female-seated', 'exec-female-seated-nobraid'),
         loadHairCards()
-      ]).then(([malePack, femalePack, femaleNoBraidPack, hairPack]) => {
-        const packs = { 'exec-male': malePack, 'exec-female-seated': femalePack };
+      ]).then(([maleRigPack, femalePack, femaleNoBraidPack, hairPack]) => {
         seatConfig.forEach((scfg, idx) => {
-          const pack = packs[scfg.key];
-          if (!pack || !pack.obj || !characters[idx]) return;
+          if (!characters[idx]) return;
+          const isMaleRig = !scfg.isFemale && maleRigPack && maleRigPack.gltf && maleRigPack.gltf.scene;
+          const pack = isMaleRig ? maleRigPack : femalePack;
+          if (!pack) return;
           const initHair = (data.pm3dCharHairColors || defHColors)[idx] || '#1c120b';
           const initSuit = (data.pm3dCharSuits || defSColors)[idx] || '#0e0b0a';
-          const mat = createSegmentedHumanMat(pack.map, pack.normalMap, pack.maskMap, initHair, initSuit, data.pm3dDressShroud ?? 88);
+          const mat = createSegmentedHumanMat(pack.map, pack.normalMap, pack.maskMap, initHair, initSuit, data.pm3dDressShroud ?? 88, isMaleRig);
           const initStyle = (data.pm3dCharHairs || defaults.pm3dCharHairs)[idx] || 'scanned';
-          const clone = pack.obj.clone(true);
-          let bodyBraid = null, bodyNoBraid = null;
+          let clone, bodyBraid = null, bodyNoBraid = null, rigCtrl = null;
           const setupMeshTree = (tree) => {
             tree.traverse(node => {
               if (node.isMesh) {
                 node.material = mat;
                 node.castShadow = true;
                 node.receiveShadow = true;
+                if (node.isSkinnedMesh) node.frustumCulled = false;
                 node.userData.pmPick = { asset: 'characters', charIdx: idx };
               }
             });
           };
-          if (scfg.isFemale && femaleNoBraidPack && femaleNoBraidPack.obj) {
-            bodyBraid = pack.obj.clone(true);
-            setupMeshTree(bodyBraid);
-            bodyNoBraid = femaleNoBraidPack.obj.clone(true);
-            setupMeshTree(bodyNoBraid);
-            // Solid dark sweater-collar & nape fill tucked cleanly inside torso (zero edge peeking!)
-            const patchMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(initSuit || '#080605').multiplyScalar(0.65), roughness: 0.88 });
-            const backPatch = new THREE.Mesh(new THREE.SphereGeometry(5.6, 16, 12), patchMat);
-            backPatch.scale.set(0.68, 1.12, 0.34);
-            backPatch.position.set(2.4, 109.5, -34.8);
-            backPatch.rotation.y = -1.224;
-            bodyNoBraid.add(backPatch);
-            bodyBraid.visible = (initStyle === 'scanned');
-            bodyNoBraid.visible = (initStyle !== 'scanned');
-            while (clone.children.length) clone.remove(clone.children[0]);
-            clone.add(bodyBraid);
-            clone.add(bodyNoBraid);
-          } else {
+          const holder = new THREE.Group();
+          holder.position.set(placements[idx].x, 0, placements[idx].z);
+          holder.rotation.y = placements[idx].ry;
+          if (isMaleRig) {
+            clone = cloneSkinnedGLTF(maleRigPack.gltf.scene);
             setupMeshTree(clone);
+            clone.scale.set(scfg.sc, scfg.sc, scfg.sc);
+            clone.position.set(0, scfg.yOff, scfg.zOff || 0);
+            clone.rotation.set(scfg.tilt, scfg.ryExtra, 0);
+            holder.add(clone);
+            rigCtrl = createBlenderRigCtrl(clone);
+            const initPose = (data.pm3dGlobalPose === 'mixed' ? (data.pm3dCharPoses || defaults.pm3dCharPoses)[idx] : data.pm3dGlobalPose) || 'seated';
+            rigCtrl.applyPose(initPose, data.pm3dStandBlend || 0, 0, idx * 0.94, idx);
+          } else {
+            clone = pack.obj.clone(true);
+            if (scfg.isFemale && femaleNoBraidPack && femaleNoBraidPack.obj) {
+              bodyBraid = pack.obj.clone(true);
+              setupMeshTree(bodyBraid);
+              bodyNoBraid = femaleNoBraidPack.obj.clone(true);
+              setupMeshTree(bodyNoBraid);
+              const patchMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(initSuit || '#080605').multiplyScalar(0.65), roughness: 0.88 });
+              const backPatch = new THREE.Mesh(new THREE.SphereGeometry(5.6, 16, 12), patchMat);
+              backPatch.scale.set(0.68, 1.12, 0.34);
+              backPatch.position.set(2.4, 109.5, -34.8);
+              backPatch.rotation.y = -1.224;
+              bodyNoBraid.add(backPatch);
+              bodyBraid.visible = (initStyle === 'scanned');
+              bodyNoBraid.visible = (initStyle !== 'scanned');
+              while (clone.children.length) clone.remove(clone.children[0]);
+              clone.add(bodyBraid);
+              clone.add(bodyNoBraid);
+            } else {
+              setupMeshTree(clone);
+            }
+            clone.scale.set(scfg.sc, scfg.sc, scfg.sc);
+            clone.position.set(0, scfg.yOff, scfg.zOff || 0);
+            clone.rotation.set(scfg.tilt, scfg.ryExtra, 0);
+            holder.add(clone);
           }
-          // Mount real Hair_Cards_01_Layered_Bob aligned to EXACT head facing yaw (-70.1 deg on female!)
+          // Mount Blender-refined Hair_Cards_01_Layered_Bob (smooth outward normals + tucked roots!)
           if (hairPack && hairPack.obj) {
             const hairCardMesh = hairPack.obj.clone(true);
             const hMat = new THREE.MeshStandardMaterial({
@@ -1536,55 +1676,36 @@
             hairCardMesh.scale.set(scfg.bobSc, scfg.bobSc, scfg.bobSc);
             hairCardMesh.position.set(scfg.headPos[0], scfg.headPos[1], scfg.headPos[2]);
             hairCardMesh.rotation.set(-0.06, scfg.bobRy, 0);
-            hairCardMesh.visible = ((data.pm3dCharHairs || defaults.pm3dCharHairs)[idx] === 'bob-cards');
+            hairCardMesh.visible = (initStyle === 'bob-cards');
             clone.add(hairCardMesh);
             scannedHairCards.push({ mesh: hairCardMesh, mat: hMat, idx });
           }
-          // Mount REAL STRAND-CARD High Chignon Bun / Ponytail along EXACT back-of-crown axis!
           const pTail = createStrandCardBun(hairPack, initHair, 'high');
           pTail.group.position.set(scfg.bunPos[0], scfg.bunPos[1], scfg.bunPos[2]);
           pTail.group.rotation.y = scfg.bobRy;
-          pTail.group.visible = ((data.pm3dCharHairs || defaults.pm3dCharHairs)[idx] === 'ponytail' || (data.pm3dCharHairs || defaults.pm3dCharHairs)[idx] === 'bun');
+          pTail.group.visible = (initStyle === 'ponytail' || initStyle === 'bun');
           clone.add(pTail.group);
           scannedPonytails.push({ mesh: pTail.group, coreMat: pTail.coreMat, cardMat: pTail.cardMat, wispMat: pTail.wispMat, variant: 'high', idx });
 
-          // Mount REAL STRAND-CARD Low Chignon Bun (shown when user chooses 'bun-low'!)
           const lowBun = createStrandCardBun(hairPack, initHair, 'low');
           lowBun.group.position.set(scfg.bunPos[0] - (scfg.isFemale ? 0.5 : 0), scfg.bunPos[1] - 11.5, scfg.bunPos[2] - (scfg.isFemale ? 1.5 : 0));
           lowBun.group.rotation.y = scfg.bobRy;
           lowBun.group.scale.set(0.92, 0.92, 0.92);
-          lowBun.group.visible = ((data.pm3dCharHairs || defaults.pm3dCharHairs)[idx] === 'bun-low');
+          lowBun.group.visible = (initStyle === 'bun-low');
           clone.add(lowBun.group);
           scannedPonytails.push({ mesh: lowBun.group, coreMat: lowBun.coreMat, cardMat: lowBun.cardMat, wispMat: lowBun.wispMat, variant: 'low', idx });
 
-          clone.scale.set(scfg.sc, scfg.sc, scfg.sc);
-          clone.position.set(0, scfg.yOff, scfg.zOff || 0);
-          clone.rotation.set(scfg.tilt, scfg.ryExtra, 0);
-
-          const holder = new THREE.Group();
-          holder.position.set(placements[idx].x, 0, placements[idx].z);
-          holder.rotation.y = placements[idx].ry;
-          holder.add(clone);
-
-          // Male seats get tailored seated bent pelvis + thighs + shins + shoes (NO standing legs through chair!)
-          if (!scfg.isFemale) {
-            const sl = createTailoredSeatedLegs(initSuit, idx);
-            sl.group.rotation.y = scfg.ryExtra * 0.5;
-            holder.add(sl.group);
-            scannedLegMats.push({ mat: sl.mat, idx });
-          }
-
           characters[idx].rig.root.visible = false;
           scene.add(holder);
-          scannedGroups.push({ holder, clone, bodyBraid, bodyNoBraid, isFemale: scfg.isFemale, baseY: scfg.yOff, baseTilt: scfg.tilt, phase: idx * 0.94, idx });
+          scannedGroups.push({ holder, clone, rigCtrl, bodyBraid, bodyNoBraid, isFemale: scfg.isFemale, baseY: scfg.yOff, baseTilt: scfg.tilt, phase: idx * 0.94, idx });
           scannedMats.push(mat);
         });
         window.__pmReadyInfo = {
+          mode: 'blender-rigged',
           scannedGroups: scannedGroups.length,
+          riggedMales: scannedGroups.filter(g => !!g.rigCtrl).length,
           hairCards: scannedHairCards.length,
-          ponytails: scannedPonytails.length,
-          hasHairPack: !!(hairPack && hairPack.obj),
-          hasNoBraid: !!(femaleNoBraidPack && femaleNoBraidPack.obj)
+          ponytails: scannedPonytails.length
         };
         try {
           if (stRef && stRef.renderer && stRef.active) stRef.renderer.render(stRef.active.scene, stRef.active.camera);
@@ -1919,12 +2040,17 @@
               sg.bodyBraid.visible = (hs === 'scanned');
               sg.bodyNoBraid.visible = (hs !== 'scanned');
             }
-            const leanExtra = pName === 'lean-in' ? 0.08 : 0;
-            const breathe = Math.sin(time * 0.92 * gSpeed + sg.phase) * 0.008;
-            const sway = Math.sin(time * 0.48 * gSpeed + sg.phase * 1.3) * 0.005;
-            sg.clone.rotation.x = sg.baseTilt + leanExtra + breathe;
-            sg.clone.rotation.y = Math.sin(time * 0.32 * gSpeed + sg.phase * 1.7) * 0.024;
-            sg.clone.rotation.z = sway;
+            if (sg.rigCtrl) {
+              const effStand = pName === 'standing' ? 1.0 : standBlend;
+              sg.rigCtrl.applyPose(pName, effStand, time * gSpeed, sg.phase, sg.idx);
+            } else {
+              const leanExtra = pName === 'lean-in' ? 0.08 : 0;
+              const breathe = Math.sin(time * 0.92 * gSpeed + sg.phase) * 0.008;
+              const sway = Math.sin(time * 0.48 * gSpeed + sg.phase * 1.3) * 0.005;
+              sg.clone.rotation.x = sg.baseTilt + leanExtra + breathe;
+              sg.clone.rotation.y = Math.sin(time * 0.32 * gSpeed + sg.phase * 1.7) * 0.024;
+              sg.clone.rotation.z = sway;
+            }
           }
         });
         sc.scannedMats.forEach((sm, i) => {
