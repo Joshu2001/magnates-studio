@@ -10,6 +10,8 @@
     livingScene: 'santa', livingMotion: 35, livingAtmosphere: 35, livingEffect:'none', effectTarget:'all', effectSpeed:50, effectStart:0, effectRamp:20, actionStart:8, actionDuration:4, actionDistance:160, actionTilt:55, actionScale:100, actionDirection:'right', actionRig:'rigid', armSwing:35, legSwing:30, actionFlash:65, actionOffsetX:0, actionOffsetY:0, pushOffsetX:0, pushOffsetY:0, actionFlashX:456, actionFlashY:100, gunBackground:'/assets/living-photo/action-alley.webp', gunSubject:'/assets/living-photo/action-detective.webp', fallBackground:'/assets/living-photo/action-steps.webp', fallSubject:'/assets/living-photo/action-hoodie.webp', pushSubject:'/assets/living-photo/action-pusher.webp', santaDepthRoom: base+'santa-depth-room.webp', santaDepthCutout: base+'santa-depth-cutout.webp', santaPoseAlt: base+'santa-pose-2.webp', referenceRoom: base+'viewer-reference-room.webp', referenceViewer: base+'viewer-reference-clean.webp', referenceHand: base+'viewer-hand-clean.webp', popcornRoom: base+'popcorn-room-plate.webp', popcornViewer: base+'popcorn-viewer.webp',
     device: 'tv', move: 'pull', cameraSpeed: 100, depth: 100, screenCrossing: 64, destinationSettle: 38, screenGlare: 22, scanlines: 22, roomPreset: 'classic', roomBlur: 0, roomLight: 100, screenMotion: 20, snowAmount: 35, advertHold: 55, coffeeSteam: 35, coffeeMotion: 35, viewerMotion: 50, santaPoseMotion: 35, santaMode: 'flat', santaDepth: 45, shutdownAt: 48, flashDuration: 18,
     tvRenderMode: 'cutout', tv3dCamera: 'push', tv3dLampOn: true, tv3dShowViewer: true, tv3dStandbyLed: true, tv3dRoomLight: 100,
+    tv3dHairColor: '#181210', tv3dHairLength: 100, tv3dHairGloss: 22, tv3dHairTieColor: '#161415',
+    tv3dEarScale: 100, tv3dShowEars: true, tv3dSkinTone: '#ffffff', tv3dFireGlow: 88, tv3dSnowAmount: 75,
     screenPreset: 'custom', screenUrl: base + 'santa-clean.webp', screenType: 'image', footballActionEnd: 58, footballPullDelay: 5, roomUrl: base + 'room.webp', cityUrl: base + 'city.webp',
     audienceLeft: base + 'audience-left.webp', audienceCenter: base + 'audience-center.webp',
     audienceRight: base + 'audience-right.webp', buildingsLeft: base + 'buildings-left.webp',
@@ -713,13 +715,32 @@
         <small role="status"></small>
       </div>`).join('');
     const isTv3D = data.tvRenderMode === '3d-pro' || data.tvRenderMode === 'full-3d';
+    const isFullTv3D = data.tvRenderMode === 'full-3d';
+    const swatchRow = (key, label, val, palette) =>
+      `<div class="rg-color-row" style="margin-top:6px;"><span class="rg-color-label">${label}</span>` +
+      `<div class="rg-color-picker-wrap"><input type="color" class="rg-color-input" data-device-field="${key}" value="${val}"><span class="rg-color-hex">${String(val).toUpperCase()}</span></div></div>` +
+      `<div class="rg-swatch-strip">${palette.map(([hx, nm]) => `<button type="button" class="rg-swatch-chip" title="${nm}" style="background:${hx};" data-tv3d-swatch="${key}:${hx}"></button>`).join('')}</div>`;
+    const tvFull3dHtml = isFullTv3D
+      ? `<details open class="rm-layer-actions" style="margin-top:8px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.08);"><summary style="font-size:12px;font-weight:600;color:#DDD9E6;cursor:pointer;">Hair, ear &amp; face customization</summary>` +
+        swatchRow('tv3dHairColor', 'Hair color', data.tv3dHairColor || '#181210', [['#14100f','Raven Black'],['#181210','Espresso'],['#4e2e1c','Chestnut'],['#6d2c19','Auburn'],['#9e7b47','Honey Blonde'],['#8d939e','Silver']]) +
+        slider('tv3dHairLength', 'Ponytail length', 45, 145) +
+        slider('tv3dHairGloss', 'Hair sheen', 0, 100) +
+        swatchRow('tv3dHairTieColor', 'Hair tie', data.tv3dHairTieColor || '#161415', [['#161415','Charcoal'],['#581c26','Burgundy'],['#dcd6cd','Ivory'],['#1e3a5f','Navy']]) +
+        slider('tv3dEarScale', 'Ear size', 60, 140) +
+        `<label style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#DDD9EE;cursor:pointer;margin-top:4px;"><span>Show 3D ears</span><input type="checkbox" class="ts-uni-switch" data-device-field="tv3dShowEars" ${data.tv3dShowEars !== false ? 'checked' : ''}></label>` +
+        swatchRow('tv3dSkinTone', 'Skin warmth', data.tv3dSkinTone || '#ffffff', [['#ffffff','Natural Photo'],['#ffe6d6','Soft Warm'],['#e8bfa0','Golden Tan'],['#c69370','Rich Amber'],['#9c6b4d','Deep Bronze']]) +
+        slider('tv3dFireGlow', 'Fireplace warmth', 0, 100) +
+        slider('tv3dSnowAmount', 'Window snow density', 0, 100) +
+        `<small style="display:block;margin-top:6px;color:#9b96aa;font-size:11px;line-height:1.35;">4D Room: Drag to look 360°, scroll or press WASD / Arrows to walk anywhere.</small></details>`
+      : '';
     const tvPresetHtml = data.shutdownStandalone
-      ? `<label class="wf-select">Scene preset<select data-device-field="tvRenderMode"><option value="cutout" ${!isTv3D ? 'selected' : ''}>Original TV Power Off (Cutout)</option><option value="3d-pro" ${data.tvRenderMode === '3d-pro' ? 'selected' : ''}>3D Pro · Living Room + Cutout Viewer</option><option value="full-3d" ${data.tvRenderMode === 'full-3d' ? 'selected' : ''}>Full 3D · Woman &amp; Living Room</option></select></label>` +
+      ? `<label class="wf-select">Scene preset<select data-device-field="tvRenderMode"><option value="cutout" ${!isTv3D ? 'selected' : ''}>Original TV Power Off (Cutout)</option><option value="3d-pro" ${data.tvRenderMode === '3d-pro' ? 'selected' : ''}>3D Pro · Living Room + Cutout Viewer</option><option value="full-3d" ${data.tvRenderMode === 'full-3d' ? 'selected' : ''}>Full 3D · 4D Room &amp; Woman</option></select></label>` +
         (isTv3D
           ? select('tv3dCamera', '3D camera move', [['push', 'Gentle Push-In (Default)'], ['steady', 'Steady Locked'], ['pan', 'Living Room Pan'], ['low', 'Low Console Angle'], ['orbit', 'Subtle Orbit']]) +
             `<label style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#DDD9EE;cursor:pointer;margin-top:4px;"><span>Warm floor lamp</span><input type="checkbox" class="ts-uni-switch" data-device-field="tv3dLampOn" ${data.tv3dLampOn !== false ? 'checked' : ''}></label>` +
             `<label style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#DDD9EE;cursor:pointer;margin-top:4px;"><span>Viewer &amp; remote silhouette</span><input type="checkbox" class="ts-uni-switch" data-device-field="tv3dShowViewer" ${data.tv3dShowViewer !== false ? 'checked' : ''}></label>` +
-            `<label style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#DDD9EE;cursor:pointer;margin-top:4px;"><span>Standby red LED</span><input type="checkbox" class="ts-uni-switch" data-device-field="tv3dStandbyLed" ${data.tv3dStandbyLed !== false ? 'checked' : ''}></label>`
+            `<label style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#DDD9EE;cursor:pointer;margin-top:4px;"><span>Standby red LED</span><input type="checkbox" class="ts-uni-switch" data-device-field="tv3dStandbyLed" ${data.tv3dStandbyLed !== false ? 'checked' : ''}></label>` +
+            tvFull3dHtml
           : '')
       : '';
     container.innerHTML =
@@ -870,10 +891,15 @@
     for (const field of container.querySelectorAll('[data-device-field]')) {
       const key = field.dataset.deviceField;
       const isCheck = field.type === 'checkbox';
-      const output = isCheck ? null : field.parentElement.querySelector('output');
+      const isColor = field.type === 'color';
+      const output = isCheck || isColor ? null : field.parentElement.querySelector('output');
+      const hexSpan = isColor ? field.parentElement.querySelector('.rg-color-hex') : null;
       if (isCheck) field.checked = data[key] !== false;
       else field.value = data[key];
-      const reflect = () => { if (output) output.textContent = field.value + (key==='actionDuration'?' s':['actionDistance','actionOffsetX','actionOffsetY','pushOffsetX','pushOffsetY','actionFlashX','actionFlashY'].includes(key)?' px':key==='actionTilt'?'°':'%'); };
+      const reflect = () => {
+        if (hexSpan) hexSpan.textContent = String(field.value).toUpperCase();
+        if (output) output.textContent = field.value + (key==='actionDuration'?' s':['actionDistance','actionOffsetX','actionOffsetY','pushOffsetX','pushOffsetY','actionFlashX','actionFlashY'].includes(key)?' px':key==='actionTilt'?'°':'%');
+      };
       reflect();
       field.addEventListener(isCheck || field.tagName === 'SELECT' ? 'change' : 'input', () => {
         reflect();
@@ -887,6 +913,14 @@
         if (key === 'livingScene') refreshFootball();
         if (key === 'livingEffect' || key === 'actionRig') syncEffectFields();
       });
+    }
+    for (const chip of container.querySelectorAll('[data-tv3d-swatch]')) {
+      chip.onclick = () => {
+        const [k, hx] = chip.dataset.tv3dSwatch.split(':');
+        const inp = container.querySelector(`[data-device-field="${k}"]`);
+        if (inp) { inp.value = hx; const hex = inp.parentElement.querySelector('.rg-color-hex'); if (hex) hex.textContent = hx.toUpperCase(); }
+        update({ [k]: hx });
+      };
     }
     for (const row of container.querySelectorAll('[data-device-layer]')) {
       const key = row.dataset.deviceLayer;
