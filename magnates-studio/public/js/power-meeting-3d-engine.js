@@ -15,6 +15,7 @@
     pmSelectedAsset: 'characters',
     pm3dUseScanned: true, // Real 30K-triangle scanned executive humans (OBJ + normal maps!)
     pm3dCamera: 'push',
+    pm3dStartAngle: 'front', // 'front' | 'top' | 'high' | 'rear' | 'side-left' | 'side-right'
     pm3dSpeed: 100,
     // Characters (7 EXACT seats matching original Image 2: Head + Front/Mid/Back Left & Right)
     pm3dGlobalPose: 'mixed',
@@ -404,15 +405,64 @@
       g.addColorStop(1.0, 'rgba(0,0,0,0)');
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = 'rgba(255,238,200,0.45)';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.ellipse(w * 0.5, h * 0.48, w * 0.16, h * 0.18, 0, 0.2, Math.PI - 0.2);
-      ctx.stroke();
+      // Soft feathered amber caustic shimmer (zero sharp painted white arc line!)
+      const c2 = ctx.createRadialGradient(w * 0.5, h * 0.52, 2, w * 0.5, h * 0.52, w * 0.24);
+      c2.addColorStop(0.0, 'rgba(255, 224, 168, 0.42)');
+      c2.addColorStop(0.55, 'rgba(255, 188, 96, 0.16)');
+      c2.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = c2;
+      ctx.fillRect(0, 0, w, h);
     }, { wrapS: THREE.ClampToEdgeWrapping, wrapT: THREE.ClampToEdgeWrapping });
   }
 
-  /* True GLSL optical Fresnel crystal glass shader — crystal clear center showing background through water! */
+  /* Soft feathered dark CEO & flanking silhouette mirror reflection stretched full-length across the oiled table! */
+  function makeTableCharReflectTex(THREE) {
+    return makeTex(THREE, 'pmtblref:v2', 512, 512, (ctx, w, h) => {
+      ctx.clearRect(0, 0, w, h);
+      // 1. Long dark glossy mirror reflection of the CEO stretching continuously from far edge down toward foreground!
+      const ceoBody = ctx.createLinearGradient(0, 0, 0, h * 0.96);
+      ceoBody.addColorStop(0.00, 'rgba(8, 2, 0, 0.94)');
+      ceoBody.addColorStop(0.28, 'rgba(10, 3, 1, 0.80)');
+      ceoBody.addColorStop(0.58, 'rgba(16, 5, 1, 0.54)');
+      ceoBody.addColorStop(0.84, 'rgba(22, 8, 2, 0.22)');
+      ceoBody.addColorStop(1.00, 'rgba(0, 0, 0, 0)');
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(w * 0.5, h * 0.40, w * 0.145, h * 0.52, 0, 0, Math.PI * 2);
+      ctx.fillStyle = ceoBody;
+      ctx.fill();
+      ctx.restore();
+      // Softer wider outer penumbra framing the CEO mirror silhouette
+      const pen = ctx.createRadialGradient(w * 0.5, h * 0.34, w * 0.04, w * 0.5, h * 0.42, w * 0.30);
+      pen.addColorStop(0.0, 'rgba(12, 4, 1, 0.52)');
+      pen.addColorStop(0.55, 'rgba(20, 7, 2, 0.26)');
+      pen.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = pen;
+      ctx.fillRect(0, 0, w, h);
+      // 2. Soft dark flanking mirror reflections along left & right edges under all 6 seated executives
+      const sides = [
+        [0.06, 0.28, 0.18, 0.22, 0.65], [0.94, 0.28, 0.18, 0.22, 0.65],
+        [0.05, 0.55, 0.20, 0.26, 0.72], [0.95, 0.55, 0.20, 0.26, 0.72],
+        [0.04, 0.82, 0.22, 0.24, 0.75], [0.96, 0.82, 0.22, 0.24, 0.75]
+      ];
+      for (const [fx, fy, rx, ry, op] of sides) {
+        const sg = ctx.createRadialGradient(w * fx, h * fy, 2, w * fx, h * fy, w * rx);
+        sg.addColorStop(0.0, `rgba(6, 2, 0, ${op})`);
+        sg.addColorStop(0.55, `rgba(14, 5, 1, ${op * 0.45})`);
+        sg.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+        ctx.save();
+        ctx.translate(w * fx, h * fy);
+        ctx.scale(1.0, ry / rx);
+        ctx.fillStyle = sg;
+        ctx.beginPath();
+        ctx.arc(0, 0, w * rx, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }, { wrapS: THREE.ClampToEdgeWrapping, wrapT: THREE.ClampToEdgeWrapping });
+  }
+
+  /* True GLSL optical Fresnel crystal glass shader — crisp dark side refraction, sparkling water glint & thick base! */
   function createOpticalGlassMat(THREE, waterHeight = 0.62) {
     return new THREE.ShaderMaterial({
       uniforms: {
@@ -445,21 +495,25 @@
           vec3 N = normalize(vNormal);
           vec3 V = normalize(vViewPos);
           float ndv = clamp(abs(dot(N, V)), 0.0, 1.0);
-          float fres = pow(max(0.001, 1.0 - ndv), 2.45);
-          float g1 = exp(-pow((vUv.x - 0.19) * 20.0, 2.0));
-          float g2 = exp(-pow((vUv.x - 0.78) * 26.0, 2.0)) * 0.72;
-          float rimLip = smoothstep(0.935, 0.996, vUv.y);
-          float baseBand = smoothstep(0.22, 0.02, vUv.y);
-          float wave = sin(vUv.x * 12.566 + uTime * 2.2) * 0.008;
-          float meniscus = exp(-pow((vUv.y - (uWaterH + wave)) * 62.0, 2.0));
-          float inWater = smoothstep(uWaterH + 0.01, uWaterH - 0.02, vUv.y) * smoothstep(0.06, 0.18, vUv.y);
-          float caustBand = exp(-pow((vUv.y - 0.09) * 24.0, 2.0)) * 0.45;
-          vec3 edgeDark = vec3(0.012, 0.006, 0.003);
-          vec3 specCol = mix(edgeDark, uTint, clamp(g1 * 1.25 + g2 * 0.88 + rimLip * 0.82 + meniscus * 0.72 + caustBand, 0.0, 1.0));
-          vec3 col = mix(vec3(0.96, 0.84, 0.66), specCol, clamp(fres * 1.32 + g1 + g2 + rimLip + meniscus + caustBand, 0.0, 1.0));
-          col *= mix(1.0, 0.86, inWater * (1.0 - fres));
-          col += vec3(0.18, 0.11, 0.04) * (pow(max(0.0, g1), 1.4) + caustBand);
-          float alpha = clamp(0.03 + fres * 0.82 + inWater * 0.14 + g1 * 0.78 + g2 * 0.52 + rimLip * 0.62 + meniscus * 0.58 + baseBand * 0.72, 0.0, 0.97);
+          float fres = pow(max(0.001, 1.0 - ndv), 2.15);
+          float g1 = exp(-pow((vUv.x - 0.18) * 24.0, 2.0));
+          float g2 = exp(-pow((vUv.x - 0.80) * 30.0, 2.0)) * 0.82;
+          float g3 = exp(-pow((vUv.x - 0.48) * 44.0, 2.0)) * 0.22;
+          float rimLip = smoothstep(0.925, 0.996, vUv.y);
+          float baseBand = smoothstep(0.24, 0.02, vUv.y);
+          float wave = sin(vUv.x * 12.566 + uTime * 2.4) * 0.009;
+          float meniscus = exp(-pow((vUv.y - (uWaterH + wave)) * 68.0, 2.0));
+          float inWater = smoothstep(uWaterH + 0.01, uWaterH - 0.02, vUv.y) * smoothstep(0.06, 0.16, vUv.y);
+          float caustBand = exp(-pow((vUv.y - 0.10) * 22.0, 2.0)) * 0.62;
+          // Deep refractive dark rim edges contrasting sharply against sparkling golden water highlights!
+          vec3 edgeDark = vec3(0.010, 0.005, 0.002);
+          float glintSum = clamp(g1 * 1.45 + g2 * 0.95 + g3 + rimLip * 0.92 + meniscus * 0.95 + caustBand, 0.0, 1.0);
+          vec3 specCol = mix(edgeDark, uTint, glintSum);
+          vec3 col = mix(vec3(0.94, 0.80, 0.60), specCol, clamp(fres * 1.42 + glintSum, 0.0, 1.0));
+          // Water interior slightly cools/darkens refraction so the liquid reads unmistakably like real clear water!
+          col *= mix(1.0, 0.72, inWater * (1.0 - fres * 0.7));
+          col += vec3(0.24, 0.15, 0.05) * (pow(max(0.0, g1), 1.3) + caustBand + meniscus * 0.6);
+          float alpha = clamp(0.05 + fres * 0.90 + inWater * 0.24 + g1 * 0.88 + g2 * 0.62 + rimLip * 0.74 + meniscus * 0.78 + baseBand * 0.84, 0.0, 0.98);
           gl_FragColor = vec4(col, alpha);
         }
       `
@@ -956,16 +1010,23 @@
     const thinLipMat = new THREE.MeshBasicMaterial({ color: 0xffe8c2, transparent: true, opacity: 0.34, depthWrite: false });
     const lip = new THREE.Mesh(new THREE.TorusGeometry(3.04, 0.055, 8, 48), thinLipMat);
     lip.rotation.x = Math.PI / 2; lip.position.y = 8.8; g.add(lip);
-    // Clear heavy crystal base with dark refractive underside ring
-    const baseMat = new THREE.MeshStandardMaterial({ color: 0x3b2412, roughness: 0.12, metalness: 0.25, transparent: true, opacity: 0.42, depthWrite: false });
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(2.34, 2.38, 1.25, 40), baseMat);
-    base.position.y = 0.62; g.add(base);
-    const baseRim = new THREE.Mesh(new THREE.TorusGeometry(2.36, 0.06, 8, 40), thinLipMat);
-    baseRim.rotation.x = Math.PI / 2; baseRim.position.y = 1.24; g.add(baseRim);
-    // Subtle transparent water surface disc + razor-thin meniscus highlight (NO thick white band!)
-    const waterDisc = new THREE.Mesh(new THREE.CircleGeometry(2.74, 40), waterMat);
+    // Clear heavy crystal base with dark refractive underside & sparkling caustic core
+    const baseMat = new THREE.MeshStandardMaterial({ color: 0x2a180c, roughness: 0.08, metalness: 0.35, transparent: true, opacity: 0.58, depthWrite: false });
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(2.34, 2.38, 1.45, 44), baseMat);
+    base.position.y = 0.72; g.add(base);
+    const baseGlow = new THREE.Mesh(new THREE.CircleGeometry(2.22, 36), new THREE.MeshBasicMaterial({ color: 0xffd28a, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false }));
+    baseGlow.rotation.x = -Math.PI / 2; baseGlow.position.y = 1.48; g.add(baseGlow);
+    const baseRim = new THREE.Mesh(new THREE.TorusGeometry(2.36, 0.068, 8, 44), thinLipMat);
+    baseRim.rotation.x = Math.PI / 2; baseRim.position.y = 1.44; g.add(baseRim);
+    // Subtle dark-tinted water volume body + crisp liquid surface meniscus ring!
+    const innerWater = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.74, 2.34, 4.05, 36, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0x422a16, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide })
+    );
+    innerWater.position.y = 3.45; g.add(innerWater);
+    const waterDisc = new THREE.Mesh(new THREE.CircleGeometry(2.75, 44), waterMat);
     waterDisc.rotation.x = -Math.PI / 2; waterDisc.position.y = 5.45; g.add(waterDisc);
-    const meniscusRing = new THREE.Mesh(new THREE.TorusGeometry(2.72, 0.042, 8, 40), thinLipMat);
+    const meniscusRing = new THREE.Mesh(new THREE.TorusGeometry(2.73, 0.056, 8, 44), rimMat);
     meniscusRing.rotation.x = Math.PI / 2; meniscusRing.position.y = 5.45; g.add(meniscusRing);
     return g;
   }
@@ -1118,6 +1179,13 @@
     });
     const tableGlow = new THREE.Mesh(new THREE.PlaneGeometry(112, 298), glowReflectMat);
     tableGlow.rotation.x = -Math.PI / 2; tableGlow.position.set(0, 45.05, -46); scene.add(tableGlow);
+    // Soft feathered dark mirror-silhouette reflection of the CEO & flanking executives stretched down the oiled table!
+    const tableRefMat = new THREE.MeshBasicMaterial({
+      map: makeTableCharReflectTex(THREE), transparent: true, opacity: 0.56,
+      blending: THREE.NormalBlending, depthWrite: false, fog: false
+    });
+    const tableReflect = new THREE.Mesh(new THREE.PlaneGeometry(116, 300), tableRefMat);
+    tableReflect.rotation.x = -Math.PI / 2; tableReflect.position.set(0, 45.06, -46); scene.add(tableReflect);
 
     // Soft neutral contact-shadow decal material for grounded folders, glasses & chair bases
     const contactTex = makeContactShadowTex(THREE);
@@ -1831,7 +1899,7 @@
 
     return {
       mode: 'noir-3d', scene, camera, beam, beamMat, smokeGroup, smokeLayers,
-      hemi, backLight, topSpot, fillLight, underLight, tableMat, tableTrimMat, glowReflectMat,
+      hemi, backLight, topSpot, fillLight, underLight, tableMat, tableTrimMat, glowReflectMat, tableRefMat,
       docGroup, docPack, glassGroup, glassMat, characters, placements,
       scannedGroups, scannedMats, scannedHairCards, scannedPonytails, scannedLegMats, rebuildChairs,
       appliedTbl: data.pm3dTableTexture,
@@ -2147,6 +2215,7 @@
         sc.beamMat.uniforms.uColor.value.copy(lightCol);
         sc.beamMat.uniforms.uOpacity.value = backOn ? clamp(lightBri * 0.28) : 0;
       }
+      if (sc.tableRefMat) sc.tableRefMat.opacity = clamp(0.46 + gFrac * 0.42);
       // Let the REAL overhead SpotLight drive the warm cognac reflection pool cleanly!
       sc.glowReflectMat.color.copy(new THREE.Color('#8e4816').lerp(lightCol, 0.14));
       sc.glowReflectMat.opacity = backOn ? clamp(0.14 + lightBri * 0.10 * (d.pm3dTableGloss ?? 78) / 100) : 0;
@@ -2252,13 +2321,35 @@
       sc.towerMat.emissiveIntensity = d.pm3dCityLightsOn !== false ? 0.28 : 0.0;
     }
 
-    // Camera animation + live interactive Hand Orbit / Pan / Zoom + Double-click Character Focus!
+    // Camera angles & motions (default 'push' remains untouched as requested!)
     const sp = Math.max(0.15, (d.pm3dSpeed ?? 100) / 100);
     const t = time * sp;
     let cx = 0, cy = 74, cz = 146, lx = 0, ly = 62, lz = -214;
     if (d._debugCam) {
       cx = d._debugCam.cx; cy = d._debugCam.cy; cz = d._debugCam.cz;
       lx = d._debugCam.lx; ly = d._debugCam.ly; lz = d._debugCam.lz;
+    } else if (d.pm3dCamera === 'top-to-bottom') {
+      const p = smooth(clamp((t % 6) / 6));
+      cx = 0; cy = lerp(245, 66, p); cz = lerp(18, 118, p);
+      lx = 0; ly = lerp(38, 64, p); lz = lerp(-75, -214, p);
+    } else if (d.pm3dCamera === 'rear-to-front') {
+      const p = smooth(clamp((t % 6) / 6));
+      const a = lerp(Math.PI, 0, p);
+      const r = lerp(245, 132, p);
+      cx = Math.sin(a) * r; cy = lerp(88, 66, p); cz = -60 + Math.cos(a) * r;
+      lx = 0; ly = 64; lz = -135;
+    } else if (d.pm3dCamera === 'pull-back') {
+      const p = smooth(clamp((t % 6) / 6));
+      cx = 0; cy = lerp(82, 67, p); cz = lerp(-152, 128, p);
+      lx = 0; ly = lerp(78, 64, p); lz = -214;
+    } else if (d.pm3dCamera === 'ceo-to-others') {
+      const p = smooth(clamp((t % 7) / 7));
+      cx = Math.sin(p * Math.PI * 1.35) * lerp(0, 96, p);
+      cy = lerp(84, 72, p);
+      cz = lerp(-148, 86, p);
+      lx = Math.sin(p * Math.PI * 1.35) * -24;
+      ly = lerp(80, 62, p);
+      lz = lerp(-214, -75, p);
     } else if (d.pm3dCamera === 'closeup') {
       const p = clamp((t % 5) / 5);
       cx = Math.sin(t * 0.25) * 4; cy = 88; cz = lerp(-132, -166, smooth(p));
@@ -2273,6 +2364,15 @@
     } else {
       const p = clamp((t % 6) / 6);
       cx = 0; cy = 67 - p * 3; cz = 126 - smooth(p) * 68; lx = 0; ly = 65; lz = -214;
+    }
+    // Optional start angle offset when user chooses a starting vantage point ('front' stays exact default!)
+    if (!d._debugCam && d.pm3dStartAngle && d.pm3dStartAngle !== 'front' && d.pm3dCamera === 'push') {
+      const p = smooth(clamp((t % 6) / 6));
+      if (d.pm3dStartAngle === 'top')        { cx = 0; cy = 248 - p * 18; cz = 12 + p * 22; lx = 0; ly = 42; lz = -80; }
+      else if (d.pm3dStartAngle === 'high')  { cx = 0; cy = 148 - p * 16; cz = 122 - p * 44; lx = 0; ly = 54; lz = -160; }
+      else if (d.pm3dStartAngle === 'rear')  { cx = Math.sin(p * 0.4) * 28; cy = 94; cz = -290 + p * 34; lx = 0; ly = 60; lz = -20; }
+      else if (d.pm3dStartAngle === 'side-left')  { cx = -182 + p * 24; cy = 74; cz = -24; lx = 0; ly = 54; lz = -65; }
+      else if (d.pm3dStartAngle === 'side-right') { cx = 182 - p * 24; cy = 74; cz = -24; lx = 0; ly = 54; lz = -65; }
     }
     const uc = st.userCam;
     if (!d._debugCam && uc && uc.active) {
