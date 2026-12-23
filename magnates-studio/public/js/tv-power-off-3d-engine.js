@@ -111,6 +111,20 @@
     return tex;
   }
 
+  function makeRugTex(THREE) {
+    return makeTex(THREE, 'tv3drug:v1', 256, 256, (ctx, w, h) => {
+      ctx.fillStyle = '#2d2520';
+      ctx.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 4) {
+        ctx.fillStyle = y % 8 === 0 ? 'rgba(255,220,180,0.06)' : 'rgba(15,10,8,0.12)';
+        ctx.fillRect(0, y, w, 2);
+      }
+      ctx.strokeStyle = 'rgba(195,152,102,0.16)';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(10, 10, w - 20, h - 20);
+    });
+  }
+
   function createScreenShaderMat(THREE, initTex) {
     return new THREE.ShaderMaterial({
       uniforms: {
@@ -191,26 +205,154 @@
     const floorTex = makeWalnutTex(THREE, 'tv3dfloor:v2', '#3d2413', '#1a0d06', 5);
     floorTex.repeat.set(3, 3);
 
-    // Cozy warm honey-wood living room wall matching original reference ambience!
-    const wall = new THREE.Mesh(
-      new THREE.PlaneGeometry(540, 310),
-      new THREE.MeshStandardMaterial({ map: makeWallPanelTex(THREE), roughness: 0.78, metalness: 0.02, emissive: new THREE.Color('#4a341f'), emissiveIntensity: 0.42 })
-    );
+    // Full 360° Enclosed Living Room (back, left, right w/ draped window, behind-camera wall & ceiling -> ZERO cardboard void!)
+    const wallTex = makeWallPanelTex(THREE);
+    const wallMat = new THREE.MeshStandardMaterial({
+      map: wallTex, roughness: 0.78, metalness: 0.02, emissive: new THREE.Color('#422e1b'), emissiveIntensity: 0.36
+    });
+    const sideWallMat = new THREE.MeshStandardMaterial({
+      color: 0x3b2819, roughness: 0.84, metalness: 0.02, emissive: new THREE.Color('#1d1209'), emissiveIntensity: 0.25
+    });
+
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(540, 310), wallMat);
     wall.position.set(0, 120, -148);
     wall.receiveShadow = true;
     scene.add(wall);
 
+    // Left enclosing wall + framed abstract wall print
+    const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(520, 310), sideWallMat);
+    leftWall.rotation.y = Math.PI / 2;
+    leftWall.position.set(-220, 120, 40);
+    leftWall.receiveShadow = true;
+    scene.add(leftWall);
+    const artFrame = new THREE.Mesh(new THREE.BoxGeometry(2.5, 62, 48), new THREE.MeshStandardMaterial({ color: 0x1a120b, roughness: 0.45 }));
+    artFrame.position.set(-218, 118, -45);
+    scene.add(artFrame);
+    const artCanvas = new THREE.Mesh(new THREE.PlaneGeometry(42, 56), new THREE.MeshStandardMaterial({ color: 0xc28e54, roughness: 0.82 }));
+    artCanvas.rotation.y = Math.PI / 2;
+    artCanvas.position.set(-216.5, 118, -45);
+    scene.add(artCanvas);
+
+    // Right enclosing wall + glowing curtained evening window past the yellow lamp!
+    const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(520, 310), sideWallMat);
+    rightWall.rotation.y = -Math.PI / 2;
+    rightWall.position.set(220, 120, 40);
+    rightWall.receiveShadow = true;
+    scene.add(rightWall);
+    const windowGlow = new THREE.Mesh(
+      new THREE.PlaneGeometry(110, 155),
+      new THREE.MeshBasicMaterial({ color: 0x101c2d })
+    );
+    windowGlow.rotation.y = -Math.PI / 2;
+    windowGlow.position.set(218, 122, -32);
+    scene.add(windowGlow);
+    // Warm timber window frame & mullions + moonlit glass depth
+    const winTrimMat = new THREE.MeshStandardMaterial({ color: 0x3b2616, roughness: 0.62 });
+    for (const wz of [-87, -32, 23]) {
+      const vBar = new THREE.Mesh(new THREE.BoxGeometry(3, 158, 3.5), winTrimMat);
+      vBar.position.set(216.5, 122, wz);
+      scene.add(vBar);
+    }
+    for (const wy of [44, 122, 200]) {
+      const hBar = new THREE.Mesh(new THREE.BoxGeometry(3, 3.5, 114), winTrimMat);
+      hBar.position.set(216.5, wy, -32);
+      scene.add(hBar);
+    }
+    const curtainMat = new THREE.MeshStandardMaterial({ color: 0x5c422c, roughness: 0.88, side: THREE.DoubleSide });
+    for (let c = 0; c < 6; c++) {
+      const fold = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 6.2, 180, 10), curtainMat);
+      fold.position.set(211, 98, -98 + c * 11 + (c >= 3 ? 68 : 0));
+      scene.add(fold);
+    }
+
+    // Rear wall behind camera & cozy matte ceiling so 360° orbit always stays indoors
+    const rearWall = new THREE.Mesh(new THREE.PlaneGeometry(540, 310), sideWallMat);
+    rearWall.rotation.y = Math.PI;
+    rearWall.position.set(0, 120, 280);
+    scene.add(rearWall);
+    const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(540, 520), new THREE.MeshStandardMaterial({ color: 0x1c140e, roughness: 0.92 }));
+    ceiling.rotation.x = Math.PI / 2;
+    ceiling.position.set(0, 255, 60);
+    scene.add(ceiling);
+
     const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(520, 420),
+      new THREE.PlaneGeometry(540, 520),
       new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.56, metalness: 0.08, envMap: envTex, envMapIntensity: 0.45 })
     );
     floor.rotation.x = -Math.PI / 2;
-    floor.position.set(0, 0, 20);
+    floor.position.set(0, 0, 40);
     floor.receiveShadow = true;
     scene.add(floor);
 
+    // Cozy woven living room area rug anchoring console & sofa
+    const rug = new THREE.Mesh(
+      new THREE.BoxGeometry(270, 1.2, 170),
+      new THREE.MeshStandardMaterial({ map: makeRugTex(THREE), roughness: 0.94 })
+    );
+    rug.position.set(0, 0.6, -15);
+    rug.receiveShadow = true;
+    scene.add(rug);
+
+    // Plush Mid-Century Charcoal-Linen 3-Cushion Sofa with walnut legs, back cushions & throw pillow!
+    const sofaGroup = new THREE.Group();
+    const sofaTex = makeTex(THREE, 'tv3dsofa:v1', 256, 256, (ctx, w, h) => {
+      ctx.fillStyle = '#2b272c';
+      ctx.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 3) {
+        ctx.fillStyle = y % 6 === 0 ? 'rgba(255,245,235,0.035)' : 'rgba(10,8,12,0.08)';
+        ctx.fillRect(0, y, w, 1.5);
+      }
+      for (let x = 0; x < w; x += 3) {
+        ctx.fillStyle = x % 6 === 0 ? 'rgba(255,240,225,0.025)' : 'rgba(0,0,0,0.06)';
+        ctx.fillRect(x, 0, 1.5, h);
+      }
+    }, { repeat: [4, 4] });
+    const sofaMat = new THREE.MeshStandardMaterial({ map: sofaTex, roughness: 0.92, metalness: 0.01 });
+    const sofaLegMat = new THREE.MeshStandardMaterial({ color: 0x3b2210, roughness: 0.45 });
+    for (const [lx, lz] of [[-120, -18], [58, -18], [-120, 48], [58, 48]]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 1.5, 9, 10), sofaLegMat);
+      leg.position.set(lx, 4.5, lz);
+      leg.castShadow = true;
+      sofaGroup.add(leg);
+    }
+    const sofaBase = new THREE.Mesh(new THREE.BoxGeometry(196, 10, 74), sofaMat);
+    sofaBase.position.set(-30, 9.5, 24);
+    sofaBase.castShadow = true; sofaBase.receiveShadow = true;
+    sofaGroup.add(sofaBase);
+    for (const cx of [-91, -30, 31]) {
+      const cush = new THREE.Mesh(new THREE.BoxGeometry(58, 7.0, 66), sofaMat);
+      cush.position.set(cx, 15.0, 21);
+      cush.castShadow = true; cush.receiveShadow = true;
+      sofaGroup.add(cush);
+      const backCush = new THREE.Mesh(new THREE.BoxGeometry(58, 30, 16), sofaMat);
+      backCush.position.set(cx, 35, 50);
+      backCush.rotation.x = 0.14;
+      backCush.castShadow = true; backCush.receiveShadow = true;
+      sofaGroup.add(backCush);
+    }
+    const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(196, 36, 14), sofaMat);
+    sofaBack.position.set(-30, 31, 56);
+    sofaBack.castShadow = true; sofaBack.receiveShadow = true;
+    sofaGroup.add(sofaBack);
+    for (const ax of [-121, 61]) {
+      const armRest = new THREE.Mesh(new THREE.BoxGeometry(14, 26, 76), sofaMat);
+      armRest.position.set(ax, 21, 24);
+      armRest.castShadow = true;
+      sofaGroup.add(armRest);
+    }
+    const throwPillow = new THREE.Mesh(
+      new THREE.SphereGeometry(12, 16, 14),
+      new THREE.MeshStandardMaterial({ color: 0x6b3a24, roughness: 0.88 })
+    );
+    throwPillow.scale.set(0.45, 0.95, 0.95);
+    throwPillow.position.set(44, 30, 34);
+    throwPillow.rotation.set(0.18, -0.35, -0.22);
+    throwPillow.castShadow = true;
+    sofaGroup.add(throwPillow);
+    scene.add(sofaGroup);
+
     const baseboard = new THREE.Mesh(
-      new THREE.BoxGeometry(520, 12, 4),
+      new THREE.BoxGeometry(540, 12, 4),
       new THREE.MeshStandardMaterial({ color: 0x1a100a, roughness: 0.68 })
     );
     baseboard.position.set(0, 6, -146);
@@ -368,193 +510,68 @@
     viewerGroup.add(remoteArm);
     scene.add(viewerGroup);
 
-    // Mode 3 ('full-3d'): REAL 3D scanned woman positioned to Ref height & scale + strand-textured raven hair/ponytail + sculpted 3D remote hand!
+    // Mode 3 ('full-3d'): FULL Watertight Rigged 3D Woman from Blender 5.3.1 (tv-woman-rigged.glb)
+    // Complete seated body, connected shoulders/elbows/hand gripping remote, sculpted combed hair & ponytail!
     const full3dGroup = new THREE.Group();
     full3dGroup.visible = false;
-    const f3dState = { ready: false, mat: null, uniforms: null, remoteGrp: null, irMat: null };
-    if (THREE.OBJLoader) {
-      const assetsBase = '/assets/power-meeting-3d/';
-      const loader = new THREE.OBJLoader();
-      const map = vLoader.load(`${assetsBase}exec-female-seated-diffuse.webp`);
-      const normalMap = vLoader.load(`${assetsBase}exec-female-seated-normal.webp`);
-      const maskMap = vLoader.load(`${assetsBase}exec-female-seated-mask.webp`);
-      const strandMap = vLoader.load(`${assetsBase}hair-bob-strand.webp`);
-      const strandNorm = vLoader.load(`${assetsBase}hair-bob-normal.webp`);
-      if (THREE.sRGBEncoding) { map.encoding = THREE.sRGBEncoding; strandMap.encoding = THREE.sRGBEncoding; }
-      const u = {
-        uMaskMap: { value: maskMap },
-        uHairCol: { value: new THREE.Color('#040303') }, // True raven-black hair matching REF [40, 30, 23]
-        uShirtCol: { value: new THREE.Color('#132444') }, // Deep cozy navy crew-neck top
-        uTvGlow: { value: 1.0 }
-      };
-      const wMat = new THREE.MeshStandardMaterial({
-        map, normalMap, normalScale: new THREE.Vector2(0.85, 0.85),
-        color: new THREE.Color(0xffffff), roughness: 0.74, metalness: 0.02, side: THREE.DoubleSide
-      });
-      wMat.onBeforeCompile = (shader) => {
-        Object.assign(shader.uniforms, u);
-        shader.vertexShader = `varying vec3 vObjPos;\n` + shader.vertexShader.replace(
-          '#include <begin_vertex>',
-          `#include <begin_vertex>\n vObjPos = position;`
-        );
-        shader.fragmentShader = `uniform sampler2D uMaskMap;\nuniform vec3 uHairCol, uShirtCol;\nuniform float uTvGlow;\nvarying vec3 vObjPos;\n` +
-          shader.fragmentShader.replace(
-            '#include <map_fragment>',
-            `#include <map_fragment>
-             vec3 sm = texture2D(uMaskMap, vUv).rgb;
-             // Force entire back skull, nape & trailing rear braid ribbon strictly behind collar into deep raven hair!
-             float rearSkull = smoothstep(116.5, 121.0, vObjPos.y) * smoothstep(1.2, 4.2, vObjPos.x);
-             float rearBraid = smoothstep(103.0, 108.0, vObjPos.y) * smoothstep(4.2, 7.2, vObjPos.x);
-             float mHair = max(max(rearSkull, rearBraid), smoothstep(0.06, 0.36, sm.r));
-             float aboveCollar = smoothstep(110.0, 113.5, vObjPos.y);
-             float mSuit = smoothstep(0.12, 0.52, max(sm.g, sm.b)) * (1.0 - aboveCollar) * (1.0 - mHair);
-             float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
-             vec3 hCol = vec3(0.026, 0.021, 0.017) * (0.45 + lum * 0.92);
-             vec3 sCol = uShirtCol * (0.64 + lum * 1.15);
-             diffuseColor.rgb = mix(diffuseColor.rgb, hCol, mHair);
-             diffuseColor.rgb = mix(diffuseColor.rgb, sCol, mSuit);
-             diffuseColor.rgb *= mix(0.36, 0.96, uTvGlow);`
-          ).replace(
-            '#include <emissivemap_fragment>',
-            `#include <emissivemap_fragment>
-             vec3 wn = normalize(normal + vec3(0.0,0.0,0.0001));
-             vec3 wv = normalize(vViewPosition + vec3(0.0,0.0,0.0001));
-             float wf = pow(max(0.0001, 1.0 - clamp(abs(dot(wn, wv)), 0.0, 1.0)), 3.8);
-             float mHairS = smoothstep(0.06, 0.36, texture2D(uMaskMap, vUv).r);
-             totalEmissiveRadiance += vec3(0.95, 0.68, 0.38) * wf * mix(0.10, 0.24, mHairS) * (0.14 + 0.30 * uTvGlow);`
-          );
-      };
-      f3dState.mat = wMat;
-      f3dState.uniforms = u;
-
-      // Rich deep raven-black sculpted hair shader with subtle strand grain (ZERO olive/tan tint!)
-      const sleekHairMat = new THREE.MeshStandardMaterial({
-        color: new THREE.Color('#070606'),
-        normalMap: strandNorm,
-        normalScale: new THREE.Vector2(0.42, 0.42),
-        roughness: 0.60,
-        metalness: 0.06,
-        side: THREE.DoubleSide
-      });
-
-      const loadObj = url => new Promise(res => loader.load(url, o => res(o), undefined, () => res(null)));
-      Promise.all([
-        loadObj(`${assetsBase}exec-female-seated-nobraid-healed.obj`)
-      ]).then(([bodyObj]) => {
-        if (!bodyObj) return;
-        bodyObj.traverse(n => { if (n.isMesh) { n.material = wMat; n.castShadow = true; n.receiveShadow = true; } });
-
-        // Tightly fitted raven-black crown cap, smooth rear nape volume, & tapered organic low ponytail!
-        const hairGrp = new THREE.Group();
-        hairGrp.position.set(1.6, 127.2, -34.4);
-        hairGrp.rotation.y = -1.224;
-        const crownCap = new THREE.Mesh(new THREE.SphereGeometry(7.3, 32, 24), sleekHairMat);
-        crownCap.scale.set(0.90, 1.03, 1.00);
-        crownCap.position.set(0.0, 0.8, -0.7);
-        hairGrp.add(crownCap);
-        const napeCover = new THREE.Mesh(new THREE.SphereGeometry(6.7, 26, 20), sleekHairMat);
-        napeCover.scale.set(0.86, 1.02, 0.84);
-        napeCover.position.set(0.0, -3.2, -2.6);
-        hairGrp.add(napeCover);
-        const hairTie = new THREE.Mesh(new THREE.TorusGeometry(2.15, 0.48, 10, 22), new THREE.MeshStandardMaterial({ color: 0x050506, roughness: 0.85 }));
-        hairTie.position.set(0.0, -3.4, -7.2);
-        hairTie.rotation.x = 0.28;
-        hairGrp.add(hairTie);
-        // Sculpted natural curving Lathe ponytail (thick plush gather -> soft tapered wisp tip, NO rigid cylinder!)
-        const pts = [];
-        for (let i = 0; i <= 16; i++) {
-          const t = i / 16;
-          const r = 2.35 * Math.sin(Math.min(0.92, 0.18 + t * 0.78) * Math.PI * 0.85) * (1.0 - t * 0.55) + 0.22;
-          pts.push(new THREE.Vector2(r, -t * 21.0));
-        }
-        const ponyGeo = new THREE.LatheGeometry(pts, 24);
-        const ponyTail = new THREE.Mesh(ponyGeo, sleekHairMat);
-        ponyTail.scale.set(0.92, 1.0, 0.76);
-        ponyTail.position.set(0.0, -3.5, -7.6);
-        ponyTail.rotation.x = 0.08;
-        hairGrp.add(ponyTail);
-        bodyObj.add(hairGrp);
-
-        // Position & rotate her cleanly at left foreground framing edge (crown at y ~16%, navy shoulder bottom-left!)
-        const holder = new THREE.Group();
-        bodyObj.scale.set(1.42, 1.42, 1.42);
-        bodyObj.position.set(-70, -90, 20);
-        bodyObj.rotation.y = -1.86;
-        holder.add(bodyObj);
-        full3dGroup.add(holder);
+    const f3dState = { ready: false, rigRoot: null, bones: {}, restQ: {}, irMat: null };
+    if (THREE.GLTFLoader) {
+      const gltfLoader = new THREE.GLTFLoader();
+      gltfLoader.load('/assets/power-meeting-3d/tv-woman-rigged.glb', gltf => {
+        const model = gltf.scene;
+        model.traverse(node => {
+          if (node.isMesh) {
+            node.castShadow = true;
+            node.receiveShadow = true;
+            if (node.isSkinnedMesh) node.frustumCulled = false;
+          }
+          if (node.isBone) {
+            f3dState.bones[node.name] = node;
+            f3dState.restQ[node.name] = node.quaternion.clone();
+          }
+        });
+        // Seat the rigged woman cleanly ON the 3D sofa cushion aligned to REF head/shoulder/remote proportions!
+        model.scale.set(0.86, 0.86, 0.86);
+        model.position.set(-38, -14.5, 34);
+        model.rotation.y = -0.22; // Subtle natural right turn toward TV center!
+        full3dGroup.add(model);
+        f3dState.rigRoot = model;
         f3dState.ready = true;
         window.__tvFull3dReady = true;
       });
     }
-
-    // Anatomical 3D forearm + hand + remote positioned matching REF (overlapping bottom-left TV bezel!)
-    const r3d = new THREE.Group();
-    r3d.position.set(-16, 61, 10);
-    r3d.scale.set(1.26, 1.26, 1.26);
-    const armSkinMat = new THREE.MeshStandardMaterial({ color: 0xa6735b, roughness: 0.68, metalness: 0.02 });
-    const remoteMat = new THREE.MeshStandardMaterial({ color: 0x0f1014, roughness: 0.34, metalness: 0.42 });
-    // Remote tilted upright pointing into TV screen (-Z, +Y)
-    const rTilt = new THREE.Group();
-    rTilt.rotation.set(0.55, 0.14, 0.14); // Tilts top (+Y) forward toward -Z TV!
-    const remoteBody = new THREE.Mesh(new THREE.BoxGeometry(5.0, 20.5, 1.6), remoteMat);
-    rTilt.add(remoteBody);
-    const pwrBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.45, 12), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
-    pwrBtn.rotation.x = Math.PI / 2;
-    pwrBtn.position.set(-1.2, 7.6, 0.95);
-    rTilt.add(pwrBtn);
-    for (let r = 0; r < 6; r++) {
-      for (let c = -1; c <= 1; c++) {
-        const b = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.0, 0.35), new THREE.MeshStandardMaterial({ color: 0x3b3d4a, roughness: 0.48 }));
-        b.position.set(c * 1.25, 5.2 - r * 1.75, 0.92);
-        rTilt.add(b);
-      }
-    }
-    const palmArch = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.1, 7.4, 14), armSkinMat);
-    palmArch.scale.set(1.05, 1.0, 0.68);
-    palmArch.position.set(1.3, -4.8, -0.4);
-    rTilt.add(palmArch);
-    for (let f = 0; f < 4; f++) {
-      const fng = new THREE.Mesh(new THREE.CylinderGeometry(0.74, 0.66, 4.8, 10), armSkinMat);
-      fng.position.set(-1.5, -2.0 - f * 1.75, -0.2);
-      fng.rotation.z = Math.PI / 2;
-      rTilt.add(fng);
-    }
-    const thumb = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 1.0, 5.0, 12), armSkinMat);
-    thumb.position.set(1.6, -2.6, 1.05);
-    thumb.rotation.set(-0.22, 0.0, 0.42);
-    rTilt.add(thumb);
     const ir3dMat = new THREE.MeshBasicMaterial({ color: 0xffd2b8, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false });
     const ir3d = new THREE.Mesh(new THREE.SphereGeometry(1.4, 12, 12), ir3dMat);
-    ir3d.position.set(0, 11.2, -0.2);
-    rTilt.add(ir3d);
-    r3d.add(rTilt);
-    // Forearm extending solidly DOWNWARD toward bottom-center-left edge (zero upside-down cylinder!)
-    const forearm = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 3.2, 26, 14), armSkinMat);
-    forearm.position.set(1.4, -19.5, 4.2);
-    forearm.rotation.set(-0.24, 0, -0.14);
-    r3d.add(forearm);
-    f3dState.remoteGrp = r3d;
+    ir3d.position.set(-28, 86, -26);
+    full3dGroup.add(ir3d);
     f3dState.irMat = ir3dMat;
-    full3dGroup.add(r3d);
     scene.add(full3dGroup);
 
-    // Physical lighting: balanced warm honey wood fill + deep cozy walnut contrast + amber lamp glow
-    const hemi = new THREE.HemisphereLight(0xffcb82, 0x261206, 0.44);
+    // Physical lighting with REAL soft shadows (tvLight + right yellow lampLight + overhead hair/room fill)!
+    const hemi = new THREE.HemisphereLight(0xffcf8a, 0x2a1508, 0.62);
     scene.add(hemi);
-    const tvLight = new THREE.PointLight(0xffb462, 1.45, 380, 1.6);
+    const tvLight = new THREE.PointLight(0xffb462, 1.55, 420, 1.5);
     tvLight.position.set(14, 102, -78);
+    tvLight.castShadow = true;
+    if (tvLight.shadow) { tvLight.shadow.mapSize.width = 1024; tvLight.shadow.mapSize.height = 1024; tvLight.shadow.bias = -0.001; }
     scene.add(tvLight);
-    const lampLight = new THREE.PointLight(0xff9e1a, 2.15, 360, 1.6);
+    const lampLight = new THREE.PointLight(0xff9e1a, 2.25, 380, 1.5);
     lampLight.position.set(148, 102, -92);
+    lampLight.castShadow = true;
+    if (lampLight.shadow) { lampLight.shadow.mapSize.width = 1024; lampLight.shadow.mapSize.height = 1024; lampLight.shadow.bias = -0.001; }
     scene.add(lampLight);
-    const rimFill = new THREE.DirectionalLight(0xffcc7e, 0.36);
-    rimFill.position.set(-140, 130, 130);
-    scene.add(rimFill);
+    const ceilingLight = new THREE.SpotLight(0xffd8a4, 0.92, 620, Math.PI * 0.45, 0.85, 1.1);
+    ceilingLight.position.set(-28, 220, 52);
+    ceilingLight.target.position.set(-18, 45, -35);
+    ceilingLight.castShadow = true;
+    if (ceilingLight.shadow) { ceilingLight.shadow.mapSize.width = 1024; ceilingLight.shadow.mapSize.height = 1024; ceilingLight.shadow.bias = -0.0008; }
+    scene.add(ceilingLight);
+    scene.add(ceilingLight.target);
 
     return {
       scene, camera, screenMat, standbyMat, boxLed, lampShadeMat, lampLight,
       tvLight, hemi, viewerGroup, viewerBody, viewerHand, remoteArm, irMat,
-      full3dGroup, f3dState,
+      full3dGroup, f3dState, ceilingLight,
       loadedUrl: '', texLoader: new THREE.TextureLoader()
     };
   }
@@ -569,6 +586,10 @@
       try {
         renderer = new THREE.WebGLRenderer({ alpha: false, antialias: true });
         renderer.setSize(960, 540, false);
+        if (renderer.shadowMap) {
+          renderer.shadowMap.enabled = true;
+          renderer.shadowMap.type = THREE.PCFSoftShadowMap || 2;
+        }
         if (THREE.ACESFilmicToneMapping) { renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08; }
         if (THREE.sRGBEncoding) renderer.outputEncoding = THREE.sRGBEncoding;
       } catch { return false; }
@@ -659,7 +680,7 @@
     sc.lampLight.intensity = lampOn ? 2.15 * roomMul : 0.0;
     sc.lampShadeMat.emissiveIntensity = lampOn ? 0.76 * roomMul : 0.0;
     sc.tvLight.intensity = (1.0 - pOff * 0.92) * 1.45 * roomMul * (0.94 + 0.06 * Math.sin(time * 6.5));
-    sc.hemi.intensity = (0.44 - pOff * 0.16) * Math.max(0.35, roomMul);
+    sc.hemi.intensity = (0.62 - pOff * 0.22) * Math.max(0.40, roomMul);
 
     // Standby red TV LED turns ON gently after shutdown!
     sc.standbyMat.opacity = d.tv3dStandbyLed !== false ? pOff * (0.65 + 0.35 * Math.sin(time * 2.4)) : 0.0;
@@ -676,12 +697,23 @@
     sc.remoteArm.position.y = 81 + pressWin * 2.4 + Math.sin(time * 1.1) * 0.35;
     sc.remoteArm.rotation.z = pressWin * 0.03;
     sc.irMat.opacity = pressWin * 0.82;
-    if (sc.f3dState?.uniforms?.uTvGlow) sc.f3dState.uniforms.uTvGlow.value = lerp(1.0, 0.25, pOff) * Math.max(0.45, roomMul);
-    if (sc.f3dState?.remoteGrp) {
-      sc.f3dState.remoteGrp.position.y = 61 + pressWin * 2.4 + Math.sin(time * 1.1) * 0.35;
-      sc.f3dState.remoteGrp.rotation.x = pressWin * 0.06;
+    if (sc.f3dState?.ready && sc.f3dState.bones) {
+      const b = sc.f3dState.bones;
+      const rq = sc.f3dState.restQ;
+      const rotBone = (name, rx, ry, rz) => {
+        if (!b[name] || !rq[name]) return;
+        const e = new THREE.Euler(rx, ry, rz);
+        const q = new THREE.Quaternion().setFromEuler(e);
+        b[name].quaternion.copy(rq[name]).multiply(q);
+      };
+      const breathe = Math.sin(time * 1.1) * 0.012;
+      rotBone('chest', breathe, 0.04, 0);
+      rotBone('head', 0.03 + Math.sin(time * 0.6) * 0.012, -0.06, 0); // Natural gaze right toward Santa!
+      rotBone('forearmR', -pressWin * 0.09, 0, 0);
+      rotBone('handR', -pressWin * 0.14, 0, 0);
     }
     if (sc.f3dState?.irMat) sc.f3dState.irMat.opacity = pressWin * 0.88;
+    if (sc.ceilingLight) sc.ceilingLight.intensity = (0.92 - pOff * 0.25) * Math.max(0.45, roomMul);
 
     // Smooth camera choreography framing viewer + remote + LARGE TV + V-legs + console + plant + cropped yellow lamp!
     let cx = 2, cy = 86, cz = 104, lx = 4, ly = 84, lz = -124;
