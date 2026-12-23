@@ -102,7 +102,7 @@
   <link rel="stylesheet" href="css/style.css?v=366">
   <link rel="stylesheet" href="css/window-flythrough.css?v=2">
   <link rel="stylesheet" href="js/tester-templates/tester-templates.scoped.css?v=1">
-  <link rel="stylesheet" href="css/regaarder-redesign.css?v=86">
+  <link rel="stylesheet" href="css/regaarder-redesign.css?v=87">
   <link rel="stylesheet" href="css/regaarder-unified.css?v=33">
   <link rel="stylesheet" href="css/regaarder-landing.css?v=33">
   <link rel="stylesheet" href="native3d-v97/editor.css?v=motion-v108">
@@ -7761,7 +7761,23 @@
                   </div>
 
                   <div style="display: flex; align-items: center; gap: 8px;">
-                    <label title="Preview volume" style="display:flex;align-items:center;gap:6px;color:#cbd5e1;font-size:11px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg><input id="tpl-hud-volume" aria-label="Preview volume" type="range" min="0" max="100" value="100" style="width:64px;"></label>
+                    <div id="rg-hud-vol-wrap" class="rg-hud-vol-wrap">
+                      <button type="button" id="btn-tpl-hud-vol" class="tpl-hud-btn rg-hud-vol-btn" title="Volume (click to mute, hover or scroll to adjust)" aria-label="Preview volume" aria-expanded="false">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                          <path class="rg-vol-w1" d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                          <path class="rg-vol-w2" d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+                        </svg>
+                      </button>
+                      <div id="rg-hud-vol-popover" class="rg-hud-vol-popover" role="slider" aria-label="Volume level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" tabindex="0">
+                        <div class="rg-hud-vol-track" id="rg-hud-vol-track">
+                          <div class="rg-hud-vol-fill" id="rg-hud-vol-fill" style="height:100%;">
+                            <div class="rg-hud-vol-thumb"></div>
+                          </div>
+                        </div>
+                      </div>
+                      <input id="tpl-hud-volume" aria-label="Preview volume" type="range" min="0" max="100" value="100" hidden>
+                    </div>
                     <!-- Playback Speed Selector -->
                     <select id="tpl-hud-speed-select" class="rg-preview-speed" aria-label="Playback speed">
                       <option value="0.01">0.01×</option>
@@ -13763,7 +13779,7 @@
   <script defer src="js/trailer-titles.js?v=15"></script>
   <script defer src="js/parallax-water-shader.js?v=1"></script>
   <script defer src="js/image-reveal.js?v=3"></script>
-  <script defer src="js/regaarder-preview-audio.js?v=1"></script>
+  <script defer src="js/regaarder-preview-audio.js?v=2"></script>
   <script defer src="js/cinematic-procedural-sound.js?v=1"></script>
   <script defer src="js/regaarder-sound-cues.js?v=2"></script>
   <script defer src="js/regaarder-sfx-timeline.js?v=1"></script>

@@ -92,6 +92,84 @@
     setParam(entry.gain, level);
     return entry.gain;
   }
+  function wireVerticalPopover(input) {
+    const wrap = document.getElementById('rg-hud-vol-wrap');
+    const btn = document.getElementById('btn-tpl-hud-vol');
+    const pop = document.getElementById('rg-hud-vol-popover');
+    const track = document.getElementById('rg-hud-vol-track');
+    const fill = document.getElementById('rg-hud-vol-fill');
+    if (!wrap || !btn || !pop || !track || !fill || wrap.dataset.volWired === '1') return;
+    wrap.dataset.volWired = '1';
+
+    let lastNonZero = Math.max(0.1, clamp(Number(input.value) / 100));
+    const paint = (val01) => {
+      const pct = Math.round(clamp(val01) * 100);
+      fill.style.height = `${pct}%`;
+      pop.setAttribute('aria-valuenow', String(pct));
+      btn.dataset.volState = pct === 0 ? 'mute' : (pct <= 50 ? 'mid' : 'high');
+    };
+    const setFromVal = (val01) => {
+      const v = clamp(val01);
+      if (v > 0.01) lastNonZero = v;
+      level = v;
+      input.value = String(Math.round(v * 100));
+      const s3d = document.getElementById('tpl-hud-volume-3d');
+      if (s3d) s3d.value = input.value;
+      paint(v);
+      schedule();
+    };
+    const setFromClientY = (clientY) => {
+      const r = track.getBoundingClientRect();
+      if (!r.height) return;
+      setFromVal((r.bottom - clientY) / r.height);
+    };
+
+    let dragging = false;
+    pop.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dragging = true;
+      wrap.classList.add('is-open', 'is-dragging');
+      try { pop.setPointerCapture(e.pointerId); } catch (_) {}
+      setFromClientY(e.clientY);
+    });
+    pop.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      e.preventDefault();
+      setFromClientY(e.clientY);
+    });
+    const endDrag = () => {
+      if (!dragging) return;
+      dragging = false;
+      wrap.classList.remove('is-dragging');
+    };
+    pop.addEventListener('pointerup', endDrag);
+    pop.addEventListener('pointercancel', endDrag);
+
+    // Wheel scroll on speaker button or vertical popover adjusts smoothly
+    const onWheel = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const step = e.deltaY < 0 ? 0.06 : -0.06;
+      setFromVal(level + step);
+    };
+    wrap.addEventListener('wheel', onWheel, { passive: false });
+
+    // Click speaker icon toggles mute / restore
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (level > 0.01) setFromVal(0);
+      else setFromVal(lastNonZero || 1);
+    });
+    document.addEventListener('pointerdown', (e) => {
+      if (!wrap.contains(e.target)) wrap.classList.remove('is-open');
+    });
+
+    // Keep UI synced if input changes externally
+    input.addEventListener('input', () => paint(clamp(Number(input.value) / 100)));
+    paint(clamp(Number(input.value) / 100));
+  }
+
   function init() {
     slider = document.getElementById('tpl-hud-volume');
     modal = document.getElementById('modal-top-template-customizer');
@@ -100,6 +178,7 @@
     const slider3d = document.getElementById('tpl-hud-volume-3d');
     const bindVolume = input => input?.addEventListener('input', () => { level = clamp(Number(input.value) / 100); slider.value=String(Math.round(level*100)); if(slider3d)slider3d.value=slider.value; schedule(); });
     bindVolume(slider);bindVolume(slider3d);
+    wireVerticalPopover(slider);
     new MutationObserver(schedule).observe(modal, { attributes: true, attributeFilter: ['style', 'hidden', 'class'] });
     new MutationObserver(schedule).observe(modal, { childList: true, subtree: true });
     sync();

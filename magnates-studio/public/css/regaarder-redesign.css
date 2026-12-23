@@ -1728,6 +1728,118 @@
   cursor: pointer;
 }
 
+/* Compact vertical pop-up volume control inside bottom preview HUD (60-30-10 monochrome, zero purple) */
+.rg-hud-vol-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.rg-hud-vol-btn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #EDEBF2;
+  border-radius: 7px;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.rg-hud-vol-btn:hover {
+  background: rgba(255, 255, 255, 0.10);
+  color: #FFFFFF;
+}
+.rg-hud-vol-btn .rg-vol-w1,
+.rg-hud-vol-btn .rg-vol-w2 {
+  transition: opacity 0.15s ease;
+}
+.rg-hud-vol-btn[data-vol-state="mid"] .rg-vol-w2 {
+  opacity: 0;
+}
+.rg-hud-vol-btn[data-vol-state="mute"] .rg-vol-w1,
+.rg-hud-vol-btn[data-vol-state="mute"] .rg-vol-w2 {
+  opacity: 0;
+}
+.rg-hud-vol-popover {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  width: 34px;
+  height: 112px;
+  padding: 14px 0;
+  box-sizing: border-box;
+  border-radius: 10px;
+  background: rgba(14, 13, 20, 0.90);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translateX(-50%) translateY(6px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s ease;
+  z-index: 80;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+/* Invisible hover bridge so moving mouse smoothly from icon up into popover keeps it open */
+.rg-hud-vol-popover::after {
+  content: '';
+  position: absolute;
+  left: -6px;
+  right: -6px;
+  bottom: -10px;
+  height: 12px;
+}
+.rg-hud-vol-wrap:hover .rg-hud-vol-popover,
+.rg-hud-vol-wrap.is-open .rg-hud-vol-popover,
+.rg-hud-vol-wrap:focus-within .rg-hud-vol-popover {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0);
+}
+.rg-hud-vol-track {
+  position: relative;
+  width: 4px;
+  height: 100%;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.20);
+}
+.rg-hud-vol-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  border-radius: 999px;
+  background: #EDEBF2;
+}
+.rg-hud-vol-thumb {
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  transform: translateX(-50%);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+  transition: transform 0.12s ease;
+}
+.rg-hud-vol-popover:hover .rg-hud-vol-thumb,
+.rg-hud-vol-wrap.is-dragging .rg-hud-vol-thumb {
+  transform: translateX(-50%) scale(1.14);
+}
+
 /* ============================================================================
    6. SEQUENCE STORYBOARD STRIP
    ============================================================================ */
