@@ -992,21 +992,54 @@
     beam.position.set(0, 178, -280);
     scene.add(beam);
 
-    // True 3D Volumetric Smoke Cloud Cluster tucked gracefully behind Chairperson (brighter golden core halo!)
+    // Procedural warm noir boardroom equirectangular envMap for REAL oiled-lacquer / pomade mirror reflections!
+    const roomEnvTex = makeTex(THREE, 'pmroomenv:v1', 256, 128, (ctx, w, h) => {
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0.0, '#120a05');
+      g.addColorStop(0.32, '#2d180a');
+      g.addColorStop(0.46, '#1a0e06');
+      g.addColorStop(0.55, '#070402');
+      g.addColorStop(1.0, '#020101');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+      // Warm amber overhead light halo reflecting cleanly across oiled cognac wood & crystal glass (no white wash!)
+      const halo = ctx.createRadialGradient(w * 0.5, h * 0.24, 2, w * 0.5, h * 0.24, w * 0.20);
+      halo.addColorStop(0.0, 'rgba(242, 168, 86, 0.56)');
+      halo.addColorStop(0.45, 'rgba(170, 102, 42, 0.26)');
+      halo.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = halo;
+      ctx.fillRect(0, 0, w, h);
+      // Subtle warm side reflections from flanking sconces/executives
+      for (const sx of [w * 0.18, w * 0.82]) {
+        const sr = ctx.createRadialGradient(sx, h * 0.44, 1, sx, h * 0.44, w * 0.12);
+        sr.addColorStop(0.0, 'rgba(180, 120, 62, 0.28)');
+        sr.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = sr;
+        ctx.fillRect(0, 0, w, h);
+      }
+    }, { srgb: true });
+    roomEnvTex.mapping = THREE.EquirectangularReflectionMapping;
+
+    // True 3D Volumetric Smoke Cloud Cluster: luminous CEO halo + drifting low wisps rolling across the table past the 3rd person!
     const smokeGroup = new THREE.Group();
     const smokeLayers = [
-      { x: 0,    y: 138, z: -292, w: 420, h: 335, seed: 1,  sp: 0.8,  op: 0.92 },
-      { x: -120, y: 122, z: -278, w: 325, h: 265, seed: 4,  sp: -0.6, op: 0.74 },
-      { x: 120,  y: 124, z: -282, w: 325, h: 265, seed: 8,  sp: 0.55, op: 0.74 },
-      { x: 0,    y: 178, z: -312, w: 460, h: 355, seed: 12, sp: 0.35, op: 0.88 },
-      { x: -58,  y: 98,  z: -268, w: 245, h: 205, seed: 17, sp: -0.4, op: 0.54 },
-      { x: 60,   y: 100, z: -270, w: 245, h: 205, seed: 23, sp: 0.42, op: 0.54 },
-      { x: 0,    y: 112, z: -252, w: 220, h: 185, seed: 31, sp: 0.25, op: 0.34 },
-      { x: -175, y: 150, z: -315, w: 290, h: 245, seed: 37, sp: -0.3, op: 0.44 },
-      { x: 175,  y: 148, z: -315, w: 290, h: 245, seed: 43, sp: 0.32, op: 0.44 },
+      { x: 0,    y: 138, z: -292, w: 420, h: 335, seed: 1,  sp: 0.8,   op: 0.92 },
+      { x: -120, y: 122, z: -278, w: 325, h: 265, seed: 4,  sp: -0.6,  op: 0.74 },
+      { x: 120,  y: 124, z: -282, w: 325, h: 265, seed: 8,  sp: 0.55,  op: 0.74 },
+      { x: 0,    y: 178, z: -312, w: 460, h: 355, seed: 12, sp: 0.35,  op: 0.88 },
+      { x: -58,  y: 98,  z: -268, w: 245, h: 205, seed: 17, sp: -0.4,  op: 0.54 },
+      { x: 60,   y: 100, z: -270, w: 245, h: 205, seed: 23, sp: 0.42,  op: 0.54 },
+      { x: 0,    y: 112, z: -252, w: 220, h: 185, seed: 31, sp: 0.25,  op: 0.34 },
+      { x: -175, y: 150, z: -315, w: 290, h: 245, seed: 37, sp: -0.3,  op: 0.44 },
+      { x: 175,  y: 148, z: -315, w: 290, h: 245, seed: 43, sp: 0.32,  op: 0.44 },
       { x: 0,    y: 88,  z: -310, w: 375, h: 225, seed: 51, sp: -0.22, op: 0.56 },
       { x: 0,    y: 82,  z: -186, w: 240, h: 165, seed: 63, sp: 0.18,  op: 0.74 }, // Luminous Chairperson mist veil!
-      { x: 0,    y: 78,  z: -172, w: 250, h: 152, seed: 71, sp: -0.14, op: 0.64 }  // Soft foreground smoke wrapping Chair chest!
+      { x: 0,    y: 78,  z: -172, w: 250, h: 152, seed: 71, sp: -0.14, op: 0.62 }, // Soft smoke wrapping Chair chest
+      // Low rolling table wisps drifting past the 2nd & 3rd person on the mahogany surface!
+      { x: -24,  y: 66,  z: -138, w: 210, h: 105, seed: 81, sp: 0.42,  op: 0.36 },
+      { x: 26,   y: 64,  z: -102, w: 225, h: 102, seed: 89, sp: -0.38, op: 0.30 },
+      { x: -18,  y: 62,  z: -62,  w: 220, h: 96,  seed: 97, sp: 0.34,  op: 0.24 },
+      { x: 12,   y: 59,  z: -24,  w: 195, h: 86,  seed: 103,sp: -0.30, op: 0.18 }
     ].map((s, idx) => {
       const mat = new THREE.MeshBasicMaterial({
         map: makeSmokeTex(THREE, s.seed), transparent: true, opacity: s.op,
@@ -1056,13 +1089,19 @@
     const underLight = new THREE.PointLight(0xd9863c, 0.24, 300, 1.8);
     underLight.position.set(0, 28, -45); scene.add(underLight);
 
-    // Deep rich hand-rubbed cognac-mahogany table matching REF RGB(174, 127, 91) with natural overhead SpotLight pool!
-    const tableMat = new THREE.MeshStandardMaterial({
+    // Deep oiled mirror-lacquered cognac-mahogany table (wet amber pomade sheen, ZERO milky Fresnel blowout!)
+    const TableMatCtor = THREE.MeshPhysicalMaterial || THREE.MeshStandardMaterial;
+    const tableMat = new TableMatCtor({
       map: makeTableTex(THREE, data.pm3dTableTexture || 'noir-walnut'),
-      color: new THREE.Color(0x8f5d3e),
-      roughness: 0.74,
-      metalness: 0.03,
-      emissive: 0x120500,
+      color: new THREE.Color(0x9a6440),
+      roughness: 0.66,
+      metalness: 0.05,
+      envMap: roomEnvTex,
+      envMapIntensity: 0.48,
+      clearcoat: 0.28,
+      clearcoatRoughness: 0.34,
+      reflectivity: 0.45,
+      emissive: 0x100400,
       emissiveIntensity: 0.04
     });
     const tableTrimMat = makeMetalMat(THREE, data.pm3dTableTrim || 'matte-black');
@@ -1124,8 +1163,10 @@
 
     const glassGroup = new THREE.Group(); scene.add(glassGroup);
     const glassMat = createOpticalGlassMat(THREE, 0.62);
-    const waterMat = new THREE.MeshBasicMaterial({ color: 0xe6c89e, transparent: true, opacity: 0.10, depthWrite: false });
-    const rimMat = new THREE.MeshBasicMaterial({ color: 0xfff0d2, transparent: true, opacity: 0.48, depthWrite: false, side: THREE.DoubleSide });
+    const waterMat = new THREE.MeshBasicMaterial({ color: 0xe6c89e, transparent: true, opacity: 0.12, depthWrite: false });
+    const rimMat = new THREE.MeshPhysicalMaterial
+      ? new THREE.MeshPhysicalMaterial({ color: 0xfff0d4, envMap: roomEnvTex, envMapIntensity: 1.4, roughness: 0.05, metalness: 0.18, clearcoat: 1.0, clearcoatRoughness: 0.04, transparent: true, opacity: 0.62, depthWrite: false, side: THREE.DoubleSide })
+      : new THREE.MeshBasicMaterial({ color: 0xfff0d2, transparent: true, opacity: 0.48, depthWrite: false, side: THREE.DoubleSide });
     const causticMat = new THREE.MeshBasicMaterial({ map: makeCausticTex(THREE), transparent: true, opacity: 0.86, blending: THREE.AdditiveBlending, depthWrite: false });
     const glassSpots = [
       { x: 18, z: -158 },
@@ -1233,6 +1274,7 @@
         color: new THREE.Color(0xffffff),
         roughness: 0.76,
         metalness: 0.02,
+        side: THREE.DoubleSide,
         skinning: !!isSkinned
       });
       mat.onBeforeCompile = (shader) => {
@@ -1665,12 +1707,20 @@
               setupMeshTree(bodyBraid);
               bodyNoBraid = femaleNoBraidPack.obj.clone(true);
               setupMeshTree(bodyNoBraid);
-              // Clean dark solid hair-nape shell tucked strictly inside skull (no back scar, no bright nape hole!)
-              const napeMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(initHair || '#1e140e').multiplyScalar(0.45), roughness: 0.90, side: THREE.DoubleSide });
-              const napeCap = new THREE.Mesh(new THREE.SphereGeometry(6.4, 18, 14), napeMat);
-              napeCap.scale.set(0.92, 1.0, 0.88);
-              napeCap.position.set(2.4, 128.8, -34.4);
+              // Solid rear-recessed dark skull + nape core (100% pure smooth front throat + ZERO back/ear hole!)
+              const napeMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(initHair || '#1e140e').multiplyScalar(0.32), roughness: 0.92, side: THREE.DoubleSide });
+              const napeCap = new THREE.Mesh(new THREE.SphereGeometry(6.2, 20, 16), napeMat);
+              napeCap.scale.set(0.88, 0.98, 0.84);
+              napeCap.position.set(3.2, 129.0, -35.6);
               bodyNoBraid.add(napeCap);
+              const neckCore = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 4.4, 15.0, 16), napeMat);
+              neckCore.position.set(4.6, 118.0, -36.8);
+              bodyNoBraid.add(neckCore);
+              // Inner dark collar backing tucked strictly behind spine (never peeks past neck profile!)
+              const collarPlug = new THREE.Mesh(new THREE.SphereGeometry(5.2, 16, 12), napeMat);
+              collarPlug.scale.set(0.76, 0.72, 0.38);
+              collarPlug.position.set(3.8, 108.5, -36.4);
+              bodyNoBraid.add(collarPlug);
               bodyBraid.visible = (initStyle === 'scanned');
               bodyNoBraid.visible = (initStyle !== 'scanned');
               while (clone.children.length) clone.remove(clone.children[0]);
@@ -1887,11 +1937,13 @@
       const vig = document.createElement('div');
       vig.className = 'pm-3d-vignette';
       vig.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:2;';
-      // Tiny calm interactive hand HUD pill inside 3D viewport (no clutter!)
+      // Quiet monochrome 60-30-10 camera reset control (no emoji, no purple button, no AI-slop text!)
       const hud = document.createElement('div');
       hud.className = 'pm-3d-hand-hud';
-      hud.style.cssText = 'position:absolute;top:10px;right:10px;z-index:5;display:flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;background:rgba(12,11,16,0.72);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.12);color:#DCD7E8;font-size:10.5px;pointer-events:auto;user-select:none;';
-      hud.innerHTML = `<span title="Drag to orbit, Shift+Drag to pan, Scroll to zoom, Click character to select">✋ Drag · Scroll · Click object</span><button type="button" data-pm-cam-reset style="background:rgba(150,104,219,0.22);border:1px solid rgba(150,104,219,0.45);color:#EFE6FF;border-radius:999px;padding:1px 7px;font-size:10px;cursor:pointer;">Reset</button>`;
+      hud.style.cssText = 'position:absolute;top:10px;right:10px;z-index:5;display:flex;align-items:center;gap:4px;opacity:0.58;transition:opacity 0.2s ease;pointer-events:auto;user-select:none;';
+      hud.addEventListener('mouseenter', () => { hud.style.opacity = '1'; });
+      hud.addEventListener('mouseleave', () => { hud.style.opacity = '0.58'; });
+      hud.innerHTML = `<button type="button" data-pm-cam-reset title="Reset 3D camera view" style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:8px;background:rgba(14,13,20,0.68);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.09);color:#DDD9E6;font-size:11px;font-weight:500;letter-spacing:0.01em;cursor:pointer;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Reset view</button>`;
       st = {
         renderer, vignette: vig, hud, active: null, cache: {},
         userCam: { yaw: 0, pitch: 0, panX: 0, panY: 0, zoom: 0, active: false, dragging: false, moved: false, lx: 0, ly: 0, button: 0 }
@@ -2012,7 +2064,7 @@
         renderToHost(host, window.tplGetContextualData?.('power-meeting') || d, window.topCustomizerState?.currentTime || 0);
       };
       window.addEventListener('keydown', onKey);
-      hud.innerHTML = `<span title="Drag to orbit · Shift+Drag/Arrows to move · Scroll/W/S to zoom · Q/E up-down · Double-click character to zoom in">✋ Drag · Dbl-click zoom · Click</span><button type="button" data-pm-cam-reset style="background:rgba(150,104,219,0.22);border:1px solid rgba(150,104,219,0.45);color:#EFE6FF;border-radius:999px;padding:1px 7px;font-size:10px;cursor:pointer;">Reset</button>`;
+      hud.innerHTML = `<button type="button" data-pm-cam-reset title="Drag to orbit · Scroll to zoom · Double-click character to focus · Reset camera" style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:8px;background:rgba(14,13,20,0.68);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.09);color:#DDD9E6;font-size:11px;font-weight:500;letter-spacing:0.01em;cursor:pointer;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Reset view</button>`;
       hud.querySelector('[data-pm-cam-reset]')?.addEventListener('click', resetCam);
 
       stages.set(host, st);
@@ -2072,9 +2124,15 @@
     });
 
     if (wantedMode === 'noir-3d') {
-      // Satin-lacquered cognac wood gloss + real warm SpotLight reflection pool (zero white blowout!)
-      sc.tableMat.roughness = Math.max(0.66, 0.90 - clamp((d.pm3dTableGloss ?? 78) / 100) * 0.22);
-      sc.tableMat.metalness = 0.02 + clamp((d.pm3dTableGloss ?? 78) / 100) * 0.02;
+      // Oiled/varnished clearcoat mirror sheen scales smoothly with Gloss slider (zero flat white box!)
+      const gFrac = clamp((d.pm3dTableGloss ?? 78) / 100);
+      sc.tableMat.roughness = Math.max(0.50, 0.78 - gFrac * 0.24);
+      sc.tableMat.metalness = 0.03 + gFrac * 0.04;
+      if ('clearcoat' in sc.tableMat) {
+        sc.tableMat.clearcoat = 0.16 + gFrac * 0.24;
+        sc.tableMat.clearcoatRoughness = Math.max(0.24, 0.44 - gFrac * 0.18);
+        sc.tableMat.envMapIntensity = 0.28 + gFrac * 0.36;
+      }
       sc.docGroup.visible = d.pm3dShowDocs !== false;
       sc.glassGroup.visible = d.pm3dShowGlasses !== false;
       if (sc.glassMat?.uniforms?.uTime) sc.glassMat.uniforms.uTime.value = time;
