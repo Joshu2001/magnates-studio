@@ -7643,9 +7643,9 @@ body.tool-slide-active {
   top: 0;
   bottom: 0;
   width: 0%;
-  background: #a855f7;
+  background: #EDEBF2;
   border-radius: 4px;
-  box-shadow: 0 0 8px rgba(168, 85, 247, 0.8);
+  box-shadow: none;
 }
 .tpl-hud-scrubber-thumb {
   position: absolute;
@@ -7679,7 +7679,7 @@ body.tool-slide-active {
   font-family: ui-monospace, monospace;
   font-weight: 700;
   color: #f1f5f9;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.8), 0 0 10px rgba(168, 85, 247, 0.3);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.8);
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.15s ease;

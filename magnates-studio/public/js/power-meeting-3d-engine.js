@@ -942,18 +942,30 @@
     if (darkNoir && isCeo && style === 'tufted') {
       const LeatherCtor = THREE.MeshPhysicalMaterial || THREE.MeshStandardMaterial;
       const chairDarkMat = new LeatherCtor({
-        color: new THREE.Color(uphHex || '#1c130d'),
-        roughness: 0.42,
-        metalness: 0.10,
+        color: new THREE.Color(uphHex || '#19110c'),
+        roughness: 0.58,
+        metalness: 0.06,
         envMap: envMap || null,
-        envMapIntensity: 0.88,
-        clearcoat: 0.56,
-        clearcoatRoughness: 0.38,
-        reflectivity: 0.68,
-        emissive: new THREE.Color('#28170b'),
-        emissiveIntensity: 0.16
+        envMapIntensity: 0.42,
+        clearcoat: 0.28,
+        clearcoatRoughness: 0.48,
+        reflectivity: 0.42,
+        emissive: new THREE.Color('#221309'),
+        emissiveIntensity: 0.14
       });
-      const chairEdgeMat = createNoirSilhouetteMat(THREE, uphHex || '#120d09', { rimStrength: 2.15, rimPower: 2.4 });
+      // Soft amber backlight rim wrapping smoothly along the curved leather silhouette (ZERO solid white bar!)
+      chairDarkMat.onBeforeCompile = (shader) => {
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <emissivemap_fragment>',
+          `#include <emissivemap_fragment>
+           vec3 cn = normalize(normal + vec3(0.0, 0.0, 0.0001));
+           vec3 cv = normalize(vViewPosition + vec3(0.0, 0.0, 0.0001));
+           float cf = pow(max(0.0001, 1.0 - clamp(abs(dot(cn, cv)), 0.0, 1.0)), 3.2);
+           float cTop = smoothstep(-0.1, 0.72, cn.y);
+           totalEmissiveRadiance += vec3(0.95, 0.68, 0.36) * cf * (0.28 + 0.72 * cTop) * 0.55;`
+        );
+      };
+      const chairEdgeMat = createNoirSilhouetteMat(THREE, uphHex || '#120d09', { rimStrength: 1.55, rimPower: 3.1 });
       const hub = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.6, 4, 12), frame); hub.position.set(0, 4.5, 0); g.add(hub);
       const stem = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 2.2, 22, 12), frame); stem.position.set(0, 15, 0); g.add(stem);
       for (let i = 0; i < 5; i++) {
@@ -965,66 +977,40 @@
       }
       const seat = new THREE.Mesh(new THREE.BoxGeometry(36, 6.2, 30), chairDarkMat);
       seat.position.set(0, 27.5, 0); g.add(seat);
-      // Smooth contoured executive headrest matching Image 4's rounded curved corners & shoulder taper
+      // Single continuous smooth arched-top leather executive backrest (ZERO protruding horizontal slab!)
       const sh = new THREE.Shape();
-      const hw = 25.2, topY = 58.0, botY = 0.0, r = 9.2;
-      sh.moveTo(-hw + 3.2, botY);
-      sh.lineTo(hw - 3.2, botY);
+      const hw = 25.0, topY = 59.0, botY = 0.0, r = 10.5;
+      sh.moveTo(-hw + 3.0, botY);
+      sh.lineTo(hw - 3.0, botY);
       sh.quadraticCurveTo(hw, botY, hw, botY + 4.0);
-      sh.lineTo(hw - 2.6, topY - r);
-      sh.quadraticCurveTo(hw - 2.8, topY, hw - 2.8 - r, topY);
-      sh.lineTo(-(hw - 2.8 - r), topY);
-      sh.quadraticCurveTo(-(hw - 2.8), topY, -(hw - 2.6), topY - r);
+      sh.lineTo(hw - 2.4, topY - r);
+      sh.quadraticCurveTo(hw - 2.6, topY - 1.2, hw - 2.6 - r, topY);
+      sh.quadraticCurveTo(0, topY + 2.6, -(hw - 2.6 - r), topY);
+      sh.quadraticCurveTo(-(hw - 2.6), topY - 1.2, -(hw - 2.4), topY - r);
       sh.lineTo(-hw, botY + 4.0);
-      sh.quadraticCurveTo(-hw, botY, -hw + 3.2, botY);
+      sh.quadraticCurveTo(-hw, botY, -hw + 3.0, botY);
       const backGeo = new THREE.ExtrudeGeometry(sh, {
-        depth: 5.8, bevelEnabled: true, bevelThickness: 2.6, bevelSize: 2.4, bevelSegments: 7, curveSegments: 24
+        depth: 5.6, bevelEnabled: true, bevelThickness: 2.8, bevelSize: 2.5, bevelSegments: 8, curveSegments: 28
       });
       backGeo.center();
       const backMesh = new THREE.Mesh(backGeo, chairDarkMat);
-      backMesh.position.set(0, 63.0, -16.6);
+      backMesh.position.set(0, 63.2, -16.6);
       backMesh.rotation.x = -0.04;
       g.add(backMesh);
-      // Smooth rounded top leather roll catching real glossy backlight specular reflection
-      const crest = new THREE.Mesh(new THREE.CylinderGeometry(3.0, 3.0, 31.0, 26), chairDarkMat);
-      crest.rotation.z = Math.PI / 2;
-      crest.scale.set(1.0, 0.88, 1.42);
-      crest.position.set(0, 92.4, -17.6);
-      g.add(crest);
-      // Softly curved leather side bolsters with warm rim catch-light tracing both shoulder flanks
+      // Softly curved leather side bolsters blending smoothly into the arched backrest
       for (const s of [-1, 1]) {
-        const wing = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.8, 49.0, 18), chairEdgeMat);
-        wing.position.set(s * 22.8, 63.5, -15.0);
-        wing.scale.set(0.88, 1.0, 1.28);
+        const wing = new THREE.Mesh(new THREE.CylinderGeometry(3.0, 3.6, 46.0, 18), chairEdgeMat);
+        wing.position.set(s * 22.8, 61.5, -15.2);
+        wing.scale.set(0.86, 1.0, 1.24);
         wing.rotation.z = s * 0.055;
         wing.rotation.x = -0.04;
         g.add(wing);
-        const cornerCap = new THREE.Mesh(new THREE.SphereGeometry(3.25, 18, 14), chairEdgeMat);
-        cornerCap.position.set(s * 18.8, 88.8, -16.4);
-        cornerCap.scale.set(1.15, 0.92, 1.25);
-        g.add(cornerCap);
         // Subtle vertical stitched welt crease inside leather backrest
-        const seam = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.30, 44.0, 6), new THREE.MeshStandardMaterial({ color: 0x050302, roughness: 0.95 }));
-        seam.position.set(s * 16.5, 64.0, -11.4);
+        const seam = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 43.0, 6), new THREE.MeshStandardMaterial({ color: 0x050302, roughness: 0.95 }));
+        seam.position.set(s * 16.2, 62.5, -11.3);
         seam.rotation.x = -0.04;
         g.add(seam);
       }
-      // Soft atmospheric leather glow behind top rounded crest (ZERO intersecting flat white bar!)
-      const crestRimTex = makeTex(THREE, 'pmcrestrim:v3', 256, 64, (ctx, w, h) => {
-        ctx.clearRect(0, 0, w, h);
-        const rg = ctx.createRadialGradient(w * 0.5, h * 0.52, w * 0.04, w * 0.5, h * 0.52, w * 0.48);
-        rg.addColorStop(0.0, 'rgba(255, 224, 176, 0.72)');
-        rg.addColorStop(0.45, 'rgba(242, 194, 128, 0.40)');
-        rg.addColorStop(0.80, 'rgba(195, 138, 72, 0.12)');
-        rg.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
-        ctx.fillStyle = rg;
-        ctx.fillRect(0, 0, w, h);
-      }, { wrapS: THREE.ClampToEdgeWrapping, wrapT: THREE.ClampToEdgeWrapping });
-      const crestGlintMat = new THREE.MeshBasicMaterial({ map: crestRimTex, color: 0xffd9a0, transparent: true, opacity: 0.46, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-      const crestGlint = new THREE.Mesh(new THREE.PlaneGeometry(52.0, 14.0), crestGlintMat);
-      crestGlint.position.set(0, 92.8, -19.2);
-      crestGlint.name = 'ceoChairTopRim';
-      g.add(crestGlint);
       return g;
     }
 
@@ -2003,31 +1989,37 @@
       });
     }
 
-    // Dedicated moody dark-charcoal-to-amber diagonal swirling CEO close-up halo backdrop (matches Image 4 RGB [71, 58, 44]!)
-    const closeupFogTex = makeTex(THREE, 'pmceofog:v3', 512, 288, (ctx, w, h) => {
+    // Full-screen moody dark-charcoal-to-amber diagonal swirling CEO close-up halo backdrop
+    // Feathered outer alpha on ALL 4 edges + oversized geometry -> ZERO visible rectangle borders from ANY angle!
+    const closeupFogTex = makeTex(THREE, 'pmceofog:v4', 512, 288, (ctx, w, h) => {
       const img = ctx.createImageData(w, h);
       const d = img.data;
       for (let y = 0; y < h; y++) {
         const ny = y / h;
+        const ey = Math.min(ny, 1.0 - ny) / 0.14;
+        const fadeY = clamp(ey);
         for (let x = 0; x < w; x++) {
           const nx = x / w;
+          const ex = Math.min(nx, 1.0 - nx) / 0.16;
+          const fadeX = clamp(ex);
+          const edgeAlpha = fadeX * fadeX * fadeY * fadeY * (3 - 2 * fadeX) * (3 - 2 * fadeY);
           const wx = fbm(nx * 4.2 + 1.5, ny * 3.8 + 0.9, 3);
           const wy = fbm(nx * 3.6 + 5.2, ny * 4.1 + 2.1, 3);
           const bill = fbm(nx * 5.0 + wx * 1.4, ny * 4.6 + wy * 1.3, 4);
           const fine = fbm(nx * 12.5 - 0.8, ny * 12.5 + 1.4, 3);
           const swirl = clamp((bill * 0.72 + fine * 0.28 - 0.26) * 2.1);
-          const upperLeftBeam = Math.exp(-(Math.pow((nx - 0.29) * 3.0, 2) + Math.pow((ny - 0.24) * 2.4, 2)));
-          const centerHalo = Math.exp(-(Math.pow((nx - 0.50) * 2.5, 2) + Math.pow((ny - 0.30) * 2.6, 2)));
-          const lowerRightWisp = Math.exp(-(Math.pow((nx - 0.74) * 2.6, 2) + Math.pow((ny - 0.66) * 2.4, 2)));
-          const darkTR = Math.exp(-(Math.pow((nx - 0.86) * 2.0, 2) + Math.pow((ny - 0.16) * 2.2, 2)));
-          const darkBL = Math.exp(-(Math.pow((nx - 0.10) * 2.4, 2) + Math.pow((ny - 0.82) * 2.4, 2)));
+          const upperLeftBeam = Math.exp(-(Math.pow((nx - 0.32) * 2.6, 2) + Math.pow((ny - 0.28) * 2.2, 2)));
+          const centerHalo = Math.exp(-(Math.pow((nx - 0.50) * 2.2, 2) + Math.pow((ny - 0.34) * 2.4, 2)));
+          const lowerRightWisp = Math.exp(-(Math.pow((nx - 0.70) * 2.3, 2) + Math.pow((ny - 0.66) * 2.2, 2)));
+          const darkTR = Math.exp(-(Math.pow((nx - 0.82) * 1.9, 2) + Math.pow((ny - 0.18) * 2.1, 2)));
+          const darkBL = Math.exp(-(Math.pow((nx - 0.14) * 2.2, 2) + Math.pow((ny - 0.80) * 2.2, 2)));
           const raw = 0.04 + swirl * 0.17 + upperLeftBeam * (0.24 + swirl * 0.22) + centerHalo * (0.26 + swirl * 0.16) + lowerRightWisp * (0.11 + swirl * 0.14) - darkTR * 0.20 - darkBL * 0.14;
           const lum = clamp(raw * 0.78);
           const i = (y * w + x) * 4;
           d[i] = Math.round(Math.min(255, lum * 208 + 10));
           d[i + 1] = Math.round(Math.min(255, lum * 168 + 8));
           d[i + 2] = Math.round(Math.min(255, lum * 122 + 6));
-          d[i + 3] = 255;
+          d[i + 3] = Math.round(edgeAlpha * 255);
         }
       }
       ctx.putImageData(img, 0, 0);
@@ -2035,7 +2027,7 @@
     const closeupFogMat = new THREE.MeshBasicMaterial({
       map: closeupFogTex, transparent: true, opacity: 0, blending: THREE.NormalBlending, depthWrite: false, fog: false, color: 0xffffff
     });
-    const closeupFogPlane = new THREE.Mesh(new THREE.PlaneGeometry(195, 110), closeupFogMat);
+    const closeupFogPlane = new THREE.Mesh(new THREE.PlaneGeometry(460, 260), closeupFogMat);
     closeupFogPlane.position.set(0, 102, -252);
     scene.add(closeupFogPlane);
 
@@ -2608,12 +2600,17 @@
         sc.beamMat.uniforms.uOpacity.value *= (1.0 - ceoCloseupBlend * 0.82);
       }
 
-      // Fade swirling golden CEO close-up halo backdrop cleanly (ONLY active during close-up shot + fog ON!)
+      // Fade swirling golden CEO close-up halo backdrop cleanly (always fills 100% of live viewport frustum!)
       const showFogOn = d.pm3dShowFog !== false && fogDens > 0.01;
       if (sc.closeupFogPlane && sc.closeupFogMat) {
         sc.closeupFogPlane.visible = showFogOn && ceoCloseupBlend > 0.01;
         sc.closeupFogMat.color.copy(new THREE.Color(0xfff1dc).lerp(lightCol, 0.28));
         sc.closeupFogMat.opacity = clamp(ceoCloseupBlend * Math.min(1.0, fogDens * 1.08) * (backOn ? Math.max(0.45, lightBri * 0.78) : 0.14));
+        const planeDist = Math.max(60, Math.hypot(cx, cy - 104, cz + 252));
+        const fovRad = ((sc.camera.fov || 44) * Math.PI) / 180;
+        const viewH = 2 * Math.tan(fovRad * 0.5) * planeDist * 1.65;
+        const scaleF = Math.max(0.55, viewH / 260);
+        sc.closeupFogPlane.scale.set(scaleF, scaleF, 1);
         sc.closeupFogPlane.position.x = Math.sin(time * 0.22 * fogSpd) * 3.5;
         sc.closeupFogPlane.position.y = 104 + Math.cos(time * 0.17 * fogSpd) * 1.8;
         sc.closeupFogPlane.quaternion.copy(sc.camera.quaternion);
