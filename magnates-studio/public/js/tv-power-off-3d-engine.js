@@ -326,7 +326,7 @@
     }
     scene.add(plantGroup);
 
-    // Foreground REAL photographic viewer & raised hand holding remote (true 3D depth parallax, zero bowling-ball sphere!)
+    // Mode 2 ('3d-pro'): Real photographic viewer cutout widened past left edge (ZERO vertical clip!)
     const viewerGroup = new THREE.Group();
     const vLoader = new THREE.TextureLoader();
     const makeAlphaPlane = (url, w, h, x, y, z, rx = 0, ry = 0) => {
@@ -345,7 +345,7 @@
       mesh.rotation.set(rx, ry, 0);
       return { mesh, mat };
     };
-    const viewerBody = makeAlphaPlane('/assets/device-flythrough/viewer-reference-clean.webp', 168, 94.5, 16, 82, -16);
+    const viewerBody = makeAlphaPlane('/assets/device-flythrough/viewer-reference-clean.webp', 202, 113.5, 2, 79, -16);
     viewerGroup.add(viewerBody.mesh);
     const remoteArm = new THREE.Group();
     remoteArm.position.set(16, 81, -10);
@@ -357,6 +357,130 @@
     remoteArm.add(irPulse);
     viewerGroup.add(remoteArm);
     scene.add(viewerGroup);
+
+    // Mode 3 ('full-3d'): REAL 3D scanned woman (Blender-healed watertight Humano female + low ponytail + 3D remote!)
+    const full3dGroup = new THREE.Group();
+    full3dGroup.visible = false;
+    const f3dState = { ready: false, mat: null, uniforms: null, remoteGrp: null, irMat: null };
+    if (THREE.OBJLoader) {
+      const assetsBase = '/assets/power-meeting-3d/';
+      const loader = new THREE.OBJLoader();
+      const map = vLoader.load(`${assetsBase}exec-female-seated-diffuse.webp`);
+      const normalMap = vLoader.load(`${assetsBase}exec-female-seated-normal.webp`);
+      const maskMap = vLoader.load(`${assetsBase}exec-female-seated-mask.webp`);
+      if (THREE.sRGBEncoding) map.encoding = THREE.sRGBEncoding;
+      const u = {
+        uMaskMap: { value: maskMap },
+        uHairCol: { value: new THREE.Color('#100b08') },
+        uShirtCol: { value: new THREE.Color('#162442') }, // Cozy dark navy crew-neck sweater matching REF
+        uTvGlow: { value: 1.0 }
+      };
+      const wMat = new THREE.MeshStandardMaterial({
+        map, normalMap, normalScale: new THREE.Vector2(0.9, 0.9),
+        color: new THREE.Color(0xffffff), roughness: 0.72, metalness: 0.03, side: THREE.DoubleSide
+      });
+      wMat.onBeforeCompile = (shader) => {
+        Object.assign(shader.uniforms, u);
+        shader.fragmentShader = `uniform sampler2D uMaskMap;\nuniform vec3 uHairCol, uShirtCol;\nuniform float uTvGlow;\n` +
+          shader.fragmentShader.replace(
+            '#include <map_fragment>',
+            `#include <map_fragment>
+             vec3 sm = texture2D(uMaskMap, vUv).rgb;
+             float mHair = smoothstep(0.18, 0.65, sm.r);
+             float mSuit = smoothstep(0.18, 0.65, max(sm.g, sm.b));
+             float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+             vec3 hCol = uHairCol * (0.45 + lum * 1.4) + vec3(0.04, 0.025, 0.015) * pow(max(0.0, lum), 1.4);
+             vec3 sCol = uShirtCol * (0.55 + lum * 1.05);
+             diffuseColor.rgb = mix(diffuseColor.rgb, hCol, mHair);
+             diffuseColor.rgb = mix(diffuseColor.rgb, sCol, mSuit * (1.0 - mHair));
+             diffuseColor.rgb *= mix(0.42, 1.05, uTvGlow);`
+          ).replace(
+            '#include <emissivemap_fragment>',
+            `#include <emissivemap_fragment>
+             vec3 wn = normalize(normal + vec3(0.0,0.0,0.0001));
+             vec3 wv = normalize(vViewPosition + vec3(0.0,0.0,0.0001));
+             float wf = pow(max(0.0001, 1.0 - clamp(abs(dot(wn, wv)), 0.0, 1.0)), 3.2);
+             totalEmissiveRadiance += vec3(0.95, 0.68, 0.38) * wf * (0.14 + 0.32 * uTvGlow);`
+          );
+      };
+      f3dState.mat = wMat;
+      f3dState.uniforms = u;
+
+      const loadObj = url => new Promise(res => loader.load(url, o => res(o), undefined, () => res(null)));
+      Promise.all([
+        loadObj(`${assetsBase}exec-female-seated-nobraid-healed.obj`)
+      ]).then(([bodyObj]) => {
+        if (!bodyObj) return;
+        bodyObj.traverse(n => { if (n.isMesh) { n.material = wMat; n.castShadow = true; n.receiveShadow = true; } });
+        // Rear-recessed watertight dark espresso skull & nape core (ZERO blue patches!)
+        const hairDarkMat = new THREE.MeshStandardMaterial({ color: 0x0e0a08, roughness: 0.58, metalness: 0.08, side: THREE.DoubleSide });
+        const napeCap = new THREE.Mesh(new THREE.SphereGeometry(6.6, 24, 18), hairDarkMat);
+        napeCap.scale.set(0.92, 1.02, 0.90); napeCap.position.set(2.8, 129.0, -35.8);
+        bodyObj.add(napeCap);
+        const neckCore = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 4.4, 15.0, 16), hairDarkMat);
+        neckCore.position.set(4.6, 118.0, -36.8);
+        bodyObj.add(neckCore);
+        // Sleek sculpted dark ponytail matching original reference woman (ZERO intersecting artifacts!)
+        const ponyBase = new THREE.Mesh(new THREE.SphereGeometry(3.1, 18, 14), hairDarkMat);
+        ponyBase.scale.set(0.95, 1.15, 0.85);
+        ponyBase.position.set(8.2, 124.2, -37.2);
+        bodyObj.add(ponyBase);
+        const ponyTail = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 1.3, 18.0, 18), hairDarkMat);
+        ponyTail.position.set(10.0, 115.2, -38.0);
+        ponyTail.rotation.set(0.08, 0, -0.14);
+        bodyObj.add(ponyTail);
+
+        // Frame her cleanly at left edge three-quarter back view facing the TV!
+        const holder = new THREE.Group();
+        bodyObj.scale.set(1.04, 1.04, 1.04);
+        bodyObj.position.set(-64, -60, 22);
+        bodyObj.rotation.y = -2.06;
+        holder.add(bodyObj);
+        full3dGroup.add(holder);
+        f3dState.ready = true;
+        window.__tvFull3dReady = true;
+      });
+    }
+
+    // Real 3D sculpted forearm + hand + matte black remote control connected toward her shoulder!
+    const r3d = new THREE.Group();
+    r3d.position.set(-22, 46, -12);
+    const armSkinMat = new THREE.MeshStandardMaterial({ color: 0x7c5440, roughness: 0.72, metalness: 0.02 });
+    const remoteMat = new THREE.MeshStandardMaterial({ color: 0x0e0f14, roughness: 0.36, metalness: 0.42 });
+    const remoteBody = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.0, 17.5), remoteMat);
+    remoteBody.rotation.set(-0.48, -0.18, 0.10);
+    r3d.add(remoteBody);
+    const pwrBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.55, 12), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+    pwrBtn.position.set(-1.1, 2.5, -4.6);
+    r3d.add(pwrBtn);
+    for (let r = 0; r < 5; r++) {
+      for (let c = -1; c <= 1; c++) {
+        const b = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.35, 1.0), new THREE.MeshStandardMaterial({ color: 0x353744, roughness: 0.5 }));
+        b.position.set(c * 1.2 + (r * 0.18), 1.5 - r * 0.5, -1.8 + r * 1.9);
+        b.rotation.x = -0.48;
+        r3d.add(b);
+      }
+    }
+    const grip = new THREE.Mesh(new THREE.BoxGeometry(5.6, 3.8, 7.6), armSkinMat);
+    grip.position.set(1.2, -1.6, 3.8);
+    grip.rotation.set(-0.42, -0.15, 0.08);
+    r3d.add(grip);
+    const thumb = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.1, 4.6, 12), armSkinMat);
+    thumb.position.set(1.3, 0.7, -0.2);
+    thumb.rotation.set(0.95, 0.12, 0.16);
+    r3d.add(thumb);
+    const wrist = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.4, 24, 14), armSkinMat);
+    wrist.position.set(-3.2, -9.8, 12.6);
+    wrist.rotation.set(1.08, 0.24, -0.32);
+    r3d.add(wrist);
+    const ir3dMat = new THREE.MeshBasicMaterial({ color: 0xffd2b8, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false });
+    const ir3d = new THREE.Mesh(new THREE.SphereGeometry(1.6, 12, 12), ir3dMat);
+    ir3d.position.set(-2.4, 5.2, -8.5);
+    r3d.add(ir3d);
+    f3dState.remoteGrp = r3d;
+    f3dState.irMat = ir3dMat;
+    full3dGroup.add(r3d);
+    scene.add(full3dGroup);
 
     // Physical lighting: balanced warm honey wood fill + deep cozy walnut contrast + amber lamp glow
     const hemi = new THREE.HemisphereLight(0xffcb82, 0x261206, 0.44);
@@ -374,6 +498,7 @@
     return {
       scene, camera, screenMat, standbyMat, boxLed, lampShadeMat, lampLight,
       tvLight, hemi, viewerGroup, viewerBody, viewerHand, remoteArm, irMat,
+      full3dGroup, f3dState,
       loadedUrl: '', texLoader: new THREE.TextureLoader()
     };
   }
@@ -480,8 +605,11 @@
     // Standby red TV LED turns ON gently after shutdown!
     sc.standbyMat.opacity = d.tv3dStandbyLed !== false ? pOff * (0.65 + 0.35 * Math.sin(time * 2.4)) : 0.0;
 
-    // Viewer & remote control slight raise + infrared pulse right at shutdownAt!
-    sc.viewerGroup.visible = d.tv3dShowViewer !== false;
+    // Switch cleanly between Mode 2 ('3d-pro' cutout viewer) & Mode 3 ('full-3d' real 3D woman!)
+    const isFull3D = d.tvRenderMode === 'full-3d';
+    const showViewer = d.tv3dShowViewer !== false;
+    sc.viewerGroup.visible = showViewer && !isFull3D;
+    if (sc.full3dGroup) sc.full3dGroup.visible = showViewer && isFull3D;
     const vLum = lerp(0.95, 0.36, pOff) * Math.max(0.45, roomMul);
     if (sc.viewerBody?.mat) sc.viewerBody.mat.color.setRGB(vLum, vLum * 0.94, vLum * 0.88);
     if (sc.viewerHand?.mat) sc.viewerHand.mat.color.setRGB(vLum, vLum * 0.94, vLum * 0.88);
@@ -489,6 +617,12 @@
     sc.remoteArm.position.y = 81 + pressWin * 2.4 + Math.sin(time * 1.1) * 0.35;
     sc.remoteArm.rotation.z = pressWin * 0.03;
     sc.irMat.opacity = pressWin * 0.82;
+    if (sc.f3dState?.uniforms?.uTvGlow) sc.f3dState.uniforms.uTvGlow.value = lerp(1.0, 0.25, pOff) * Math.max(0.45, roomMul);
+    if (sc.f3dState?.remoteGrp) {
+      sc.f3dState.remoteGrp.position.y = 46 + pressWin * 2.4 + Math.sin(time * 1.1) * 0.35;
+      sc.f3dState.remoteGrp.rotation.x = pressWin * 0.06;
+    }
+    if (sc.f3dState?.irMat) sc.f3dState.irMat.opacity = pressWin * 0.88;
 
     // Smooth camera choreography framing viewer + remote + LARGE TV + V-legs + console + plant + cropped yellow lamp!
     let cx = 2, cy = 86, cz = 104, lx = 4, ly = 84, lz = -124;

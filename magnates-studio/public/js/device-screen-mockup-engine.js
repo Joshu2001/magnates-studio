@@ -637,7 +637,7 @@
     if (!state) return;
     const data = config(value);
     Object.assign(state, { time, data, duration });
-    if (data.shutdownStandalone && data.tvRenderMode === '3d-pro' && window.TVPowerOff3D) {
+    if (data.shutdownStandalone && (data.tvRenderMode === '3d-pro' || data.tvRenderMode === 'full-3d') && window.TVPowerOff3D) {
       state.canvas.style.display = 'none';
       window.TVPowerOff3D.renderToHost(host, data, time, duration);
       return;
@@ -712,9 +712,10 @@
         <input type="file" accept="${key === 'screenUrl' && !data.livingPhotoStandalone ? 'image/*,video/*' : 'image/*'}" hidden aria-label="Replace ${label}">
         <small role="status"></small>
       </div>`).join('');
+    const isTv3D = data.tvRenderMode === '3d-pro' || data.tvRenderMode === 'full-3d';
     const tvPresetHtml = data.shutdownStandalone
-      ? `<label class="wf-select">Scene preset<select data-device-field="tvRenderMode"><option value="cutout" ${data.tvRenderMode !== '3d-pro' ? 'selected' : ''}>Original TV Power Off (Cutout)</option><option value="3d-pro" ${data.tvRenderMode === '3d-pro' ? 'selected' : ''}>3D Pro · Living Room TV Shutdown</option></select></label>` +
-        (data.tvRenderMode === '3d-pro'
+      ? `<label class="wf-select">Scene preset<select data-device-field="tvRenderMode"><option value="cutout" ${!isTv3D ? 'selected' : ''}>Original TV Power Off (Cutout)</option><option value="3d-pro" ${data.tvRenderMode === '3d-pro' ? 'selected' : ''}>3D Pro · Living Room + Cutout Viewer</option><option value="full-3d" ${data.tvRenderMode === 'full-3d' ? 'selected' : ''}>Full 3D · Woman &amp; Living Room</option></select></label>` +
+        (isTv3D
           ? select('tv3dCamera', '3D camera move', [['push', 'Gentle Push-In (Default)'], ['steady', 'Steady Locked'], ['pan', 'Living Room Pan'], ['low', 'Low Console Angle'], ['orbit', 'Subtle Orbit']]) +
             `<label style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#DDD9EE;cursor:pointer;margin-top:4px;"><span>Warm floor lamp</span><input type="checkbox" class="ts-uni-switch" data-device-field="tv3dLampOn" ${data.tv3dLampOn !== false ? 'checked' : ''}></label>` +
             `<label style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#DDD9EE;cursor:pointer;margin-top:4px;"><span>Viewer &amp; remote silhouette</span><input type="checkbox" class="ts-uni-switch" data-device-field="tv3dShowViewer" ${data.tv3dShowViewer !== false ? 'checked' : ''}></label>` +
