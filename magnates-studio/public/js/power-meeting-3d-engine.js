@@ -46,11 +46,15 @@
     pm3dShowGlasses: true,
     // Noir lighting & volumetric honey-gold smoke bloom (starts EXACTLY like Image 2!)
     pm3dBacklightOn: true,
+    pm3dTopLightOn: true,
+    pm3dLightPosition: 'behind-above', // 'behind-above' | 'overhead' | 'behind-low' | 'back-left' | 'back-right'
     pm3dLightColor: '#ffdda8',
     pm3dLightBrightness: 118,
     pm3dRoomFill: 3, // Deep noir shadows with luminous golden backlight!
     pm3dFogDensity: 88,
     pm3dFogSpeed: 50,
+    pm3dFogTarget: 'ceo', // 'ceo' | 'full' | 'mid' | 'front'
+    pm3dFogOffsetZ: 0,
     pm3dShowFog: true,
     pm3dVignette: 72,
     // Skyline-3D room options (kept intact when user chooses 'skyline-3d')
@@ -1036,18 +1040,30 @@
     scene.add(backLight);
     const fillLight = new THREE.DirectionalLight(0xc98242, 0.16);
     fillLight.position.set(-140, 200, 260); scene.add(fillLight);
+    // Real Physical Overhead/Back SpotLight casting natural warm cognac reflections onto the mahogany table!
+    const topSpot = new THREE.SpotLight(0xff9c44, 1.45, 760, Math.PI * 0.22, 0.90, 1.35);
+    topSpot.position.set(0, 210, -205);
+    topSpot.target.position.set(0, 44, -95);
+    topSpot.castShadow = true;
+    if (topSpot.shadow) {
+      topSpot.shadow.mapSize.width = 1024;
+      topSpot.shadow.mapSize.height = 1024;
+      topSpot.shadow.bias = -0.0005;
+    }
+    scene.add(topSpot);
+    scene.add(topSpot.target);
     // Warm subtle under-table & front-edge directional bounce light
     const underLight = new THREE.PointLight(0xd9863c, 0.24, 300, 1.8);
     underLight.position.set(0, 28, -45); scene.add(underLight);
 
-    // Rich deep lacquered cognac-mahogany table matched dead-on to REF RGB(174, 127, 91)!
+    // Deep rich hand-rubbed cognac-mahogany table matching REF RGB(174, 127, 91) with natural overhead SpotLight pool!
     const tableMat = new THREE.MeshStandardMaterial({
       map: makeTableTex(THREE, data.pm3dTableTexture || 'noir-walnut'),
-      color: new THREE.Color(0xa87c5d),
-      roughness: 0.30,
-      metalness: 0.15,
-      emissive: 0x160701,
-      emissiveIntensity: 0.06
+      color: new THREE.Color(0x8f5d3e),
+      roughness: 0.74,
+      metalness: 0.03,
+      emissive: 0x120500,
+      emissiveIntensity: 0.04
     });
     const tableTrimMat = makeMetalMat(THREE, data.pm3dTableTrim || 'matte-black');
     // Table spans Z: [-198, +106] (length 304 centered at -46) so Chairperson clears cleanly behind!
@@ -1249,17 +1265,17 @@
              diffuseColor.rgb = mix(diffuseColor.rgb, skinRich * darkMul, mSkin);
              diffuseColor.rgb = clamp(diffuseColor.rgb, vec3(0.003), vec3(1.0));`
           );
-        // Safe NaN-free RAZOR-THIN warm honey-amber Fresnel rim halo strictly along outer contour!
-        // Tight exponent (5.2) keeps chests/arms deeply dark while hair, nose & shoulders glow cleanly!
+        // Safe NaN-free subtle rim highlight ONLY on outer hair/backlit edges (NO glowy wash on shirts!)
         shader.fragmentShader = shader.fragmentShader.replace(
           '#include <emissivemap_fragment>',
           `#include <emissivemap_fragment>
            vec3 safeN = normalize(normal + vec3(0.0, 0.0, 0.0001));
            vec3 safeV = normalize(vViewPosition + vec3(0.0, 0.0, 0.0001));
+           float mHairRim = smoothstep(0.18, 0.65, texture2D(uMaskMap, vUv).r);
            float rNdv = clamp(abs(dot(safeN, safeV)), 0.0, 1.0);
-           float rFres = pow(max(0.0001, 1.0 - rNdv), max(1.0, mix(uRimPow, 5.2, uSilMode)));
-           float hRimBoost = mix(1.0, mix(1.55, 2.35, uSilMode), smoothstep(0.18, 0.65, texture2D(uMaskMap, vUv).r));
-           float rimAmp = mix(mix(0.28, 0.13, uReveal), mix(0.36, 0.16, uReveal), uSilMode);
+           float rFres = pow(max(0.0001, 1.0 - rNdv), max(1.0, mix(uRimPow, 6.2, uSilMode)));
+           float hRimBoost = mix(0.42, mix(2.2, 3.6, uSilMode), mHairRim);
+           float rimAmp = mix(mix(0.20, 0.08, uReveal), mix(0.28, 0.12, uReveal), uSilMode);
            totalEmissiveRadiance += uRimCol * rFres * hRimBoost * rimAmp;`
         );
       };
@@ -1605,7 +1621,7 @@
       Promise.all([
         loadBlenderMaleGLB(),
         loadPack('exec-female-seated', 'exec-female-seated'),
-        loadPack('exec-female-seated', 'exec-female-seated-nobraid'),
+        loadPack('exec-female-seated', 'exec-female-seated-nobraid-healed'),
         loadHairCards()
       ]).then(([maleRigPack, femalePack, femaleNoBraidPack, hairPack]) => {
         seatConfig.forEach((scfg, idx) => {
@@ -1649,12 +1665,12 @@
               setupMeshTree(bodyBraid);
               bodyNoBraid = femaleNoBraidPack.obj.clone(true);
               setupMeshTree(bodyNoBraid);
-              const patchMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(initSuit || '#080605').multiplyScalar(0.65), roughness: 0.88 });
-              const backPatch = new THREE.Mesh(new THREE.SphereGeometry(5.6, 16, 12), patchMat);
-              backPatch.scale.set(0.68, 1.12, 0.34);
-              backPatch.position.set(2.4, 109.5, -34.8);
-              backPatch.rotation.y = -1.224;
-              bodyNoBraid.add(backPatch);
+              // Clean dark solid hair-nape shell tucked strictly inside skull (no back scar, no bright nape hole!)
+              const napeMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(initHair || '#1e140e').multiplyScalar(0.45), roughness: 0.90, side: THREE.DoubleSide });
+              const napeCap = new THREE.Mesh(new THREE.SphereGeometry(6.4, 18, 14), napeMat);
+              napeCap.scale.set(0.92, 1.0, 0.88);
+              napeCap.position.set(2.4, 128.8, -34.4);
+              bodyNoBraid.add(napeCap);
               bodyBraid.visible = (initStyle === 'scanned');
               bodyNoBraid.visible = (initStyle !== 'scanned');
               while (clone.children.length) clone.remove(clone.children[0]);
@@ -1765,7 +1781,7 @@
 
     return {
       mode: 'noir-3d', scene, camera, beam, beamMat, smokeGroup, smokeLayers,
-      hemi, backLight, fillLight, underLight, tableMat, tableTrimMat, glowReflectMat,
+      hemi, backLight, topSpot, fillLight, underLight, tableMat, tableTrimMat, glowReflectMat,
       docGroup, docPack, glassGroup, glassMat, characters, placements,
       scannedGroups, scannedMats, scannedHairCards, scannedPonytails, scannedLegMats, rebuildChairs,
       appliedTbl: data.pm3dTableTexture,
@@ -1874,7 +1890,7 @@
       // Tiny calm interactive hand HUD pill inside 3D viewport (no clutter!)
       const hud = document.createElement('div');
       hud.className = 'pm-3d-hand-hud';
-      hud.style.cssText = 'position:absolute;bottom:10px;left:10px;z-index:5;display:flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;background:rgba(12,11,16,0.72);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.12);color:#DCD7E8;font-size:10.5px;pointer-events:auto;user-select:none;';
+      hud.style.cssText = 'position:absolute;top:10px;right:10px;z-index:5;display:flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;background:rgba(12,11,16,0.72);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.12);color:#DCD7E8;font-size:10.5px;pointer-events:auto;user-select:none;';
       hud.innerHTML = `<span title="Drag to orbit, Shift+Drag to pan, Scroll to zoom, Click character to select">✋ Drag · Scroll · Click object</span><button type="button" data-pm-cam-reset style="background:rgba(150,104,219,0.22);border:1px solid rgba(150,104,219,0.45);color:#EFE6FF;border-radius:999px;padding:1px 7px;font-size:10px;cursor:pointer;">Reset</button>`;
       st = {
         renderer, vignette: vig, hud, active: null, cache: {},
@@ -2056,9 +2072,9 @@
     });
 
     if (wantedMode === 'noir-3d') {
-      // Polished lacquered mahogany table gloss + rich honey-amber mirror pool!
-      sc.tableMat.roughness = Math.max(0.22, 0.62 - clamp((d.pm3dTableGloss ?? 78) / 100) * 0.36);
-      sc.tableMat.metalness = 0.08 + clamp((d.pm3dTableGloss ?? 78) / 100) * 0.10;
+      // Satin-lacquered cognac wood gloss + real warm SpotLight reflection pool (zero white blowout!)
+      sc.tableMat.roughness = Math.max(0.66, 0.90 - clamp((d.pm3dTableGloss ?? 78) / 100) * 0.22);
+      sc.tableMat.metalness = 0.02 + clamp((d.pm3dTableGloss ?? 78) / 100) * 0.02;
       sc.docGroup.visible = d.pm3dShowDocs !== false;
       sc.glassGroup.visible = d.pm3dShowGlasses !== false;
       if (sc.glassMat?.uniforms?.uTime) sc.glassMat.uniforms.uTime.value = time;
@@ -2073,8 +2089,9 @@
         sc.beamMat.uniforms.uColor.value.copy(lightCol);
         sc.beamMat.uniforms.uOpacity.value = backOn ? clamp(lightBri * 0.28) : 0;
       }
-      sc.glowReflectMat.color.copy(new THREE.Color('#9a5220').lerp(lightCol, 0.22));
-      sc.glowReflectMat.opacity = backOn ? clamp(0.24 + lightBri * 0.20 * (d.pm3dTableGloss ?? 78) / 100) : 0;
+      // Let the REAL overhead SpotLight drive the warm cognac reflection pool cleanly!
+      sc.glowReflectMat.color.copy(new THREE.Color('#8e4816').lerp(lightCol, 0.14));
+      sc.glowReflectMat.opacity = backOn ? clamp(0.14 + lightBri * 0.10 * (d.pm3dTableGloss ?? 78) / 100) : 0;
 
       // Live breathing, lean-in, INDEPENDENT hair color, dark-shrouded dress/suit & strand hair cards!
       const charHairCols = Array.isArray(d.pm3dCharHairColors) ? d.pm3dCharHairColors : defaults.pm3dCharHairColors;
@@ -2139,15 +2156,36 @@
         }
       }
       const shadowsOn = d.pm3dShadowsOn !== false;
+      const topOn = d.pm3dTopLightOn !== false;
+      const lPosMode = d.pm3dLightPosition || 'behind-above';
+      // Real 3D physical light positions moving natural specular reflections & cast shadows across the room!
+      const posMap = {
+        'behind-above': { bp: [10, 215, -245], sp: [0, 205, -195], st: [0, 44, -95],  bm: [0, 178, -268] },
+        'overhead':     { bp: [0, 260, -110],  sp: [0, 230, -145], st: [0, 44, -145], bm: [0, 192, -165] },
+        'behind-low':   { bp: [0, 140, -265],  sp: [0, 138, -245], st: [0, 50, -60],  bm: [0, 148, -280] },
+        'back-left':    { bp: [-145, 205, -225], sp: [-110, 195, -185], st: [20, 44, -85], bm: [-75, 175, -245] },
+        'back-right':   { bp: [145, 205, -225],  sp: [110, 195, -185],  st: [-20, 44, -85], bm: [75, 175, -245] }
+      };
+      const lp = posMap[lPosMode] || posMap['behind-above'];
+      sc.backLight.position.set(lp.bp[0], lp.bp[1], lp.bp[2]);
       sc.backLight.castShadow = shadowsOn;
       sc.backLight.color.copy(lightCol);
-      sc.backLight.intensity = backOn ? (1.15 + lightBri * 0.65) : 0.08;
+      sc.backLight.intensity = backOn ? (1.05 + lightBri * 0.55) : 0.08;
+      if (sc.topSpot) {
+        sc.topSpot.visible = topOn;
+        sc.topSpot.position.set(lp.sp[0], lp.sp[1], lp.sp[2]);
+        sc.topSpot.target.position.set(lp.st[0], lp.st[1], lp.st[2]);
+        sc.topSpot.castShadow = shadowsOn && topOn;
+        sc.topSpot.color.copy(lightCol).lerp(new THREE.Color('#ffa24a'), 0.45);
+        sc.topSpot.intensity = topOn ? (0.85 + lightBri * 0.65) : 0.0;
+      }
+      sc.beam.position.set(lp.bm[0], lp.bm[1], lp.bm[2]);
       if (sc.underLight) {
         sc.underLight.color.copy(lightCol);
-        sc.underLight.intensity = backOn ? clamp((d.pm3dUnderLight ?? 58) / 100) * 1.15 : 0;
+        sc.underLight.intensity = backOn ? clamp((d.pm3dUnderLight ?? 58) / 100) * 1.05 : 0;
       }
-      sc.fillLight.intensity = 0.14 + fillAmt * 1.65;
-      sc.hemi.intensity = 0.12 + fillAmt * 1.15;
+      sc.fillLight.intensity = 0.12 + fillAmt * 1.65;
+      sc.hemi.intensity = 0.10 + fillAmt * 1.15;
       sc.hemi.color.copy(lightCol);
     } else {
       sc.sunLight.color.set(d.pm3dSunColor || '#ffd1a1');
@@ -2165,8 +2203,8 @@
       lx = d._debugCam.lx; ly = d._debugCam.ly; lz = d._debugCam.lz;
     } else if (d.pm3dCamera === 'closeup') {
       const p = clamp((t % 5) / 5);
-      cx = Math.sin(t * 0.25) * 5; cy = 78; cz = lerp(-154, -172, smooth(p));
-      lx = 0; ly = 75; lz = -214;
+      cx = Math.sin(t * 0.25) * 4; cy = 88; cz = lerp(-132, -166, smooth(p));
+      lx = 0; ly = 82; lz = -214;
     } else if (d.pm3dCamera === 'sweep') {
       cx = Math.sin(t * 0.42) * 58; cy = 72; cz = 136; lx = 0; ly = 62; lz = -160;
     } else if (d.pm3dCamera === 'low') {
@@ -2176,7 +2214,7 @@
       cx = Math.sin(a) * 145; cy = 76; cz = Math.cos(a) * 138; lx = 0; ly = 62; lz = -120;
     } else {
       const p = clamp((t % 6) / 6);
-      cx = 0; cy = 67 - p * 3; cz = 126 - smooth(p) * 52; lx = 0; ly = 64; lz = -214;
+      cx = 0; cy = 67 - p * 3; cz = 126 - smooth(p) * 68; lx = 0; ly = 65; lz = -214;
     }
     const uc = st.userCam;
     if (!d._debugCam && uc && uc.active) {
@@ -2214,12 +2252,16 @@
       const sideFade = Math.max(0.28, 1.0 - Math.max(0, Math.abs(cx) - 95) / 180);
       sc.smokeGroup.visible = d.pm3dShowFog !== false && fogDens > 0.01;
       sc.scene.fog.density = 0.0006 + fogDens * 0.0010;
+      // Movable Smoke/Fog steering: Behind CEO -> Mid Table -> Full Table -> Foreground Executives!
+      const fogTargetMap = { ceo: 0, mid: 120, front: 225, full: 75 };
+      const fogTargetOff = (fogTargetMap[d.pm3dFogTarget] ?? 0) + (Number(d.pm3dFogOffsetZ) || 0);
+      const fogSpread = d.pm3dFogTarget === 'full' ? 1.55 : 1.0;
       for (const sl of sc.smokeLayers) {
         sl.mat.color.copy(lightCol);
         sl.mat.opacity = clamp(sl.baseOp * fogDens * rearFade * sideFade * (backOn ? Math.max(0.45, lightBri * 0.88) : 0.12));
         sl.mesh.position.x = sl.baseX + Math.sin(time * 0.28 * fogSpd * sl.sp + sl.idx * 1.4) * 32;
         sl.mesh.position.y = sl.baseY + Math.cos(time * 0.19 * fogSpd + sl.idx) * 10;
-        sl.mesh.position.z = sl.baseZ;
+        sl.mesh.position.z = sl.baseZ + fogTargetOff + (sl.idx % 3 - 1) * 42 * (fogSpread - 1.0);
         sl.mesh.quaternion.copy(sc.camera.quaternion);
       }
 

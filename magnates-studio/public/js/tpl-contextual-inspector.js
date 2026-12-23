@@ -18629,14 +18629,18 @@
             if (isNoir) {
               return (
                 toggle3d('pm3dSilhouetteMode', 'Silhouette mode (dark backlit)', data.pm3dSilhouetteMode !== false) +
+                toggle3d('pm3dTopLightOn', 'Overhead CEO spotlight', data.pm3dTopLightOn !== false) +
                 toggle3d('pm3dBacklightOn', 'Backlight spotlight', data.pm3dBacklightOn !== false) +
                 toggle3d('pm3dShadowsOn', 'Real cast shadows', data.pm3dShadowsOn !== false) +
+                sel3d('pm3dLightPosition', 'Light position', [['behind-above', 'Behind & Above CEO'], ['overhead', 'Directly Overhead CEO'], ['behind-low', 'Behind CEO (Low)'], ['back-left', 'High Back Left'], ['back-right', 'High Back Right']], data.pm3dLightPosition || 'behind-above') +
                 swatchRow('pm3dLightColor', 'Spotlight color', lightSwatches, data.pm3dLightColor || '#ffd494') +
                 (UI?.range('pm3d-rng-lbright', 'Backlight intensity', 0, 180, 1, data.pm3dLightBrightness ?? 105, '%') || '') +
                 (UI?.range('pm3d-rng-under', 'Under-table light bounce', 0, 120, 1, data.pm3dUnderLight ?? 42, '%') || '') +
                 (UI?.range('pm3d-rng-fill', 'Room brightness (reveal 3D)', 0, 100, 1, data.pm3dRoomFill ?? 10, '%') || '') +
                 (UI?.range('pm3d-rng-shroud', 'Dress / suit shadow shroud', 0, 100, 1, data.pm3dDressShroud ?? 78, '%') || '') +
                 toggle3d('pm3dShowFog', 'Volumetric smoke / haze', data.pm3dShowFog !== false) +
+                sel3d('pm3dFogTarget', 'Smoke focus', [['ceo', 'Behind CEO (Default)'], ['mid', 'Mid Table'], ['full', 'Across Full Table'], ['front', 'Foreground Executives']], data.pm3dFogTarget || 'ceo') +
+                (UI?.range('pm3d-rng-fogz', 'Smoke Z position', -120, 220, 5, data.pm3dFogOffsetZ ?? 0, '') || '') +
                 (UI?.range('pm3d-rng-fog', 'Smoke density', 0, 100, 1, data.pm3dFogDensity ?? 78, '%') || '') +
                 (UI?.range('pm3d-rng-fspd', 'Smoke drift speed', 0, 220, 5, data.pm3dFogSpeed ?? 55, '%') || '') +
                 (UI?.range('pm3d-rng-vig', 'Vignette darkness', 0, 100, 1, data.pm3dVignette ?? 58, '%') || '')
@@ -18743,6 +18747,7 @@
         UI?.bindRange(container, '#pm3d-rng-under', '%', v => setPm({ pm3dUnderLight: v }));
         UI?.bindRange(container, '#pm3d-rng-shroud', '%', v => setPm({ pm3dDressShroud: v }));
         UI?.bindRange(container, '#pm3d-rng-fill', '%', v => setPm({ pm3dRoomFill: v }));
+        UI?.bindRange(container, '#pm3d-rng-fogz', '', v => setPm({ pm3dFogOffsetZ: v }));
         UI?.bindRange(container, '#pm3d-rng-fog', '%', v => setPm({ pm3dFogDensity: v }));
         UI?.bindRange(container, '#pm3d-rng-fspd', '%', v => setPm({ pm3dFogSpeed: v }));
         UI?.bindRange(container, '#pm3d-rng-amb', '%', v => setPm({ pm3dAmbient: v }));
