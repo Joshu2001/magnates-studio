@@ -27,6 +27,7 @@
     pm3dCharCostumes: ['suit', 'suit', 'blazer', 'dress', 'suit', 'dress', 'suit'],
     pm3dCharSuits: ['#080605', '#090706', '#0b0806', '#080605', '#090706', '#080605', '#090605'],
     pm3dDressShroud: 94,
+    pm3dSilhouetteMode: true, // ON by default: dark backlit human silhouettes matching original artwork!
     pm3dShadowsOn: true,
     pm3dUnderLight: 58,
     pm3dRimStrength: 108,
@@ -1000,7 +1001,8 @@
       { x: -175, y: 150, z: -315, w: 290, h: 245, seed: 37, sp: -0.3, op: 0.44 },
       { x: 175,  y: 148, z: -315, w: 290, h: 245, seed: 43, sp: 0.32, op: 0.44 },
       { x: 0,    y: 88,  z: -310, w: 375, h: 225, seed: 51, sp: -0.22, op: 0.56 },
-      { x: 0,    y: 82,  z: -186, w: 235, h: 162, seed: 63, sp: 0.18,  op: 0.68 } // Luminous Chairperson mist veil!
+      { x: 0,    y: 82,  z: -186, w: 240, h: 165, seed: 63, sp: 0.18,  op: 0.74 }, // Luminous Chairperson mist veil!
+      { x: 0,    y: 78,  z: -172, w: 250, h: 152, seed: 71, sp: -0.14, op: 0.64 }  // Soft foreground smoke wrapping Chair chest!
     ].map((s, idx) => {
       const mat = new THREE.MeshBasicMaterial({
         map: makeSmokeTex(THREE, s.seed), transparent: true, opacity: s.op,
@@ -1038,13 +1040,14 @@
     const underLight = new THREE.PointLight(0xd9863c, 0.24, 300, 1.8);
     underLight.position.set(0, 28, -45); scene.add(underLight);
 
-    // Rich deep cognac-mahogany table matching REF RGB(174, 127, 91) (satin finish = zero mirror blowout!)
+    // Rich deep lacquered cognac-mahogany table matched dead-on to REF RGB(174, 127, 91)!
     const tableMat = new THREE.MeshStandardMaterial({
       map: makeTableTex(THREE, data.pm3dTableTexture || 'noir-walnut'),
-      roughness: 0.78,
-      metalness: 0.04,
-      emissive: 0x1a0801,
-      emissiveIntensity: 0.10
+      color: new THREE.Color(0xa87c5d),
+      roughness: 0.30,
+      metalness: 0.15,
+      emissive: 0x160701,
+      emissiveIntensity: 0.06
     });
     const tableTrimMat = makeMetalMat(THREE, data.pm3dTableTrim || 'matte-black');
     // Table spans Z: [-198, +106] (length 304 centered at -46) so Chairperson clears cleanly behind!
@@ -1055,8 +1058,8 @@
     const tableBevel = new THREE.Mesh(new THREE.BoxGeometry(120, 1.5, 306), tableTrimMat);
     tableBevel.position.set(0, 39.8, -46); scene.add(tableBevel);
     const glowReflectMat = new THREE.MeshBasicMaterial({
-      map: makeTableGlowTex(THREE), transparent: true, opacity: 0.32,
-      blending: THREE.NormalBlending, depthWrite: false, fog: false, color: 0xb8682c
+      map: makeTableGlowTex(THREE), transparent: true, opacity: 0.48,
+      blending: THREE.NormalBlending, depthWrite: false, fog: false, color: 0xa65820
     });
     const tableGlow = new THREE.Mesh(new THREE.PlaneGeometry(112, 298), glowReflectMat);
     tableGlow.rotation.x = -Math.PI / 2; tableGlow.position.set(0, 45.05, -46); scene.add(tableGlow);
@@ -1204,7 +1207,8 @@
         uShroud: { value: clamp((initShroud ?? 88) / 100) },
         uRimCol: { value: new THREE.Color('#eba958') },
         uRimPow: { value: 3.6 },
-        uReveal: { value: 0.0 }
+        uReveal: { value: 0.0 },
+        uSilMode: { value: 1.0 }
       };
       const mat = new THREE.MeshStandardMaterial({
         map,
@@ -1218,7 +1222,7 @@
       mat.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, uniforms);
         shader.fragmentShader =
-          `uniform sampler2D uMaskMap;\nuniform sampler2D uSkinMicro;\nuniform vec3 uHairColor, uSuitColor, uRimCol;\nuniform float uShroud, uRimPow, uReveal;\n` +
+          `uniform sampler2D uMaskMap;\nuniform sampler2D uSkinMicro;\nuniform vec3 uHairColor, uSuitColor, uRimCol;\nuniform float uShroud, uRimPow, uReveal, uSilMode;\n` +
           shader.fragmentShader.replace(
             '#include <map_fragment>',
             `#include <map_fragment>
@@ -1229,31 +1233,34 @@
              // Independent photorealistic hair tinting (preserves scanned strand luminance + warm salon luster!)
              float hLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
              vec3 hTinted = uHairColor * (0.48 + hLum * 1.52) + vec3(0.055, 0.032, 0.012) * pow(max(0.0, hLum), 1.6);
-             diffuseColor.rgb = mix(diffuseColor.rgb, hTinted, mHair);
+             float hairSil = mix(1.0, mix(0.16, 0.85, uReveal), uSilMode);
+             diffuseColor.rgb = mix(diffuseColor.rgb, hTinted * hairSil, mHair);
              // Deep velvet noir shroud covering suit/dress while keeping real fabric folds & shading!
              float sLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
-             vec3 suitBase = max(uSuitColor, vec3(0.015, 0.012, 0.010));
-             vec3 suitTinted = suitBase * (0.35 + sLum * 0.95) * (1.0 - uShroud * 0.72);
+             vec3 suitBase = max(uSuitColor, vec3(0.008, 0.007, 0.006));
+             float suitSil = mix(1.0 - uShroud * 0.72, mix(0.10, 0.65, uReveal), uSilMode);
+             vec3 suitTinted = suitBase * (0.32 + sLum * 0.88) * suitSil;
              diffuseColor.rgb = mix(diffuseColor.rgb, suitTinted, mSuit * (1.0 - mHair));
              // Multi-scale skin pore micro-variation + subtle warm subsurface ear/cheek scatter
              float pore = texture2D(uSkinMicro, vUv * 18.0).r - 0.5;
              vec3 skinRich = max(vec3(0.01), diffuseColor.rgb * (1.0 + pore * 0.16)) + vec3(0.036, 0.013, 0.005) * mSkin;
-             // Soft noir shadow shroud when wide, smoothly revealed when zoomed in!
-             float darkMul = mix(mix(1.0, 0.42, uShroud), 1.0, uReveal);
+             // Real dark human silhouette mode (deep shadows with intact features; revealed when zoomed in or toggled OFF!)
+             float darkMul = mix(mix(mix(1.0, 0.42, uShroud), 1.0, uReveal), mix(0.09, 0.72, uReveal), uSilMode);
              diffuseColor.rgb = mix(diffuseColor.rgb, skinRich * darkMul, mSkin);
-             diffuseColor.rgb = clamp(diffuseColor.rgb, vec3(0.005), vec3(1.0));`
+             diffuseColor.rgb = clamp(diffuseColor.rgb, vec3(0.003), vec3(1.0));`
           );
-        // Safe NaN-free warm honey-amber Fresnel rim halo strictly along outer contour!
-        // Extra soft backlit rim on hair strands (mHair) so hairlines shimmer like real cinema lighting!
+        // Safe NaN-free RAZOR-THIN warm honey-amber Fresnel rim halo strictly along outer contour!
+        // Tight exponent (5.2) keeps chests/arms deeply dark while hair, nose & shoulders glow cleanly!
         shader.fragmentShader = shader.fragmentShader.replace(
           '#include <emissivemap_fragment>',
           `#include <emissivemap_fragment>
            vec3 safeN = normalize(normal + vec3(0.0, 0.0, 0.0001));
            vec3 safeV = normalize(vViewPosition + vec3(0.0, 0.0, 0.0001));
            float rNdv = clamp(abs(dot(safeN, safeV)), 0.0, 1.0);
-           float rFres = pow(max(0.0001, 1.0 - rNdv), max(1.0, uRimPow));
-           float hRimBoost = mix(1.0, 1.55, smoothstep(0.18, 0.65, texture2D(uMaskMap, vUv).r));
-           totalEmissiveRadiance += uRimCol * rFres * hRimBoost * mix(0.28, 0.13, uReveal);`
+           float rFres = pow(max(0.0001, 1.0 - rNdv), max(1.0, mix(uRimPow, 5.2, uSilMode)));
+           float hRimBoost = mix(1.0, mix(1.55, 2.35, uSilMode), smoothstep(0.18, 0.65, texture2D(uMaskMap, vUv).r));
+           float rimAmp = mix(mix(0.28, 0.13, uReveal), mix(0.36, 0.16, uReveal), uSilMode);
+           totalEmissiveRadiance += uRimCol * rFres * hRimBoost * rimAmp;`
         );
       };
       mat.userData.segUniforms = uniforms;
@@ -1585,10 +1592,10 @@
       };
 
       const seatConfig = [
-        { key: 'exec-male',          yOff:  8.0, sc: 0.78, ryExtra:  0.00, zOff: -4.0, tilt: 0.00, headPos: [1.1, 173.8, 5.8],    bobSc: 108, bobRy:  0.00,  bunPos: [1.1, 178.0, -3.5],  isFemale: false },
+        { key: 'exec-male',          yOff: -12.0, sc: 0.90, ryExtra:  0.00, zOff: -4.0, tilt: 0.00, headPos: [1.1, 173.8, 5.8],    bobSc: 108, bobRy:  0.00,  bunPos: [1.1, 178.0, -3.5],  isFemale: false },
         { key: 'exec-male',          yOff:  0.0, sc: 0.65, ryExtra:  0.14, zOff: -2.0, tilt: 0.00, headPos: [1.1, 173.8, 5.8],    bobSc: 108, bobRy:  0.00,  bunPos: [1.1, 178.0, -3.5],  isFemale: false },
         { key: 'exec-male',          yOff:  0.0, sc: 0.66, ryExtra:  0.06, zOff: -2.0, tilt: 0.00, headPos: [1.1, 173.8, 5.8],    bobSc: 108, bobRy:  0.00,  bunPos: [1.1, 178.0, -3.5],  isFemale: false },
-        { key: 'exec-female-seated', obj: 'exec-female-seated', yOff:  2.4, sc: 0.63, ryExtra: -0.22, zOff: 13.5, tilt: 0.04, headPos: [2.4, 127.0, -34.2], bobSc: 112, bobRy: -1.224, bunPos: [6.8, 130.0, -35.8], isFemale: true  },
+        { key: 'exec-female-seated', obj: 'exec-female-seated', yOff:  5.5, sc: 0.70, ryExtra: -0.22, zOff: 13.5, tilt: 0.04, headPos: [2.4, 127.0, -34.2], bobSc: 112, bobRy: -1.224, bunPos: [6.8, 130.0, -35.8], isFemale: true  },
         { key: 'exec-male',          yOff:  0.0, sc: 0.65, ryExtra: -0.06, zOff: -2.0, tilt: 0.00, headPos: [1.1, 173.8, 5.8],    bobSc: 108, bobRy:  0.00,  bunPos: [1.1, 178.0, -3.5],  isFemale: false },
         { key: 'exec-female-seated', obj: 'exec-female-seated', yOff:  2.4, sc: 0.64, ryExtra:  0.14, zOff: 13.5, tilt: 0.05, headPos: [2.4, 127.0, -34.2], bobSc: 112, bobRy: -1.224, bunPos: [7.8, 133.2, -36.0], isFemale: true  },
         { key: 'exec-male',          yOff:  0.0, sc: 0.65, ryExtra: -0.14, zOff: -2.0, tilt: 0.00, headPos: [1.1, 173.8, 5.8],    bobSc: 108, bobRy:  0.00,  bunPos: [1.1, 178.0, -3.5],  isFemale: false }
@@ -1696,15 +1703,24 @@
                 metalness: 0.02,
                 side: THREE.DoubleSide
               });
+              bMat.userData.bunUniforms = {
+                uBunRimCol: { value: new THREE.Color('#f4bc6d') },
+                uSilMode: { value: 1.0 },
+                uReveal: { value: 0.0 }
+              };
               bMat.onBeforeCompile = (sh) => {
-                sh.uniforms.uBunRimCol = { value: new THREE.Color('#f4bc6d') };
-                sh.fragmentShader = `uniform vec3 uBunRimCol;\n` + sh.fragmentShader.replace(
+                Object.assign(sh.uniforms, bMat.userData.bunUniforms);
+                sh.fragmentShader = `uniform vec3 uBunRimCol;\nuniform float uSilMode, uReveal;\n` + sh.fragmentShader.replace(
+                  '#include <map_fragment>',
+                  `#include <map_fragment>
+                   diffuseColor.rgb *= mix(1.0, mix(0.22, 0.88, uReveal), uSilMode);`
+                ).replace(
                   '#include <emissivemap_fragment>',
                   `#include <emissivemap_fragment>
                    vec3 bn = normalize(normal + vec3(0.0,0.0,0.0001));
                    vec3 bv = normalize(vViewPosition + vec3(0.0,0.0,0.0001));
-                   float bf = pow(max(0.0001, 1.0 - clamp(abs(dot(bn, bv)), 0.0, 1.0)), 3.2);
-                   totalEmissiveRadiance += uBunRimCol * bf * 0.62;`
+                   float bf = pow(max(0.0001, 1.0 - clamp(abs(dot(bn, bv)), 0.0, 1.0)), mix(3.2, 4.4, uSilMode));
+                   totalEmissiveRadiance += uBunRimCol * bf * mix(0.45, mix(0.88, 0.35, uReveal), uSilMode);`
                 );
               };
               bMesh.traverse(n => { if (n.isMesh) { n.material = bMat; n.castShadow = true; n.receiveShadow = true; } });
@@ -2040,8 +2056,9 @@
     });
 
     if (wantedMode === 'noir-3d') {
-      // Noir table gloss, props visibility, 3D volumetric spotlight cone & camera-facing smoke cluster!
-      sc.tableMat.roughness = Math.max(0.68, 0.90 - clamp((d.pm3dTableGloss ?? 78) / 100) * 0.18);
+      // Polished lacquered mahogany table gloss + rich honey-amber mirror pool!
+      sc.tableMat.roughness = Math.max(0.22, 0.62 - clamp((d.pm3dTableGloss ?? 78) / 100) * 0.36);
+      sc.tableMat.metalness = 0.08 + clamp((d.pm3dTableGloss ?? 78) / 100) * 0.10;
       sc.docGroup.visible = d.pm3dShowDocs !== false;
       sc.glassGroup.visible = d.pm3dShowGlasses !== false;
       if (sc.glassMat?.uniforms?.uTime) sc.glassMat.uniforms.uTime.value = time;
@@ -2056,8 +2073,8 @@
         sc.beamMat.uniforms.uColor.value.copy(lightCol);
         sc.beamMat.uniforms.uOpacity.value = backOn ? clamp(lightBri * 0.28) : 0;
       }
-      sc.glowReflectMat.color.copy(new THREE.Color('#8e4a18').lerp(lightCol, 0.18));
-      sc.glowReflectMat.opacity = backOn ? clamp(0.14 + lightBri * 0.12 * (d.pm3dTableGloss ?? 78) / 100) : 0;
+      sc.glowReflectMat.color.copy(new THREE.Color('#9a5220').lerp(lightCol, 0.22));
+      sc.glowReflectMat.opacity = backOn ? clamp(0.24 + lightBri * 0.20 * (d.pm3dTableGloss ?? 78) / 100) : 0;
 
       // Live breathing, lean-in, INDEPENDENT hair color, dark-shrouded dress/suit & strand hair cards!
       const charHairCols = Array.isArray(d.pm3dCharHairColors) ? d.pm3dCharHairColors : defaults.pm3dCharHairColors;
@@ -2087,6 +2104,7 @@
             }
           }
         });
+        const silModeOn = d.pm3dSilhouetteMode !== false ? 1.0 : 0.0;
         sc.scannedMats.forEach((sm, i) => {
           const u = sm.userData?.segUniforms;
           if (u) {
@@ -2094,6 +2112,7 @@
             u.uSuitColor.value.set(charSuits[i] || '#0e0b0a');
             u.uShroud.value = shroudAmt * (1.0 - clamp(fillAmt * 0.9));
             u.uRimCol.value.copy(lightCol);
+            if (u.uSilMode) u.uSilMode.value = silModeOn;
           }
         });
         for (const lm of sc.scannedLegMats || []) {
@@ -2109,9 +2128,12 @@
         }
         for (const pt of sc.scannedPonytails || []) {
           const base = new THREE.Color(charHairCols[pt.idx] || '#1a110b');
-          if (pt.coreMat) pt.coreMat.color.copy(base).multiplyScalar(0.72);
-          if (pt.cardMat) pt.cardMat.color.copy(base).multiplyScalar(1.75);
-          if (pt.wispMat) pt.wispMat.color.copy(base).multiplyScalar(1.72);
+          if (pt.coreMat) {
+            pt.coreMat.color.copy(base).multiplyScalar(pt.coreMat.userData?.bunUniforms ? 1.0 : 0.72);
+            if (pt.coreMat.userData?.bunUniforms) pt.coreMat.userData.bunUniforms.uSilMode.value = silModeOn;
+          }
+          if (pt.cardMat && pt.cardMat !== pt.coreMat) pt.cardMat.color.copy(base).multiplyScalar(1.75);
+          if (pt.wispMat && pt.wispMat !== pt.coreMat) pt.wispMat.color.copy(base).multiplyScalar(1.72);
           const hs = charHairs[pt.idx];
           pt.mesh.visible = pt.variant === 'low' ? (hs === 'bun-low') : (hs === 'ponytail' || hs === 'bun');
         }
@@ -2213,6 +2235,11 @@
         for (const sm of sc.scannedMats) {
           const u = sm.userData?.segUniforms;
           if (u) u.uReveal.value = Math.max(fillAmt, closeBoost);
+        }
+      }
+      if (sc.scannedPonytails) {
+        for (const pt of sc.scannedPonytails) {
+          if (pt.coreMat?.userData?.bunUniforms) pt.coreMat.userData.bunUniforms.uReveal.value = Math.max(fillAmt, closeBoost);
         }
       }
       if (closeBoost > 0.01) {

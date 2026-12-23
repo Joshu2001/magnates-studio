@@ -18628,6 +18628,7 @@
           if (selAsset === 'lighting') {
             if (isNoir) {
               return (
+                toggle3d('pm3dSilhouetteMode', 'Silhouette mode (dark backlit)', data.pm3dSilhouetteMode !== false) +
                 toggle3d('pm3dBacklightOn', 'Backlight spotlight', data.pm3dBacklightOn !== false) +
                 toggle3d('pm3dShadowsOn', 'Real cast shadows', data.pm3dShadowsOn !== false) +
                 swatchRow('pm3dLightColor', 'Spotlight color', lightSwatches, data.pm3dLightColor || '#ffd494') +
@@ -18651,6 +18652,7 @@
           }
           // Default: 7 Sculpted Characters
           return (
+            toggle3d('pm3dSilhouetteMode', 'Silhouette mode (dark backlit)', data.pm3dSilhouetteMode !== false) +
             sel3d('pm3dGlobalPose', 'All characters pose', [['mixed', 'Mixed (Per Character)'], ['seated', 'All Seated (Hands on Table)'], ['lean-in', 'Lean In'], ['standing', 'All Standing'], ['sit-to-stand', 'Animate Sit → Stand'], ['presenting', 'Presenting']], data.pm3dGlobalPose || 'mixed') +
             (UI?.range('pm3d-rng-stand', 'Sit ↔ Stand blend', 0, 100, 1, data.pm3dStandBlend ?? 0, '%') || '') +
             (UI?.range('pm3d-rng-gest', 'Gesture speed', 10, 220, 5, data.pm3dGestureSpeed ?? 100, '%') || '') +
