@@ -10,8 +10,8 @@
     livingScene: 'santa', livingMotion: 35, livingAtmosphere: 35, livingEffect:'none', effectTarget:'all', effectSpeed:50, effectStart:0, effectRamp:20, actionStart:8, actionDuration:4, actionDistance:160, actionTilt:55, actionScale:100, actionDirection:'right', actionRig:'rigid', armSwing:35, legSwing:30, actionFlash:65, actionOffsetX:0, actionOffsetY:0, pushOffsetX:0, pushOffsetY:0, actionFlashX:456, actionFlashY:100, gunBackground:'/assets/living-photo/action-alley.webp', gunSubject:'/assets/living-photo/action-detective.webp', fallBackground:'/assets/living-photo/action-steps.webp', fallSubject:'/assets/living-photo/action-hoodie.webp', pushSubject:'/assets/living-photo/action-pusher.webp', santaDepthRoom: base+'santa-depth-room.webp', santaDepthCutout: base+'santa-depth-cutout.webp', santaPoseAlt: base+'santa-pose-2.webp', referenceRoom: base+'viewer-reference-room.webp', referenceViewer: base+'viewer-reference-clean.webp', referenceHand: base+'viewer-hand-clean.webp', popcornRoom: base+'popcorn-room-plate.webp', popcornViewer: base+'popcorn-viewer.webp',
     device: 'tv', move: 'pull', cameraSpeed: 100, depth: 100, screenCrossing: 64, destinationSettle: 38, screenGlare: 22, scanlines: 22, roomPreset: 'classic', roomBlur: 0, roomLight: 100, screenMotion: 20, snowAmount: 35, advertHold: 55, coffeeSteam: 35, coffeeMotion: 35, viewerMotion: 50, santaPoseMotion: 35, santaMode: 'flat', santaDepth: 45, shutdownAt: 48, flashDuration: 18,
     tvRenderMode: 'cutout', tv3dCamera: 'push', tv3dLampOn: true, tv3dShowViewer: true, tv3dStandbyLed: true, tv3dRoomLight: 100,
-    tv3dHairColor: '#181210', tv3dHairLength: 100, tv3dHairGloss: 22, tv3dHairTieColor: '#161415',
-    tv3dEarScale: 100, tv3dShowEars: true, tv3dSkinTone: '#ffffff', tv3dFireGlow: 88, tv3dSnowAmount: 75,
+    tv3dHairColor: '#231814', tv3dHairLength: 100, tv3dHairGloss: 34, tv3dHairTieColor: '#161415',
+    tv3dEarScale: 100, tv3dShowEars: true, tv3dSkinTone: '#b98b6d', tv3dFireGlow: 88, tv3dSnowAmount: 75,
     screenPreset: 'custom', screenUrl: base + 'santa-clean.webp', screenType: 'image', footballActionEnd: 58, footballPullDelay: 5, roomUrl: base + 'room.webp', cityUrl: base + 'city.webp',
     audienceLeft: base + 'audience-left.webp', audienceCenter: base + 'audience-center.webp',
     audienceRight: base + 'audience-right.webp', buildingsLeft: base + 'buildings-left.webp',
@@ -722,13 +722,13 @@
       `<div class="rg-swatch-strip">${palette.map(([hx, nm]) => `<button type="button" class="rg-swatch-chip" title="${nm}" style="background:${hx};" data-tv3d-swatch="${key}:${hx}"></button>`).join('')}</div>`;
     const tvFull3dHtml = isFullTv3D
       ? `<details open class="rm-layer-actions" style="margin-top:8px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.08);"><summary style="font-size:12px;font-weight:600;color:#DDD9E6;cursor:pointer;">Hair, ear &amp; face customization</summary>` +
-        swatchRow('tv3dHairColor', 'Hair color', data.tv3dHairColor || '#181210', [['#14100f','Raven Black'],['#181210','Espresso'],['#4e2e1c','Chestnut'],['#6d2c19','Auburn'],['#9e7b47','Honey Blonde'],['#8d939e','Silver']]) +
+        swatchRow('tv3dHairColor', 'Hair color', data.tv3dHairColor || '#231814', [['#14100f','Raven Black'],['#231814','Espresso'],['#4e2e1c','Chestnut'],['#6d2c19','Auburn'],['#9e7b47','Honey Blonde'],['#8d939e','Silver']]) +
         slider('tv3dHairLength', 'Ponytail length', 45, 145) +
         slider('tv3dHairGloss', 'Hair sheen', 0, 100) +
         swatchRow('tv3dHairTieColor', 'Hair tie', data.tv3dHairTieColor || '#161415', [['#161415','Charcoal'],['#581c26','Burgundy'],['#dcd6cd','Ivory'],['#1e3a5f','Navy']]) +
         slider('tv3dEarScale', 'Ear size', 60, 140) +
         `<label style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#DDD9EE;cursor:pointer;margin-top:4px;"><span>Show 3D ears</span><input type="checkbox" class="ts-uni-switch" data-device-field="tv3dShowEars" ${data.tv3dShowEars !== false ? 'checked' : ''}></label>` +
-        swatchRow('tv3dSkinTone', 'Skin warmth', data.tv3dSkinTone || '#ffffff', [['#ffffff','Natural Photo'],['#ffe6d6','Soft Warm'],['#e8bfa0','Golden Tan'],['#c69370','Rich Amber'],['#9c6b4d','Deep Bronze']]) +
+        swatchRow('tv3dSkinTone', 'Skin warmth', data.tv3dSkinTone || '#b98b6d', [['#b98b6d','Natural Olive'],['#ffe6d6','Soft Warm'],['#e8bfa0','Golden Tan'],['#c69370','Rich Amber'],['#9c6b4d','Deep Bronze']]) +
         slider('tv3dFireGlow', 'Fireplace warmth', 0, 100) +
         slider('tv3dSnowAmount', 'Window snow density', 0, 100) +
         `<small style="display:block;margin-top:6px;color:#9b96aa;font-size:11px;line-height:1.35;">4D Room: Drag to look 360°, scroll or press WASD / Arrows to walk anywhere.</small></details>`

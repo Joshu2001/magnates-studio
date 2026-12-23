@@ -537,10 +537,10 @@
     const f = st.sc.f3dState;
     if (!f || !f.ready) return;
 
-    const hairColHex = d.tv3dHairColor || '#1e1613';
-    const hairRough = lerp(0.92, 0.28, clamp((Number(d.tv3dHairGloss ?? 38)) / 100));
+    const hairColHex = d.tv3dHairColor || '#231814';
+    const hairRough = lerp(0.92, 0.28, clamp((Number(d.tv3dHairGloss ?? 34)) / 100));
     const tieHex = d.tv3dHairTieColor || '#161415';
-    const skinHex = d.tv3dSkinTone || '#ffffff';
+    const skinHex = d.tv3dSkinTone || '#b98b6d';
     const earScale = clamp((Number(d.tv3dEarScale ?? 100)) / 100, 0.55, 1.50);
     const showEars = d.tv3dShowEars !== false;
     const ponyLenScale = clamp((Number(d.tv3dHairLength ?? 100)) / 100, 0.45, 1.45);
@@ -690,7 +690,7 @@
         f3dState.tieMats = [...tieMatSet];
         f3dState.skinMats = [...skinMatSet];
         model.scale.set(0.96, 0.96, 0.96);
-        model.position.set(-36, -40.5, 42);
+        model.position.set(-36, -38.5, 42);
         model.rotation.y = -0.15;
         full3dGroup.add(model);
         f3dState.rigRoot = model;
@@ -943,10 +943,11 @@
       rotBone('chest', Math.sin(time * 1.1) * 0.012, 0.02, 0);
       rotBone('spine03', Math.sin(time * 1.1) * 0.010, 0.01, 0);
       rotBone('head', 0.02 + Math.sin(time * 0.6) * 0.010, -0.02, 0);
+      rotBone('upperarm01.R', Math.sin(time * 0.9) * 0.015, 0, 0);
       rotBone('forearmR', -0.14 - pressWin * 0.09, 0, 0);
-      rotBone('lowerarm01.R', -pressWin * 0.08, 0, 0);
+      rotBone('lowerarm01.R', Math.sin(time * 1.1) * 0.025 - pressWin * 0.09, 0, 0);
       rotBone('handR', -0.06 - pressWin * 0.14, 0, 0);
-      rotBone('wrist.R', -pressWin * 0.12, 0, 0);
+      rotBone('wrist.R', Math.cos(time * 1.1) * 0.020 - pressWin * 0.14, 0, 0);
     }
     if (sc.f3dState?.irMat) sc.f3dState.irMat.opacity = pressWin * 0.88;
 
