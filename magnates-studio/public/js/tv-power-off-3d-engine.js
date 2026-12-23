@@ -554,9 +554,16 @@
     for (const mat of f.hairMats) {
       setLinearColor(mat, hairColHex);
       mat.roughness = hairRough;
+      mat.metalness = 0;
+      mat.needsUpdate = true;
     }
     for (const mat of f.tieMats) setLinearColor(mat, tieHex);
-    for (const mat of f.skinMats) setLinearColor(mat, skinHex);
+    for (const mat of f.skinMats) {
+      setLinearColor(mat, skinHex);
+      // Skin should retain its diffuse texture under the warm room lighting.
+      mat.metalness = 0;
+      mat.roughness = Math.max(0.62, mat.roughness ?? 0.72);
+    }
 
     for (const earMesh of f.earMeshes) {
       earMesh.visible = showEars;
@@ -572,27 +579,34 @@
             pos.array[i3 + 2] = pv[2] + (orig[i3 + 2] - pv[2]) * earScale;
           }
           pos.needsUpdate = true;
+          earMesh.geometry.computeVertexNormals();
+          earMesh.geometry.computeBoundingSphere();
           earMesh.userData.lastScale = earScale;
         }
       }
     }
 
-    const lockMesh = f.hairLocksMesh;
-    if (lockMesh && lockMesh.geometry && lockMesh.userData.origPos) {
-      if (Math.abs((lockMesh.userData.lastLen || 1) - ponyLenScale) > 0.004) {
-        const pos = lockMesh.geometry.attributes.position;
-        const orig = lockMesh.userData.origPos;
-        const Y_TIE = 120.3;
-        for (let i = 0; i < pos.count; i++) {
-          const i3 = i * 3;
-          const oy = orig[i3 + 1];
-          pos.array[i3] = orig[i3];
-          pos.array[i3 + 1] = oy < 119.8 ? Y_TIE + (oy - Y_TIE) * ponyLenScale : oy;
-          pos.array[i3 + 2] = orig[i3 + 2];
-        }
-        pos.needsUpdate = true;
-        lockMesh.userData.lastLen = ponyLenScale;
+    for (const lockMesh of f.hairLocksMeshes) {
+      if (!lockMesh.geometry || !lockMesh.userData.origPos) continue;
+      if (Math.abs((lockMesh.userData.lastLen || 1) - ponyLenScale) <= 0.004) continue;
+      const pos = lockMesh.geometry.attributes.position;
+      const orig = lockMesh.userData.origPos;
+      const tieY = lockMesh.userData.tieY;
+      const blendWidth = lockMesh.userData.blendWidth;
+      for (let i = 0; i < pos.count; i++) {
+        const j = i * 3;
+        const y = orig[j + 1];
+        // Blend the length change near the tie to preserve the gathered hair shape.
+        const t = Math.min(1, Math.max(0, (tieY - y) / blendWidth));
+        const weight = t * t * (3 - 2 * t);
+        pos.array[j] = orig[j];
+        pos.array[j + 1] = y + (y - tieY) * (ponyLenScale - 1) * weight;
+        pos.array[j + 2] = orig[j + 2];
       }
+      pos.needsUpdate = true;
+      lockMesh.geometry.computeVertexNormals();
+      lockMesh.geometry.computeBoundingSphere();
+      lockMesh.userData.lastLen = ponyLenScale;
     }
   }
 
@@ -631,7 +645,7 @@
     full3dGroup.visible = false;
     const f3dState = {
       ready: false, rigRoot: null, bones: {}, restQ: {}, irMat: null,
-      hairMats: [], tieMats: [], skinMats: [], earMeshes: [], hairLocksMesh: null
+      hairMats: [], tieMats: [], skinMats: [], earMeshes: [], hairLocksMeshes: []
     };
     if (THREE.GLTFLoader) {
       new THREE.GLTFLoader().load('/assets/power-meeting-3d/tv-woman-rigged.glb', gltf => {
@@ -660,11 +674,17 @@
               }
             });
             if (nName.includes('HairScalp') || nName.includes('HairLocks') || nName.includes('HairPony')) {
-              mats.forEach(m => { if (m) { m.transparent = nName.includes('HairLocks') || nName.includes('HairPony'); m.alphaTest = 0.25; m.side = THREE.DoubleSide; hairMatSet.add(m); } });
+              mats.forEach(m => { if (m) { m.transparent = false; m.alphaTest = 0.32; m.depthWrite = true; m.side = THREE.DoubleSide; hairMatSet.add(m); } });
               if ((nName.includes('HairLocks') || nName.includes('HairPony')) && node.geometry?.attributes?.position) {
-                f3dState.hairLocksMesh = node;
+                node.geometry = node.geometry.clone();
+                node.geometry.computeBoundingBox();
+                const bounds = node.geometry.boundingBox;
+                const extent = bounds.max.y - bounds.min.y;
+                node.userData.tieY = bounds.max.y - extent * 0.12;
+                node.userData.blendWidth = Math.max(extent * 0.18, 0.001);
                 node.userData.origPos = new Float32Array(node.geometry.attributes.position.array);
                 node.userData.lastLen = 1.0;
+                f3dState.hairLocksMeshes.push(node);
               }
             } else if (nName.includes('HairTie')) {
               mats.forEach(m => { if (m) tieMatSet.add(m); });
@@ -672,6 +692,7 @@
               f3dState.earMeshes.push(node);
               mats.forEach(m => { if (m) skinMatSet.add(m); });
               if (node.geometry?.attributes?.position) {
+                node.geometry = node.geometry.clone();
                 const pa = node.geometry.attributes.position.array;
                 let sx = 0, sy = 0, sz = 0, cnt = pa.length / 3;
                 for (let i = 0; i < pa.length; i += 3) { sx += pa[i]; sy += pa[i + 1]; sz += pa[i + 2]; }
