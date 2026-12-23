@@ -9,6 +9,7 @@
   const defaults = {
     livingScene: 'santa', livingMotion: 35, livingAtmosphere: 35, livingEffect:'none', effectTarget:'all', effectSpeed:50, effectStart:0, effectRamp:20, actionStart:8, actionDuration:4, actionDistance:160, actionTilt:55, actionScale:100, actionDirection:'right', actionRig:'rigid', armSwing:35, legSwing:30, actionFlash:65, actionOffsetX:0, actionOffsetY:0, pushOffsetX:0, pushOffsetY:0, actionFlashX:456, actionFlashY:100, gunBackground:'/assets/living-photo/action-alley.webp', gunSubject:'/assets/living-photo/action-detective.webp', fallBackground:'/assets/living-photo/action-steps.webp', fallSubject:'/assets/living-photo/action-hoodie.webp', pushSubject:'/assets/living-photo/action-pusher.webp', santaDepthRoom: base+'santa-depth-room.webp', santaDepthCutout: base+'santa-depth-cutout.webp', santaPoseAlt: base+'santa-pose-2.webp', referenceRoom: base+'viewer-reference-room.webp', referenceViewer: base+'viewer-reference-clean.webp', referenceHand: base+'viewer-hand-clean.webp', popcornRoom: base+'popcorn-room-plate.webp', popcornViewer: base+'popcorn-viewer.webp',
     device: 'tv', move: 'pull', cameraSpeed: 100, depth: 100, screenCrossing: 64, destinationSettle: 38, screenGlare: 22, scanlines: 22, roomPreset: 'classic', roomBlur: 0, roomLight: 100, screenMotion: 20, snowAmount: 35, advertHold: 55, coffeeSteam: 35, coffeeMotion: 35, viewerMotion: 50, santaPoseMotion: 35, santaMode: 'flat', santaDepth: 45, shutdownAt: 48, flashDuration: 18,
+    tvRenderMode: 'cutout', tv3dCamera: 'push', tv3dLampOn: true, tv3dShowViewer: true, tv3dStandbyLed: true, tv3dRoomLight: 100,
     screenPreset: 'custom', screenUrl: base + 'santa-clean.webp', screenType: 'image', footballActionEnd: 58, footballPullDelay: 5, roomUrl: base + 'room.webp', cityUrl: base + 'city.webp',
     audienceLeft: base + 'audience-left.webp', audienceCenter: base + 'audience-center.webp',
     audienceRight: base + 'audience-right.webp', buildingsLeft: base + 'buildings-left.webp',
@@ -636,6 +637,13 @@
     if (!state) return;
     const data = config(value);
     Object.assign(state, { time, data, duration });
+    if (data.shutdownStandalone && data.tvRenderMode === '3d-pro' && window.TVPowerOff3D) {
+      state.canvas.style.display = 'none';
+      window.TVPowerOff3D.renderToHost(host, data, time, duration);
+      return;
+    }
+    state.canvas.style.display = '';
+    window.TVPowerOff3D?.hideHost?.(host);
     const w = host.clientWidth || W;
     const h = host.clientHeight || H;
     if (state.canvas.width !== w) state.canvas.width = w;
@@ -704,8 +712,17 @@
         <input type="file" accept="${key === 'screenUrl' && !data.livingPhotoStandalone ? 'image/*,video/*' : 'image/*'}" hidden aria-label="Replace ${label}">
         <small role="status"></small>
       </div>`).join('');
+    const tvPresetHtml = data.shutdownStandalone
+      ? `<label class="wf-select">Scene preset<select data-device-field="tvRenderMode"><option value="cutout" ${data.tvRenderMode !== '3d-pro' ? 'selected' : ''}>Original TV Power Off (Cutout)</option><option value="3d-pro" ${data.tvRenderMode === '3d-pro' ? 'selected' : ''}>3D Pro · Living Room TV Shutdown</option></select></label>` +
+        (data.tvRenderMode === '3d-pro'
+          ? select('tv3dCamera', '3D camera move', [['push', 'Gentle Push-In (Default)'], ['steady', 'Steady Locked'], ['pan', 'Living Room Pan'], ['low', 'Low Console Angle'], ['orbit', 'Subtle Orbit']]) +
+            `<label style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#DDD9EE;cursor:pointer;margin-top:4px;"><span>Warm floor lamp</span><input type="checkbox" class="ts-uni-switch" data-device-field="tv3dLampOn" ${data.tv3dLampOn !== false ? 'checked' : ''}></label>` +
+            `<label style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#DDD9EE;cursor:pointer;margin-top:4px;"><span>Viewer &amp; remote silhouette</span><input type="checkbox" class="ts-uni-switch" data-device-field="tv3dShowViewer" ${data.tv3dShowViewer !== false ? 'checked' : ''}></label>` +
+            `<label style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#DDD9EE;cursor:pointer;margin-top:4px;"><span>Standby red LED</span><input type="checkbox" class="ts-uni-switch" data-device-field="tv3dStandbyLed" ${data.tv3dStandbyLed !== false ? 'checked' : ''}></label>`
+          : '')
+      : '';
     container.innerHTML =
-      section('content', data.livingPhotoStandalone ? 'Living photograph' : 'Device and scene layers', select('livingScene', data.slowMotionStandalone ? 'Action scene' : 'Living photograph', data.slowMotionStandalone ? [['gunshot','Detective recoil'],['fall','Falling on steps'],['pushed','Pushed on steps']] : [['santa','Santa by the fire'],['cafe','Rainy cafe'],['train','Train at dusk'],['workshop','Watchmaker'],['custom','Custom image']]) + select('roomPreset', 'Viewing scene', [['classic','Classic family'],['couple','Couple watching'],['popcorn','Popcorn and remote'],['reference','Reference viewer and remote']]) + select('device', 'Device',
+      section('content', data.livingPhotoStandalone ? 'Living photograph' : 'Device and scene layers', tvPresetHtml + select('livingScene', data.slowMotionStandalone ? 'Action scene' : 'Living photograph', data.slowMotionStandalone ? [['gunshot','Detective recoil'],['fall','Falling on steps'],['pushed','Pushed on steps']] : [['santa','Santa by the fire'],['cafe','Rainy cafe'],['train','Train at dusk'],['workshop','Watchmaker'],['custom','Custom image']]) + select('roomPreset', 'Viewing scene', [['classic','Classic family'],['couple','Couple watching'],['popcorn','Popcorn and remote'],['reference','Reference viewer and remote']]) + select('device', 'Device',
         [['tv', 'Retro TV'], ['laptop', 'Laptop'], ['monitor', 'Desktop monitor']]) + `<label class="wf-select">Screen content</label><details class="rm-font-picker" data-screen-picker><summary class="rm-font-trigger"><span data-screen-label></span><span aria-hidden="true">⌄</span></summary><div>${[["city","Rainy city"],["finish","Football — Close-range finish"],["net","Football — Behind the net"],["custom","Custom media"],["replace","+ Replace media…"]].map(([v,n])=>`<button type="button" class="rm-font-opt" data-screen-choice="${v}">${n}</button>`).join("")}</div></details><input type="file" data-screen-upload accept="image/*,video/*" hidden><button type="button" data-living-upload hidden>Replace photograph</button><small data-screen-status role="status"></small><div data-football-controls hidden>
         <label class="wf-slider"><span>Action completes (% of clip) <output></output></span><input type="range" data-device-field="footballActionEnd" min="10" max="90"></label>
         <label class="wf-slider"><span>Hold before zoom out (%) <output></output></span><input type="range" data-device-field="footballPullDelay" min="0" max="30"></label>
@@ -851,19 +868,21 @@
     };
     for (const field of container.querySelectorAll('[data-device-field]')) {
       const key = field.dataset.deviceField;
-      const output = field.parentElement.querySelector('output');
-      field.value = data[key];
+      const isCheck = field.type === 'checkbox';
+      const output = isCheck ? null : field.parentElement.querySelector('output');
+      if (isCheck) field.checked = data[key] !== false;
+      else field.value = data[key];
       const reflect = () => { if (output) output.textContent = field.value + (key==='actionDuration'?' s':['actionDistance','actionOffsetX','actionOffsetY','pushOffsetX','pushOffsetY','actionFlashX','actionFlashY'].includes(key)?' px':key==='actionTilt'?'°':'%'); };
       reflect();
-      field.addEventListener('input', () => {
+      field.addEventListener(isCheck || field.tagName === 'SELECT' ? 'change' : 'input', () => {
         reflect();
         if (key === 'move') {
           const timing = container.querySelector('.rm-device-travel');
           timing.hidden = field.value !== 'through';
           timing.open = !timing.hidden;
         }
-        update({ [key]: output ? Number(field.value) : field.value });
-        if (key === 'roomPreset' || (data.livingPhotoStandalone && (key === 'livingScene' || key === 'santaMode'))) window.tplRenderContextualInspector?.(activeId);
+        update({ [key]: isCheck ? field.checked : (output ? Number(field.value) : field.value) });
+        if (key === 'tvRenderMode' || key === 'roomPreset' || (data.livingPhotoStandalone && (key === 'livingScene' || key === 'santaMode'))) window.tplRenderContextualInspector?.(activeId);
         if (key === 'livingScene') refreshFootball();
         if (key === 'livingEffect' || key === 'actionRig') syncEffectFields();
       });
