@@ -28,12 +28,13 @@
     return { key: spec[0], label: spec[1], type: 'range', min: spec[2], max: spec[3], step: spec[4], default: spec[5] };
   });
 
-  // Match EditorialStage's tuple-style field spec used by template inspector
+  // Match EditorialStage's tuple-style field spec used by template inspector:
+  // photo fields MUST be [key, label, 'image', null, null, '']!
   const stageFields = [
-    ['phoenixAuditorium', 'Replace auditorium backdrop', 'photo'],
-    ['phoenixShowman', 'Replace showman cutout', 'photo'],
-    ['phoenixWings', 'Replace phoenix wings', 'photo'],
-    ['phoenixCrowd', 'Replace cheering crowd silhouette', 'photo'],
+    ['phoenixAuditorium', 'Replace auditorium backdrop', 'image', null, null, ''],
+    ['phoenixShowman', 'Replace showman cutout', 'image', null, null, ''],
+    ['phoenixWings', 'Replace phoenix wings', 'image', null, null, ''],
+    ['phoenixCrowd', 'Replace cheering crowd silhouette', 'image', null, null, ''],
     ['phoenixTitle', 'Optional headline', ''],
     ['phoenixTextColor', 'Headline color', '#fff3d4'],
     ['phoenixDepth', '2.5D parallax depth', 0, 2, 0.05, 1.25],
@@ -99,10 +100,11 @@
     const emberAmt = Number(c.phoenixEmbers ?? 1.0);
     const bloomAmt = Number(c.phoenixOutroBloom ?? 0.85);
 
-    const audImg = loadImage(c.phoenixAuditorium || root + 'auditorium-bg.webp');
-    const manImg = loadImage(c.phoenixShowman || root + 'showman-rise.webp');
-    const wingImg = loadImage(c.phoenixWings || root + 'phoenix-wings.webp');
-    const crowdImg = loadImage(c.phoenixCrowd || root + 'crowd-rise.webp');
+    const validUrl = (v, fallback) => (typeof v === 'string' && v.trim() && v !== 'photo' && v !== 'image') ? v : fallback;
+    const audImg = loadImage(validUrl(c.phoenixAuditorium, root + 'auditorium-bg.webp'));
+    const manImg = loadImage(validUrl(c.phoenixShowman, root + 'showman-rise.webp'));
+    const wingImg = loadImage(validUrl(c.phoenixWings, root + 'phoenix-wings.webp'));
+    const crowdImg = loadImage(validUrl(c.phoenixCrowd, root + 'crowd-rise.webp'));
 
     ctx.save();
     ctx.fillStyle = '#180c04';
@@ -210,13 +212,26 @@
       ctx.restore();
     }
 
-    // 7. Cheering Crowd Silhouette rising from below (0:39.0–0:41.0)
-    const cProg = easeOut(span(t, crowdStart, Math.min(0.95, crowdStart + 0.28)));
+    // 7. Cheering Crowd Silhouette rising in TWO layered batches (0:39.0–0:41.0)
+    const cProgBack = easeOut(span(t, crowdStart + 0.09, Math.min(0.96, crowdStart + 0.34)));
+    if (cProgBack > 0.005 && crowdImg && crowdImg.complete && crowdImg.naturalWidth) {
+      const cbScale = mix(0.92, 1.02, smooth(span(t, crowdStart + 0.08, 1.0)));
+      const dw = w * 1.14 * cbScale;
+      const dh = Math.max(h * crowdH * 0.90, dw * (crowdImg.naturalHeight / crowdImg.naturalWidth));
+      const bounceB = Math.sin(t * Math.PI * 9.0 + 1.4) * h * 0.007 * cProgBack;
+      const cy = h - dh * cProgBack + dh * 0.02 + bounceB;
+      ctx.save();
+      ctx.globalAlpha = clamp(cProgBack * 0.72, 0, 0.78);
+      ctx.translate(w, 0); ctx.scale(-1, 1);
+      ctx.drawImage(crowdImg, (w - dw) * 0.5 - w * 0.03, cy, dw, dh);
+      ctx.restore();
+    }
+    const cProg = easeOut(span(t, crowdStart, Math.min(0.94, crowdStart + 0.26)));
     if (cProg > 0.005 && crowdImg && crowdImg.complete && crowdImg.naturalWidth) {
       const cScale = mix(1.0, 1.08, smooth(span(t, crowdStart, 1.0)));
       const dw = w * 1.06 * cScale;
       const dh = Math.max(h * crowdH, dw * (crowdImg.naturalHeight / crowdImg.naturalWidth));
-      const cheerBounce = Math.sin(t * Math.PI * 10.0) * h * 0.008 * cProg;
+      const cheerBounce = Math.sin(t * Math.PI * 10.0) * h * 0.009 * cProg;
       const cy = h - dh * cProg + dh * 0.04 + cheerBounce;
       ctx.save();
       ctx.globalAlpha = clamp(cProg * 1.15, 0, 1);
