@@ -28366,6 +28366,21 @@ const EFFECT_TEMPLATES_DATA = [
     previewGradient: 'linear-gradient(130deg, #451a03, #f59e0b)'
   },
   {
+    id: 'circus-bigtop-quote',
+    title: 'Big Top Quote 2.5D',
+    category: 'Cinematic',
+    origCategory: 'Cinematic',
+    badge: '2.5D Quote',
+    difficulty: 'Editable',
+    timeToApply: '9.5 sec',
+    duration: 9.5,
+    previewDuration: 9.5,
+    description: 'Sunset big-top establishing shot with waving pennant flags and showman sliding into a dramatic blur-to-sharp quote reveal.',
+    tags: ['Circus', 'Quote', '2.5D', 'Cutout', 'Sunset', 'Flags', 'Documentary'],
+    defaultImage: '/assets/bigtop-quote/preview.webp',
+    previewGradient: 'linear-gradient(130deg, #451a03, #b45309)'
+  },
+  {
     id: 'sky-drop-report',
     title: 'Sky Drop Report',
     category: 'Intro',
