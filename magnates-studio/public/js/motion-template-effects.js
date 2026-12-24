@@ -963,8 +963,8 @@
     }
     function getBethelLayerSpec(layerId) {
       const specs = {
-        'year-1810': { label: 'Year / Title', toggle: null, text: 'boYear', textDef: '1810', color: 'boYearColor', colorDef: '#fbe178', opacity: 'boYearOpacity', opacityDef: 1.0 },
-        'location-caption': { label: 'Location Caption', toggle: null, text: 'boLocation', textDef: 'CONNECTICUT, BETHEL', color: 'boLocationColor', colorDef: '#fff5d6', opacity: 'boLocationOpacity', opacityDef: 1.0 },
+        'year-1810': { label: 'Year / Title', toggle: null, text: 'boYear', textDef: '1810', font: 'boYearFont', fontDef: 'Bethel Glow Script', size: ['boYearSize', 'Size', 0.4, 2.4, 0.05, 1.0], width: ['boYearThickness', 'Thickness', 0.4, 2.6, 0.05, 1.0], anim: 'boYearAnim', animDef: 'Write-On Pen', color: 'boYearColor', colorDef: '#fbe178', opacity: 'boYearOpacity', opacityDef: 1.0 },
+        'location-caption': { label: 'Location Caption', toggle: null, text: 'boLocation', textDef: 'CONNECTICUT, BETHEL', font: 'boLocationFont', fontDef: 'Bethel Caption Brush', size: ['boLocationSize', 'Size', 0.4, 2.4, 0.05, 1.0], anim: 'boLocationAnim', animDef: 'Write-On Pen', color: 'boLocationColor', colorDef: '#fff5d6', opacity: 'boLocationOpacity', opacityDef: 1.0 },
         'card-border': { label: 'Card Frame Border', toggle: 'boBorderOn', color: 'boBorderColor', colorDef: '#fffdf6', opacity: 'boBorderOpacity', opacityDef: 0.94, width: ['boBorderWidth', 'Thickness', 0, 24, 0.5, 3.8], shape: 'boCardShape' },
         'cow-field-card': { label: 'Cow Field Card', toggle: 'boCowCardOn', opacity: 'boCowCardOpacity', opacityDef: 1.0, shape: 'boCardShape' },
         'cow-sweep-fx': { label: 'Sepia Brush Sweep', toggle: 'boSweepOn', color: 'boSweepColor', colorDef: '#181008', opacity: 'boSweepOpacity', opacityDef: 0.94 },
@@ -998,10 +998,14 @@
         pop = document.createElement('div');
         pop.id = 'rg-bo-quick-editor';
         // Calm 60-30-10 neutral floating popover (no unrequested neon/purple spam)
-        pop.style.cssText = 'position:fixed;z-index:9999;min-width:228px;max-width:270px;background:#14131c;border:1px solid #262332;border-radius:10px;padding:10px 12px;color:#eae7f2;font:12px/1.35 system-ui,-apple-system,sans-serif;box-shadow:0 12px 32px rgba(0,0,0,0.68);display:flex;flex-direction:column;gap:8px;';
+        pop.style.cssText = 'position:fixed;z-index:20000;min-width:236px;max-width:280px;background:#14131c;border:1px solid #262332;border-radius:10px;padding:10px 12px;color:#eae7f2;font:12px/1.35 system-ui,-apple-system,sans-serif;box-shadow:0 12px 32px rgba(0,0,0,0.72);display:flex;flex-direction:column;gap:8px;';
+        for (const evName of ['pointerdown', 'mousedown', 'click']) {
+          pop.addEventListener(evName, ev => ev.stopPropagation());
+        }
         document.body.appendChild(pop);
         window.addEventListener('keydown', ev => { if (ev.key === 'Escape') { document.getElementById('rg-bo-quick-editor')?.remove(); } });
       }
+      pop.style.display = 'flex';
       const curCfg = settings(id) || {};
       const patchCfg = patch => {
         const cur = window.tplGetContextualData(id)?.motionEffect || {};
@@ -1097,8 +1101,47 @@
       };
 
       if (spec.opacity) addRange(spec.opacity, 'Opacity', 0, 1, 0.02, spec.opacityDef ?? 1, true);
+      if (spec.size) addRange(spec.size[0], spec.size[1], spec.size[2], spec.size[3], spec.size[4], spec.size[5], false);
       if (spec.width) addRange(spec.width[0], spec.width[1], spec.width[2], spec.width[3], spec.width[4], spec.width[5], false);
       if (spec.blur) addRange(spec.blur[0], spec.blur[1], spec.blur[2], spec.blur[3], spec.blur[4], spec.blur[5], false);
+
+      // Font picker row
+      if (spec.font) {
+        const row = document.createElement('label');
+        row.style.cssText = 'display:flex;flex-direction:column;gap:4px;font-size:11px;color:#c9c4d6;';
+        const lbl = document.createElement('span'); lbl.textContent = 'Font';
+        const sel = document.createElement('select');
+        sel.style.cssText = inputStyle;
+        for (const opt of ['Bethel Glow Script', 'Bethel Caption Brush', 'Caveat', 'Playfair Display', 'Bebas Neue', 'Space Grotesk', 'Inter']) {
+          const o = document.createElement('option');
+          o.value = opt; o.textContent = opt;
+          if ((curCfg[spec.font] || spec.fontDef) === opt) o.selected = true;
+          sel.appendChild(o);
+        }
+        sel.addEventListener('pointerdown', ev => ev.stopPropagation());
+        sel.addEventListener('change', ev => patchCfg({ [spec.font]: ev.target.value }));
+        row.append(lbl, sel);
+        pop.appendChild(row);
+      }
+
+      // Animation picker row
+      if (spec.anim) {
+        const row = document.createElement('label');
+        row.style.cssText = 'display:flex;flex-direction:column;gap:4px;font-size:11px;color:#c9c4d6;';
+        const lbl = document.createElement('span'); lbl.textContent = 'Animation';
+        const sel = document.createElement('select');
+        sel.style.cssText = inputStyle;
+        for (const opt of ['Write-On Pen', 'Fade In', 'Scale Pop', 'Slide Up', 'Static']) {
+          const o = document.createElement('option');
+          o.value = opt; o.textContent = opt;
+          if ((curCfg[spec.anim] || spec.animDef || 'Write-On Pen') === opt) o.selected = true;
+          sel.appendChild(o);
+        }
+        sel.addEventListener('pointerdown', ev => ev.stopPropagation());
+        sel.addEventListener('change', ev => patchCfg({ [spec.anim]: ev.target.value }));
+        row.append(lbl, sel);
+        pop.appendChild(row);
+      }
 
       // Shape picker row
       if (spec.shape) {

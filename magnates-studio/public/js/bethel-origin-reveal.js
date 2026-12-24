@@ -139,6 +139,43 @@
     'Dual-Beat Echo Hold'
   ];
 
+  const TEXT_FONTS = [
+    'Bethel Glow Script',
+    'Bethel Caption Brush',
+    'Caveat',
+    'Playfair Display',
+    'Bebas Neue',
+    'Space Grotesk',
+    'Inter'
+  ];
+
+  const TEXT_ANIMS = [
+    'Write-On Pen',
+    'Fade In',
+    'Scale Pop',
+    'Slide Up',
+    'Static'
+  ];
+
+  function resolveTextFont(choice, fallback) {
+    if (choice === 'Bethel Caption Brush') return "'Permanent Marker', 'Caveat', 'Segoe Print', cursive";
+    if (choice === 'Caveat') return "'Caveat', 'Segoe Print', cursive";
+    if (choice === 'Playfair Display') return "'Playfair Display', Georgia, serif";
+    if (choice === 'Bebas Neue') return "'Bebas Neue', Impact, sans-serif";
+    if (choice === 'Space Grotesk') return "'Space Grotesk', sans-serif";
+    if (choice === 'Inter') return "'Inter', sans-serif";
+    return fallback;
+  }
+
+  function applyTextAnim(baseProg, anim) {
+    const p = clamp(baseProg, 0, 1);
+    if (anim === 'Static') return { prog: 1, alphaMul: 1, scaleMul: 1, dyFrac: 0 };
+    if (anim === 'Fade In') return { prog: 1, alphaMul: smoother(p), scaleMul: 1, dyFrac: 0 };
+    if (anim === 'Scale Pop') return { prog: 1, alphaMul: Math.min(1, p * 2.4), scaleMul: mix(0.65, 1.0, easeOut(p)), dyFrac: 0 };
+    if (anim === 'Slide Up') return { prog: 1, alphaMul: smoother(Math.min(1, p * 1.8)), scaleMul: 1, dyFrac: mix(0.32, 0.0, easeOut(p)) };
+    return { prog: p, alphaMul: 1, scaleMul: 1, dyFrac: 0 };
+  }
+
   const CARD_SHAPES = [
     'Pincushion Curved',
     'Subtle Curve',
@@ -154,9 +191,16 @@
 
     // — Scene A: Sky, Text & Branches —
     ['boYear', 'Sky year / title', '1810'],
+    ['boYearFont', 'Year font', TEXT_FONTS],
+    range('boYearSize', 'Year size', 0.4, 2.4, 1.0, 0.05),
+    range('boYearThickness', 'Year thickness', 0.4, 2.6, 1.0, 0.05),
+    ['boYearAnim', 'Year animation', TEXT_ANIMS],
     ['boYearColor', 'Year glow color', '#fbe178'],
     range('boYearOpacity', 'Year opacity', 0, 1, 1.0, 0.05),
     ['boLocation', 'Location caption', 'CONNECTICUT, BETHEL'],
+    ['boLocationFont', 'Location font', ['Bethel Caption Brush', ...TEXT_FONTS.filter(f => f !== 'Bethel Caption Brush')]],
+    range('boLocationSize', 'Location size', 0.4, 2.4, 1.0, 0.05),
+    ['boLocationAnim', 'Location animation', TEXT_ANIMS],
     ['boLocationColor', 'Location color', '#fff5d6'],
     range('boLocationOpacity', 'Location opacity', 0, 1, 1.0, 0.05),
     ['boCloudPreset', 'Cloud preset', CLOUD_PRESETS],
@@ -398,11 +442,12 @@
     const canFilter = typeof ctx.filter === 'string';
     const stepStart = chars.length > 1 ? Math.min(0.20, 0.62 / (chars.length - 1)) : 0;
 
+    const stScale = clamp(Number(opts.strokeScale ?? 1.0), 0.35, 3.0);
     // 3 layered passes for true multi-layer neon-pen glow + silky smooth texture
     const passes = [
-      { blur: size * 0.28 * glowPower, width: size * 0.205, stroke: 'rgba(252, 206, 68, 0.52)', alpha: 0.92 * baseAlpha },
-      { blur: size * 0.09 * glowPower, width: size * 0.118, stroke: color, alpha: 0.97 * baseAlpha },
-      { blur: 0, width: size * 0.046, stroke: '#fffee8', alpha: 0.99 * baseAlpha }
+      { blur: size * 0.28 * glowPower, width: size * 0.205 * stScale, stroke: 'rgba(252, 206, 68, 0.52)', alpha: 0.92 * baseAlpha },
+      { blur: size * 0.09 * glowPower, width: size * 0.118 * stScale, stroke: color, alpha: 0.97 * baseAlpha },
+      { blur: 0, width: size * 0.046 * stScale, stroke: '#fffee8', alpha: 0.99 * baseAlpha }
     ];
 
     passes.forEach(ps => {
@@ -777,25 +822,29 @@
 
     // Draw "1810" with multi-layer rounded handwritten pen strokes cleanly IN FRONT of the horizon haze!
     const yrL = lt('year-1810');
-    if (!yrL.hidden && yearWrite > 0.01) {
+    const yrAnim = applyTextAnim(yearWrite, cfg.yearAnim);
+    if (!yrL.hidden && (yearWrite > 0.01 || cfg.yearAnim === 'Static')) {
       const fYrX = yrX + yrL.dx;
-      const fYrY = yrY + yrL.dy;
-      const fYrSz = yrSize * yrL.sc;
+      const fYrSz = yrSize * yrL.sc * cfg.yearSize * yrAnim.scaleMul;
+      const fYrY = yrY + yrL.dy + fYrSz * yrAnim.dyFrac;
+      const useYrStrokes = !cfg.yearFont || cfg.yearFont === 'Bethel Glow Script';
       drawGlowingWriteOn(
         ctx,
         cfg.year,
         fYrX,
         fYrY,
         fYrSz,
-        yearWrite,
+        yrAnim.prog,
         {
-          useDigitStrokes: true,
+          useDigitStrokes: useYrStrokes,
+          font: resolveTextFont(cfg.yearFont, "'Caveat', 'Segoe Print', 'Bradley Hand', cursive"),
+          strokeScale: cfg.yearThickness,
           color: cfg.yearColor,
           glowColor: 'rgba(250, 206, 80, 0.94)',
           glowPower: glow,
-          alpha: cfg.yearOpacity,
+          alpha: cfg.yearOpacity * yrAnim.alphaMul,
           angle: -0.028,
-          weight: '700',
+          weight: cfg.yearThickness >= 1.35 ? '900' : (cfg.yearThickness <= 0.72 ? '400' : '700'),
           tracking: 4
         }
       );
@@ -809,7 +858,8 @@
     // 6. Location caption ("CONNECTICUT, BETHEL") — skipped during wipe since wipe overlay renders it cleanly in front of the trunk!
     const locWrite = span(sec, 4.15, 5.25);
     const locL = lt('location-caption');
-    if (locWrite > 0.01 && !locL.hidden && (opts.forceLocation || sec < 5.90)) {
+    const locAnim = applyTextAnim(locWrite, cfg.locationAnim);
+    if ((locWrite > 0.01 || cfg.locationAnim === 'Static') && !locL.hidden && (opts.forceLocation || sec < 5.90)) {
       const locP = project(0.00, 0.00, -0.35, cam, pDepth);
       const legGrad = ctx.createLinearGradient(0, h * 0.72, 0, h);
       legGrad.addColorStop(0, 'rgba(8, 10, 6, 0)');
@@ -818,22 +868,23 @@
       ctx.fillRect(0, h * 0.72, w, h * 0.28);
 
       const fLocX = w * (0.50 + locP.dx * 0.65) + locL.dx;
-      const fLocY = h * (0.798 + locP.dy * 0.35) + locL.dy;
-      const fLocSz = h * 0.120 * (0.94 + 0.06 * locP.scale) * locL.sc;
+      const fLocSz = h * 0.120 * (0.94 + 0.06 * locP.scale) * locL.sc * cfg.locationSize * locAnim.scaleMul;
+      const fLocY = h * (0.798 + locP.dy * 0.35) + locL.dy + fLocSz * locAnim.dyFrac;
       drawGlowingWriteOn(
         ctx,
         cfg.location,
         fLocX,
         fLocY,
         fLocSz,
-        locWrite,
+        locAnim.prog,
         {
+          font: resolveTextFont(cfg.locationFont, "'Caveat', 'Segoe Print', 'Bradley Hand', 'Brush Script MT', Georgia, cursive"),
           color: cfg.locationColor,
           coreColor: '#fff6d2',
           glowColor: 'rgba(255, 232, 152, 0.76)',
           glowPower: glow * 0.80,
           shadowDark: true,
-          alpha: cfg.locationOpacity,
+          alpha: cfg.locationOpacity * locAnim.alphaMul,
           angle: -0.018,
           weight: '700',
           tracking: 3
@@ -1919,7 +1970,14 @@
 
     const cfg = {
       year: (c.boYear ?? '1810').toString(),
+      yearFont: c.boYearFont || 'Bethel Glow Script',
+      yearSize: clamp(Number(c.boYearSize ?? 1.0), 0.4, 2.4),
+      yearThickness: clamp(Number(c.boYearThickness ?? 1.0), 0.4, 2.6),
+      yearAnim: c.boYearAnim || 'Write-On Pen',
       location: (c.boLocation ?? 'CONNECTICUT, BETHEL').toString(),
+      locationFont: c.boLocationFont || 'Bethel Caption Brush',
+      locationSize: clamp(Number(c.boLocationSize ?? 1.0), 0.4, 2.4),
+      locationAnim: c.boLocationAnim || 'Write-On Pen',
       yearColor: c.boYearColor || '#fbe178',
       yearOpacity: clamp(Number(c.boYearOpacity ?? 1.0), 0, 1),
       locationColor: c.boLocationColor || '#fff5d6',

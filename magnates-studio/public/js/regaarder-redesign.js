@@ -8002,6 +8002,7 @@
         t.closest('.rs-color-popover') ||
         t.closest('#rg-sb-transition-dialog') ||
         t.closest('#rg-ctx-keyframe-bar') ||
+        t.closest('#rg-bo-quick-editor') ||
         t.closest('.rg-selection-frame')
       ) return;
       hide();
