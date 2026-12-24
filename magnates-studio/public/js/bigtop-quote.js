@@ -4,7 +4,9 @@
   const mix = (a, b, t) => a + (b - a) * t;
   const smooth = t => { const x = clamp(t); return x * x * (3 - 2 * x); };
   const easeOut = t => { const x = clamp(t); return 1 - Math.pow(1 - x, 3); };
-  const easeInOut = t => { const x = clamp(t); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+  // After Effects-style exponential ease-out (fast initial zoom pull, buttery deceleration!)
+  const easeOutExpo = t => { const x = clamp(t); return x === 1 ? 1 : 1 - Math.pow(2, -9 * x); };
+  const easeInOut = t => { const x = clamp(t); return x < 0.5 ? 16 * x * x * x * x * x : 1 - Math.pow(-2 * x + 2, 5) / 2; };
   const span = (t, a, b) => clamp((t - a) / Math.max(0.0001, b - a));
 
   const PRESETS = ['Full Story (Hero → Quote)', 'Hero Big Top Only', 'Quote Frame Only'];
@@ -26,11 +28,11 @@
     ['btTent', 'Replace circus tent', 'image', null, null, ''],
     ['btSky', 'Replace sunset sky', 'image', null, null, ''],
     ['btWipeDirection', 'Dark wipe direction', WIPE_DIRS],
-    ['btWipeOpacity', 'Wipe opacity', 0, 1, 0.02, 0.99],
-    ['btScrim', 'Wipe darkness', 0, 1, 0.02, 0.98],
+    ['btWipeOpacity', 'Wipe opacity', 0, 1, 0.02, 0.90],
+    ['btScrim', 'Wipe darkness', 0, 1, 0.02, 0.86],
     ['btWipeSpeed', 'Wipe speed', 0.4, 2.5, 0.05, 1.0],
-    ['btWipeSoftness', 'Wipe edge softness', 0.1, 1.0, 0.02, 0.42],
-    ['btWipeNoise', 'Wipe smoky noise', 0, 1.0, 0.02, 0.55],
+    ['btWipeSoftness', 'Wipe edge softness', 0.1, 1.0, 0.02, 0.52],
+    ['btWipeNoise', 'Wipe smoky noise', 0, 1.0, 0.02, 0.45],
     ['btDepth', '2.5D parallax depth', 0, 2, 0.05, 1.15],
     ['btDust', 'Floating golden dust', 0, 1.5, 0.05, 1.0],
     ['btPanStart', 'Pan & wipe start', 0.10, 0.60, 0.01, 0.28]
@@ -94,9 +96,10 @@
           ? mix(-0.20, 0.86, progress)
           : mix(1.20, 0.14, progress);
 
-    const r = Math.round(mix(20, 6, darkness));
-    const g = Math.round(mix(10, 3, darkness));
-    const b = Math.round(mix(4, 1, darkness));
+    // Lifted warm espresso-amber shadow tone (matches original MagnatesMedia film matte — NOT crushed black!)
+    const r = Math.round(mix(44, 20, darkness));
+    const g = Math.round(mix(26, 12, darkness));
+    const b = Math.round(mix(14, 6, darkness));
 
     ctx.save();
     let grad;
@@ -152,11 +155,11 @@
     const t = clamp(time);
     const preset = PRESETS.includes(c.btPreset) ? c.btPreset : PRESETS[0];
     const depth = Number(c.btDepth ?? 1.15);
-    const scrimAmt = clamp(Number(c.btScrim ?? 0.98), 0, 1);
-    const wipeOpacity = clamp(Number(c.btWipeOpacity ?? 0.99), 0, 1);
+    const scrimAmt = clamp(Number(c.btScrim ?? 0.86), 0, 1);
+    const wipeOpacity = clamp(Number(c.btWipeOpacity ?? 0.90), 0, 1);
     const wipeSpeed = clamp(Number(c.btWipeSpeed ?? 1.0), 0.35, 3.0);
-    const wipeSoftness = clamp(Number(c.btWipeSoftness ?? 0.42), 0.1, 1.0);
-    const wipeNoise = clamp(Number(c.btWipeNoise ?? 0.55), 0, 1.0);
+    const wipeSoftness = clamp(Number(c.btWipeSoftness ?? 0.52), 0.1, 1.0);
+    const wipeNoise = clamp(Number(c.btWipeNoise ?? 0.45), 0, 1.0);
     const wipeDirection = WIPE_DIRS.includes(c.btWipeDirection) ? c.btWipeDirection : 'Right to Left';
     const dustAmt = Number(c.btDust ?? 1.0);
     const panStart = clamp(Number(c.btPanStart ?? 0.28), 0.05, 0.70);
@@ -168,8 +171,10 @@
     const tentImg = loadImage(validUrl(c.btTent, root + 'bigtop-tent-full.webp'));
     const manImg = loadImage(validUrl(c.btShowman, root + 'barnum-tophat.webp'));
 
+    // Opening After Effects camera pull-out from the zoomed tent crown (`61.00s -> 62.00s`)
+    const introPull = preset === 'Quote Frame Only' ? 1 : easeOutExpo(span(t, 0.0, 0.16));
     // Smooth cinematic pan curve (hero establishing -> quote close-up)
-    const panDur = 0.22 / wipeSpeed;
+    const panDur = 0.25 / wipeSpeed;
     let pan = 0;
     let wipeProg = 0;
     if (preset === 'Hero Big Top Only') {
@@ -179,8 +184,8 @@
       pan = 1;
       wipeProg = 1;
     } else {
-      pan = easeInOut(span(t, panStart, Math.min(0.82, panStart + panDur)));
-      wipeProg = easeOut(span(t, panStart + 0.015, Math.min(0.84, panStart + panDur * 0.96)));
+      pan = easeInOut(span(t, panStart, Math.min(0.84, panStart + panDur)));
+      wipeProg = easeInOut(span(t, panStart + 0.02, Math.min(0.86, panStart + panDur * 1.02)));
     }
 
     ctx.save();
@@ -210,22 +215,27 @@
     ctx.fillRect(0, 0, w, h);
     ctx.restore();
 
-    // 2. Full 3-Flag Circus Tent (starts zoomed closely on striped crown + flags, gently pulls & blurs behind Barnum!)
+    // 2. Full 3-Flag Circus Tent: opens SUPER zoomed & tilted on the crown (`61.00s`), smoothly pulls out with After Effects expo ease!
     const tentEdit = layers['bigtop-tent'];
-    const tentZoom = mix(1.76, 1.56, pan) * mix(0.98, 1.05, smooth(t)) * (tentEdit?.scale || 1);
+    const baseTentZoom = mix(1.76, 1.56, pan) * mix(0.99, 1.04, smooth(t));
+    const introZoom = mix(2.25, 1.0, introPull);
+    const tentZoom = baseTentZoom * introZoom * (tentEdit?.scale || 1);
     const tentH = h * tentZoom;
     const tentW = tentImg?.naturalWidth ? tentH * (tentImg.naturalWidth / tentImg.naturalHeight) : tentH * 1.1;
-    // Establishing: tent left of Barnum (`x=0.25`). Quote: tent crown peeks behind Barnum's left/hat (`x=0.12`)
-    const tentCx = mix(w * 0.25, w * 0.12, pan) + (tentEdit?.x || 0) * w;
-    const tentRise = preset === 'Quote Frame Only' ? 0 : mix(h * 0.04, 0, easeOut(span(t, 0.0, 0.22)));
-    const tentTop = mix(-h * 0.04, -h * 0.06, pan) + tentRise + (tentEdit?.y || 0) * h;
+    const tentCx = mix(w * 0.44, mix(w * 0.25, w * 0.12, pan), introPull) + (tentEdit?.x || 0) * w;
+    const tentTop = mix(-h * 0.42, mix(-h * 0.04, -h * 0.06, pan), introPull) + (tentEdit?.y || 0) * h;
     const tentLeft = tentCx - tentW * 0.5;
-    const tentBlur = pan * 5.0;
+    const tentTilt = mix(-0.045, 0, introPull);
+    const introBlur = (1 - introPull) * 6.0;
+    const tentBlur = Math.max(introBlur, pan * 4.8);
 
     if (tentImg && tentImg.complete && tentImg.naturalWidth) {
       ctx.save();
-      if (tentBlur > 0.3) ctx.filter = `blur(${tentBlur.toFixed(1)}px)`;
-      ctx.drawImage(tentImg, tentLeft, tentTop, tentW, tentH);
+      ctx.translate(tentCx, tentTop + tentH * 0.35);
+      if (Math.abs(tentTilt) > 0.0005) ctx.rotate(tentTilt);
+      if (tentBlur > 0.3) ctx.filter = `blur(${tentBlur.toFixed(1)}px) brightness(1.06)`;
+      else ctx.filter = 'brightness(1.05)';
+      ctx.drawImage(tentImg, -tentW * 0.5, -tentH * 0.35, tentW, tentH);
       ctx.restore();
       if (capture) {
         capture({ id: 'bigtop-tent', label: 'Circus Tent (Full 3-Flag)', x: tentCx, y: tentTop + tentH * 0.45, width: Math.min(w, tentW * 0.85), height: Math.min(h, tentH * 0.85), visible: true, image: tentImg });
@@ -241,26 +251,27 @@
       noise: wipeNoise
     });
 
-    // 4. P.T. Barnum Hero Cutout (warm halation bloom polish + smooth scale-and-slide to left!)
+    // 4. P.T. Barnum Hero Cutout (glides smoothly from right during intro pull -> warm halation bloom -> slides left for quote!)
     if (manImg && manImg.complete && manImg.naturalWidth) {
       const manEdit = layers['barnum'];
-      const baseH = mix(1.04, 1.14, pan) * mix(0.985, 1.035, smooth(t)) * (manEdit?.scale || 1);
+      const baseH = mix(1.04, 1.14, pan) * mix(0.99, 1.035, smooth(t)) * (manEdit?.scale || 1);
       const mH = h * baseH;
       const mW = mH * (manImg.naturalWidth / manImg.naturalHeight);
-      const manCx = mix(w * 0.60, w * 0.235, pan) + (manEdit?.x || 0) * w;
-      const manRise = preset === 'Quote Frame Only' ? 0 : mix(h * 0.04, 0, easeOut(span(t, 0.0, 0.22)));
+      const heroStartX = mix(w * 0.90, w * 0.60, introPull);
+      const manCx = mix(heroStartX, w * 0.235, pan) + (manEdit?.x || 0) * w;
+      const manRise = preset === 'Quote Frame Only' ? 0 : mix(h * 0.14, 0, introPull);
       const manTop = h - mH + h * 0.025 + manRise + (manEdit?.y || 0) * h;
       const manLeft = manCx - mW * 0.5;
-      // Soft warm golden halation/bloom behind Barnum's sunlit hat rim & coat (matches MagnatesMedia grade!)
+      // Soft warm golden halation/bloom behind Barnum's sunlit hat rim & coat (After Effects Deep Glow feel!)
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
-      ctx.globalAlpha = 0.26;
-      ctx.filter = `blur(${Math.max(8, Math.round(h * 0.022))}px) brightness(1.38) saturate(1.35)`;
+      ctx.globalAlpha = 0.30;
+      ctx.filter = `blur(${Math.max(10, Math.round(h * 0.026))}px) brightness(1.42) saturate(1.28)`;
       ctx.drawImage(manImg, manLeft, manTop, mW, mH);
       ctx.restore();
       // Main crisp polished cutout
       ctx.save();
-      ctx.filter = `brightness(${mix(1.08, 1.11, pan).toFixed(3)}) contrast(1.06) saturate(1.12)`;
+      ctx.filter = `brightness(${mix(1.10, 1.12, pan).toFixed(3)}) contrast(1.03) saturate(1.08)`;
       ctx.drawImage(manImg, manLeft, manTop, mW, mH);
       ctx.restore();
       if (capture) {
@@ -373,10 +384,15 @@
       ctx.restore();
     }
 
-    // 7. Gentle Warm Cinematic Vignette
-    const vig = ctx.createRadialGradient(w * 0.46, h * 0.48, w * 0.26, w * 0.5, h * 0.5, w * 0.76);
+    // 7. Warm Dreamy Film Matte Haze + Soft Vignette (lifts shadows slightly to match MagnatesMedia golden look!)
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.fillStyle = `rgba(255, 198, 108, ${mix(0.11, 0.055, pan).toFixed(3)})`;
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+    const vig = ctx.createRadialGradient(w * 0.46, h * 0.48, w * 0.28, w * 0.5, h * 0.5, w * 0.80);
     vig.addColorStop(0, 'rgba(0,0,0,0)');
-    vig.addColorStop(1, 'rgba(12, 5, 2, 0.42)');
+    vig.addColorStop(1, 'rgba(22, 11, 5, 0.30)');
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, w, h);
 
