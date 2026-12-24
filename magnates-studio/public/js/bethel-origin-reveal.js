@@ -1,6 +1,6 @@
 (() => {
   const root = '/assets/bethel-origin-reveal/';
-  const DURATION = 8.2;
+  const DURATION = 8.4;
 
   const clamp = (n, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, n));
   const mix = (a, b, t) => a + (b - a) * t;
@@ -8,11 +8,70 @@
   const smooth = t => { const x = clamp(t); return x * x * (3 - 2 * x); };
   const smoother = t => { const x = clamp(t); return x * x * x * (x * (x * 6 - 15) + 10); };
   const easeOut = t => { const x = clamp(t); return 1 - Math.pow(1 - x, 3); };
-  const easeInOutCubic = t => {
-    const x = clamp(t);
-    return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
-  };
 
+  // C1-continuous monotone cubic Hermite (PCHIP) spline — zero overshoot, zero kinks!
+  function evalPchip(ks, vs, t) {
+    const n = ks.length;
+    if (t <= ks[0]) return vs[0];
+    if (t >= ks[n - 1]) return vs[n - 1];
+    const h = new Array(n - 1);
+    const d = new Array(n - 1);
+    for (let i = 0; i < n - 1; i++) {
+      h[i] = Math.max(1e-5, ks[i + 1] - ks[i]);
+      d[i] = (vs[i + 1] - vs[i]) / h[i];
+    }
+    const m = new Array(n);
+    m[0] = d[0];
+    m[n - 1] = d[n - 2];
+    for (let i = 1; i < n - 1; i++) {
+      m[i] = (d[i - 1] * d[i] > 0) ? (2 * d[i - 1] * d[i]) / (d[i - 1] + d[i]) : 0;
+    }
+    let idx = 0;
+    for (let i = 0; i < n - 1; i++) {
+      if (t >= ks[i] && t <= ks[i + 1]) { idx = i; break; }
+    }
+    const s = (t - ks[idx]) / h[idx];
+    const s2 = s * s, s3 = s2 * s;
+    return (2 * s3 - 3 * s2 + 1) * vs[idx]
+      + (s3 - 2 * s2 + s) * h[idx] * m[idx]
+      + (-2 * s3 + 3 * s2) * vs[idx + 1]
+      + (s3 - s2) * h[idx] * m[idx + 1];
+  }
+
+  // Unified 3D camera rig keyframes fitted directly to OpenCV optical-flow & quadrant divergence
+  // of "The Freak Show Billionaire" (84.33s – 92.73s, rel = 0.00s – 8.40s):
+  //  - Sky (Z=4.2) stays nearly stationary while 1810 & farmhouse pull BACK & crane DOWN with real depth lag
+  //  - Long silky pullback from 2.2s -> 5.7s (peak divergence at ~4.17s = -35.15!)
+  //  - Seamless horizontal pan starting ~5.1s sweeping through the dark oak tree wipe into the boy portrait
+  const CAM_T = [0.00, 1.40, 2.20, 2.90, 3.45, 3.95, 4.35, 4.90, 5.40, 5.95, 6.45, 7.15, 8.40];
+  // Vertical crane position (normalized world Y: negative = aimed high at clouds, 0.0 = settled on farm)
+  const CAM_Y = [-0.60, -0.58, -0.54, -0.45, -0.34, -0.20, -0.09, -0.03, -0.005, 0.00, 0.00, 0.00, 0.00];
+  // Camera dolly zoom (high = close-up in clouds/roofs, 1.00 = full wide revealing fence & cow, then gentle push on boy)
+  const CAM_Z = [1.56, 1.54, 1.50, 1.43, 1.33, 1.21, 1.10, 1.03, 1.00, 1.00, 1.01, 1.06, 1.13];
+  // Continuous horizontal drift / whip flowing into the tree wipe
+  const CAM_X = [0.00, 0.00, 0.00, -0.008, -0.012, -0.006, 0.00, 0.004, 0.018, 0.068, 0.115, 0.132, 0.140];
+
+  function evalCamera(sec, pDepth) {
+    const rawY = evalPchip(CAM_T, CAM_Y, sec);
+    const rawZ = evalPchip(CAM_T, CAM_Z, sec);
+    const rawX = evalPchip(CAM_T, CAM_X, sec);
+    return {
+      x: rawX,
+      y: rawY,
+      zoom: 1 + (rawZ - 1) * Math.max(0.35, pDepth)
+    };
+  }
+
+  // Single unified 3D perspective projection for every layer in the rig
+  function project(worldX, worldY, layerZ, cam, pDepth) {
+    const factor = 1 / Math.max(0.28, 1 + layerZ * 0.48 * pDepth);
+    const scale = 1 + (cam.zoom - 1) * factor;
+    const dx = (worldX - cam.x) * factor;
+    const dy = (worldY - cam.y) * factor;
+    return { dx, dy, scale, factor };
+  }
+
+  // Studio-compatible field tuples: [key, label, ...]
   const photo = (key, label) => [key, label, 'image', null, null, ''];
   const range = (key, label, min, max, value, step = 0.05) => [key, label, min, max, step, value];
 
@@ -39,7 +98,6 @@
     range('boFilmGrade', '35mm warmth & grain', 0, 1.5, 1.0, 0.05)
   ];
 
-  // Cached procedural grain tile & offscreen blur/scratch canvases
   let grainCanvas = null;
   let scratchText = null;
 
@@ -100,7 +158,6 @@
     ctx.drawImage(img, dx, dy, dw, dh);
   }
 
-  // Soft golden glowing handwritten stroke reveal (left-to-right clip + warm brush spark)
   function drawGlowingWriteOn(ctx, text, cx, cy, size, progress, opts = {}) {
     if (!text || progress <= 0.002) return;
     const p = clamp(progress);
@@ -118,16 +175,13 @@
     ctx.rotate(angle);
     ctx.globalAlpha = alpha;
     ctx.font = `${weight} ${size}px ${fontFamily}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
     if ('letterSpacing' in ctx && tracking) ctx.letterSpacing = `${tracking}px`;
 
     const metrics = ctx.measureText(text);
-    const tw = Math.max(size * 1.2, metrics.width + size * 0.55);
-    const th = size * 2.1;
-
-    // Soft feathered left-to-right reveal on offscreen scratch canvas so glow never clips sharply
+    const tw = Math.max(size * 1.2, metrics.width + size * 0.65);
+    const th = size * 2.2;
     const revealW = tw * smoother(p);
+
     scratchText = ensureScratch(scratchText, Math.ceil(tw), Math.ceil(th));
     const tctx = scratchText.getContext('2d');
     tctx.save();
@@ -139,8 +193,8 @@
 
     if (opts.shadowDark) {
       tctx.save();
-      tctx.shadowColor = 'rgba(18, 12, 4, 0.65)';
-      tctx.shadowBlur = size * 0.22;
+      tctx.shadowColor = 'rgba(18, 12, 4, 0.70)';
+      tctx.shadowBlur = size * 0.24;
       tctx.shadowOffsetY = size * 0.05;
       tctx.fillStyle = color;
       tctx.fillText(text, 0, 0);
@@ -170,7 +224,6 @@
     tctx.fillStyle = opts.coreColor || color;
     tctx.fillText(text, 0, 0);
 
-    // Soft feathered alpha wipe mask (zero hard vertical cut!)
     if (p < 0.995) {
       const feather = Math.max(18, size * 0.42);
       const edgeX = -scratchText.width * 0.5 + revealW;
@@ -185,7 +238,6 @@
 
     ctx.drawImage(scratchText, -scratchText.width * 0.5, -scratchText.height * 0.5);
 
-    // Traveling warm write-head sparkle while actively drawing
     if (p > 0.02 && p < 0.985 && glowPower > 0.1) {
       const tipX = -tw * 0.5 + revealW;
       const tipAlpha = Math.sin(p * Math.PI) * 0.72 * glowPower * alpha;
@@ -223,15 +275,13 @@
     if (alpha <= 0.01) return;
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
-    const count = 22;
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < 22; i++) {
       const s = seedBase + i * 19.7;
       const fx = ((Math.sin(s * 1.37) * 0.5 + 0.5) + sec * (0.009 + (i % 5) * 0.003)) % 1;
       const fy = ((Math.cos(s * 2.13) * 0.5 + 0.5) - sec * (0.007 + (i % 4) * 0.002) + 2) % 1;
       const rad = (0.002 + (i % 3) * 0.0014) * w;
       const twinkle = 0.5 + 0.5 * Math.sin(sec * 2.1 + s);
-      const a = alpha * (0.18 + 0.45 * twinkle);
-      ctx.fillStyle = `rgba(255, 236, 178, ${a})`;
+      ctx.fillStyle = `rgba(255, 236, 178, ${alpha * (0.18 + 0.45 * twinkle)})`;
       ctx.beginPath();
       ctx.arc(fx * w, fy * h, rad, 0, Math.PI * 2);
       ctx.fill();
@@ -239,116 +289,117 @@
     ctx.restore();
   }
 
-  // Scene A: Moody sunlit clouds -> 1810 write-on -> tilt down to 1810 Connecticut farmhouse + CONNECTICUT, BETHEL
-  function drawSceneA(ctx, w, h, sec, cfg, imgs, pDepth, glow) {
-    // Camera tilt down from clouds (0) to farmhouse (1): matches 87.2s–88.6s
-    const tiltP = easeInOutCubic(span(sec, 2.75, 4.35));
-    const settleP = smoother(span(sec, 4.35, 6.2));
-    const introDrift = span(sec, 0, 2.9);
-
-    // Subtle zoom breathing
-    const camZoom = mix(1.06, 1.0, tiltP) + settleP * 0.04;
-    const skyShiftY = -tiltP * h * 0.24 * pDepth;
-
-    // 1. Base sky layer
+  // Scene A — driven by ONE unified 3D camera rig (every layer projected by its Z depth!)
+  function drawSceneA(ctx, w, h, sec, cfg, imgs, pDepth, glow, cam) {
+    // 1. Far Sky / Moody Sunburst Clouds (Z = 4.2: moves slowly with true far-plane parallax & stays BEHIND the trees!)
+    const skyP = project(0, -0.40, 4.2, cam, pDepth);
     if (cfg.cloudPreset === 'Golden Horizon Only') {
-      drawCover(ctx, imgs.horizonSky, w, h, { scale: 1.12 * camZoom, y: skyShiftY * 0.35 });
-    } else {
-      // Moody clouds base fading into warm horizon sky as we tilt down
-      drawCover(ctx, imgs.moodyClouds, w, h, {
-        scale: 1.16 * camZoom,
-        x: mix(-w * 0.02, w * 0.015, introDrift) * pDepth,
-        y: mix(h * 0.03, -h * 0.08, tiltP) * pDepth
+      drawCover(ctx, imgs.horizonSky, w, h, {
+        scale: 1.24 * skyP.scale,
+        x: skyP.dx * w,
+        y: skyP.dy * h
       });
-      if (tiltP > 0.01) {
+    } else {
+      // Keep the dramatic moody sunburst clouds right behind the farmhouse treetops (matches reference screenshots!)
+      drawCover(ctx, imgs.moodyClouds, w, h, {
+        scale: 1.36 * skyP.scale,
+        x: (skyP.dx + sec * 0.004) * w,
+        y: skyP.dy * h
+      });
+      // Soft golden atmospheric tint near horizon as the camera lowers into the valley
+      const valleyWarm = smooth(span(cam.y, -0.48, -0.02));
+      if (valleyWarm > 0.01) {
+        const g = ctx.createLinearGradient(0, 0, 0, h * 0.72);
+        g.addColorStop(0, `rgba(255, 224, 152, ${0.06 * valleyWarm})`);
+        g.addColorStop(0.55, `rgba(248, 214, 138, ${0.18 * valleyWarm})`);
+        g.addColorStop(1, `rgba(240, 200, 120, ${0.24 * valleyWarm})`);
         ctx.save();
-        ctx.globalAlpha = smooth(span(tiltP, 0.05, 0.72)) * 0.88;
-        drawCover(ctx, imgs.horizonSky, w, h, {
-          scale: 1.08 * camZoom,
-          y: mix(h * 0.09, 0, tiltP)
-        });
+        ctx.globalCompositeOperation = 'screen';
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h * 0.72);
         ctx.restore();
       }
     }
 
-    // 2. Warm sun break glow behind the clouds (matches reference 1:25–1:27)
-    const sunFade = mix(1.0, 0.55, tiltP);
+    // 2. Warm Sun Break Bloom anchored in the far sky plane (Z = 4.0)
+    const sunP = project(-0.04, -0.34, 4.0, cam, pDepth);
     drawSunBloom(
       ctx,
-      w * (0.37 + introDrift * 0.04),
-      h * mix(0.28, 0.08, tiltP),
-      w * 0.42,
-      (0.32 + 0.08 * Math.sin(sec * 1.1)) * sunFade * glow
+      w * (0.48 + sunP.dx),
+      h * (0.34 + sunP.dy),
+      w * 0.44 * sunP.scale,
+      (0.36 + 0.07 * Math.sin(sec * 1.1)) * glow
     );
 
-    // 3. Existing Regaarder Studio cloud presets for layered 2.5D depth (fade cleanly out before settling so ZERO horizon seam!)
+    // 3. Preset layered clouds for subtle drifting atmospheric depth (Z = 3.2 & Z = 2.6, smoothly feathered)
     if (cfg.cloudPreset === 'Preset Cumulus + Moody') {
-      const cloudFade = 1 - smooth(span(tiltP, 0.35, 0.92));
-      if (cloudFade > 0.01) {
-        // Mid overcast cloud bank parting gently
-        ctx.save();
-        ctx.globalAlpha = 0.52 * cloudFade;
-        drawCover(ctx, imgs.cloudOvercast, w, h, {
-          scale: 1.42,
-          x: (-w * 0.05 + sec * w * 0.008) * pDepth,
-          y: (-h * 0.02 - tiltP * h * 0.38) * pDepth
-        });
-        ctx.restore();
-
-        // Lower cumulus clouds rushing slightly faster upward during tilt-down
-        ctx.save();
-        ctx.globalAlpha = 0.40 * cloudFade;
-        drawCover(ctx, imgs.cloudCumulus, w, h, {
-          scale: 1.32,
-          x: (w * 0.06 - sec * w * 0.012) * pDepth,
-          y: (h * 0.16 - tiltP * h * 0.52) * pDepth
-        });
-        ctx.restore();
-      }
-    }
-
-    // 4. Handwritten glowing year ("1810") rides smoothly up from center sky to above the farm!
-    const yearWrite = span(sec, 1.48, 2.82);
-    const yearY = mix(h * 0.50, h * 0.145, tiltP) - settleP * h * 0.008;
-    const yearSize = mix(h * 0.255, h * 0.175, tiltP);
-    const yearX = mix(w * 0.49, w * 0.505, tiltP);
-    drawGlowingWriteOn(ctx, cfg.year, yearX, yearY, yearSize, yearWrite, {
-      color: cfg.yearColor,
-      glowColor: 'rgba(250, 206, 80, 0.88)',
-      glowPower: glow,
-      angle: mix(-0.075, -0.045, tiltP),
-      weight: '700',
-      tracking: 4
-    });
-
-    // 5. Farmhouse / trees / fence / cow / sheep cutout rises smoothly from bottom edge
-    if (tiltP > 0.04 && ready(imgs.farmhouse)) {
-      const farmRise = easeOut(span(tiltP, 0.02, 1.0));
-      const farmScale = mix(1.09, 1.02, farmRise) + settleP * 0.045;
-      const farmY = mix(h * 0.82, h * 0.02, farmRise) + settleP * h * 0.015;
-      const farmX = mix(w * 0.03, 0, farmRise) - settleP * w * 0.012;
-
+      const midP = project(-0.03, -0.36, 3.2, cam, pDepth);
       ctx.save();
-      drawCover(ctx, imgs.farmhouse, w, h, {
-        scale: farmScale,
-        x: farmX * pDepth,
-        y: farmY,
-        ay: 1.0
+      ctx.globalAlpha = 0.34;
+      drawCover(ctx, imgs.cloudOvercast, w, h, {
+        scale: 1.50 * midP.scale,
+        x: (midP.dx + sec * 0.008) * w,
+        y: midP.dy * h
       });
       ctx.restore();
 
-      // Subtle warm atmospheric haze blending from top sky softly down past the distant trees (zero hard seam!)
-      const haze = ctx.createLinearGradient(0, 0, 0, h * 0.62);
-      haze.addColorStop(0, 'rgba(255, 232, 178, 0)');
-      haze.addColorStop(0.55, `rgba(255, 232, 178, ${0.11 * farmRise})`);
-      haze.addColorStop(1, 'rgba(255, 232, 178, 0)');
-      ctx.fillStyle = haze;
-      ctx.fillRect(0, 0, w, h * 0.62);
+      const lowP = project(0.05, -0.26, 2.5, cam, pDepth);
+      const lowFade = 1 - smooth(span(cam.y, -0.28, -0.02)) * 0.65;
+      ctx.save();
+      ctx.globalAlpha = 0.28 * lowFade;
+      drawCover(ctx, imgs.cloudCumulus, w, h, {
+        scale: 1.48 * lowP.scale,
+        x: (lowP.dx - sec * 0.011) * w,
+        y: lowP.dy * h
+      });
+      ctx.restore();
     }
 
-    // 6. Lower darkening vignette strip so "CONNECTICUT, BETHEL" pops over the grass/fence
-    const locWrite = span(sec, 3.95, 5.05);
+    // 4. Handwritten glowing "1810" anchored in 3D space (Z = 1.1: naturally scales down & rises with camera pull-back!)
+    const yearWrite = span(sec, 1.52, 2.86);
+    const yrP = project(0.00, -0.51, 1.1, cam, pDepth);
+    drawGlowingWriteOn(
+      ctx,
+      cfg.year,
+      w * (0.50 + yrP.dx),
+      h * (0.48 + yrP.dy),
+      h * 0.165 * yrP.scale,
+      yearWrite,
+      {
+        color: cfg.yearColor,
+        glowColor: 'rgba(250, 206, 80, 0.90)',
+        glowPower: glow,
+        angle: -0.042,
+        weight: '700',
+        tracking: 4
+      }
+    );
+
+    // 5. Hero Farmhouse + Trees + Sheep + Cow + Fence plane (Z = 0.0: FULL 3D crane down & pull-back!)
+    if (ready(imgs.farmhouse)) {
+      const farmP = project(0.00, 0.00, 0.0, cam, pDepth);
+      const drawW = w * 1.06 * farmP.scale;
+      const drawH = drawW * (imgs.farmhouse.naturalHeight / imgs.farmhouse.naturalWidth);
+      // Anchor bottom of farmhouse nicely slightly below bottom edge when settled (cam.y = 0, cam.z = 1.0)
+      const dx = (w - drawW) * 0.5 + farmP.dx * w;
+      const dy = h * (1.02 + farmP.dy * 1.18) - drawH;
+      if (dy < h + 40) {
+        ctx.drawImage(imgs.farmhouse, dx, dy, drawW, drawH);
+      }
+
+      // Soft warm horizon bloom from top edge to lower sky — zero hard horizontal seam!
+      const haze = ctx.createLinearGradient(0, 0, 0, h * 0.65);
+      haze.addColorStop(0, 'rgba(255, 232, 178, 0)');
+      haze.addColorStop(0.55, 'rgba(255, 232, 178, 0.08)');
+      haze.addColorStop(1, 'rgba(255, 232, 178, 0)');
+      ctx.fillStyle = haze;
+      ctx.fillRect(0, 0, w, h * 0.65);
+    }
+
+    // 6. Location caption ("CONNECTICUT, BETHEL") in near foreground (Z = -0.35: slight parallax over fence/grass)
+    const locWrite = span(sec, 4.15, 5.25);
     if (locWrite > 0.01) {
+      const locP = project(0.00, 0.00, -0.35, cam, pDepth);
       const legGrad = ctx.createLinearGradient(0, h * 0.72, 0, h);
       legGrad.addColorStop(0, 'rgba(8, 10, 6, 0)');
       legGrad.addColorStop(1, `rgba(8, 10, 6, ${0.42 * smooth(span(locWrite, 0, 0.4))})`);
@@ -358,9 +409,9 @@
       drawGlowingWriteOn(
         ctx,
         cfg.location,
-        w * 0.50,
-        h * 0.885 - settleP * h * 0.006,
-        h * 0.088,
+        w * (0.50 + locP.dx * 0.65),
+        h * (0.885 + locP.dy * 0.35),
+        h * 0.084 * (0.94 + 0.06 * locP.scale),
         locWrite,
         {
           color: cfg.locationColor,
@@ -375,10 +426,10 @@
       );
     }
 
-    // Soft floating dust motes over the golden pasture
-    drawDustMotes(ctx, w, h, sec, smooth(span(sec, 2.8, 4.5)) * 0.55, 18);
+    // Floating golden dust motes
+    drawDustMotes(ctx, w, h, sec, smooth(span(sec, 2.5, 4.5)) * 0.55, 18);
 
-    // 7. Beat 1 fade-up from dark moody clouds (never pure dead black on paused t=0!)
+    // Subtle dark opening cloud floor (never pure dead black on paused t=0)
     const fadeIn = mix(0.28, 1.0, smoother(span(sec, 0.0, 1.32)));
     if (fadeIn < 0.999) {
       ctx.fillStyle = `rgba(6, 7, 10, ${1 - fadeIn})`;
@@ -386,48 +437,43 @@
     }
   }
 
-  // Scene B: Sunlit meadow with blurred farmhouse depth, hero young boy cutout, and swaying wildflowers
-  function drawSceneB(ctx, w, h, sec, cfg, imgs, pDepth, glow) {
-    const enterP = span(sec, 5.75, 8.2);
-    const pushP = easeOut(enterP);
+  // Scene B — continuous camera deceleration & gentle dolly push-in on the young boy
+  function drawSceneB(ctx, w, h, sec, cfg, imgs, pDepth, glow, cam) {
+    const pushP = easeOut(span(sec, 6.20, 8.40));
+    const panSettle = (cam.x - 0.140) * -0.55; // gently finishes horizontal whip into center
 
-    // 1. Soft sunlit sky behind the boy
     drawCover(ctx, imgs.horizonSky, w, h, {
       scale: 1.08 + pushP * 0.05,
-      x: -pushP * w * 0.015 * pDepth,
+      x: (panSettle * 0.3 - pushP * 0.012 * pDepth) * w,
       y: -h * 0.04
     });
 
-    // Warm sun bloom behind boy's curly hair (authentic backlighting!)
-    drawSunBloom(ctx, w * 0.43, h * 0.36, w * 0.46, 0.42 * glow, '255, 236, 182');
+    drawSunBloom(ctx, w * 0.44, h * 0.35, w * 0.46, 0.42 * glow, '255, 236, 182');
 
-    // 2. Drifting subtle horizon clouds in background
     if (ready(imgs.cloudHorizon)) {
       ctx.save();
       ctx.globalAlpha = 0.28;
       drawCover(ctx, imgs.cloudHorizon, w, h, {
         scale: 1.22,
-        x: (w * 0.04 - enterP * w * 0.03) * pDepth,
+        x: (w * 0.04 + panSettle * 0.5 * w - pushP * w * 0.025 * pDepth),
         y: -h * 0.14
       });
       ctx.restore();
     }
 
-    // 3. Soft out-of-focus meadow/farmhouse backdrop for authentic shallow depth-of-field
     if (ready(imgs.farmhouse)) {
       ctx.save();
       const canBlur = typeof ctx.filter === 'string';
       if (canBlur) ctx.filter = 'blur(7px) brightness(0.95) saturate(1.06)';
       drawCover(ctx, imgs.farmhouse, w, h, {
         scale: 1.28 + pushP * 0.06,
-        x: (w * 0.08 - pushP * w * 0.025) * pDepth,
+        x: (w * 0.08 + panSettle * 0.7 * w - pushP * w * 0.02 * pDepth),
         y: h * 0.06,
         ay: 0.72
       });
       if (canBlur) ctx.filter = 'none';
       ctx.restore();
 
-      // Warm golden atmospheric haze separating background from boy
       const mist = ctx.createLinearGradient(0, h * 0.2, 0, h * 0.78);
       mist.addColorStop(0, 'rgba(255, 240, 198, 0.16)');
       mist.addColorStop(0.6, 'rgba(248, 224, 152, 0.14)');
@@ -436,17 +482,15 @@
       ctx.fillRect(0, 0, w, h);
     }
 
-    // 4. Hero boy cutout with subtle breathing zoom & backlit rim glow
     if (ready(imgs.boy)) {
       const boyZoom = mix(0.98, 1.13, pushP);
       const iw = imgs.boy.naturalWidth;
       const ih = imgs.boy.naturalHeight;
       const bh = h * 1.30 * boyZoom;
       const bw = bh * (iw / ih);
-      const bx = w * 0.495 - bw * 0.5 + mix(w * 0.015, 0, pushP) * pDepth;
+      const bx = w * 0.495 - bw * 0.5 + panSettle * w * 0.45 * pDepth;
       const by = h * mix(0.085, 0.045, pushP);
 
-      // Soft warm rim halo behind shoulders/hair
       drawSunBloom(ctx, bx + bw * 0.5, by + bh * 0.22, bw * 0.65, 0.26 * glow, '255, 232, 165');
 
       ctx.save();
@@ -456,15 +500,12 @@
       ctx.restore();
     }
 
-    // 5. Wildflowers foreground cutout with soft bokeh blur & gentle breeze sway
     if (ready(imgs.wildflowers)) {
       const sway = Math.sin(sec * 1.6) * w * 0.008;
       const flScale = mix(1.06, 1.18, pushP);
-      const iw = imgs.wildflowers.naturalWidth;
-      const ih = imgs.wildflowers.naturalHeight;
       const fw = w * flScale;
-      const fh = fw * (ih / iw);
-      const fx = (w - fw) * 0.5 + sway - pushP * w * 0.015 * pDepth;
+      const fh = fw * (imgs.wildflowers.naturalHeight / imgs.wildflowers.naturalWidth);
+      const fx = (w - fw) * 0.5 + sway + panSettle * w * 1.0 * pDepth;
       const fy = h - fh * mix(0.68, 0.78, pushP);
 
       ctx.save();
@@ -475,28 +516,23 @@
       ctx.restore();
     }
 
-    // Golden meadow dust motes drifting across lens
     drawDustMotes(ctx, w, h, sec, 0.65, 73);
   }
 
   function applyFilmFinish(ctx, w, h, sec, grade) {
     if (grade <= 0.02) return;
-
-    // Gentle elliptical vignette
     const vig = ctx.createRadialGradient(w * 0.5, h * 0.48, h * 0.28, w * 0.5, h * 0.5, Math.max(w, h) * 0.78);
     vig.addColorStop(0, 'rgba(0,0,0,0)');
     vig.addColorStop(1, `rgba(10, 8, 5, ${0.42 * clamp(grade, 0, 1.4)})`);
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, w, h);
 
-    // Subtle warm 35mm golden tint
     ctx.save();
     ctx.globalCompositeOperation = 'soft-light';
     ctx.fillStyle = `rgba(255, 218, 148, ${0.09 * clamp(grade, 0, 1.4)})`;
     ctx.fillRect(0, 0, w, h);
     ctx.restore();
 
-    // Animated fine film grain
     const grain = ensureGrain();
     ctx.save();
     ctx.globalAlpha = 0.24 * clamp(grade, 0, 1.4);
@@ -538,52 +574,45 @@
       cloudHorizon: loadImage('/assets/cloud-cumulus-horizon.png')
     };
 
-    // Tree wipe window: matches reference 1:29.90 – 1:30.95 (sec 5.72 – 6.76)
-    const wipeStart = 5.68;
-    const wipeEnd = 6.78;
-    const wipeP = easeInOutCubic(span(sec, wipeStart, wipeEnd));
+    const cam = evalCamera(sec, pDepth);
+
+    // Tree wipe coupled seamlessly to the continuous horizontal camera sweep
+    const wipeStart = 5.55;
+    const wipeEnd = 6.75;
+    const wipeP = smoother(span(sec, wipeStart, wipeEnd));
 
     ctx.fillStyle = '#050608';
     ctx.fillRect(0, 0, w, h);
 
     if (sec < wipeStart) {
-      drawSceneA(ctx, w, h, sec, cfg, imgs, pDepth, glow);
+      drawSceneA(ctx, w, h, sec, cfg, imgs, pDepth, glow, cam);
     } else if (sec > wipeEnd) {
-      drawSceneB(ctx, w, h, sec, cfg, imgs, pDepth, glow);
+      drawSceneB(ctx, w, h, sec, cfg, imgs, pDepth, glow, cam);
     } else {
-      // Trunk center sweeps left -> right across screen, splitting Scene B (left) & Scene A (right)!
       const splitX = mix(-w * 0.16, w * 1.16, wipeP);
 
-      // Right side: outgoing Scene A (1810 Farmhouse)
       ctx.save();
       ctx.beginPath();
       ctx.rect(Math.max(0, splitX), 0, w - Math.max(0, splitX), h);
       ctx.clip();
-      drawSceneA(ctx, w, h, sec, cfg, imgs, pDepth, glow);
+      drawSceneA(ctx, w, h, sec, cfg, imgs, pDepth, glow, cam);
       ctx.restore();
 
-      // Left side: incoming Scene B (Boy in wildflower meadow)
       ctx.save();
       ctx.beginPath();
       ctx.rect(0, 0, Math.min(w, Math.max(0, splitX)), h);
       ctx.clip();
-      drawSceneB(ctx, w, h, sec, cfg, imgs, pDepth, glow);
+      drawSceneB(ctx, w, h, sec, cfg, imgs, pDepth, glow, cam);
       ctx.restore();
 
-      // Foreground dark sweeping oak tree with soft directional shutter-blur ghosting
       if (ready(imgs.oakTree)) {
-        const iw = imgs.oakTree.naturalWidth;
-        const ih = imgs.oakTree.naturalHeight;
         const th = h * 1.48;
-        const tw = th * (iw / ih);
-        // Align solid trunk center (at ~75.5% across oak-tree.webp width!) directly over splitX
-        const trunkOffset = tw * 0.755;
-        const tx = splitX - trunkOffset;
+        const tw = th * (imgs.oakTree.naturalWidth / imgs.oakTree.naturalHeight);
+        const tx = splitX - tw * 0.755;
         const ty = -h * 0.06;
-
         const canFilter = typeof ctx.filter === 'string';
-        // Motion blur ghost trail
         const vel = Math.sin(wipeP * Math.PI);
+
         if (vel > 0.08) {
           for (let g = -2; g <= 2; g++) {
             if (g === 0) continue;
@@ -595,13 +624,11 @@
           }
         }
 
-        // Main sweeping oak tree silhouette (uses filter so it NEVER darkens Scene A/B behind it!)
         ctx.save();
         if (canFilter) ctx.filter = 'brightness(0.62) contrast(1.14)';
         ctx.drawImage(imgs.oakTree, tx, ty, tw, th);
         ctx.restore();
       } else {
-        // Fallback soft dark wipe edge if tree image still loading
         const wg = ctx.createLinearGradient(splitX - 60, 0, splitX + 60, 0);
         wg.addColorStop(0, 'rgba(10,12,8,0)');
         wg.addColorStop(0.5, 'rgba(10,12,8,0.92)');
@@ -611,7 +638,6 @@
       }
     }
 
-    // Cohesive 35mm documentary grade & subtle film grain
     applyFilmFinish(ctx, w, h, sec, grade);
   }
 
