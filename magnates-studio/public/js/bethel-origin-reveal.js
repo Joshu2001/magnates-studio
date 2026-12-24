@@ -1279,12 +1279,13 @@
     const boyRevealP = opts.boyRevealP ?? 1.0;
     const boyBlur = opts.boyBlur ?? 0;
 
-    // v15: Cool olive-grey overcast stormy sky matching REF 1:31.70!
+    // v15/v49: Cool olive-grey overcast stormy sky matching REF 1:31.70 with gentle continuous wind drift!
+    const skyDrift = (sec - 6.34) * w * 0.006;
     ctx.save();
     if (typeof ctx.filter === 'string') ctx.filter = 'brightness(0.90) contrast(1.04) saturate(0.62)';
     drawCover(ctx, imgs.horizonSky, w, h, {
-      scale: 1.08 + pushP * 0.05,
-      x: (panSettle * 0.3 - pushP * 0.012 * pDepth) * w,
+      scale: 1.09 + pushP * 0.06,
+      x: (panSettle * 0.3 - pushP * 0.014 * pDepth) * w - skyDrift,
       y: -h * 0.04
     });
     ctx.restore();
@@ -1298,14 +1299,18 @@
     // Single restrained warm horizon break low behind the boy's shoulders
     drawSunBloom(ctx, w * 0.48, h * 0.46, w * 0.46, 0.24 * glow, '248, 232, 186');
 
+    // Preset-safe atmospheric cumulus drift: softly blurred (no hard PNG cutout edges!) + continuous horizontal motion!
     if (ready(imgs.cloudHorizon)) {
+      const cDrift = (sec - 6.34) * w * 0.018;
       ctx.save();
-      ctx.globalAlpha = 0.28;
+      ctx.globalAlpha = 0.22;
+      if (typeof ctx.filter === 'string') ctx.filter = 'blur(11px) brightness(0.92) saturate(0.45)';
       drawCover(ctx, imgs.cloudHorizon, w, h, {
-        scale: 1.22,
-        x: (w * 0.04 + panSettle * 0.5 * w - pushP * w * 0.025 * pDepth),
-        y: -h * 0.14
+        scale: 1.26 + pushP * 0.08 + Math.sin(sec * 0.25) * 0.015,
+        x: (w * 0.04 + panSettle * 0.5 * w - pushP * w * 0.030 * pDepth) - cDrift,
+        y: -h * 0.14 + Math.sin(sec * 0.20) * h * 0.008
       });
+      if (typeof ctx.filter === 'string') ctx.filter = 'none';
       ctx.restore();
     }
 
@@ -1328,6 +1333,46 @@
       mist.addColorStop(1, 'rgba(42, 46, 20, 0.18)');
       ctx.fillStyle = mist;
       ctx.fillRect(0, 0, w, h);
+    }
+
+    // Overhanging bokeh-blurred oak side branches framing the boy in the garden (matches REF 1:31.50 / Image 3!)
+    // Reuses imgs.oakTree (100% preset/image-swap safe!) & parts naturally outward as camera pushes in.
+    if (ready(imgs.oakTree) && sec >= 6.45 && sec <= 10.65) {
+      const iw = imgs.oakTree.naturalWidth;
+      const ih = imgs.oakTree.naturalHeight;
+      const brIn = smooth(span(sec, 6.45, 7.05));
+      const brOut = 1 - smooth(span(sec, 8.80, 10.50));
+      const brAlpha = 0.90 * brIn * brOut;
+      if (brAlpha > 0.01) {
+        const brPart = smoother(span(sec, 6.60, 10.40));
+        const brW = w * mix(0.33, 0.37, brPart);
+        const brH = w * mix(0.29, 0.33, brPart);
+        const leftRightX = mix(0.30, -0.02, brPart) * w + panSettle * w * 0.45 * pDepth;
+        const rightLeftX = mix(0.79, 1.06, brPart) * w + panSettle * w * 0.45 * pDepth;
+        const brTopY = -brH * mix(0.06, 0.26, brPart);
+        const canFilter = typeof ctx.filter === 'string';
+
+        ctx.save();
+        ctx.globalAlpha = brAlpha;
+        if (canFilter) ctx.filter = 'blur(6.5px) brightness(0.84) contrast(1.06)';
+        // Flip each outer branch crop horizontally so feathery leaf tips reach inward framing the boy!
+        ctx.save();
+        ctx.translate(leftRightX, brTopY);
+        ctx.scale(-1, 1);
+        ctx.drawImage(imgs.oakTree, 0, ih * 0.14, iw * 0.34, ih * 0.46, 0, 0, brW, brH);
+        ctx.restore();
+        ctx.save();
+        ctx.translate(rightLeftX, brTopY - h * 0.02);
+        ctx.scale(-1, 1);
+        ctx.drawImage(imgs.oakTree, iw * 0.66, ih * 0.14, iw * 0.34, ih * 0.46, -brW, 0, brW, brH);
+        ctx.restore();
+        if (canFilter) ctx.filter = 'none';
+        ctx.restore();
+        if (capture) {
+          capture({ id: 'oak-branch-left-b', label: 'Garden Left Branch', x: leftRightX - brW * 0.35, y: brH * 0.22, width: brW * 0.65, height: brH * 0.55, visible: true, image: imgs.oakTree });
+          capture({ id: 'oak-branch-right-b', label: 'Garden Right Branch', x: rightLeftX + brW * 0.35, y: brH * 0.22, width: brW * 0.65, height: brH * 0.55, visible: true, image: imgs.oakTree });
+        }
+      }
     }
 
     // Procedural curved cow-field card sweeps right->left BEHIND the sharp foreground boy (1:32.5 -> 1:41.3!)
