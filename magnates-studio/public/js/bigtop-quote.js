@@ -28,11 +28,11 @@
     ['btTent', 'Replace circus tent', 'image', null, null, ''],
     ['btSky', 'Replace sunset sky', 'image', null, null, ''],
     ['btWipeDirection', 'Dark wipe direction', WIPE_DIRS],
-    ['btWipeOpacity', 'Wipe opacity', 0, 1, 0.02, 0.90],
-    ['btScrim', 'Wipe darkness', 0, 1, 0.02, 0.86],
+    ['btWipeOpacity', 'Wipe opacity', 0, 1, 0.02, 0.96],
+    ['btScrim', 'Wipe darkness', 0, 1, 0.02, 0.92],
     ['btWipeSpeed', 'Wipe speed', 0.4, 2.5, 0.05, 1.0],
-    ['btWipeSoftness', 'Wipe edge softness', 0.1, 1.0, 0.02, 0.52],
-    ['btWipeNoise', 'Wipe smoky noise', 0, 1.0, 0.02, 0.45],
+    ['btWipeSoftness', 'Wipe edge softness', 0.1, 1.0, 0.02, 0.56],
+    ['btWipeNoise', 'Wipe smoky noise', 0, 1.0, 0.02, 0.85],
     ['btDepth', '2.5D parallax depth', 0, 2, 0.05, 1.15],
     ['btDust', 'Floating golden dust', 0, 1.5, 0.05, 1.0],
     ['btPanStart', 'Pan & wipe start', 0.10, 0.60, 0.01, 0.28]
@@ -56,18 +56,21 @@
     };
   });
 
-  // Procedural soft smoky noise puffs along the feathered dark wipe edge
-  const SMOKE_PUFFS = Array.from({ length: 18 }, (_, i) => {
+  // Procedural rolling dark cloud puffs along the feathered wipe edge (30 layered puffs)
+  const SMOKE_PUFFS = Array.from({ length: 30 }, (_, i) => {
     const h1 = Math.sin(i * 91.7 + 17.3) * 43758.5453;
     const h2 = Math.sin(i * 173.3 + 41.9) * 43758.5453;
+    const h3 = Math.sin(i * 251.1 + 73.7) * 43758.5453;
     const r1 = h1 - Math.floor(h1);
     const r2 = h2 - Math.floor(h2);
+    const r3 = h3 - Math.floor(h3);
     return {
-      along: (i + 0.5) / 18 + (r1 - 0.5) * 0.06,
-      jitter: (r2 - 0.5) * 0.10,
-      radius: 0.14 + r1 * 0.12,
-      speed: 0.4 + r2 * 0.9,
-      phase: r1 * Math.PI * 2
+      along: (i + 0.5) / 30 + (r1 - 0.5) * 0.08,
+      jitter: (r2 - 0.35) * 0.22,
+      radius: 0.14 + r3 * 0.19,
+      speed: 0.35 + r2 * 0.75,
+      phase: r1 * Math.PI * 2,
+      density: 0.72 + r3 * 0.28
     };
   });
 
@@ -86,61 +89,65 @@
     if (progress <= 0.004 || opacity <= 0.004 || darkness <= 0.004) return;
     const effAlpha = clamp(opacity * Math.min(1, darkness * 1.06), 0, 1);
     const feather = clamp(softness, 0.08, 1.0) * 0.36;
-    // Deep rich right-to-left wipe matching Freak Show 64.2s-66.5s (keeps warm rim around Barnum)
-    const targetStop = direction === 'Right to Left' ? 0.24 : 0.76;
+    // Deep velvety dark cloud wipe matching Freak Show 64.2s–66.5s (keeps sunlit tent left & golden rim around Barnum)
+    const targetStop = direction === 'Right to Left' ? 0.28 : 0.72;
     const front = direction === 'Right to Left'
-      ? mix(1.20, targetStop, progress)
+      ? mix(1.18, targetStop, progress)
       : direction === 'Left to Right'
-        ? mix(-0.20, targetStop, progress)
+        ? mix(-0.18, targetStop, progress)
         : direction === 'Top to Bottom'
-          ? mix(-0.20, 0.86, progress)
-          : mix(1.20, 0.14, progress);
+          ? mix(-0.18, 0.86, progress)
+          : mix(1.18, 0.14, progress);
 
-    // Lifted warm espresso-amber shadow tone (matches original MagnatesMedia film matte — NOT crushed black!)
-    const r = Math.round(mix(44, 20, darkness));
-    const g = Math.round(mix(26, 12, darkness));
-    const b = Math.round(mix(14, 6, darkness));
+    // Rich dark espresso-umber cloud tone (matches REF 65.20s/66.50s velvety dark matte — neither pure black nor muddy brown)
+    const r = Math.round(mix(34, 15, darkness));
+    const g = Math.round(mix(19, 8, darkness));
+    const b = Math.round(mix(9, 4, darkness));
 
     ctx.save();
     let grad;
     if (direction === 'Right to Left') {
-      grad = ctx.createLinearGradient(w * (front - feather * 0.6), 0, w * (front + feather * 0.92), 0);
+      grad = ctx.createLinearGradient(w * (front - feather * 0.55), 0, w * (front + feather * 0.90), 0);
       grad.addColorStop(0, `rgba(${r},${g},${b},0)`);
-      grad.addColorStop(0.46, `rgba(${r},${g},${b},${(effAlpha * 0.78).toFixed(3)})`);
-      grad.addColorStop(1, `rgba(${r},${g},${b},${(effAlpha * 0.995).toFixed(3)})`);
+      grad.addColorStop(0.28, `rgba(${r},${g},${b},${(effAlpha * 0.34).toFixed(3)})`);
+      grad.addColorStop(0.62, `rgba(${r},${g},${b},${(effAlpha * 0.82).toFixed(3)})`);
+      grad.addColorStop(1, `rgba(${r},${g},${b},${(effAlpha * 0.985).toFixed(3)})`);
     } else if (direction === 'Left to Right') {
-      grad = ctx.createLinearGradient(w * (front + feather * 0.6), 0, w * (front - feather * 0.92), 0);
+      grad = ctx.createLinearGradient(w * (front + feather * 0.55), 0, w * (front - feather * 0.90), 0);
       grad.addColorStop(0, `rgba(${r},${g},${b},0)`);
-      grad.addColorStop(0.46, `rgba(${r},${g},${b},${(effAlpha * 0.78).toFixed(3)})`);
-      grad.addColorStop(1, `rgba(${r},${g},${b},${(effAlpha * 0.995).toFixed(3)})`);
+      grad.addColorStop(0.28, `rgba(${r},${g},${b},${(effAlpha * 0.34).toFixed(3)})`);
+      grad.addColorStop(0.62, `rgba(${r},${g},${b},${(effAlpha * 0.82).toFixed(3)})`);
+      grad.addColorStop(1, `rgba(${r},${g},${b},${(effAlpha * 0.985).toFixed(3)})`);
     } else if (direction === 'Top to Bottom') {
-      grad = ctx.createLinearGradient(0, h * (front + feather * 0.7), 0, h * (front - feather * 1.15));
+      grad = ctx.createLinearGradient(0, h * (front + feather * 0.7), 0, h * (front - feather * 1.1));
       grad.addColorStop(0, `rgba(${r},${g},${b},0)`);
-      grad.addColorStop(1, `rgba(${r},${g},${b},${(effAlpha * 0.96).toFixed(3)})`);
+      grad.addColorStop(1, `rgba(${r},${g},${b},${(effAlpha * 0.98).toFixed(3)})`);
     } else {
-      grad = ctx.createLinearGradient(0, h * (front - feather * 0.7), 0, h * (front + feather * 1.15));
+      grad = ctx.createLinearGradient(0, h * (front - feather * 0.7), 0, h * (front + feather * 1.1));
       grad.addColorStop(0, `rgba(${r},${g},${b},0)`);
-      grad.addColorStop(1, `rgba(${r},${g},${b},${(effAlpha * 0.96).toFixed(3)})`);
+      grad.addColorStop(1, `rgba(${r},${g},${b},${(effAlpha * 0.98).toFixed(3)})`);
     }
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
 
-    // Subtle animated smoky noise puffs drifting along the feathered wipe boundary
+    // Billowing multi-layered dark espresso cloud puffs whipping horizontally across the moving front
     if (noise > 0.02) {
       const horiz = direction === 'Right to Left' || direction === 'Left to Right';
+      const dirSign = direction === 'Right to Left' || direction === 'Bottom to Top' ? 1 : -1;
       for (let i = 0; i < SMOKE_PUFFS.length; i++) {
         const p = SMOKE_PUFFS[i];
-        const drift = Math.sin(t * Math.PI * 2.2 * p.speed + p.phase) * 0.035;
+        const drift = Math.sin(t * Math.PI * 2.0 * p.speed + p.phase) * 0.04;
         const cx = horiz
-          ? (front + p.jitter * feather * 1.6 + drift) * w
+          ? (front + dirSign * p.jitter * feather * 2.25 + drift) * w
           : (p.along + drift) * w;
         const cy = horiz
-          ? (p.along + drift * 0.6) * h
-          : (front + p.jitter * feather * 1.6 + drift) * h;
-        const rad = p.radius * Math.max(w, h) * (0.65 + feather * 0.9);
-        const pa = effAlpha * noise * 0.44 * (0.7 + 0.3 * Math.sin(t * 6 + p.phase));
-        const pg = ctx.createRadialGradient(cx, cy, rad * 0.08, cx, cy, rad);
-        pg.addColorStop(0, `rgba(${r},${g},${b},${pa.toFixed(3)})`);
+          ? (p.along + drift * 0.5) * h
+          : (front + dirSign * p.jitter * feather * 2.25 + drift) * h;
+        const rad = p.radius * Math.max(w, h) * (0.76 + feather * 1.1);
+        const pa = effAlpha * noise * 0.66 * p.density * (0.76 + 0.24 * Math.sin(t * 5.2 + p.phase));
+        const pg = ctx.createRadialGradient(cx, cy, rad * 0.06, cx, cy, rad);
+        pg.addColorStop(0, `rgba(${r},${g},${b},${Math.min(0.92, pa).toFixed(3)})`);
+        pg.addColorStop(0.45, `rgba(${r},${g},${b},${Math.min(0.80, pa * 0.56).toFixed(3)})`);
         pg.addColorStop(1, `rgba(${r},${g},${b},0)`);
         ctx.fillStyle = pg;
         ctx.beginPath();
@@ -155,11 +162,11 @@
     const t = clamp(time);
     const preset = PRESETS.includes(c.btPreset) ? c.btPreset : PRESETS[0];
     const depth = Number(c.btDepth ?? 1.15);
-    const scrimAmt = clamp(Number(c.btScrim ?? 0.86), 0, 1);
-    const wipeOpacity = clamp(Number(c.btWipeOpacity ?? 0.90), 0, 1);
+    const scrimAmt = clamp(Number(c.btScrim ?? 0.92), 0, 1);
+    const wipeOpacity = clamp(Number(c.btWipeOpacity ?? 0.96), 0, 1);
     const wipeSpeed = clamp(Number(c.btWipeSpeed ?? 1.0), 0.35, 3.0);
-    const wipeSoftness = clamp(Number(c.btWipeSoftness ?? 0.52), 0.1, 1.0);
-    const wipeNoise = clamp(Number(c.btWipeNoise ?? 0.45), 0, 1.0);
+    const wipeSoftness = clamp(Number(c.btWipeSoftness ?? 0.56), 0.1, 1.0);
+    const wipeNoise = clamp(Number(c.btWipeNoise ?? 0.85), 0, 1.0);
     const wipeDirection = WIPE_DIRS.includes(c.btWipeDirection) ? c.btWipeDirection : 'Right to Left';
     const dustAmt = Number(c.btDust ?? 1.0);
     const panStart = clamp(Number(c.btPanStart ?? 0.28), 0.05, 0.70);
@@ -185,7 +192,9 @@
       wipeProg = 1;
     } else {
       pan = easeInOut(span(t, panStart, Math.min(0.84, panStart + panDur)));
-      wipeProg = easeInOut(span(t, panStart + 0.02, Math.min(0.86, panStart + panDur * 1.02)));
+      // Smooth whip curve calibrated so the rolling cloud crosses the right third at 64.45s (t=3.75s)
+      const wu = span(t, panStart, Math.min(0.78, panStart + 0.25 / wipeSpeed));
+      wipeProg = 1 - Math.pow(1 - wu, 1.55);
     }
 
     ctx.save();
@@ -240,6 +249,15 @@
       if (capture) {
         capture({ id: 'bigtop-tent', label: 'Circus Tent (Full 3-Flag)', x: tentCx, y: tentTop + tentH * 0.45, width: Math.min(w, tentW * 0.85), height: Math.min(h, tentH * 0.85), visible: true, image: tentImg });
       }
+    }
+
+    // Warm golden atmospheric haze BEFORE the dark cloud wipe so it warms the sky & tent without washing out the dark matte!
+    if (wipeProg < 0.99) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      ctx.fillStyle = `rgba(255, 194, 98, ${mix(0.09, 0.02, pan).toFixed(3)})`;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
     }
 
     // 3. Procedural Smoky Horizontal Dark Wipe (BEHIND Barnum and Quote so his face stays illuminated!)
@@ -384,15 +402,10 @@
       ctx.restore();
     }
 
-    // 7. Warm Dreamy Film Matte Haze + Soft Vignette (lifts shadows slightly to match MagnatesMedia golden look!)
-    ctx.save();
-    ctx.globalCompositeOperation = 'screen';
-    ctx.fillStyle = `rgba(255, 198, 108, ${mix(0.11, 0.055, pan).toFixed(3)})`;
-    ctx.fillRect(0, 0, w, h);
-    ctx.restore();
-    const vig = ctx.createRadialGradient(w * 0.46, h * 0.48, w * 0.28, w * 0.5, h * 0.5, w * 0.80);
+    // 7. Soft film vignette (keeps hero bright & quote dark matte velvety)
+    const vig = ctx.createRadialGradient(w * 0.44, h * 0.48, w * 0.28, w * 0.5, h * 0.5, w * 0.82);
     vig.addColorStop(0, 'rgba(0,0,0,0)');
-    vig.addColorStop(1, 'rgba(22, 11, 5, 0.30)');
+    vig.addColorStop(1, 'rgba(10, 5, 2, 0.26)');
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, w, h);
 
