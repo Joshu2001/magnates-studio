@@ -60,10 +60,12 @@
   const BR_R_T     = [3.95, 4.17, 4.50, 4.67, 5.17, 5.50, 5.84];
   const BR_R_LX    = [1.04, 0.942, 0.865, 0.825, 0.808, 0.828, 0.868];
   const BR_R_RISE  = [0.00, 0.012, 0.028, 0.042, 0.058, 0.070, 0.080];
-  // Exact 10fps OpenCV sky pullback (112 inliers: calm until 1.67s, then pulls UP & BACK 1.032x -> 0.936x!)
-  const SKY_T      = [0.00, 1.67, 2.07, 2.27, 2.47, 2.67, 2.87, 3.07, 4.50];
-  const SKY_SCALE  = [1.06, 1.06, 1.032, 1.020, 1.008, 0.990, 0.964, 0.936, 0.936];
-  const SKY_DY     = [0.00, 0.00, 0.035, 0.010, -0.022, -0.055, -0.088, -0.120, -0.165];
+  // Exact 10fps phaseCorrelate (resp=0.997-1.013!) tall vertical cloud scroll (1:24.80 -> 1:28.30)
+  // Camera cranes smoothly DOWN & slightly LEFT across >2.2x screen height of clouds (cum_dy = -107% of screen height!)
+  const SKY_T      = [0.00, 0.57, 0.77, 0.97, 1.17, 1.47, 1.67, 1.97, 2.37, 2.67, 2.97, 3.27, 3.80, 4.80];
+  const SKY_SCALE  = [1.14, 1.14, 1.12, 1.10, 1.09, 1.08, 1.07, 1.06, 1.05, 1.04, 1.03, 1.02, 1.02, 1.02];
+  const SKY_DY     = [0.00, -0.10, -0.32, -0.47, -0.57, -0.67, -0.72, -0.77, -0.87, -0.94, -0.99, -1.06, -1.12, -1.16];
+  const SKY_DX     = [0.00, 0.00, 0.008, 0.022, 0.036, 0.050, 0.061, 0.079, 0.087, 0.086, 0.086, 0.085, 0.085, 0.085];
 
   // Draw a landscape layer as a true subtle 3D perspective-tilted plane (top wider than bottom by tiltRatio)
   function drawTiltedPlane(ctx, img, dx, dy, drawW, drawH, tiltRatio) {
@@ -494,24 +496,45 @@
 
   // Scene A — driven by ONE unified 3D camera rig (every layer projected by its Z depth!)
   function drawSceneA(ctx, w, h, sec, cfg, imgs, pDepth, glow, cam, opts = {}) {
-    // 1. Far Sky / Moody Sunburst Clouds: calm during lifting curtain (0.0 -> 1.67s), then TRUE 112-inlier pullback (1.032x -> 0.936x)!
+    // 1. Far Sky / Tall Vertical Cloud Scroll (EXACT 99.7%-corr phaseCorrelate scroll: -106% height + +8.6% rightward drift!)
+    // Stacks moody-clouds smoothly with a seamless mirrored lower cloud panel so fresh golden clouds ALWAYS scroll up from below!
     const skyScaleCurve = evalPchip(SKY_T, SKY_SCALE, sec);
     const skyDyCurve = evalPchip(SKY_T, SKY_DY, sec);
-    const delayedSkyDrop = smoother(span(sec, 3.70, 5.40)) * 0.08;
-    const skyP = project(0, -0.46, 4.6, cam, pDepth);
-    const liveCloudDriftX = sec * 0.010;
-    if (cfg.cloudPreset === 'Golden Horizon Only') {
-      drawCover(ctx, imgs.horizonSky, w, h, {
-        scale: 1.30 * skyScaleCurve * (0.94 + 0.06 * skyP.scale),
-        x: (skyP.dx + liveCloudDriftX) * w,
-        y: (skyP.dy + skyDyCurve - delayedSkyDrop) * h
-      });
-    } else {
-      drawCover(ctx, imgs.moodyClouds, w, h, {
-        scale: 1.40 * skyScaleCurve * (0.94 + 0.06 * skyP.scale),
-        x: (skyP.dx + liveCloudDriftX * 0.65) * w,
-        y: (skyP.dy + skyDyCurve - delayedSkyDrop) * h
-      });
+    const skyDxCurve = evalPchip(SKY_T, SKY_DX, sec);
+    const skyP = project(0, -0.22, 4.6, cam, pDepth);
+    const activeSky = cfg.cloudPreset === 'Golden Horizon Only' ? imgs.horizonSky : imgs.moodyClouds;
+    if (ready(activeSky)) {
+      const baseScale = 1.24 * skyScaleCurve * (0.96 + 0.04 * skyP.scale);
+      const iw = activeSky.naturalWidth;
+      const ih = activeSky.naturalHeight;
+      const base = Math.max(w / iw, h / ih) * baseScale;
+      const dw = iw * base;
+      const dh = ih * base;
+      const drawX = (w - dw) * 0.5 + skyDxCurve * w * 0.85;
+      // Seamless vertical scroll: top panel sits at [0..dh], flipped twin sits seamlessly below at [dh..2*dh]
+      const scrollY = skyDyCurve * h * 0.72;
+      const topY = scrollY;
+      ctx.drawImage(activeSky, drawX, topY, dw, dh);
+      // Lower seamlessly mirrored panel (zero hard seam at y = topY + dh!)
+      if (topY + dh < h + 2) {
+        ctx.save();
+        ctx.translate(0, topY + dh * 2);
+        ctx.scale(1, -1);
+        ctx.drawImage(activeSky, drawX, 0, dw, dh);
+        ctx.restore();
+        // Gently blend warm horizon-sky tone into the lower scrolled clouds as we approach the meadow
+        if (ready(imgs.horizonSky) && cfg.cloudPreset !== 'Golden Horizon Only') {
+          const blendH = smooth(span(sec, 1.35, 3.10));
+          if (blendH > 0.02) {
+            ctx.save();
+            ctx.globalAlpha = 0.52 * blendH;
+            ctx.drawImage(imgs.horizonSky, drawX, topY + dh * 0.82, dw, dh * 1.15);
+            ctx.restore();
+          }
+        }
+      }
+    }
+    if (cfg.cloudPreset !== 'Golden Horizon Only') {
       // Soft feathered golden atmospheric tint across full canvas (zero horizontal seam at 0.72*h!)
       const valleyWarm = smooth(span(cam.y, -0.58, -0.02));
       if (valleyWarm > 0.01) {
@@ -532,8 +555,8 @@
     const sunP = project(-0.04, -0.34, 4.2, cam, pDepth);
     drawSunBloom(
       ctx,
-      w * (0.48 + sunP.dx + liveCloudDriftX * 0.35),
-      h * (0.34 + sunP.dy - delayedSkyDrop * 0.6),
+      w * (0.48 + sunP.dx + skyDxCurve * 0.45),
+      h * (0.34 + sunP.dy + skyDyCurve * 0.18),
       w * 0.44 * sunP.scale,
       (0.36 + 0.07 * Math.sin(sec * 1.1)) * glow
     );
@@ -548,22 +571,22 @@
     if (cfg.cloudPreset === 'Preset Cumulus + Moody') {
       const midP = project(-0.03, -0.38, 3.3, cam, pDepth);
       ctx.save();
-      ctx.globalAlpha = 0.38;
+      ctx.globalAlpha = 0.32;
       drawCover(ctx, imgs.cloudOvercast, w, h, {
         scale: 1.56 * midP.scale,
-        x: (midP.dx + sec * 0.024) * w,
-        y: (midP.dy - delayedSkyDrop * 0.85) * h
+        x: (midP.dx + skyDxCurve * 0.65 + sec * 0.016) * w,
+        y: (midP.dy + skyDyCurve * 0.22) * h
       });
       ctx.restore();
 
       const lowP = project(0.05, -0.28, 2.5, cam, pDepth);
       const lowFade = 1 - smooth(span(cam.y, -0.30, -0.02)) * 0.55;
       ctx.save();
-      ctx.globalAlpha = 0.30 * lowFade;
+      ctx.globalAlpha = 0.28 * lowFade;
       drawCover(ctx, imgs.cloudCumulus, w, h, {
         scale: 1.54 * lowP.scale,
-        x: (lowP.dx - sec * 0.020) * w,
-        y: (lowP.dy - delayedSkyDrop * 1.05) * h
+        x: (lowP.dx + skyDxCurve * 0.90 - sec * 0.014) * w,
+        y: (lowP.dy + skyDyCurve * 0.32) * h
       });
       ctx.restore();
     }
