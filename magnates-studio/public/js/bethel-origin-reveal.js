@@ -626,12 +626,23 @@
         const canFilter = typeof ctx.filter === 'string';
 
         ctx.save();
-        ctx.globalAlpha = 0.90 * branchFade;
+        ctx.globalAlpha = 0.92 * branchFade;
         if (canFilter) ctx.filter = 'blur(2.0px) brightness(0.92) contrast(1.08)';
-        // Outer feathery LEFT branch tips only (zero solid inner canopy block!)
-        ctx.drawImage(imgs.oakTree, 0, ih * 0.18, iw * 0.30, ih * 0.42, brLRightX - brW, -brH * 0.16, brW, brH);
-        // Outer feathery RIGHT branch tips only
-        ctx.drawImage(imgs.oakTree, iw * 0.70, ih * 0.18, iw * 0.30, ih * 0.42, brRLeftX, -brH * 0.18, brW, brH);
+        // Flip each outer branch crop horizontally so FEATHERY LEAF TIPS reach inward toward "1810"
+        // and the solid canopy base stays cleanly off-screen on both edges (zero vertical cut lines!)
+        // Left corner: use right outer branch tips flipped? No — left crop (0..0.32w) has tips on LEFT;
+        // flipping puts its feathery tips pointing RIGHT into the frame from the left border!
+        ctx.save();
+        ctx.translate(brLRightX, -brH * 0.16);
+        ctx.scale(-1, 1);
+        ctx.drawImage(imgs.oakTree, 0, ih * 0.14, iw * 0.34, ih * 0.46, 0, 0, brW, brH);
+        ctx.restore();
+        // Right corner: right crop (0.66..1.00w) has tips on RIGHT; flipping puts its feathery tips pointing LEFT into the frame!
+        ctx.save();
+        ctx.translate(brRLeftX, -brH * 0.18);
+        ctx.scale(-1, 1);
+        ctx.drawImage(imgs.oakTree, iw * 0.66, ih * 0.14, iw * 0.34, ih * 0.46, -brW, 0, brW, brH);
+        ctx.restore();
         ctx.restore();
         if (capture) {
           capture({ id: 'oak-branch-left', label: 'Left Branch Frame', x: brLRightX - brW * 0.35, y: brH * 0.22, width: brW * 0.7, height: brH * 0.55, visible: true, image: imgs.oakTree });

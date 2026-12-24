@@ -9,7 +9,7 @@ Companion to [MOTION_CV_QUADRANT_PLAYBOOK.md](./MOTION_CV_QUADRANT_PLAYBOOK.md).
 - **Always verify the exact reference video file path.** When using `glob('*Billionaire*.mp4')`, verify the matched filename explicitly — multiple documentary videos in `Downloads/` can match broad globs.
 - **Extract the full clip timeline (not just a few keyframes).** Viewing the entire `1:24 → 1:32.5` contact sheet immediately revealed:
   - Pure-black fade-in luminance curve (`1:24.33 → 1:25.33`),
-  - That `1:28–1:30` had **no separate foreground side-tree overlays** (our offscreen smudges were causing artificial dark corners),
+  - That **`1:28.50–1:30.25` DOES have real foreground overhanging oak branches** entering the upper-left and upper-right corners (`TL_cov: 0% → 91%`, `TR_leftX: 0.985w → 0.708w`) — part of the exact same single oak tree that sweeps across at `1:30.33 → 1:31.00`. (Initial low-res contact sheet inspection missed them; only running an explicit upper-corner dark-mask track caught them.)
   - Exact dark-trunk wipe X-span (`0.07w → 0.25w → 0.52w → 0.78w → 0.94w`, width `~0.17w`),
   - Exact Scene B boy whip-pan settle (`dx: -6.7% → +0.9%`) and subtle **`+1.8%` push-in** (not a large zoom jump).
 
