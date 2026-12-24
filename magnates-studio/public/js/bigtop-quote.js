@@ -131,8 +131,8 @@
     if (progress <= 0.004 || opacity <= 0.004 || darkness <= 0.004) return;
     const effAlpha = clamp(opacity * Math.min(1, darkness * 1.06), 0, 1);
     const feather = clamp(softness, 0.08, 1.0) * 0.36;
-    // Deep velvety dark cloud wipe matching Freak Show 64.2s–66.5s (keeps sunlit tent left & golden rim around Barnum)
-    const targetStop = direction === 'Right to Left' ? 0.28 : 0.72;
+    // v22: Keep feather tight on leading edge so wMid behind Barnum stays golden until he sweeps well left!
+    const targetStop = direction === 'Right to Left' ? 0.30 : 0.70;
     const front = direction === 'Right to Left'
       ? mix(1.18, targetStop, progress)
       : direction === 'Left to Right'
@@ -422,7 +422,9 @@
       camYOff = evalPchip(CAM_K, CAM_Y, uCam);
       camZ = evalPchip(CAM_K, CAM_Z, uCam);
       holdGlide = span(uCam, 0.56, 1.0);
-      wipeProg = clamp(evalPchip(CAM_K, [0, 0, 0, 0, 0.03, 0.58, 0.91, 1.0, 1.0], uCam));
+      // v22: Couple background dark sweep directly to Barnum's leftward pan so wMid stays bright until Barnum is well left!
+      // Exact MP4 measurement: 64.20s wFar=0.41 wMid=0.00 -> 64.40s wOut=0.84 wMid=0.00 -> 64.60s (bPan=0.85) wMid=0.96!
+      wipeProg = smoother(span(pan, 0.16, 0.88));
     }
 
     ctx.save();
