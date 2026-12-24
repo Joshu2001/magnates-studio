@@ -243,9 +243,9 @@
     const glowPower = opts.glowPower ?? 1;
     const color = opts.color || '#fde46c';
     const angle = opts.angle ?? -0.045;
-    const cellW = size * 0.98;
-    const cellH = size * 0.98;
-    const gap = size * 0.26;
+    const cellW = size * 0.84;
+    const cellH = size * 0.96;
+    const gap = size * 0.14;
     const totalW = chars.length * cellW + (chars.length - 1) * gap;
 
     ctx.save();
@@ -259,9 +259,9 @@
 
     // 3 layered passes for true multi-layer neon-pen glow + silky smooth texture
     const passes = [
-      { blur: size * 0.26 * glowPower, width: size * 0.185, stroke: 'rgba(252, 206, 68, 0.48)', alpha: 0.90 },
-      { blur: size * 0.08 * glowPower, width: size * 0.105, stroke: color, alpha: 0.96 },
-      { blur: 0, width: size * 0.044, stroke: '#fffee8', alpha: 0.99 }
+      { blur: size * 0.28 * glowPower, width: size * 0.205, stroke: 'rgba(252, 206, 68, 0.52)', alpha: 0.92 },
+      { blur: size * 0.09 * glowPower, width: size * 0.118, stroke: color, alpha: 0.97 },
+      { blur: 0, width: size * 0.046, stroke: '#fffee8', alpha: 0.99 }
     ];
 
     passes.forEach(ps => {
@@ -349,9 +349,9 @@
 
     if (opts.shadowDark) {
       tctx.save();
-      tctx.shadowColor = 'rgba(18, 12, 4, 0.70)';
-      tctx.shadowBlur = size * 0.24;
-      tctx.shadowOffsetY = size * 0.05;
+      tctx.shadowColor = 'rgba(18, 12, 4, 0.48)';
+      tctx.shadowBlur = size * 0.22;
+      tctx.shadowOffsetY = size * 0.04;
       tctx.fillStyle = color;
       tctx.fillText(text, 0, 0);
       tctx.restore();
@@ -520,12 +520,12 @@
       ctx.restore();
     }
 
-    // 4. Handwritten glowing "1810" locked onto exact 50/50 overlap coordinates!
-    const yearWrite = span(sec, 1.50, 2.95);
-    const craneP = smoother(span(sec, 2.95, 4.55));
-    const yrX = w * (0.49 + (0.00 - cam.x) * 0.42);
-    const yrY = h * mix(0.46, 0.145, craneP);
-    const yrSize = h * mix(0.245, 0.155, craneP);
+    // 4. Handwritten glowing "1810" locked onto exact 50/50 overlap coordinates across 1:26.50 -> 1:29.60!
+    const yearWrite = span(sec, 1.32, 2.75);
+    const craneP = smoother(span(sec, 2.76, 4.38));
+    const yrX = w * (mix(0.455, 0.480, craneP) + (0.00 - cam.x) * 0.42);
+    const yrY = h * mix(0.555, 0.138, craneP);
+    const yrSize = h * mix(0.278, 0.155, craneP);
 
     // 5. Hero Farmhouse-v2 cutout: pure sky until ~2.85s (1:27.18s), treetops peek at 1:27.60s -> full farm by 1:28.9s!
     if (ready(imgs.farmhouse)) {
@@ -551,22 +551,22 @@
       ctx.fillStyle = haze;
       ctx.fillRect(0, 0, w, h * 0.65);
 
-      // 5b. Near-Foreground Left & Right 3D Depth-Framing Oak Trees (slim outer-edge framing, real 3D parallax!)
+      // 5b. Near-Foreground Left & Right 3D Depth-Framing Oak Trees (anchored tightly to outer edges so sunlit sky stays open!)
       if (ready(imgs.oakTree) && pullP > 0.05) {
         const treeIn = smoother(span(pullP, 0.08, 0.88));
-        const ftH = h * mix(1.38, 1.20, pullP);
+        const ftH = h * mix(1.32, 1.14, pullP);
         const ftW = ftH * (imgs.oakTree.naturalWidth / imgs.oakTree.naturalHeight);
         const canFilter = typeof ctx.filter === 'string';
         ctx.save();
-        ctx.globalAlpha = treeIn * 0.68;
-        if (canFilter) ctx.filter = 'brightness(0.28) contrast(1.20) blur(1.6px)';
-        const leftTx = -ftW * mix(0.84, 0.90, pullP) - cam.x * w * 0.55;
-        ctx.drawImage(imgs.oakTree, leftTx, -ftH * 0.14 + mix(h * 0.06, 0, treeIn), ftW, ftH);
+        ctx.globalAlpha = treeIn * 0.34;
+        if (canFilter) ctx.filter = 'brightness(0.32) contrast(1.16) blur(2.0px)';
+        const leftTx = -ftW * mix(0.92, 0.96, pullP);
+        ctx.drawImage(imgs.oakTree, leftTx, -ftH * 0.04 + mix(h * 0.06, 0, treeIn), ftW, ftH);
         ctx.save();
         ctx.translate(w, 0);
         ctx.scale(-1, 1);
-        const rightTx = -ftW * mix(0.86, 0.92, pullP) + cam.x * w * 0.48;
-        ctx.drawImage(imgs.oakTree, rightTx, -ftH * 0.16 + mix(h * 0.08, 0, treeIn), ftW, ftH);
+        const rightTx = -ftW * mix(0.92, 0.96, pullP);
+        ctx.drawImage(imgs.oakTree, rightTx, -ftH * 0.06 + mix(h * 0.08, 0, treeIn), ftW, ftH);
         ctx.restore();
         ctx.restore();
       }
@@ -583,9 +583,9 @@
       {
         useDigitStrokes: true,
         color: cfg.yearColor,
-        glowColor: 'rgba(250, 206, 80, 0.92)',
+        glowColor: 'rgba(250, 206, 80, 0.94)',
         glowPower: glow,
-        angle: -0.042,
+        angle: -0.055,
         weight: '700',
         tracking: 4
       }
@@ -597,7 +597,7 @@
       const locP = project(0.00, 0.00, -0.35, cam, pDepth);
       const legGrad = ctx.createLinearGradient(0, h * 0.72, 0, h);
       legGrad.addColorStop(0, 'rgba(8, 10, 6, 0)');
-      legGrad.addColorStop(1, `rgba(8, 10, 6, ${0.42 * smooth(span(locWrite, 0, 0.4))})`);
+      legGrad.addColorStop(1, `rgba(8, 10, 6, ${0.34 * smooth(span(locWrite, 0, 0.4))})`);
       ctx.fillStyle = legGrad;
       ctx.fillRect(0, h * 0.72, w, h * 0.28);
 
@@ -605,18 +605,18 @@
         ctx,
         cfg.location,
         w * (0.50 + locP.dx * 0.65),
-        h * (0.855 + locP.dy * 0.35),
-        h * 0.106 * (0.94 + 0.06 * locP.scale),
+        h * (0.798 + locP.dy * 0.35),
+        h * 0.120 * (0.94 + 0.06 * locP.scale),
         locWrite,
         {
           color: cfg.locationColor,
-          coreColor: '#fff9e6',
-          glowColor: 'rgba(255, 234, 158, 0.72)',
-          glowPower: glow * 0.75,
+          coreColor: '#fff6d2',
+          glowColor: 'rgba(255, 232, 152, 0.76)',
+          glowPower: glow * 0.80,
           shadowDark: true,
-          angle: -0.008,
+          angle: -0.018,
           weight: '700',
-          tracking: 2
+          tracking: 3
         }
       );
     }
@@ -625,12 +625,12 @@
     drawDustMotes(ctx, w, h, sec, smooth(span(sec, 2.5, 4.5)) * 0.55, 18);
 
     // Soft top-to-bottom dark sky swipe veil (matches REF 1:24.00 -> 1:25.25 unveiling sunlit clouds!)
-    const swipeOut = smoother(span(sec, 0.0, 1.48));
+    const swipeOut = smoother(span(sec, 0.0, 1.26));
     if (swipeOut < 0.995) {
       const veilTop = mix(-h * 0.15, h * 0.95, swipeOut);
       const vg = ctx.createLinearGradient(0, veilTop - h * 0.35, 0, veilTop + h * 0.38);
       vg.addColorStop(0, `rgba(6, 7, 10, ${(1 - swipeOut * 0.88).toFixed(3)})`);
-      vg.addColorStop(0.65, `rgba(6, 7, 10, ${(0.55 * (1 - swipeOut)).toFixed(3)})`);
+      vg.addColorStop(0.65, `rgba(6, 7, 10, ${(0.48 * (1 - swipeOut)).toFixed(3)})`);
       vg.addColorStop(1, 'rgba(6, 7, 10, 0)');
       ctx.fillStyle = vg;
       ctx.fillRect(0, 0, w, h);
@@ -642,18 +642,24 @@
     const pushP = easeOut(span(sec, 6.20, 8.40));
     const panSettle = (cam.x - 0.140) * -0.55; // gently finishes horizontal whip into center
 
-    // Pass 4: Brighter warm sunlit cloud sky behind boy in Scene B (matches REF 1:31.70 hazy cream-gold!)
+    // v15: Cool olive-grey overcast stormy sky matching REF 1:31.70!
     ctx.save();
-    if (typeof ctx.filter === 'string') ctx.filter = 'brightness(1.22) contrast(0.88) saturate(0.82)';
+    if (typeof ctx.filter === 'string') ctx.filter = 'brightness(0.90) contrast(1.04) saturate(0.62)';
     drawCover(ctx, imgs.horizonSky, w, h, {
       scale: 1.08 + pushP * 0.05,
       x: (panSettle * 0.3 - pushP * 0.012 * pDepth) * w,
       y: -h * 0.04
     });
     ctx.restore();
-    drawSunBloom(ctx, w * 0.44, h * 0.28, w * 0.54, 0.52 * glow, '255, 240, 198');
-    drawSunBloom(ctx, w * 0.16, h * 0.22, w * 0.36, 0.28 * glow, '248, 232, 188');
-    drawSunBloom(ctx, w * 0.84, h * 0.22, w * 0.36, 0.24 * glow, '248, 232, 188');
+    // Soft overcast ceiling gradient across upper sky (leaves central cloud break glowing softly)
+    const stormTop = ctx.createLinearGradient(0, 0, 0, h * 0.38);
+    stormTop.addColorStop(0, 'rgba(30, 34, 34, 0.42)');
+    stormTop.addColorStop(0.55, 'rgba(34, 36, 34, 0.18)');
+    stormTop.addColorStop(1, 'rgba(30, 34, 34, 0)');
+    ctx.fillStyle = stormTop;
+    ctx.fillRect(0, 0, w, h * 0.38);
+    // Single restrained warm horizon break low behind the boy's shoulders
+    drawSunBloom(ctx, w * 0.48, h * 0.46, w * 0.46, 0.24 * glow, '248, 232, 186');
 
     if (ready(imgs.cloudHorizon)) {
       ctx.save();
@@ -699,8 +705,8 @@
       drawSunBloom(ctx, bx + bw * 0.5, by + bh * 0.22, bw * 0.65, 0.26 * glow, '255, 232, 165');
 
       ctx.save();
-      ctx.shadowColor = 'rgba(255, 230, 168, 0.25)';
-      ctx.shadowBlur = 18 * glow;
+      ctx.shadowColor = 'rgba(255, 230, 168, 0.22)';
+      ctx.shadowBlur = 12 * glow;
       ctx.drawImage(imgs.boy, bx, by, bw, bh);
       ctx.restore();
     }
@@ -711,7 +717,7 @@
       const fw = w * flScale;
       const fh = fw * (imgs.wildflowers.naturalHeight / imgs.wildflowers.naturalWidth);
       const fx = (w - fw) * 0.5 + sway + panSettle * w * 1.0 * pDepth;
-      const fy = h - fh * mix(0.68, 0.78, pushP);
+      const fy = h - fh * mix(0.72, 0.82, pushP);
 
       ctx.save();
       const canBlur = typeof ctx.filter === 'string';
@@ -801,9 +807,9 @@
       cam.zoom = baseCam.zoom * mix(1.16, 1.02, smoother(normT));
     }
 
-    // Dual-trunk oak tree wipe timed precisely to REF 1:30.20 (5.87s) -> 1:31.20 (6.87s)
-    const wipeStart = 5.90;
-    const wipeEnd = 7.02;
+    // Dual-trunk oak tree whip timed to nail BOTH 1:30.50 (far left) AND 1:30.80 (boy clear on left, trunk right!)
+    const wipeStart = 5.98;
+    const wipeEnd = 6.76;
     const wipeP = smoother(span(sec, wipeStart, wipeEnd));
 
     ctx.fillStyle = '#050608';
@@ -831,20 +837,20 @@
       ctx.restore();
 
       if (ready(imgs.oakTree)) {
-        const th = h * 1.56;
+        const th = h * 1.48;
         const tw = th * (imgs.oakTree.naturalWidth / imgs.oakTree.naturalHeight);
-        // Primary dark silhouette trunk enters left at 1:30.50 (splitX ~ 0.28w), sweeping smoothly across!
-        const tx = splitX - tw * 0.58;
-        const ty = -h * 0.08;
+        // Primary dark silhouette trunk balanced cleanly between 1:30.50 (far left) and 1:30.80 (right of boy!)
+        const tx = splitX - tw * 0.56;
+        const ty = -h * 0.06;
         const canFilter = typeof ctx.filter === 'string';
         const vel = Math.sin(wipeP * Math.PI);
 
-        // Trailing secondary narrow trunk clipped cleanly to bark strip (frames boy at 1:30.80 WITHOUT blocking meadow!)
-        const trailX = tx - w * 0.68;
-        if (trailX + tw * 0.42 > -40 && trailX < w + 40) {
+        // Trailing secondary narrow trunk clipped cleanly to slim bark strip on extreme left edge
+        const trailX = tx - w * 0.78;
+        if (trailX + tw * 0.48 > -40 && trailX < w + 40) {
           ctx.save();
           ctx.beginPath();
-          ctx.rect(trailX + tw * 0.34, 0, tw * 0.24, h);
+          ctx.rect(trailX + tw * 0.39, 0, tw * 0.14, h);
           ctx.clip();
           if (canFilter) ctx.filter = 'brightness(0.24) contrast(1.28)';
           ctx.drawImage(imgs.oakTree, trailX, ty + h * 0.02, tw * 0.92, th * 0.98);
@@ -863,48 +869,51 @@
         }
 
         ctx.save();
-        if (canFilter) ctx.filter = 'brightness(0.30) contrast(1.25)';
+        if (canFilter) ctx.filter = 'brightness(0.28) contrast(1.26)';
         ctx.drawImage(imgs.oakTree, tx, ty, tw, th);
         ctx.restore();
 
-        // Duplicate & mirror oak-tree.webp as upper LEFT & RIGHT overhanging canopy branches (per user tip!)
-        const branchAlpha = Math.sin(wipeP * Math.PI) * 0.72;
+        // Subtle high overhanging canopy arches (kept high so boy's head & sky stay crisp at 1:30.80!)
+        const branchAlpha = Math.sin(wipeP * Math.PI) * 0.32;
         if (branchAlpha > 0.04) {
           ctx.save();
           ctx.globalAlpha = branchAlpha;
           if (canFilter) ctx.filter = 'brightness(0.24) contrast(1.28)';
-          // Upper-left overhanging branch arch
-          ctx.drawImage(imgs.oakTree, -tw * 0.18 + wipeP * w * 0.08, -th * 0.42, tw * 0.78, th * 0.62);
-          // Upper-right mirrored overhanging branch arch
+          ctx.drawImage(imgs.oakTree, -tw * 0.20 + wipeP * w * 0.08, -th * 0.50, tw * 0.72, th * 0.54);
           ctx.translate(w, 0);
           ctx.scale(-1, 1);
-          ctx.drawImage(imgs.oakTree, -tw * 0.22 + (1 - wipeP) * w * 0.06, -th * 0.40, tw * 0.72, th * 0.58);
+          ctx.drawImage(imgs.oakTree, -tw * 0.24 + (1 - wipeP) * w * 0.06, -th * 0.48, tw * 0.68, th * 0.52);
           ctx.restore();
         }
 
-        // Render "CONNECTICUT, BETHEL" ONCE cleanly in front of the incoming trunk bark during early wipe (matches REF 1:30.50!)
-        const locPersist = 1 - smooth(span(sec, 6.28, 6.72));
+        // Clip "CONNECTICUT, BETHEL" strictly to Scene A right side of trunk so Scene B boy stays 100% clean (matches REF 1:30.80 "CUT, B"!)
+        const locPersist = 1 - smooth(span(sec, 6.45, 6.80));
         if (locPersist > 0.04) {
           const locP = project(0.00, 0.00, -0.35, cam, pDepth);
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(Math.max(0, splitX - tw * 0.06), 0, w, h);
+          ctx.clip();
           drawGlowingWriteOn(
             ctx,
             cfg.location,
             w * (0.50 + locP.dx * 0.65),
-            h * (0.855 + locP.dy * 0.35),
-            h * 0.106 * (0.94 + 0.06 * locP.scale),
+            h * (0.798 + locP.dy * 0.35),
+            h * 0.120 * (0.94 + 0.06 * locP.scale),
             1.0,
             {
               color: cfg.locationColor,
-              coreColor: '#fff9e6',
-              glowColor: 'rgba(255, 234, 158, 0.72)',
-              glowPower: glow * 0.75,
+              coreColor: '#fff6d2',
+              glowColor: 'rgba(255, 232, 152, 0.76)',
+              glowPower: glow * 0.80,
               shadowDark: true,
-              alpha: locPersist * 0.88,
-              angle: -0.008,
+              alpha: locPersist * 0.90,
+              angle: -0.018,
               weight: '700',
-              tracking: 2
+              tracking: 3
             }
           );
+          ctx.restore();
         }
       } else {
         const wg = ctx.createLinearGradient(splitX - 60, 0, splitX + 60, 0);
