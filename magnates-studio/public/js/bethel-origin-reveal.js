@@ -891,6 +891,30 @@
     }
     ctx.restore();
 
+    // Subtle directional smoky cloud streaks sweeping softly along left & right edges during zoom (matches REF 1:35-1:38!)
+    const sideSweep = smooth(span(sec, 10.20, 13.80)) * (1 - smooth(span(sec, 14.30, 15.20)));
+    if (sideSweep > 0.02) {
+      ctx.save();
+      traceCurvedCardPath(ctx, cx, cy, cw, ch, bowY, bowX);
+      ctx.clip();
+      const lg = ctx.createLinearGradient(x0, cy, x0 + cw * 0.42, cy);
+      lg.addColorStop(0.0, `rgba(28, 22, 14, ${(0.34 * sideSweep).toFixed(3)})`);
+      lg.addColorStop(0.55, `rgba(42, 32, 18, ${(0.16 * sideSweep).toFixed(3)})`);
+      lg.addColorStop(1.0, 'rgba(42, 32, 18, 0)');
+      ctx.fillStyle = lg;
+      ctx.fillRect(x0, cy - ch * 0.52, cw * 0.42, ch * 1.04);
+
+      const rg = ctx.createLinearGradient(x1, cy, x1 - cw * 0.34, cy);
+      rg.addColorStop(0.0, `rgba(20, 16, 10, ${(0.30 * sideSweep).toFixed(3)})`);
+      rg.addColorStop(1.0, 'rgba(20, 16, 10, 0)');
+      ctx.fillStyle = rg;
+      ctx.fillRect(x1 - cw * 0.34, cy - ch * 0.52, cw * 0.34, ch * 1.04);
+
+      // Subtle warm golden lift on left horizon keeping L/C balanced around ~1.35 like REF
+      drawSunBloom(ctx, x0 + cw * 0.18, cy - ch * 0.04, cw * 0.34, 0.28 * sideSweep * glow, '255, 226, 158');
+      ctx.restore();
+    }
+
     // Pure SOLID WHITE snake border (~3.5-4 px, NO red/cyan lines!)
     // Exact timing from Images 1 -> 7:
     //  - Top line zips RIGHT->LEFT ahead of right half (8.18s -> 9.05s)
@@ -998,11 +1022,19 @@
     drawRoughBrushStroke(ctx, cx + spanW, cy - spanH, cx - spanW, cy + spanH, thick, p2, 73);
     ctx.restore();
 
-    // Brief subtle crimson impact flash at 1:40.00 (15.67s) matching reference energy beat
-    const flash = Math.sin(span(sec, 15.58, 15.96) * Math.PI);
-    if (flash > 0.02) {
+    // Exact 10fps measured DOUBLE-STROBE crimson-red flash (1:40.00 = 15.67s & 1:40.20 = 15.87s!)
+    // Measured RGB spike: R +70, G +13, B +1 -> drops cleanly back to normal between flashes!
+    const f1 = Math.pow(Math.max(0, 1 - Math.abs(sec - 15.67) / 0.075), 1.35);
+    const f2 = Math.pow(Math.max(0, 1 - Math.abs(sec - 15.87) / 0.075), 1.35) * 0.85;
+    const flash = Math.max(f1, f2);
+    if (flash > 0.015) {
       ctx.save();
-      ctx.fillStyle = `rgba(195, 36, 36, ${(0.20 * flash).toFixed(3)})`;
+      ctx.globalCompositeOperation = 'screen';
+      ctx.fillStyle = `rgba(235, 36, 12, ${(0.42 * flash).toFixed(3)})`;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+      ctx.save();
+      ctx.fillStyle = `rgba(210, 32, 16, ${(0.24 * flash).toFixed(3)})`;
       ctx.fillRect(0, 0, w, h);
       ctx.restore();
     }
