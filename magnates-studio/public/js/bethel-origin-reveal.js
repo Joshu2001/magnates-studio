@@ -359,30 +359,29 @@
     }
 
     // 4. Handwritten glowing "1810" anchored in 3D sky space:
-    //    - 1.65–2.85s: ALONE in center clouds (y=0.47*h, completely crisp & unoccluded!)
-    //    - 2.85–5.20s: rides smoothly up to y=0.145*h cleanly ABOVE the farmhouse roofline & trees!
-    const yearWrite = span(sec, 1.60, 2.55);
-    const craneP = smoother(span(sec, 2.40, 4.95));
+    //    - 1.40–2.50s: LARGE & crisp in center clouds (y=0.52*h, pure sky!)
+    //    - 2.50–4.45s: rides smoothly up to y=0.145*h cleanly ABOVE the farmhouse roofline!
+    const yearWrite = span(sec, 1.40, 2.50);
+    const craneP = smoother(span(sec, 2.45, 4.45));
     const yrX = w * (0.50 + (0.00 - cam.x) * 0.42);
-    const yrY = h * mix(0.47, 0.155, craneP);
-    const yrSize = h * mix(0.22, 0.148, craneP);
+    const yrY = h * mix(0.52, 0.145, craneP);
+    const yrSize = h * mix(0.27, 0.155, craneP);
 
-    // 5. Hero Farmhouse + Trees + Sheep + Cow + Fence plane (Z = 0.0):
-    //    Exact treetop-relative anchor so:
-    //      - 0.00–2.35s: 100% offscreen below (pure drifting clouds + 1810 ALONE!)
-    //      - 2.65–2.95s: ONLY the very tips of the trees peek along the bottom ~12% edge!
-    //      - 2.95–5.20s: Long silky crane-down + pull-back revealing roof -> sheep -> cow -> fence!
-    //    Wide base (1.28 * w) + clamped dx guarantees ZERO exposed sky strip on either edge during the oak tree wipe!
+    // 5. Hero Farmhouse-v2 cutout (`right_house top_y=0.240`, `left_trees top_y=0.305`):
+    //    100% hidden until ~2.45s, rises smoothly through 1:27.75 treetops -> 1:28.40 full farm (matches red arrow!)
     if (ready(imgs.farmhouse)) {
-      const pullP = smoother(span(sec, 2.35, 5.20));
-      const farmScale = mix(1.26, 1.00, pullP);
-      const drawW = w * 1.28 * farmScale;
+      const pullP = smoother(span(sec, 2.40, 4.45));
+      const farmScale = mix(1.18, 1.00, pullP);
+      const drawW = w * 1.14 * farmScale;
       const drawH = drawW * (imgs.farmhouse.naturalHeight / imgs.farmhouse.naturalWidth);
-      const rawDx = (w - drawW) * 0.5 - cam.x * w * 0.95;
+      const rawDx = (w - drawW) * 0.5 - cam.x * w * 0.85;
       const dx = Math.min(0, Math.max(w - drawW, rawDx));
 
-      const topWhenSettled = h * 1.02 - drawH;
-      const topWhenHidden = h * 0.80;
+      // At settled (drawH ~ 0.64h): topWhenSettled ~ 0.36h -> right_house top sits ~ 0.51h? Wait:
+      // drawH = 1.14 * w * (571/1024) = 1.14 * 16/9 * 0.5576 * h = 1.13 * h!
+      // So topWhenSettled = h * 1.03 - 1.13h = -0.10h -> right_house top sits at -0.10 + 0.24*1.13 = +0.17h (cleanly below 1810!)
+      const topWhenSettled = h * 1.03 - drawH;
+      const topWhenHidden = h * 0.82;
       const farmTopY = mix(topWhenHidden, topWhenSettled, pullP);
       if (farmTopY < h + 20) {
         ctx.drawImage(imgs.farmhouse, dx, farmTopY, drawW, drawH);
@@ -429,8 +428,8 @@
         ctx,
         cfg.location,
         w * (0.50 + locP.dx * 0.65),
-        h * (0.885 + locP.dy * 0.35),
-        h * 0.084 * (0.94 + 0.06 * locP.scale),
+        h * (0.855 + locP.dy * 0.35),
+        h * 0.106 * (0.94 + 0.06 * locP.scale),
         locWrite,
         {
           color: cfg.locationColor,
@@ -483,7 +482,7 @@
     if (ready(imgs.farmhouse)) {
       ctx.save();
       const canBlur = typeof ctx.filter === 'string';
-      if (canBlur) ctx.filter = 'blur(7px) brightness(0.95) saturate(1.06)';
+      if (canBlur) ctx.filter = 'blur(7px) brightness(0.86) saturate(0.68)';
       drawCover(ctx, imgs.farmhouse, w, h, {
         scale: 1.28 + pushP * 0.06,
         x: (w * 0.08 + panSettle * 0.7 * w - pushP * w * 0.02 * pDepth),
@@ -502,13 +501,13 @@
     }
 
     if (ready(imgs.boy)) {
-      const boyZoom = mix(0.98, 1.13, pushP);
+      const boyZoom = mix(0.96, 1.09, pushP);
       const iw = imgs.boy.naturalWidth;
       const ih = imgs.boy.naturalHeight;
-      const bh = h * 1.30 * boyZoom;
+      const bh = h * 1.12 * boyZoom;
       const bw = bh * (iw / ih);
       const bx = w * 0.495 - bw * 0.5 + panSettle * w * 0.45 * pDepth;
-      const by = h * mix(0.085, 0.045, pushP);
+      const by = h * mix(0.145, 0.105, pushP);
 
       drawSunBloom(ctx, bx + bw * 0.5, by + bh * 0.22, bw * 0.65, 0.26 * glow, '255, 232, 165');
 
@@ -584,7 +583,7 @@
     const imgs = {
       moodyClouds: loadImage(c.boMoodyClouds || root + 'moody-clouds.webp'),
       horizonSky: loadImage(c.boHorizonSky || root + 'horizon-sky.webp'),
-      farmhouse: loadImage(c.boFarmhouse || root + 'farmhouse.webp'),
+      farmhouse: loadImage(c.boFarmhouse || root + 'farmhouse-v2.webp'),
       oakTree: loadImage(c.boOakTree || root + 'oak-tree.webp'),
       boy: loadImage(c.boBoy || root + 'boy-cutout.webp'),
       wildflowers: loadImage(c.boWildflowers || root + 'wildflowers.webp'),
@@ -595,9 +594,9 @@
 
     const cam = evalCamera(sec, pDepth);
 
-    // Tree wipe coupled seamlessly to the continuous horizontal camera sweep
-    const wipeStart = 5.55;
-    const wipeEnd = 6.75;
+    // Dual-trunk oak tree wipe timed precisely to REF 1:30.20 (5.87s) -> 1:31.20 (6.87s)
+    const wipeStart = 5.90;
+    const wipeEnd = 7.02;
     const wipeP = smoother(span(sec, wipeStart, wipeEnd));
 
     ctx.fillStyle = '#050608';
@@ -625,26 +624,36 @@
       ctx.restore();
 
       if (ready(imgs.oakTree)) {
-        const th = h * 1.48;
+        const th = h * 1.56;
         const tw = th * (imgs.oakTree.naturalWidth / imgs.oakTree.naturalHeight);
-        const tx = splitX - tw * 0.755;
-        const ty = -h * 0.06;
+        // Primary dark silhouette trunk enters left at 1:30.50 (splitX ~ 0.28w), sweeping smoothly across!
+        const tx = splitX - tw * 0.58;
+        const ty = -h * 0.08;
         const canFilter = typeof ctx.filter === 'string';
         const vel = Math.sin(wipeP * Math.PI);
+
+        // Trailing secondary dark trunk wider to the left so the boy frames cleanly between both trunks at 1:30.80!
+        const trailX = tx - w * 0.80;
+        if (trailX + tw > -40 && trailX < w + 40) {
+          ctx.save();
+          if (canFilter) ctx.filter = 'brightness(0.24) contrast(1.28)';
+          ctx.drawImage(imgs.oakTree, trailX, ty + h * 0.04, tw * 0.92, th * 0.96);
+          ctx.restore();
+        }
 
         if (vel > 0.08) {
           for (let g = -2; g <= 2; g++) {
             if (g === 0) continue;
             ctx.save();
             ctx.globalAlpha = (0.14 - Math.abs(g) * 0.04) * vel;
-            if (canFilter) ctx.filter = 'brightness(0.55) contrast(1.12)';
+            if (canFilter) ctx.filter = 'brightness(0.28) contrast(1.22)';
             ctx.drawImage(imgs.oakTree, tx + g * w * 0.018 * vel, ty, tw, th);
             ctx.restore();
           }
         }
 
         ctx.save();
-        if (canFilter) ctx.filter = 'brightness(0.62) contrast(1.14)';
+        if (canFilter) ctx.filter = 'brightness(0.30) contrast(1.25)';
         ctx.drawImage(imgs.oakTree, tx, ty, tw, th);
         ctx.restore();
       } else {
