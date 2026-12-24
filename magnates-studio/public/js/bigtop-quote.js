@@ -105,18 +105,20 @@
     const b = Math.round(mix(9, 4, darkness));
 
     ctx.save();
+    // Gentle diagonal slant matching the soft organic cloud whip right behind Barnum's shoulder
+    const slant = w * 0.085;
     let grad;
     if (direction === 'Right to Left') {
-      grad = ctx.createLinearGradient(w * (front - feather * 0.55), 0, w * (front + feather * 0.90), 0);
+      grad = ctx.createLinearGradient(w * (front - feather * 0.62) - slant * 0.5, 0, w * (front + feather * 0.96) + slant * 0.5, h * 0.28);
       grad.addColorStop(0, `rgba(${r},${g},${b},0)`);
-      grad.addColorStop(0.28, `rgba(${r},${g},${b},${(effAlpha * 0.34).toFixed(3)})`);
-      grad.addColorStop(0.62, `rgba(${r},${g},${b},${(effAlpha * 0.82).toFixed(3)})`);
+      grad.addColorStop(0.26, `rgba(${r},${g},${b},${(effAlpha * 0.30).toFixed(3)})`);
+      grad.addColorStop(0.60, `rgba(${r},${g},${b},${(effAlpha * 0.80).toFixed(3)})`);
       grad.addColorStop(1, `rgba(${r},${g},${b},${(effAlpha * 0.985).toFixed(3)})`);
     } else if (direction === 'Left to Right') {
-      grad = ctx.createLinearGradient(w * (front + feather * 0.55), 0, w * (front - feather * 0.90), 0);
+      grad = ctx.createLinearGradient(w * (front + feather * 0.62) + slant * 0.5, 0, w * (front - feather * 0.96) - slant * 0.5, h * 0.28);
       grad.addColorStop(0, `rgba(${r},${g},${b},0)`);
-      grad.addColorStop(0.28, `rgba(${r},${g},${b},${(effAlpha * 0.34).toFixed(3)})`);
-      grad.addColorStop(0.62, `rgba(${r},${g},${b},${(effAlpha * 0.82).toFixed(3)})`);
+      grad.addColorStop(0.26, `rgba(${r},${g},${b},${(effAlpha * 0.30).toFixed(3)})`);
+      grad.addColorStop(0.60, `rgba(${r},${g},${b},${(effAlpha * 0.80).toFixed(3)})`);
       grad.addColorStop(1, `rgba(${r},${g},${b},${(effAlpha * 0.985).toFixed(3)})`);
     } else if (direction === 'Top to Bottom') {
       grad = ctx.createLinearGradient(0, h * (front + feather * 0.7), 0, h * (front - feather * 1.1));
@@ -308,11 +310,12 @@
         ws.forEach(word => wordsAll.push({ word, li }));
       });
       const totalWords = Math.max(1, wordsAll.length);
-      const qBase = preset === 'Quote Frame Only' ? 0.04 : Math.max(panStart + 0.10, 0.38);
-      const wordStep = (preset === 'Quote Frame Only' ? 0.022 : 0.014) / Math.max(0.6, wipeSpeed);
+      const qBase = preset === 'Quote Frame Only' ? 0.04 : Math.max(0.27, panStart + 0.01);
+      const wordStep = (preset === 'Quote Frame Only' ? 0.022 : 0.011) / Math.max(0.6, wipeSpeed);
       const qEdit = layers['quote-text'];
-      // Positioned cleanly to the right and HIGHER so `— P. T. Barnum` sits in open dark space above his shoulder!
-      const qX = w * 0.452 + (qEdit?.x || 0) * w;
+      // Slides gently left with the incoming wipe so it starts emerging cleanly inside the cloud at 64.45s
+      const qSlide = preset === 'Quote Frame Only' ? 0 : mix(w * 0.16, 0, pan);
+      const qX = w * 0.452 + qSlide + (qEdit?.x || 0) * w;
       const fontSize = Math.round(h * 0.056 * (qEdit?.scale || 1));
       const lineH = fontSize * 1.28;
       const totalH = (lines.length + (author ? 1 : 0)) * lineH;
@@ -331,7 +334,7 @@
         const ly = startY + idx * lineH + extraGap;
         let curX = qX;
         ws.forEach(word => {
-          const wt = smooth(span(t, qBase + wordCursor * wordStep, qBase + wordCursor * wordStep + 0.095));
+          const wt = smooth(span(t, qBase + wordCursor * wordStep, qBase + wordCursor * wordStep + 0.088));
           const token = word + ' ';
           const tokenW = ctx.measureText(token).width;
           if (wt > 0.01) {
