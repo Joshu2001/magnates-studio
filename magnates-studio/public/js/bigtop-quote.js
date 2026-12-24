@@ -180,22 +180,27 @@
     const tentImg = loadImage(validUrl(c.btTent, root + 'bigtop-tent-full.webp'));
     const manImg = loadImage(validUrl(c.btShowman, root + 'barnum-tophat.webp'));
 
-    // Opening After Effects camera pull-out from the zoomed tent crown (`61.00s -> 62.00s`)
-    const introPull = preset === 'Quote Frame Only' ? 1 : easeOutExpo(span(t, 0.0, 0.16));
-    // Smooth cinematic pan curve (hero establishing -> quote close-up)
-    const panDur = 0.25 / wipeSpeed;
+    // Opening After Effects camera pull-out blended directly into the continuous pan — ZERO dead pause!
+    const introPull = preset === 'Quote Frame Only' ? 1 : easeOutExpo(span(t, 0.0, 0.22));
+    const panDur = 0.30 / wipeSpeed;
     let pan = 0;
     let wipeProg = 0;
+    let drift = 0;
     if (preset === 'Hero Big Top Only') {
-      pan = 0;
+      drift = smooth(span(t, 0.0, 1.0)) * 0.14;
+      pan = drift;
       wipeProg = 0;
     } else if (preset === 'Quote Frame Only') {
+      drift = 1;
       pan = 1;
       wipeProg = 1;
     } else {
-      pan = easeInOut(span(t, panStart, Math.min(0.84, panStart + panDur)));
-      // Smooth whip curve calibrated so the rolling cloud crosses the right third at 64.45s (t=3.75s)
-      const wu = span(t, panStart, Math.min(0.78, panStart + 0.25 / wipeSpeed));
+      // Continuous forward glide from frame 0 -> never stops between zoom-out and horizontal pan!
+      drift = Math.pow(span(t, 0.0, 0.68), 1.25);
+      const push = smooth(span(t, Math.max(0.06, panStart - 0.12), Math.min(0.84, panStart + panDur)));
+      pan = clamp(drift * 0.22 + push * 0.78);
+      // Smooth diagonal cloud whip calibrated to sweep cleanly right behind Barnum at 64.45s (t=3.75s)
+      const wu = span(t, Math.max(0.18, panStart - 0.02), Math.min(0.78, panStart + 0.24 / wipeSpeed));
       wipeProg = 1 - Math.pow(1 - wu, 1.55);
     }
 
@@ -271,16 +276,22 @@
       noise: wipeNoise
     });
 
-    // 4. P.T. Barnum Hero Cutout (glides smoothly from right during intro pull -> warm halation bloom -> slides left for quote!)
+    // 4. P.T. Barnum Hero Cutout — ONE continuous unbroken camera glide (zoom-out -> drift -> bottom-left settle, NO stop!)
     if (manImg && manImg.complete && manImg.naturalWidth) {
       const manEdit = layers['barnum'];
-      const baseH = mix(1.04, 1.14, pan) * mix(0.99, 1.035, smooth(t)) * (manEdit?.scale || 1);
+      // Zoomed behind his head at intro, continuously pulling back & gently settling larger on bottom-left for the quote
+      const zoomScale = mix(1.18, 1.0, introPull);
+      const baseH = mix(1.03, 1.13, pan) * zoomScale * mix(0.995, 1.025, smooth(t)) * (manEdit?.scale || 1);
       const mH = h * baseH;
       const mW = mH * (manImg.naturalWidth / manImg.naturalHeight);
-      const heroStartX = mix(w * 0.90, w * 0.60, introPull);
-      const manCx = mix(heroStartX, w * 0.235, pan) + (manEdit?.x || 0) * w;
-      const manRise = preset === 'Quote Frame Only' ? 0 : mix(h * 0.14, 0, introPull);
-      const manTop = h - mH + h * 0.025 + manRise + (manEdit?.y || 0) * h;
+      // Unbroken horizontal arc: right entry -> continuous drift left -> bottom-left resting spot (tiny living micro-drift at hold)
+      const heroEntryX = mix(w * 0.88, w * 0.62, introPull);
+      const holdBreath = Math.sin(t * Math.PI * 0.7) * w * 0.004 * pan;
+      const manCx = mix(heroEntryX, w * 0.235, pan) + holdBreath + (manEdit?.x || 0) * w;
+      // Smooth vertical descent toward the bottom-left corner throughout the entire move
+      const manRise = preset === 'Quote Frame Only' ? 0 : mix(h * 0.10, 0, introPull);
+      const manSink = mix(0, h * 0.048, pan);
+      const manTop = h - mH + h * 0.015 + manRise + manSink + (manEdit?.y || 0) * h;
       const manLeft = manCx - mW * 0.5;
       // Soft warm golden halation/bloom behind Barnum's sunlit hat rim & coat (After Effects Deep Glow feel!)
       ctx.save();
