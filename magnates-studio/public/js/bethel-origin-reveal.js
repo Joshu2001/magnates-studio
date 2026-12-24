@@ -891,27 +891,66 @@
     }
     ctx.restore();
 
-    // Subtle directional smoky cloud streaks sweeping softly along left & right edges during zoom (matches REF 1:35-1:38!)
-    const sideSweep = smooth(span(sec, 10.20, 13.80)) * (1 - smooth(span(sec, 14.30, 15.20)));
-    if (sideSweep > 0.02) {
+    // Exact 1:35.13 -> 1:38.20 (10.80s -> 13.87s) procedural DRY-BRUSH SEPIA SWEEP expanding outward from behind the boy!
+    const brushP = smoother(span(sec, 10.80, 13.45));
+    const brushFade = 1 - smooth(span(sec, 14.30, 15.10));
+    if (brushP > 0.01 && brushFade > 0.01) {
       ctx.save();
       traceCurvedCardPath(ctx, cx, cy, cw, ch, bowY, bowX);
       ctx.clip();
-      const lg = ctx.createLinearGradient(x0, cy, x0 + cw * 0.42, cy);
-      lg.addColorStop(0.0, `rgba(28, 22, 14, ${(0.34 * sideSweep).toFixed(3)})`);
-      lg.addColorStop(0.55, `rgba(42, 32, 18, ${(0.16 * sideSweep).toFixed(3)})`);
-      lg.addColorStop(1.0, 'rgba(42, 32, 18, 0)');
-      ctx.fillStyle = lg;
-      ctx.fillRect(x0, cy - ch * 0.52, cw * 0.42, ch * 1.04);
+      const spreadL = mix(0.06, 0.44, brushP) * cw;
+      const spreadR = mix(0.04, 0.26, brushP) * cw;
+      // Build organic jagged dry-brush polygon radiating behind the boy
+      const leftEdge = cx - spreadL;
+      const rightEdge = cx + spreadR;
+      const jaggedPts = [];
+      const rows = 26;
+      const rnd = s => { const v = Math.sin(s * 91.7 + 143.3) * 43758.5453; return (v - Math.floor(v)) - 0.5; };
+      for (let i = 0; i <= rows; i++) {
+        const f = i / rows;
+        const py = (cy - ch * 0.52) + ch * 1.04 * f;
+        const jag = (Math.sin(f * 19.0) * 0.45 + rnd(i * 3.1) * 0.95) * cw * 0.055 * (0.4 + 0.6 * brushP);
+        jaggedPts.push([leftEdge + jag, py]);
+      }
+      for (let i = rows; i >= 0; i--) {
+        const f = i / rows;
+        const py = (cy - ch * 0.52) + ch * 1.04 * f;
+        const jag = (Math.sin(f * 15.0 + 2.1) * 0.40 + rnd(i * 4.7 + 9) * 0.85) * cw * 0.045 * (0.4 + 0.6 * brushP);
+        jaggedPts.push([rightEdge + jag, py]);
+      }
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(jaggedPts[0][0], jaggedPts[0][1]);
+      for (let i = 1; i < jaggedPts.length; i++) ctx.lineTo(jaggedPts[i][0], jaggedPts[i][1]);
+      ctx.closePath();
+      ctx.clip();
+      ctx.globalAlpha = 0.90 * brushFade;
+      if (typeof ctx.filter === 'string') ctx.filter = 'sepia(0.68) contrast(1.16) brightness(1.06) saturate(0.55)';
+      ctx.drawImage(img, drawImgX, drawImgY, dw, dh);
+      ctx.restore();
 
-      const rg = ctx.createLinearGradient(x1, cy, x1 - cw * 0.34, cy);
-      rg.addColorStop(0.0, `rgba(20, 16, 10, ${(0.30 * sideSweep).toFixed(3)})`);
-      rg.addColorStop(1.0, 'rgba(20, 16, 10, 0)');
-      ctx.fillStyle = rg;
-      ctx.fillRect(x1 - cw * 0.34, cy - ch * 0.52, cw * 0.34, ch * 1.04);
+      // Fanned dark charcoal/umber dry-brush splash streaks radiating softly from behind the boy's hair (matches REF 1:36-1:38!)
+      ctx.save();
+      ctx.globalAlpha = 0.52 * brushP * brushFade;
+      if (typeof ctx.filter === 'string') ctx.filter = 'blur(5.5px)';
+      ctx.fillStyle = '#2d2116';
+      const inkRays = [
+        [-2.42, 0.22], [-2.68, 0.30], [-2.88, 0.26], [-2.18, 0.16],
+        [-0.55, 0.18], [-0.32, 0.22], [-0.14, 0.15]
+      ];
+      for (let r = 0; r < inkRays.length; r++) {
+        const [ang, lenF] = inkRays[r];
+        const rayLen = cw * lenF * (0.35 + 0.65 * brushP);
+        const ax = cx + (ang < -1.5 ? -cw * 0.08 : cw * 0.08);
+        const ay = cy - ch * 0.14;
+        const ex = ax + Math.cos(ang) * rayLen;
+        const ey = ay + Math.sin(ang) * rayLen;
+        drawRoughBrushStroke(ctx, ax, ay, ex, ey, h * (0.042 + (r % 3) * 0.018), brushP, 200 + r * 17);
+      }
+      ctx.restore();
 
-      // Subtle warm golden lift on left horizon keeping L/C balanced around ~1.35 like REF
-      drawSunBloom(ctx, x0 + cw * 0.18, cy - ch * 0.04, cw * 0.34, 0.28 * sideSweep * glow, '255, 226, 158');
+      // Warm golden highlight lift on far-left edge matching REF L/C ratio ~1.38
+      drawSunBloom(ctx, x0 + cw * 0.16, cy - ch * 0.02, cw * 0.30, 0.26 * brushP * brushFade * glow, '255, 228, 162');
       ctx.restore();
     }
 
@@ -1022,19 +1061,18 @@
     drawRoughBrushStroke(ctx, cx + spanW, cy - spanH, cx - spanW, cy + spanH, thick, p2, 73);
     ctx.restore();
 
-    // Exact 10fps measured DOUBLE-STROBE crimson-red flash (1:40.00 = 15.67s & 1:40.20 = 15.87s!)
-    // Measured RGB spike: R +70, G +13, B +1 -> drops cleanly back to normal between flashes!
-    const f1 = Math.pow(Math.max(0, 1 - Math.abs(sec - 15.67) / 0.075), 1.35);
-    const f2 = Math.pow(Math.max(0, 1 - Math.abs(sec - 15.87) / 0.075), 1.35) * 0.85;
-    const flash = Math.max(f1, f2);
-    if (flash > 0.015) {
+    // Exact 30fps measured TRIPLE HARD-CUT SQUARE-WAVE crimson strobe (15.72-15.80s, 15.88-15.97s, 16.05-16.10s!)
+    const flash = (sec >= 15.71 && sec <= 15.80) ? 1.0
+      : (sec >= 15.88 && sec <= 15.97) ? 0.90
+      : (sec >= 16.04 && sec <= 16.11) ? 0.98 : 0.0;
+    if (flash > 0.01) {
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
-      ctx.fillStyle = `rgba(235, 36, 12, ${(0.42 * flash).toFixed(3)})`;
+      ctx.fillStyle = `rgba(245, 36, 10, ${(0.46 * flash).toFixed(3)})`;
       ctx.fillRect(0, 0, w, h);
       ctx.restore();
       ctx.save();
-      ctx.fillStyle = `rgba(210, 32, 16, ${(0.24 * flash).toFixed(3)})`;
+      ctx.fillStyle = `rgba(220, 28, 12, ${(0.24 * flash).toFixed(3)})`;
       ctx.fillRect(0, 0, w, h);
       ctx.restore();
     }
