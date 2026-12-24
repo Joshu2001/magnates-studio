@@ -159,8 +159,132 @@
     ctx.drawImage(img, dx, dy, dw, dh);
   }
 
+  // Smooth multi-layer handwritten stroke-on for "1810" (matches REF 1:26.00 -> 1:27.35 layer-by-layer!)
+  // Uses smooth quadratic-curve digit paths with 3 layered passes (wide golden bloom -> yellow body -> crisp cream core)
+  const DIGIT_PATHS = {
+    '1': [
+      [[0.18, 0.28], [0.54, 0.08], [0.56, 0.08]],
+      [[0.55, 0.08], [0.46, 0.52], [0.38, 0.90]],
+      [[0.18, 0.91], [0.42, 0.89], [0.68, 0.87]]
+    ],
+    '8': [
+      [[0.56, 0.12], [0.24, 0.14], [0.24, 0.34], [0.50, 0.48], [0.76, 0.66], [0.70, 0.90], [0.42, 0.92], [0.18, 0.78], [0.24, 0.56], [0.50, 0.48], [0.74, 0.32], [0.72, 0.14], [0.54, 0.12]]
+    ],
+    '0': [
+      [[0.56, 0.12], [0.28, 0.20], [0.16, 0.52], [0.24, 0.82], [0.48, 0.92], [0.74, 0.78], [0.84, 0.44], [0.74, 0.16], [0.54, 0.12]]
+    ]
+  };
+
+  function strokePolylineProg(ctx, pts, p) {
+    if (p <= 0.002 || pts.length < 2) return null;
+    const lens = [];
+    let total = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const dx = pts[i][0] - pts[i - 1][0];
+      const dy = pts[i][1] - pts[i - 1][1];
+      const l = Math.hypot(dx, dy);
+      lens.push(l);
+      total += l;
+    }
+    const target = total * clamp(p);
+    let acc = 0;
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    let tip = pts[0];
+    for (let i = 0; i < lens.length; i++) {
+      if (acc + lens[i] <= target) {
+        ctx.lineTo(pts[i + 1][0], pts[i + 1][1]);
+        tip = pts[i + 1];
+        acc += lens[i];
+      } else {
+        const f = lens[i] > 1e-5 ? (target - acc) / lens[i] : 0;
+        tip = [mix(pts[i][0], pts[i + 1][0], f), mix(pts[i][1], pts[i + 1][1], f)];
+        ctx.lineTo(tip[0], tip[1]);
+        break;
+      }
+    }
+    ctx.stroke();
+    return tip;
+  }
+
+  function drawHandwrittenYear(ctx, text, cx, cy, size, progress, opts = {}) {
+    if (!text || progress <= 0.002) return false;
+    const chars = String(text).split('');
+    // Use bespoke layered pen strokes strictly when every char is in DIGIT_PATHS (e.g. "1810")
+    if (!chars.every(ch => DIGIT_PATHS[ch])) return false;
+    const glowPower = opts.glowPower ?? 1;
+    const color = opts.color || '#fde46c';
+    const angle = opts.angle ?? -0.045;
+    const cellW = size * 0.80;
+    const cellH = size * 0.96;
+    const gap = size * 0.10;
+    const totalW = chars.length * cellW + (chars.length - 1) * gap;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const canFilter = typeof ctx.filter === 'string';
+
+    // 3 layered passes for true multi-layer neon-pen glow + silky smooth texture
+    const passes = [
+      { blur: size * 0.24 * glowPower, width: size * 0.155, stroke: 'rgba(250, 198, 62, 0.42)', alpha: 0.85 },
+      { blur: size * 0.07 * glowPower, width: size * 0.086, stroke: color, alpha: 0.95 },
+      { blur: 0, width: size * 0.036, stroke: '#fffde8', alpha: 0.98 }
+    ];
+
+    passes.forEach(ps => {
+      ctx.save();
+      ctx.globalAlpha = ps.alpha;
+      ctx.strokeStyle = ps.stroke;
+      ctx.lineWidth = Math.max(1.4, ps.width);
+      if (canFilter && ps.blur > 0.6) ctx.filter = `blur(${ps.blur.toFixed(1)}px)`;
+      else if (canFilter) ctx.filter = 'none';
+      chars.forEach((ch, ci) => {
+        // Staggered per-digit reveal (matches 1 -> 8 -> 1 -> 0 across 1:26.00 -> 1:27.35!)
+        const cp = smoother(span(progress, ci * 0.17, Math.min(1.0, ci * 0.17 + 0.48)));
+        if (cp <= 0.002) return;
+        const ox = -totalW * 0.5 + ci * (cellW + gap);
+        const oy = -cellH * 0.5;
+        const strokes = DIGIT_PATHS[ch];
+        strokes.forEach((st, si) => {
+          const sp = span(cp, si / strokes.length, (si + 1) / strokes.length);
+          const worldPts = st.map(([px, py]) => [ox + px * cellW, oy + py * cellH]);
+          strokePolylineProg(ctx, worldPts, sp);
+        });
+      });
+      ctx.restore();
+    });
+
+    // Subtle moving glowing pen tip spark during active writing
+    if (progress > 0.02 && progress < 0.985 && glowPower > 0.1) {
+      const ci = Math.min(chars.length - 1, Math.floor(progress * chars.length));
+      const ch = chars[ci];
+      const ox = -totalW * 0.5 + ci * (cellW + gap);
+      const oy = -cellH * 0.5;
+      const st = DIGIT_PATHS[ch][0];
+      const tipIdx = Math.min(st.length - 1, Math.floor(clamp((progress * chars.length) % 1) * st.length));
+      const tx = ox + st[tipIdx][0] * cellW;
+      const ty = oy + st[tipIdx][1] * cellH;
+      const rad = size * 0.36;
+      const g = ctx.createRadialGradient(tx, ty, 0, tx, ty, rad);
+      g.addColorStop(0, 'rgba(255, 252, 224, 0.75)');
+      g.addColorStop(0.4, 'rgba(252, 214, 92, 0.35)');
+      g.addColorStop(1, 'rgba(252, 214, 92, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(tx, ty, rad, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+    return true;
+  }
+
   function drawGlowingWriteOn(ctx, text, cx, cy, size, progress, opts = {}) {
     if (!text || progress <= 0.002) return;
+    if (opts.useDigitStrokes && drawHandwrittenYear(ctx, text, cx, cy, size, progress, opts)) return;
     const p = clamp(progress);
     const color = opts.color || '#fbe178';
     const glowColor = opts.glowColor || 'rgba(250, 204, 72, 0.85)';
@@ -324,7 +448,7 @@
       }
     }
 
-    // 2. Warm Sun Break Bloom anchored in the far sky plane (Z = 4.0)
+    // 2. Warm Sun Break Bloom anchored higher-left & center-top (matches user red arrows at 1:29.60!)
     const sunP = project(-0.04, -0.34, 4.2, cam, pDepth);
     drawSunBloom(
       ctx,
@@ -333,6 +457,12 @@
       w * 0.44 * sunP.scale,
       (0.36 + 0.07 * Math.sin(sec * 1.1)) * glow
     );
+    // Soft warm sunlit sky lift across upper-left & upper-right behind rooftops (clears 72-loss dark corner!)
+    const skyLift = smooth(span(cam.y, -0.45, -0.02));
+    if (skyLift > 0.01) {
+      drawSunBloom(ctx, w * 0.16, h * 0.18, w * 0.42, 0.38 * skyLift * glow, '255, 240, 198');
+      drawSunBloom(ctx, w * 0.84, h * 0.18, w * 0.34, 0.24 * skyLift * glow, '255, 236, 190');
+    }
 
     // 3. Preset layered clouds drifting visibly across the sky for true 2.5D atmosphere
     if (cfg.cloudPreset === 'Preset Cumulus + Moody') {
@@ -396,7 +526,7 @@
       ctx.fillRect(0, 0, w, h * 0.65);
     }
 
-    // Draw "1810" cleanly IN FRONT of the horizon haze so it glows crisp & bright above the treetops!
+    // Draw "1810" with multi-layer rounded handwritten pen strokes cleanly IN FRONT of the horizon haze!
     drawGlowingWriteOn(
       ctx,
       cfg.year,
@@ -405,6 +535,7 @@
       yrSize,
       yearWrite,
       {
+        useDigitStrokes: true,
         color: cfg.yearColor,
         glowColor: 'rgba(250, 206, 80, 0.92)',
         glowPower: glow,
@@ -414,9 +545,9 @@
       }
     );
 
-    // 6. Location caption ("CONNECTICUT, BETHEL") in near foreground (Z = -0.35: slight parallax over fence/grass)
+    // 6. Location caption ("CONNECTICUT, BETHEL") — skipped during wipe since wipe overlay renders it cleanly in front of the trunk!
     const locWrite = span(sec, 4.15, 5.25);
-    if (locWrite > 0.01) {
+    if (locWrite > 0.01 && sec < 5.90) {
       const locP = project(0.00, 0.00, -0.35, cam, pDepth);
       const legGrad = ctx.createLinearGradient(0, h * 0.72, 0, h);
       legGrad.addColorStop(0, 'rgba(8, 10, 6, 0)');
@@ -553,7 +684,8 @@
 
     const grain = ensureGrain();
     ctx.save();
-    ctx.globalAlpha = 0.24 * clamp(grade, 0, 1.4);
+    // Smoother, cleaner 35mm texture (down from 0.24 -> 0.11 per user feedback!)
+    ctx.globalAlpha = 0.11 * clamp(grade, 0, 1.4);
     const ox = Math.floor((sec * 24) % 7) * 19;
     const oy = Math.floor((sec * 24) % 5) * 23;
     const pat = ctx.createPattern(grain, 'repeat');
@@ -656,6 +788,46 @@
         if (canFilter) ctx.filter = 'brightness(0.30) contrast(1.25)';
         ctx.drawImage(imgs.oakTree, tx, ty, tw, th);
         ctx.restore();
+
+        // Duplicate & mirror oak-tree.webp as upper LEFT & RIGHT overhanging canopy branches (per user tip!)
+        const branchAlpha = Math.sin(wipeP * Math.PI) * 0.72;
+        if (branchAlpha > 0.04) {
+          ctx.save();
+          ctx.globalAlpha = branchAlpha;
+          if (canFilter) ctx.filter = 'brightness(0.24) contrast(1.28)';
+          // Upper-left overhanging branch arch
+          ctx.drawImage(imgs.oakTree, -tw * 0.18 + wipeP * w * 0.08, -th * 0.42, tw * 0.78, th * 0.62);
+          // Upper-right mirrored overhanging branch arch
+          ctx.translate(w, 0);
+          ctx.scale(-1, 1);
+          ctx.drawImage(imgs.oakTree, -tw * 0.22 + (1 - wipeP) * w * 0.06, -th * 0.40, tw * 0.72, th * 0.58);
+          ctx.restore();
+        }
+
+        // Render "CONNECTICUT, BETHEL" ONCE cleanly in front of the incoming trunk bark during early wipe (matches REF 1:30.50!)
+        const locPersist = 1 - smooth(span(sec, 6.28, 6.72));
+        if (locPersist > 0.04) {
+          const locP = project(0.00, 0.00, -0.35, cam, pDepth);
+          drawGlowingWriteOn(
+            ctx,
+            cfg.location,
+            w * (0.50 + locP.dx * 0.65),
+            h * (0.855 + locP.dy * 0.35),
+            h * 0.106 * (0.94 + 0.06 * locP.scale),
+            1.0,
+            {
+              color: cfg.locationColor,
+              coreColor: '#fff9e6',
+              glowColor: 'rgba(255, 234, 158, 0.72)',
+              glowPower: glow * 0.75,
+              shadowDark: true,
+              alpha: locPersist * 0.88,
+              angle: -0.008,
+              weight: '700',
+              tracking: 2
+            }
+          );
+        }
       } else {
         const wg = ctx.createLinearGradient(splitX - 60, 0, splitX + 60, 0);
         wg.addColorStop(0, 'rgba(10,12,8,0)');
