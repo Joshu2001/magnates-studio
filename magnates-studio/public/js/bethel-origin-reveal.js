@@ -1,6 +1,6 @@
 (() => {
   const root = '/assets/bethel-origin-reveal/';
-  const DURATION = 17.0;
+  const DURATION = 20.8;
 
   const clamp = (n, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, n));
   const mix = (a, b, t) => a + (b - a) * t;
@@ -156,6 +156,9 @@
     ['boCowCardOn', 'Cow field reveal card', ['On', 'Off']],
     ['boRedXOn', 'Red X brush accent', ['On', 'Off']],
     ['boRedXColor', 'Red X color', '#dc3b3b'],
+    photo('boAtticRoom', 'Replace attic room'),
+    photo('boSleepingBoy', 'Replace sleeping boy bed'),
+    ['boRedEyeBarOn', 'Red eye-bar brush', ['On', 'Off']],
     range('boParallax', '2.5D parallax depth', 0, 2, 1.15, 0.05),
     range('boGlow', 'Text bloom & sun glow', 0, 1.5, 1.0, 0.05),
     range('boFilmGrade', '35mm warmth & grain', 0, 1.5, 1.0, 0.05)
@@ -1234,7 +1237,7 @@
     if (sec < 14.15 || layerObj?.hidden) return;
     const p1 = smoother(span(sec, 14.18, 14.68));
     const p2 = smoother(span(sec, 14.42, 14.95));
-    const fadeOut = 1 - smooth(span(sec, 16.65, 17.00));
+    const fadeOut = 1 - smooth(span(sec, 17.15, 17.40));
     if (fadeOut <= 0.01) return;
     const ldx = Number(layerObj?.x || 0);
     const ldy = Number(layerObj?.y || 0);
@@ -1362,19 +1365,35 @@
 
     const wfL = lt('wildflowers');
     if (ready(imgs.wildflowers) && !wfL.hidden) {
+      // Exact 1:40.58 -> 1:41.61 (16.25s -> 17.28s) LAYERED FOREGROUND OCCLUSION:
+      // Heavily blurred wildflowers scale UP sharply and sweep UPWARD to occlude the entire frame before the attic dip!
+      const wfOccl = smoother(span(sec, 16.25, 17.28));
       const sway = Math.sin(sec * 1.6) * w * 0.008;
-      const flScale = mix(1.06, 1.18, pushP) * wfL.sc;
+      const flScale = mix(1.06, 1.18, pushP) * mix(1.0, 2.55, wfOccl) * wfL.sc;
       const fw = w * flScale;
       const fh = fw * (imgs.wildflowers.naturalHeight / imgs.wildflowers.naturalWidth);
       const fx = (w - fw) * 0.5 + sway + panSettle * w * 1.0 * pDepth + wfL.dx;
-      const fy = h - fh * mix(0.72, 0.82, pushP) + wfL.dy;
+      const normalFy = h - fh * mix(0.72, 0.82, pushP);
+      const fy = mix(normalFy, -h * 0.34, wfOccl) + wfL.dy;
 
       ctx.save();
       const canBlur = typeof ctx.filter === 'string';
-      if (canBlur) ctx.filter = 'blur(2.2px)';
+      if (canBlur) ctx.filter = `blur(${mix(2.2, 16.5, wfOccl).toFixed(1)}px)`;
       ctx.drawImage(imgs.wildflowers, fx, fy, fw, fh);
       if (canBlur) ctx.filter = 'none';
       ctx.restore();
+
+      // Deep warm olive-black foreground occlusion wall rising from the bottom with the blurred flowers
+      if (wfOccl > 0.02) {
+        const darkRise = smoother(span(sec, 16.65, 17.34));
+        const og = ctx.createLinearGradient(0, mix(h * 1.10, -h * 0.18, darkRise), 0, h);
+        og.addColorStop(0.0, `rgba(18, 17, 10, ${(0.08 * darkRise).toFixed(3)})`);
+        og.addColorStop(0.55, `rgba(15, 13, 8, ${(0.82 * darkRise).toFixed(3)})`);
+        og.addColorStop(1.0, `rgba(11, 10, 7, ${(0.99 * darkRise).toFixed(3)})`);
+        ctx.fillStyle = og;
+        ctx.fillRect(0, 0, w, h);
+      }
+
       if (capture) {
         capture({ id: 'wildflowers', label: 'Wildflowers Foreground', x: w * 0.5 + wfL.dx, y: h * 0.84 + wfL.dy, width: w, height: h * 0.30, visible: true, image: imgs.wildflowers });
       }
@@ -1399,6 +1418,146 @@
         ctx.restore();
       }
     }
+  }
+
+  // Scene C (17.28s -> 20.80s / REF 1:41.61 -> 1:45.13):
+  // Deep warm-black dip -> flat attic scroll-down -> sleeping boy bed (with blanket) ->
+  // procedural red eye-bar brush (same material as Red X) -> mist wisps & original boy return!
+  function drawSceneC(ctx, w, h, sec, cfg, imgs, glow, layerOpts) {
+    const capture = layerOpts?.capture || null;
+    const layers = layerOpts?.layers || {};
+    const lt = id => {
+      const o = layers[id] || {};
+      return { dx: Number(o.x || 0), dy: Number(o.y || 0), sc: Number(o.scale ?? 1), hidden: !!o.hidden };
+    };
+
+    // Base warm-black darkness dip (17.28s -> 17.92s)
+    ctx.fillStyle = '#0d0b08';
+    ctx.fillRect(0, 0, w, h);
+
+    const atticIn = smoother(span(sec, 17.74, 18.18));
+    if (atticIn <= 0.005) return;
+
+    // 1. Attic room flat scroll-down (gentle downward glide onto sunlit slats + wooden floor!)
+    const scrollP = smoother(span(sec, 17.74, 18.90));
+    const roomDrift = smoother(span(sec, 18.90, 20.80));
+    const roomL = lt('attic-room');
+    if (ready(imgs.atticRoom) && !roomL.hidden) {
+      ctx.save();
+      ctx.globalAlpha = atticIn;
+      const roomScale = mix(1.22, 1.07, scrollP) * mix(1.0, 1.05, roomDrift) * roomL.sc;
+      const roomY = h * mix(0.11, -0.02, scrollP) + roomL.dy;
+      drawCover(ctx, imgs.atticRoom, w, h, { scale: roomScale, x: roomL.dx, y: roomY });
+      ctx.restore();
+      if (capture) {
+        capture({ id: 'attic-room', label: 'Attic Room Background', x: w * 0.5 + roomL.dx, y: h * 0.5 + roomL.dy, width: w, height: h, visible: true, image: imgs.atticRoom });
+      }
+    }
+
+    // Subtle warm golden light leak through upper-left attic slats
+    drawSunBloom(ctx, w * 0.31, h * 0.14, w * 0.32, 0.18 * atticIn * glow, '255, 202, 112');
+
+    // 2. Sleeping boy bed (WITH blanket — matches REF 1:42.50 -> 1:44.80!)
+    const bedRise = smoother(span(sec, 18.08, 18.88));
+    const bedDrift = smoother(span(sec, 18.88, 20.80));
+    const bedL = lt('sleeping-boy-bed');
+    if (ready(imgs.sleepingBoy) && !bedL.hidden && bedRise > 0.005) {
+      const iw = imgs.sleepingBoy.naturalWidth;
+      const ih = imgs.sleepingBoy.naturalHeight;
+      const bedZoom = mix(1.00, 1.05, bedDrift) * bedL.sc;
+      const bw = w * 1.48 * bedZoom;
+      const bh = bw * (ih / iw);
+      // Aligned via 50/50 overlap to match REF 1:43.65 face, pillow, headboard & vest position!
+      const anchorX = w * 0.612 + bedL.dx;
+      const anchorY = h * (mix(1.02, 0.562, bedRise) - 0.015 * bedDrift) + bedL.dy;
+      const bx = anchorX - bw * 0.675;
+      const by = anchorY - bh * 0.235;
+
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, atticIn * (0.25 + 0.75 * bedRise));
+      ctx.drawImage(imgs.sleepingBoy, bx, by, bw, bh);
+      ctx.restore();
+
+      if (capture) {
+        capture({ id: 'sleeping-boy-bed', label: 'Sleeping Boy Bed', x: anchorX, y: anchorY + bh * 0.12, width: Math.min(w, bw * 0.56), height: Math.min(h, bh * 0.58), visible: true, image: imgs.sleepingBoy });
+      }
+
+      // 3. Procedural red eye-bar brush (EXACT same drawRoughBrushStroke material & color as Red X!)
+      const eyeL = lt('red-eye-bar');
+      if (cfg.redEyeBarOn !== 'Off' && !eyeL.hidden) {
+        const eyeP = smoother(span(sec, 18.56, 19.04));
+        if (eyeP > 0.01) {
+          // Measured normalized coords on sleeping-boy-bed.webp:
+          // Left eye (0.658, 0.210) -> Right eye (0.696, 0.244)
+          const ex0 = bx + bw * 0.638 + eyeL.dx;
+          const ey0 = by + bh * 0.188 + eyeL.dy;
+          const ex1 = bx + bw * 0.720 + eyeL.dx;
+          const ey1 = by + bh * 0.266 + eyeL.dy;
+          const thick = bh * 0.040 * eyeL.sc;
+          ctx.save();
+          ctx.globalAlpha = 0.96;
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.42)';
+          ctx.shadowBlur = 10;
+          ctx.fillStyle = cfg.redXColor || '#dc3b3b';
+          drawRoughBrushStroke(ctx, ex0, ey0, ex1, ey1, thick, eyeP, 509);
+          ctx.restore();
+          if (capture) {
+            capture({ id: 'red-eye-bar', label: 'Red Eye Bar', x: (ex0 + ex1) * 0.5, y: (ey0 + ey1) * 0.5, width: Math.hypot(ex1 - ex0, ey1 - ey0) * 1.15, height: thick * 1.9, visible: true });
+          }
+        }
+      }
+    }
+
+    // 4. Soft wispy atmospheric mist drifting across upper-left (REF 1:44.40 -> 1:44.80)
+    const mistP = smoother(span(sec, 19.72, 20.55));
+    if (mistP > 0.01) {
+      ctx.save();
+      if (typeof ctx.filter === 'string') ctx.filter = 'blur(18px)';
+      ctx.fillStyle = 'rgba(196, 188, 174, 0.36)';
+      const puffs = [
+        [0.14, 0.18, 0.22, 0.16, -0.35],
+        [0.24, 0.30, 0.18, 0.22,  0.22],
+        [0.08, 0.42, 0.20, 0.20, -0.20]
+      ];
+      for (let i = 0; i < puffs.length; i++) {
+        const [u, v, ru, rv, rot] = puffs[i];
+        ctx.save();
+        ctx.globalAlpha = 0.72 * mistP;
+        ctx.translate(w * (u + 0.03 * mistP), h * (v + 0.04 * (1 - mistP)));
+        ctx.rotate(rot);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, w * ru * (0.65 + 0.35 * mistP), h * rv * (0.65 + 0.35 * mistP), 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    // 5. Original standing boy close-up sweeps dramatically back in from lower-left (REF 1:44.65 -> 1:45.10)
+    const boyReturn = smoother(span(sec, 20.02, 20.72));
+    if (ready(imgs.boy) && boyReturn > 0.01) {
+      const iw = imgs.boy.naturalWidth;
+      const ih = imgs.boy.naturalHeight;
+      const rbh = h * mix(2.15, 2.55, boyReturn);
+      const rbw = rbh * (iw / ih);
+      const rbx = w * mix(-0.46, -0.22, boyReturn);
+      const rby = h * mix(0.18, -0.18, boyReturn);
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, boyReturn * 1.15);
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.50)';
+      ctx.shadowBlur = 22;
+      ctx.drawImage(imgs.boy, rbx, rby, rbw, rbh);
+      ctx.restore();
+    }
+
+    // Soft moody vignette unifying the dark attic
+    const vg = ctx.createRadialGradient(w * 0.56, h * 0.46, w * 0.18, w * 0.52, h * 0.50, w * 0.72);
+    vg.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    vg.addColorStop(1, 'rgba(6, 5, 4, 0.56)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, w, h);
+
+    drawDustMotes(ctx, w, h, sec, 0.35, 191);
   }
 
   function applyFilmFinish(ctx, w, h, sec, grade) {
@@ -1458,7 +1617,8 @@
       cloudPreset: c.boCloudPreset || CLOUD_PRESETS[0],
       cowCardOn: c.boCowCardOn || 'On',
       redXOn: c.boRedXOn || 'On',
-      redXColor: c.boRedXColor || '#dc3b3b'
+      redXColor: c.boRedXColor || '#dc3b3b',
+      redEyeBarOn: c.boRedEyeBarOn || 'On'
     };
 
     const imgs = {
@@ -1469,6 +1629,8 @@
       boy: loadImage(c.boBoy || root + 'boy-cutout.webp'),
       wildflowers: loadImage(c.boWildflowers || root + 'wildflowers.webp'),
       cowField: loadImage(c.boCowField || root + 'cow-field.webp'),
+      atticRoom: loadImage(c.boAtticRoom || root + 'attic-room.webp'),
+      sleepingBoy: loadImage(c.boSleepingBoy || root + 'sleeping-boy-bed.webp'),
       cloudCumulus: loadImage('/assets/cloud-cumulus.png'),
       cloudOvercast: loadImage('/assets/cloud-overcast.png'),
       cloudHorizon: loadImage('/assets/cloud-cumulus-horizon.png')
@@ -1522,6 +1684,8 @@
 
       if (sec <= trStart) {
         drawSceneA(ctx, w, h, sec, cfg, imgs, pDepth, glow, cam, layerOpts);
+      } else if (sec >= 17.30) {
+        drawSceneC(ctx, w, h, sec, cfg, imgs, glow, layerOpts);
       } else if (sec >= trEnd) {
         drawSceneB(ctx, w, h, sec, cfg, imgs, pDepth, glow, cam, bOpts);
       } else if (isWhipPan) {
@@ -1575,6 +1739,8 @@
 
     if (sec < wipeStart) {
       drawSceneA(ctx, w, h, sec, cfg, imgs, pDepth, glow, cam, layerOpts);
+    } else if (sec >= 17.30) {
+      drawSceneC(ctx, w, h, sec, cfg, imgs, glow, layerOpts);
     } else if (sec > wipeEnd) {
       drawSceneB(ctx, w, h, sec, cfg, imgs, pDepth, glow, cam, layerOpts);
     } else {
