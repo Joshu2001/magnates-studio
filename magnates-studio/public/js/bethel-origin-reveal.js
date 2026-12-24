@@ -1365,53 +1365,66 @@
 
     const wfL = lt('wildflowers');
     if (ready(imgs.wildflowers) && !wfL.hidden) {
-      // Measured 1:41.00 -> 1:41.84 (16.67s -> 17.51s) heavy bokeh flower surge closer to top (matches REF Image 2!):
-      // Flowers sweep upward closer to the top edge with deep dreamy blur (2.2 -> 21px) and billowing dark foliage veil.
-      const wfOccl = smoother(span(sec, 16.40, 17.42));
+      // Measured 1:41.15 -> 1:41.84 (16.82s -> 17.51s) TRUE BACK-TO-FRONT LAYER ORDER:
+      //  1) Solid-cored dark occlusion wall rises BEHIND wildflowers (100% blocks card bottom border, Red X & legs — ZERO glitch gap!)
+      //  2) Heavily blurred golden-yellow wildflowers (2.2 -> 19px) float CLEANLY IN FRONT against the dark wall!
+      const wfOccl = smoother(span(sec, 16.52, 17.48));
       const sway = Math.sin(sec * 1.6) * w * 0.008;
-      const flScale = mix(1.06, 1.18, pushP) * mix(1.0, 2.18, wfOccl) * wfL.sc;
+      const flScale = mix(1.06, 1.18, pushP) * mix(1.0, 2.15, wfOccl) * wfL.sc;
       const fw = w * flScale;
       const fh = fw * (imgs.wildflowers.naturalHeight / imgs.wildflowers.naturalWidth);
       const fx = (w - fw) * 0.5 + sway + panSettle * w * 1.0 * pDepth + wfL.dx;
       const normalFy = h - fh * mix(0.72, 0.82, pushP);
-      const fy = mix(normalFy, -h * 0.16, wfOccl) + wfL.dy;
+      const fy = mix(normalFy, -h * 0.14, wfOccl) + wfL.dy;
 
-      ctx.save();
-      const canBlur = typeof ctx.filter === 'string';
-      if (canBlur) ctx.filter = `blur(${mix(2.2, 21.0, wfOccl).toFixed(1)}px)`;
-      ctx.drawImage(imgs.wildflowers, fx, fy, fw, fh);
-      if (canBlur) ctx.filter = 'none';
-      ctx.restore();
-
-      // Billowing organic cloud-shadow bank rising with the blurred flowers (NO flat straight horizontal edge!)
+      // 1) Draw solid-cored billowing dark occlusion wall FIRST (blocks white card border & Red X completely!)
       if (wfOccl > 0.02) {
-        const cloudTopY = mix(h * 1.16, h * 0.18, wfOccl);
+        const cloudTopY = mix(h * 1.18, h * 0.24, wfOccl);
+        const crestAlpha = Math.min(1, wfOccl * 2.2);
+
         ctx.save();
-        if (typeof ctx.filter === 'string') ctx.filter = 'blur(26px)';
-        ctx.fillStyle = '#0e0e0a';
+        if (typeof ctx.filter === 'string') ctx.filter = 'blur(24px)';
+        ctx.fillStyle = '#0d0d09';
+        ctx.globalAlpha = crestAlpha;
         const tufts = [
-          [0.08,  0.04, 0.30, 0.22],
-          [0.32, -0.02, 0.28, 0.20],
-          [0.56,  0.03, 0.32, 0.23],
-          [0.82, -0.03, 0.30, 0.21],
-          [0.98,  0.04, 0.26, 0.22]
+          [0.04,  0.02, 0.32, 0.24],
+          [0.24, -0.02, 0.32, 0.24],
+          [0.44, -0.01, 0.34, 0.25],
+          [0.62,  0.01, 0.32, 0.24],
+          [0.80, -0.02, 0.32, 0.24],
+          [0.96,  0.02, 0.30, 0.24]
         ];
         for (let i = 0; i < tufts.length; i++) {
           const [u, dyF, ru, rv] = tufts[i];
-          ctx.globalAlpha = Math.min(1, wfOccl * 1.18);
           ctx.beginPath();
           ctx.ellipse(w * u, cloudTopY + h * dyF + h * 0.16, w * ru, h * rv, 0, 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.restore();
 
-        const og = ctx.createLinearGradient(0, cloudTopY - h * 0.04, 0, h * 1.04);
-        og.addColorStop(0.0, 'rgba(14, 14, 10, 0)');
-        og.addColorStop(0.45, `rgba(14, 14, 10, ${(0.72 * wfOccl).toFixed(3)})`);
-        og.addColorStop(1.0, 'rgba(13, 12, 9, 1.0)');
+        // Tight feathered lip -> 100% SOLID opaque #0d0c09 core (eliminates translucent card-border gap!)
+        const og = ctx.createLinearGradient(0, cloudTopY - h * 0.06, 0, cloudTopY + h * 0.38);
+        og.addColorStop(0.00, 'rgba(13, 13, 9, 0.00)');
+        og.addColorStop(0.30, `rgba(13, 13, 9, ${(0.62 * crestAlpha).toFixed(3)})`);
+        og.addColorStop(0.60, `rgba(13, 13, 9, ${(0.98 * crestAlpha).toFixed(3)})`);
+        og.addColorStop(1.00, 'rgba(13, 12, 9, 1.00)');
         ctx.fillStyle = og;
-        ctx.fillRect(0, Math.max(-h * 0.4, cloudTopY - h * 0.06), w, h * 1.6);
+        ctx.fillRect(0, Math.max(-h * 0.4, cloudTopY - h * 0.08), w, h * 0.52);
+
+        // Guaranteed 100% solid blackout block beneath the feathered lip (no bleed-through anywhere!)
+        ctx.fillStyle = '#0d0c09';
+        ctx.fillRect(0, cloudTopY + h * 0.36, w, h * 2.0);
       }
+
+      // 2) Draw heavily blurred golden-green foreground wildflowers ON TOP of the dark bank (matches REF 1:41.35 -> 1:41.70!)
+      ctx.save();
+      const canBlur = typeof ctx.filter === 'string';
+      if (canBlur) ctx.filter = `blur(${mix(2.2, 19.5, wfOccl).toFixed(1)}px) brightness(${mix(1.0, 0.52, wfOccl).toFixed(2)})`;
+      // Smoothly melt wildflowers into dark forest floor once fully elevated
+      ctx.globalAlpha = 1 - smoother(span(sec, 17.28, 17.62)) * 0.58;
+      ctx.drawImage(imgs.wildflowers, fx, fy, fw, fh);
+      if (canBlur) ctx.filter = 'none';
+      ctx.restore();
 
       if (capture) {
         capture({ id: 'wildflowers', label: 'Wildflowers Foreground', x: w * 0.5 + wfL.dx, y: h * 0.84 + wfL.dy, width: w, height: h * 0.30, visible: true, image: imgs.wildflowers });
@@ -1812,10 +1825,10 @@
       drawSceneA(ctx, w, h, sec, cfg, imgs, pDepth, glow, cam, layerOpts);
     } else if (sec >= 17.60) {
       drawSceneC(ctx, w, h, sec, cfg, imgs, glow, layerOpts);
-    } else if (sec >= 16.65) {
+    } else if (sec >= 16.82) {
       // Measured accelerating vertical camera pan down (dy: -4 -> -8 -> -15 -> -19 px/frame!)
       // Carries Scene B + parallax flowers UP cleanly off top edge into the dark #10100d forest-floor shadow!
-      const pLin = span(sec, 16.65, 17.58);
+      const pLin = span(sec, 16.82, 17.60);
       const panUp = Math.pow(pLin, 1.55); // true accelerating whip-pan curve!
       ctx.fillStyle = '#10100d';
       ctx.fillRect(0, 0, w, h);
