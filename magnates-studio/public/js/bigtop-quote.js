@@ -48,7 +48,60 @@
 
   const span = (t, a, b) => clamp((t - a) / Math.max(0.0001, b - a));
 
-  const PRESETS = ['Full Story (Hero → Quote)', 'Hero Big Top Only', 'Quote Frame Only'];
+  const PRESETS = [
+    'Full Story (Hero → Quote)',
+    'Hero Big Top Only',
+    'Quote Frame Only',
+    'Ada Lovelace — Calculating Engine',
+    'Marie Curie — Radium Laboratory',
+    'Nikola Tesla — Electrical Laboratory'
+  ];
+
+  // Portrait figure presets using the exact same C1 3D PCHIP camera spline motion & reference end composition!
+  const PORTRAIT_PRESETS = {
+    'Ada Lovelace — Calculating Engine': {
+      id: 'ada',
+      bg: root + 'presets/bg-ada.webp',
+      subject: root + 'presets/ada.webp',
+      subtitle: 'The calculating engine',
+      title: 'Ada Lovelace',
+      particleRgb: [255, 224, 152],
+      tintRgba: 'rgba(235, 178, 96, 0.06)',
+      vigRgba: 'rgba(18, 10, 4, 0.42)',
+      subjH: 0.96,
+      subjTop: 0.055,
+      subjX: 0.505,
+      bloomRgb: 'rgba(255, 210, 128, 0.22)'
+    },
+    'Marie Curie — Radium Laboratory': {
+      id: 'curie',
+      bg: root + 'presets/bg-curie.webp',
+      subject: root + 'presets/curie.webp',
+      subtitle: 'The radium laboratory',
+      title: 'Marie Curie',
+      particleRgb: [250, 240, 212],
+      tintRgba: 'rgba(218, 200, 168, 0.05)',
+      vigRgba: 'rgba(16, 13, 10, 0.38)',
+      subjH: 0.97,
+      subjTop: 0.045,
+      subjX: 0.495,
+      bloomRgb: 'rgba(245, 232, 198, 0.18)'
+    },
+    'Nikola Tesla — Electrical Laboratory': {
+      id: 'tesla',
+      bg: root + 'presets/bg-tesla.webp',
+      subject: root + 'presets/tesla.webp',
+      subtitle: 'The electrical laboratory',
+      title: 'Nikola Tesla',
+      particleRgb: [145, 195, 255],
+      tintRgba: 'rgba(72, 118, 235, 0.07)',
+      vigRgba: 'rgba(4, 6, 16, 0.46)',
+      subjH: 0.98,
+      subjTop: 0.032,
+      subjX: 0.495,
+      bloomRgb: 'rgba(120, 168, 255, 0.26)'
+    }
+  };
   const WIPE_DIRS = ['Right to Left', 'Left to Right', 'Top to Bottom', 'Bottom to Top'];
 
   const DEFAULT_QUOTE = [
@@ -359,9 +412,160 @@
     ctx.restore();
   }
 
+  function drawPortraitPreset(ctx, w, h, c, t, pCfg, loadImage) {
+    const validUrl = (v, fallback) => (typeof v === 'string' && v.trim() && v !== 'photo' && v !== 'image') ? v : fallback;
+    const bgImg = loadImage(validUrl(c.btSky, pCfg.bg));
+    const subImg = loadImage(validUrl(c.btShowman, pCfg.subject));
+    const depth = Number(c.btDepth ?? 1.15);
+    const dustAmt = Number(c.btDust ?? 1.0);
+    const wipeSpeed = clamp(Number(c.btWipeSpeed ?? 1.0), 0.35, 3.0);
+    const capture = typeof c.captureImpactLayer === 'function' ? c.captureImpactLayer : null;
+    const layers = c.impactLayers || {};
+
+    // Reuse the EXACT same C1 3D PCHIP camera spline motion (pull-out -> living glide -> subtle push-in settle!)
+    const uCam = clamp(t * Math.max(0.75, Math.min(1.4, wipeSpeed)), 0, 1);
+    const camPan = evalPchip(CAM_K, CAM_PAN, uCam);
+    const camY = evalPchip(CAM_K, CAM_Y, uCam);
+    const camZ = evalPchip(CAM_K, CAM_Z, uCam);
+    const introPull = 1 - Math.pow(1 - span(t, 0.0, 0.14), 2.6);
+
+    ctx.save();
+    ctx.fillStyle = '#090708';
+    ctx.fillRect(0, 0, w, h);
+
+    // 1. Background room (0.50x 2.5D parallax depth — pulls back softly into crisp focus!)
+    const bgEdit = layers['preset-bg'];
+    const bgZoom = mix(1.16, 1.06, introPull) * mix(1.0, 1.05, smoother(uCam)) * (bgEdit?.scale || 1);
+    const bgOx = mix(w * 0.025, -w * 0.025 * depth, camPan) + (bgEdit?.x || 0) * w;
+    const bgOy = camY * h * 0.45 * depth + (bgEdit?.y || 0) * h;
+    ctx.save();
+    if (introPull < 0.96) ctx.filter = `blur(${((1 - introPull) * 4.5).toFixed(1)}px)`;
+    drawCover(ctx, bgImg, w, h, bgZoom, bgOx, bgOy);
+    ctx.restore();
+    if (capture) {
+      capture({ id: 'preset-bg', label: pCfg.subtitle, x: w * 0.5 + bgOx, y: h * 0.5 + bgOy, width: w, height: h, visible: true });
+    }
+
+    // Subtle atmospheric depth wash behind subject
+    ctx.save();
+    ctx.fillStyle = pCfg.tintRgba;
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+
+    // 2. Subject Cutout (1.00x 2.5D parallax depth — smooth rise & gentle living push-in matching reference sheet!)
+    if (subImg && subImg.complete && subImg.naturalWidth) {
+      const sEdit = layers['preset-subject'];
+      const zPulse = mix(1.06, 0.985, introPull) * mix(1.0, 1.045, clamp((camZ - 0.94) / 0.39));
+      const sH = h * pCfg.subjH * zPulse * (sEdit?.scale || 1);
+      const sW = sH * (subImg.naturalWidth / subImg.naturalHeight);
+      const sx = w * (pCfg.subjX + mix(0.055, 0.0, introPull) + mix(0.012, -0.012, camPan)) + (sEdit?.x || 0) * w;
+      const sy = h * (pCfg.subjTop + mix(0.06, 0.0, introPull)) + camY * h * 0.55 + (sEdit?.y || 0) * h;
+
+      // Soft rim halation behind portrait shoulders/head
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = 0.24;
+      ctx.filter = `blur(${Math.max(8, Math.round(h * 0.022))}px) brightness(1.30)`;
+      ctx.drawImage(subImg, sx - sW * 0.5, sy, sW, sH);
+      ctx.restore();
+
+      // Main crisp portrait cutout
+      ctx.save();
+      ctx.drawImage(subImg, sx - sW * 0.5, sy, sW, sH);
+      ctx.restore();
+
+      if (capture) {
+        capture({ id: 'preset-subject', label: pCfg.title, x: sx, y: sy + sH * 0.5, width: sW, height: sH, visible: true, image: subImg });
+      }
+    }
+
+    // 3. Lower-left soft gradient scrim + documentary caption matching reference sheet (`media_1798085591950_276e3d21.jpg`)
+    const lg = ctx.createLinearGradient(0, h * 0.62, 0, h);
+    lg.addColorStop(0, 'rgba(0,0,0,0)');
+    lg.addColorStop(1, 'rgba(0,0,0,0.62)');
+    ctx.fillStyle = lg;
+    ctx.fillRect(0, h * 0.62, w, h * 0.38);
+
+    const subReveal = smoother(span(t, 0.14, 0.32));
+    const titleReveal = smoother(span(t, 0.20, 0.42));
+    const tEdit = layers['preset-caption'];
+    const cx = w * 0.048 + (tEdit?.x || 0) * w;
+    const subY = h * 0.818 + (tEdit?.y || 0) * h;
+    const titleY = h * 0.888 + (tEdit?.y || 0) * h;
+    const subSize = Math.round(h * 0.036 * (tEdit?.scale || 1));
+    const titleSize = Math.round(h * 0.068 * (tEdit?.scale || 1));
+
+    ctx.save();
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    if (subReveal > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = subReveal * 0.88;
+      ctx.filter = subReveal < 0.98 ? `blur(${((1 - subReveal) * 8).toFixed(1)}px)` : 'none';
+      ctx.font = `500 ${subSize}px "Georgia", "Segoe UI", sans-serif`;
+      ctx.fillStyle = '#ece6da';
+      ctx.shadowColor = 'rgba(0,0,0,0.65)';
+      ctx.shadowBlur = 8;
+      ctx.fillText(pCfg.subtitle, cx + (1 - subReveal) * -w * 0.015, subY);
+      ctx.restore();
+    }
+    if (titleReveal > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = titleReveal;
+      ctx.filter = titleReveal < 0.98 ? `blur(${((1 - titleReveal) * 11).toFixed(1)}px)` : 'none';
+      ctx.font = `700 ${titleSize}px "Inter", "Segoe UI", "Helvetica Neue", sans-serif`;
+      ctx.fillStyle = '#ffffff';
+      ctx.shadowColor = pCfg.bloomRgb;
+      ctx.shadowBlur = 16;
+      ctx.fillText(pCfg.title, cx + (1 - titleReveal) * -w * 0.02, titleY);
+      ctx.restore();
+    }
+    ctx.restore();
+
+    if (capture && titleReveal > 0.3) {
+      capture({ id: 'preset-caption', label: 'Caption', x: cx + w * 0.16, y: (subY + titleY) * 0.5, width: w * 0.36, height: h * 0.16, visible: true });
+    }
+
+    // 4. Floating atmospheric dust / electric sparks
+    if (dustAmt > 0.02) {
+      const [pr, pg, pb] = pCfg.particleRgb;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < DUST.length; i++) {
+        const d = DUST[i];
+        const py = (d.y - t * d.speed * 1.1 + 2) % 1;
+        const px = (d.x + Math.sin(t * Math.PI * 2 + d.phase) * 0.02 + d.drift * t + 2) % 1;
+        const alpha = (0.30 + 0.45 * Math.sin(t * Math.PI * 4 + d.phase)) * Math.min(1.4, dustAmt) * 0.55;
+        if (alpha <= 0.02) continue;
+        const r = d.size * (h / 540);
+        const dg = ctx.createRadialGradient(px * w, py * h, 0, px * w, py * h, r * 2.2);
+        dg.addColorStop(0, `rgba(${pr}, ${pg}, ${pb}, ${alpha.toFixed(3)})`);
+        dg.addColorStop(1, `rgba(${pr}, ${pg}, ${pb}, 0)`);
+        ctx.fillStyle = dg;
+        ctx.beginPath();
+        ctx.arc(px * w, py * h, r * 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 5. Soft cinematic vignette
+    const vig = ctx.createRadialGradient(w * 0.5, h * 0.46, w * 0.28, w * 0.5, h * 0.5, w * 0.78);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, pCfg.vigRgba);
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.restore();
+  }
+
   function draw(ctx, w, h, c = {}, time = 0, loadImage) {
     const rawT = clamp(time);
     const preset = PRESETS.includes(c.btPreset) ? c.btPreset : PRESETS[0];
+    if (PORTRAIT_PRESETS[preset]) {
+      drawPortraitPreset(ctx, w, h, c, rawT, PORTRAIT_PRESETS[preset], loadImage);
+      return;
+    }
     const enableIntro = preset === 'Full Story (Hero → Quote)' && (c.btEnableIntro !== 'Off');
     // 0:59.0 -> 1:00.90 (`1.90s` of `11.5s` = normalized `0.165`) plays the MEANS / NECESSARY money-burst intro!
     const introCut = enableIntro ? 0.165 : 0.0;
