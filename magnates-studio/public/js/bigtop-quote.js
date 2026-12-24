@@ -455,34 +455,48 @@
       noise: wipeNoise
     });
 
-    // 4. P.T. Barnum Hero Cutout — ONE continuous unbroken camera glide (zoom-out -> drift -> bottom-left settle, NO stop!)
+    // 4. P.T. Barnum Hero Cutout — curved "zoom-drag" arc (gentle level entry -> staggered zoom-out -> diagonal down-left punch!)
     if (manImg && manImg.complete && manImg.naturalWidth) {
       const manEdit = layers['barnum'];
-      // Zoomed behind his head at intro, continuously pulling back & gently settling larger on bottom-left for the quote
-      const zoomScale = mix(1.18, 1.0, introPull);
-      const baseH = mix(1.03, 1.13, pan) * zoomScale * mix(0.995, 1.025, smooth(t)) * (manEdit?.scale || 1);
+      // Pull out slightly smaller at hero establishing (shows brass buttons & sky), then staggered ~120ms-lagged punch-zoom into close-up!
+      const introZoom = mix(1.18, 0.94, introPull);
+      const scaleLag = preset === 'Quote Frame Only'
+        ? 1
+        : smooth(span(t, Math.max(0.08, panStart - 0.05), Math.min(0.86, panStart + 0.34 / wipeSpeed)));
+      const dragPunch = preset === 'Quote Frame Only' ? 1 : (1 - Math.pow(1 - scaleLag, 2.0));
+      const baseH = introZoom * mix(1.0, 1.24, dragPunch) * mix(0.995, 1.02, smooth(t)) * (manEdit?.scale || 1);
       const mH = h * baseH;
       const mW = mH * (manImg.naturalWidth / manImg.naturalHeight);
-      // Unbroken horizontal arc: right entry -> continuous drift left -> bottom-left resting spot (tiny living micro-drift at hold)
-      const heroEntryX = mix(w * 0.88, w * 0.62, introPull);
+      // Curved path matching the user's red arc: short level glide left -> bending diagonally DOWN & LEFT into bottom-left corner
+      const heroEntryX = mix(w * 0.88, w * 0.61, introPull);
       const holdBreath = Math.sin(t * Math.PI * 0.7) * w * 0.004 * pan;
-      const manCx = mix(heroEntryX, w * 0.235, pan) + holdBreath + (manEdit?.x || 0) * w;
-      // Smooth vertical descent toward the bottom-left corner throughout the entire move
-      const manRise = preset === 'Quote Frame Only' ? 0 : mix(h * 0.10, 0, introPull);
-      const manSink = mix(0, h * 0.048, pan);
-      const manTop = h - mH + h * 0.015 + manRise + manSink + (manEdit?.y || 0) * h;
+      const arcX = Math.sin(pan * Math.PI) * w * 0.032; // slight outward arc so path curves instead of sliding flat
+      const manCx = mix(heroEntryX, w * 0.23, pan) + arcX + holdBreath + (manEdit?.x || 0) * w;
+      // Vertical curve: rises gently on entry, then plunges diagonally DOWN into the bottom-left (`dropArc`)
+      const manRise = preset === 'Quote Frame Only' ? 0 : mix(h * 0.09, -h * 0.015, introPull);
+      const dropArc = Math.pow(pan, 1.38);
+      const manSink = mix(0, h * 0.11, dropArc);
+      const manTop = h - mH + h * 0.005 + manRise + manSink + (manEdit?.y || 0) * h;
       const manLeft = manCx - mW * 0.5;
+      // Subtle organic freehand-drag counter-tilt peaking mid-sweep, settling straight on the quote hold
+      const manTilt = preset === 'Quote Frame Only' ? 0 : Math.sin(pan * Math.PI) * -0.022 + (1 - introPull) * 0.024;
+      const pivotX = manCx;
+      const pivotY = manTop + mH * 0.65;
       // Soft warm golden halation/bloom behind Barnum's sunlit hat rim & coat (After Effects Deep Glow feel!)
       ctx.save();
+      ctx.translate(pivotX, pivotY);
+      if (Math.abs(manTilt) > 0.0004) ctx.rotate(manTilt);
       ctx.globalCompositeOperation = 'screen';
       ctx.globalAlpha = 0.30;
       ctx.filter = `blur(${Math.max(10, Math.round(h * 0.026))}px) brightness(1.42) saturate(1.28)`;
-      ctx.drawImage(manImg, manLeft, manTop, mW, mH);
+      ctx.drawImage(manImg, manLeft - pivotX, manTop - pivotY, mW, mH);
       ctx.restore();
       // Main crisp polished cutout
       ctx.save();
+      ctx.translate(pivotX, pivotY);
+      if (Math.abs(manTilt) > 0.0004) ctx.rotate(manTilt);
       ctx.filter = `brightness(${mix(1.10, 1.12, pan).toFixed(3)}) contrast(1.03) saturate(1.08)`;
-      ctx.drawImage(manImg, manLeft, manTop, mW, mH);
+      ctx.drawImage(manImg, manLeft - pivotX, manTop - pivotY, mW, mH);
       ctx.restore();
       if (capture) {
         capture({ id: 'barnum', label: 'P.T. Barnum', x: manCx, y: manTop + mH * 0.5, width: mW, height: mH, visible: true, image: manImg });
