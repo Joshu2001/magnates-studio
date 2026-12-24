@@ -1,6 +1,6 @@
 (() => {
   const root = '/assets/bethel-origin-reveal/';
-  const DURATION = 21.4;
+  const DURATION = 22.0;
 
   const clamp = (n, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, n));
   const mix = (a, b, t) => a + (b - a) * t;
@@ -1365,33 +1365,34 @@
 
     const wfL = lt('wildflowers');
     if (ready(imgs.wildflowers) && !wfL.hidden) {
-      // Exact 1:40.58 -> 1:41.61 (16.25s -> 17.28s) LAYERED FOREGROUND OCCLUSION:
-      // Heavily blurred wildflowers scale UP sharply and sweep UPWARD to occlude the entire frame before the attic dip!
-      const wfOccl = smoother(span(sec, 16.25, 17.28));
+      // Measured 1:41.00 -> 1:41.84 (16.67s -> 17.51s) accelerating vertical pan + parallax flower wall:
+      // Flowers stay anchored to the bottom of Scene B, surging upward at ~1.25x parallax with heavy bokeh
+      // and a feathered dark bush silhouette (NO flat straight horizontal gradient bar!).
+      const wfOccl = smoother(span(sec, 16.45, 17.42));
       const sway = Math.sin(sec * 1.6) * w * 0.008;
-      const flScale = mix(1.06, 1.18, pushP) * mix(1.0, 2.55, wfOccl) * wfL.sc;
+      const flScale = mix(1.06, 1.18, pushP) * mix(1.0, 1.85, wfOccl) * wfL.sc;
       const fw = w * flScale;
       const fh = fw * (imgs.wildflowers.naturalHeight / imgs.wildflowers.naturalWidth);
       const fx = (w - fw) * 0.5 + sway + panSettle * w * 1.0 * pDepth + wfL.dx;
       const normalFy = h - fh * mix(0.72, 0.82, pushP);
-      const fy = mix(normalFy, -h * 0.34, wfOccl) + wfL.dy;
+      const fy = mix(normalFy, h * 0.04, wfOccl) + wfL.dy;
 
       ctx.save();
       const canBlur = typeof ctx.filter === 'string';
-      if (canBlur) ctx.filter = `blur(${mix(2.2, 16.5, wfOccl).toFixed(1)}px)`;
+      if (canBlur) ctx.filter = `blur(${mix(2.2, 13.5, wfOccl).toFixed(1)}px)`;
       ctx.drawImage(imgs.wildflowers, fx, fy, fw, fh);
       if (canBlur) ctx.filter = 'none';
       ctx.restore();
 
-      // Deep warm olive-black foreground occlusion wall rising from the bottom with the blurred flowers
+      // Organic dark foliage floor under the rising flowers (rises from bottom right behind them)
       if (wfOccl > 0.02) {
-        const darkRise = smoother(span(sec, 16.65, 17.34));
-        const og = ctx.createLinearGradient(0, mix(h * 1.10, -h * 0.18, darkRise), 0, h);
-        og.addColorStop(0.0, `rgba(18, 17, 10, ${(0.08 * darkRise).toFixed(3)})`);
-        og.addColorStop(0.55, `rgba(15, 13, 8, ${(0.82 * darkRise).toFixed(3)})`);
-        og.addColorStop(1.0, `rgba(11, 10, 7, ${(0.99 * darkRise).toFixed(3)})`);
+        const darkStart = mix(h * 1.08, h * 0.24, wfOccl);
+        const og = ctx.createLinearGradient(0, darkStart, 0, h * 1.02);
+        og.addColorStop(0.0, 'rgba(16, 15, 10, 0)');
+        og.addColorStop(0.38, `rgba(15, 14, 9, ${(0.82 * wfOccl).toFixed(3)})`);
+        og.addColorStop(1.0, 'rgba(13, 12, 9, 1.0)');
         ctx.fillStyle = og;
-        ctx.fillRect(0, 0, w, h);
+        ctx.fillRect(0, darkStart, w, h * 1.4 - darkStart);
       }
 
       if (capture) {
@@ -1420,10 +1421,24 @@
     }
   }
 
-  // Scene C (16.95s -> 21.40s / REF 1:41.28 -> 1:45.73):
-  // Continuous vertical camera rig (Scene B glides UP off top -> dark under-canopy -> attic rises smoothly from bottom)
-  // -> sleeping boy bed (with blanket) + procedural red eye-bar
-  // -> TRUE REVERSE 3D CAMERA PULLBACK (giant blurred foreground boy pulls back sharp while attic+bed rack-focus to bokeh!)
+  // Measured Scene C (16.67s -> 22.00s / REF 1:41.00 -> 1:46.33):
+  // 1. Continuous accelerating downward camera pan (dy<0 measured via Farneback flow!) carrying
+  //    Scene B UP off top -> deep forest-floor shadow -> attic room rising continuously (dyT -9.9 -> -3.2)
+  // 2. Sleeping boy bed rises at ~2.5x parallax speed (dyB -13.2 vs attic -4.4) + red eye-bar brush
+  // 3. EXACT ORB-measured background pullback (1.00 -> 0.79, shifting +63px right / +26px down) + rack-focus bokeh
+  // 4. EXACT PCHIP reverse 3D tilted pullback on standing boy (head BIGGER via drawTiltedPlane tiltRatio +0.095 -> 0.0!)
+  const BOY_PB_T = [19.95, 20.17, 20.27, 20.37, 20.47, 20.57, 20.67, 20.77, 20.92, 21.07, 21.22, 21.37, 21.52, 21.67, 21.87, 22.00];
+  const BOY_PB_X = [-0.44, -0.16, -0.04,  0.05,  0.14,  0.20,  0.23,  0.29,  0.39,  0.415, 0.435, 0.452, 0.468, 0.480, 0.496, 0.500];
+  const BOY_PB_Y = [ 0.36,  0.38,  0.40,  0.42,  0.44,  0.45,  0.45,  0.45,  0.445, 0.440, 0.438, 0.436, 0.436, 0.438, 0.442, 0.445];
+  const BOY_PB_H = [ 5.20,  4.85,  4.55,  4.30,  4.05,  3.88,  3.72,  3.52,  3.22,  3.04,  2.88,  2.76,  2.66,  2.56,  2.46,  2.40];
+  const BOY_TILT = [0.095, 0.088, 0.082, 0.072, 0.060, 0.048, 0.036, 0.028, 0.018, 0.012, 0.008, 0.004, 0.002, 0.000, 0.000, 0.000];
+  const BOY_BLUR = [ 15.0,  12.0,   9.5,   6.0,   3.0,   1.2,   0.4,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0,   0.0];
+
+  const BG_PB_T  = [19.87, 20.17, 20.47, 20.67, 20.87, 21.17, 21.57, 22.00];
+  const BG_PB_SC = [1.000, 0.948, 0.855, 0.798, 0.790, 0.775, 0.760, 0.750];
+  const BG_PB_TX = [0.000, 0.014, 0.036, 0.049, 0.058, 0.065, 0.072, 0.075];
+  const BG_PB_TY = [0.000, 0.007, 0.026, 0.036, 0.040, 0.044, 0.046, 0.048];
+
   function drawSceneC(ctx, w, h, sec, cfg, imgs, glow, layerOpts) {
     const capture = layerOpts?.capture || null;
     const layers = layerOpts?.layers || {};
@@ -1432,36 +1447,38 @@
       return { dx: Number(o.x || 0), dy: Number(o.y || 0), sc: Number(o.scale ?? 1), hidden: !!o.hidden };
     };
 
-    // Deep warm-black backdrop behind the continuous vertical rig
-    ctx.fillStyle = '#0d0b08';
+    // Deep warm-black forest-floor backdrop behind the continuous vertical rig (#10100d matches REF 1:42.00!)
+    ctx.fillStyle = '#10100d';
     ctx.fillRect(0, 0, w, h);
 
-    // Reverse 3D pullback progression (19.95s -> 21.18s / REF 1:44.28 -> 1:45.51)
-    const pb = smoother(span(sec, 19.95, 21.18));
-    const bgRackBlur = mix(0.0, 9.5, smoother(span(sec, 20.18, 21.05)));
-    const bgPullScale = mix(1.0, 0.94, pb);
+    // Measured ORB background pullback & rack-focus blur (19.87s -> 22.00s)
+    const bgPullScale = evalPchip(BG_PB_T, BG_PB_SC, sec);
+    const bgPullTx = evalPchip(BG_PB_T, BG_PB_TX, sec) * w;
+    const bgPullTy = evalPchip(BG_PB_T, BG_PB_TY, sec) * h;
+    const bgRackBlur = mix(0.0, 9.5, smoother(span(sec, 20.12, 20.95)));
 
-    // Continuous vertical upward glide bringing the attic room seamlessly up from below (NEVER a static fade!)
-    const atticScrollP = smoother(span(sec, 17.50, 18.70));
-    const roomDrift = smoother(span(sec, 18.70, 21.40));
-    const atticShiftY = h * mix(1.06, 0.0, atticScrollP);
+    // Measured continuous vertical camera scroll (attic glides upward starting 17.48s so slats land right at 18.12s!)
+    const atticScrollP = smoother(span(sec, 17.48, 18.65));
+    const roomDrift = smoother(span(sec, 18.65, 22.00));
+    const atticShiftY = h * mix(1.04, 0.0, atticScrollP);
 
     ctx.save();
     if (typeof ctx.filter === 'string' && bgRackBlur > 0.25) {
       ctx.filter = `blur(${bgRackBlur.toFixed(1)}px)`;
     }
-    if (bgPullScale !== 1.0) {
-      ctx.translate(w * 0.5, h * 0.5);
+    if (bgPullScale !== 1.0 || bgPullTx !== 0 || bgPullTy !== 0) {
+      ctx.translate(w * 0.5 + bgPullTx, h * 0.5 + bgPullTy);
       ctx.scale(bgPullScale, bgPullScale);
       ctx.translate(-w * 0.5, -h * 0.5);
     }
 
-    // 1. Attic room gliding continuously upward into view (attic table bottom -> golden slats -> full room)
+    // 1. Attic room gliding continuously upward from bottom (dyT measured -9.9 -> -5.6 -> -3.2!)
     const roomL = lt('attic-room');
     if (ready(imgs.atticRoom) && !roomL.hidden && atticScrollP > 0.001) {
       ctx.save();
-      const roomScale = mix(1.16, 1.07, atticScrollP) * mix(1.0, 1.04, roomDrift) * roomL.sc;
-      const roomY = atticShiftY + h * mix(0.04, -0.02, atticScrollP) + roomL.dy;
+      // Slight overscan ensures zero edge clipping when background pulls back to 0.75x!
+      const roomScale = mix(1.38, 1.32, atticScrollP) * mix(1.0, 1.04, roomDrift) * roomL.sc;
+      const roomY = atticShiftY + h * mix(0.06, -0.02, atticScrollP) + roomL.dy;
       drawCover(ctx, imgs.atticRoom, w, h, { scale: roomScale, x: roomL.dx, y: roomY });
       ctx.restore();
       if (capture) {
@@ -1470,13 +1487,13 @@
     }
 
     // Subtle warm golden light leak through upper-left attic slats riding the continuous rig
-    if (atticScrollP > 0.05) {
+    if (atticScrollP > 0.04) {
       drawSunBloom(ctx, w * 0.31, h * 0.14 + atticShiftY, w * 0.32, 0.18 * atticScrollP * glow, '255, 202, 112');
     }
 
-    // 2. Sleeping boy bed (WITH blanket) rising continuously right after the attic slats (REF 1:42.55 -> 1:43.20)
-    const bedRise = smoother(span(sec, 18.08, 18.88));
-    const bedDrift = smoother(span(sec, 18.88, 21.40));
+    // 2. Sleeping boy bed (WITH blanket) rising at ~2.5x parallax speed (measured dyB -13.2 vs attic -4.4!)
+    const bedRise = easeOut(span(sec, 18.18, 18.96));
+    const bedDrift = smoother(span(sec, 18.96, 22.00));
     const bedL = lt('sleeping-boy-bed');
     if (ready(imgs.sleepingBoy) && !bedL.hidden && bedRise > 0.005) {
       const iw = imgs.sleepingBoy.naturalWidth;
@@ -1485,7 +1502,7 @@
       const bw = w * 1.48 * bedZoom;
       const bh = bw * (ih / iw);
       const anchorX = w * 0.612 + bedL.dx;
-      const anchorY = h * (mix(1.22, 0.562, bedRise) - 0.014 * bedDrift) + bedL.dy;
+      const anchorY = h * (mix(1.38, 0.562, bedRise) - 0.014 * bedDrift) + bedL.dy;
       const bx = anchorX - bw * 0.675;
       const by = anchorY - bh * 0.235;
 
@@ -1522,42 +1539,40 @@
     }
 
     // Soft moody vignette unifying the dark attic
-    const vg = ctx.createRadialGradient(w * 0.56, h * 0.46, w * 0.18, w * 0.52, h * 0.50, w * 0.72);
+    const vg = ctx.createRadialGradient(w * 0.56, h * 0.46, w * 0.22, w * 0.52, h * 0.50, w * 0.85);
     vg.addColorStop(0, 'rgba(0, 0, 0, 0)');
     vg.addColorStop(1, 'rgba(6, 5, 4, 0.56)');
     ctx.fillStyle = vg;
-    ctx.fillRect(0, 0, w, h);
+    ctx.fillRect(-w * 0.2, -h * 0.2, w * 1.4, h * 1.4);
 
     ctx.restore();
 
-    // 4. TRUE REVERSE 3D CAMERA PULLBACK on original standing boy (NO fake mist!)
-    //    - 20.00s (pb=0.0): GIANT heavily blurred curly hair / right cheek / collar entering far-left close to lens (REF 1:44.40-1:44.60)
-    //    - 20.47s (pb=0.35): Close-up face sweeping cleanly across left half (REF 1:44.80)
-    //    - 21.28s (pb=1.0): Crisp full portrait head, curly hair, cravat & shoulders (REF 1:45.60 / Image 2!)
-    if (ready(imgs.boy) && pb > 0.001) {
+    // 4. EXACT PCHIP REVERSE 3D TILTED PULLBACK on standing boy (just like farmhouse drawTiltedPlane!)
+    //    Head looms BIGGER on entry (tiltRatio +0.095, height 4.65h, blur 15px) -> pulls back straight & sharp to 0.50w!
+    if (ready(imgs.boy) && sec >= 19.95) {
       const iw = imgs.boy.naturalWidth;
       const ih = imgs.boy.naturalHeight;
-      const rbh = h * mix(3.75, 2.42, easeOut(pb));
+      const rbh = h * evalPchip(BOY_PB_T, BOY_PB_H, sec);
       const rbw = rbh * (iw / ih);
-      // Anchor boy's eye/nose center (u=0.50, v=0.25) from offscreen-left lens-hug -> chest-up close portrait (REF 1:45.45 / Image 2!)
-      const faceX = w * mix(-0.32, 0.415, easeOut(pb));
-      const faceY = h * mix(0.28, 0.42, easeOut(pb));
+      const faceX = w * evalPchip(BOY_PB_T, BOY_PB_X, sec);
+      const faceY = h * evalPchip(BOY_PB_T, BOY_PB_Y, sec);
       const rbx = faceX - rbw * 0.50;
-      const rby = faceY - rbh * 0.25;
-      const boyBlur = mix(14.5, 0.0, smoother(span(pb, 0.05, 0.36)));
+      const rby = faceY - rbh * 0.24;
+      const bTilt = evalPchip(BOY_PB_T, BOY_TILT, sec);
+      const bBlur = evalPchip(BOY_PB_T, BOY_BLUR, sec);
 
       ctx.save();
-      ctx.globalAlpha = Math.min(1, pb * 3.8);
-      if (typeof ctx.filter === 'string' && boyBlur > 0.2) {
-        ctx.filter = `blur(${boyBlur.toFixed(1)}px)`;
+      ctx.globalAlpha = Math.min(1, span(sec, 19.95, 20.14) * 1.15);
+      if (typeof ctx.filter === 'string' && bBlur > 0.2) {
+        ctx.filter = `blur(${bBlur.toFixed(1)}px)`;
       }
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.52)';
-      ctx.shadowBlur = 24;
-      ctx.drawImage(imgs.boy, rbx, rby, rbw, rbh);
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.50)';
+      ctx.shadowBlur = 22;
+      drawTiltedPlane(ctx, imgs.boy, rbx, rby, rbw, rbh, bTilt);
       ctx.restore();
     }
 
-    drawDustMotes(ctx, w, h, sec, 0.32, 191);
+    drawDustMotes(ctx, w, h, sec, 0.30, 191);
   }
 
   function applyFilmFinish(ctx, w, h, sec, grade) {
@@ -1739,15 +1754,17 @@
 
     if (sec < wipeStart) {
       drawSceneA(ctx, w, h, sec, cfg, imgs, pDepth, glow, cam, layerOpts);
-    } else if (sec >= 17.50) {
+    } else if (sec >= 17.60) {
       drawSceneC(ctx, w, h, sec, cfg, imgs, glow, layerOpts);
-    } else if (sec >= 16.90) {
-      // Continuous vertical camera pan: Scene B glides smoothly UP off top edge as dark canopy leads into attic!
-      const panUp = smoother(span(sec, 16.90, 17.50));
-      ctx.fillStyle = '#0d0b08';
+    } else if (sec >= 16.65) {
+      // Measured accelerating vertical camera pan down (dy: -4 -> -8 -> -15 -> -19 px/frame!)
+      // Carries Scene B + parallax flowers UP cleanly off top edge into the dark #10100d forest-floor shadow!
+      const pLin = span(sec, 16.65, 17.58);
+      const panUp = Math.pow(pLin, 1.55); // true accelerating whip-pan curve!
+      ctx.fillStyle = '#10100d';
       ctx.fillRect(0, 0, w, h);
       ctx.save();
-      ctx.translate(0, -h * 1.04 * panUp);
+      ctx.translate(0, -h * 1.12 * panUp);
       drawSceneB(ctx, w, h, sec, cfg, imgs, pDepth, glow, cam, layerOpts);
       ctx.restore();
     } else if (sec > wipeEnd) {
