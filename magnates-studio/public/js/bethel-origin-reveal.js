@@ -904,8 +904,10 @@
     //  - Far-left strip (0..0.11w) stays warm sunlit golden-green; upper-right sky/cow stay clean!
     const sweepRL = smoother(span(sec, 10.75, 12.65));
     const sweepDown = smoother(span(sec, 11.45, 13.55));
+    // Subtle secondary sweep emerging from behind the boy -> RIGHT (lower grass, cow cheek/neck & upper-right wispy puff)
+    const sweepLR = smoother(span(sec, 11.25, 13.30));
     const brushFade = 1 - smooth(span(sec, 14.30, 15.10));
-    if ((sweepRL > 0.01 || sweepDown > 0.01) && brushFade > 0.01) {
+    if ((sweepRL > 0.01 || sweepDown > 0.01 || sweepLR > 0.01) && brushFade > 0.01) {
       const y0 = cy - ch * 0.5;
       const sw = 512;
       const sh = Math.max(128, Math.round(sw * ch / Math.max(1, cw)));
@@ -994,30 +996,34 @@
         dab(tipFieldL + 0.09, dropV - 0.04, 0.12 * sweepDown + 0.01, 0.14 * sweepDown + 0.03, -0.06, 0.84 * sweepDown);
         dab(0.36, dropV, 0.16, 0.16 * sweepDown + 0.02, 0.05, 0.92 * sweepDown);
 
-        // Subtle downward-right shadow bleed off boy's right shoulder toward grass beneath cow's chin (user arrow #3!)
-        dab(mix(0.50, 0.62, sweepDown), mix(0.68, 0.88, sweepDown), 0.13 * sweepDown + 0.02, 0.18 * sweepDown + 0.02, 0.36, 0.62 * sweepDown);
+        // Missing BACK LEFT -> RIGHT sweep behind the boy (user's 3 right-side arrows!):
+        //  1. Lower-right shadow tail peeking past the boy's coat sleeve across the grass under the cow's chin
+        dab(mix(0.50, 0.74, sweepLR), mix(0.75, 0.87, sweepLR), 0.19 * sweepLR + 0.02, 0.125 * sweepLR + 0.02, 0.18, 0.96 * sweepLR);
+        //  2. Mid-right diagonal shadow sweep from behind the boy's collar up-right across the cow's snout/cheek area
+        dab(mix(0.50, 0.67, sweepLR), mix(0.59, 0.45, sweepLR), 0.155 * sweepLR + 0.02, 0.105 * sweepLR + 0.02, -0.44, 0.76 * sweepLR);
       }
 
-      // Soften outer edges with an explicit feathered erase over the cow's head/face & upper-right sky
+      // Soften outer edges with an explicit feathered erase over the cow's upper backlit sky gap
+      // (while preserving the subtle back L->R sweep along the cow's cheek/chin!)
       // AND keep the far-left golden crop (u = 0..0.115) sunlit!
       mctx.filter = 'none';
       mctx.globalCompositeOperation = 'destination-out';
 
-      // Erase hard right bleed over cow head/snout/backlit sky (ZERO cut across cow!)
-      const rErase = mctx.createLinearGradient(sx(0.47), 0, sx(0.66), 0);
+      // Erase only upper-right backlit sky so the cow's back-right stays bright cream & NO hard cut appears
+      const rErase = mctx.createLinearGradient(sx(0.56), 0, sx(0.84), 0);
       rErase.addColorStop(0.0, 'rgba(0,0,0,0)');
-      rErase.addColorStop(0.55, 'rgba(0,0,0,0.45)');
-      rErase.addColorStop(1.0, 'rgba(0,0,0,1)');
+      rErase.addColorStop(0.62, 'rgba(0,0,0,0.44)');
+      rErase.addColorStop(1.0, 'rgba(0,0,0,0.90)');
       mctx.fillStyle = rErase;
-      mctx.fillRect(sx(0.47), 0, sx(0.54), sy(0.72));
+      mctx.fillRect(sx(0.56), 0, sx(0.45), sy(0.40));
 
-      // Gentle radial punch keeping bright backlit gap right between boy's right cheek & cow nose clean
-      const cowGap = mctx.createRadialGradient(sx(0.62), sy(0.40), sw * 0.02, sx(0.62), sy(0.40), sw * 0.22);
-      cowGap.addColorStop(0.0, 'rgba(0,0,0,1)');
-      cowGap.addColorStop(0.65, 'rgba(0,0,0,0.85)');
+      // Gentle radial punch keeping bright cream backlit halo between boy's right cheek & cow forehead clean
+      const cowGap = mctx.createRadialGradient(sx(0.64), sy(0.24), sw * 0.015, sx(0.64), sy(0.24), sw * 0.145);
+      cowGap.addColorStop(0.0, 'rgba(0,0,0,0.92)');
+      cowGap.addColorStop(0.60, 'rgba(0,0,0,0.62)');
       cowGap.addColorStop(1.0, 'rgba(0,0,0,0)');
       mctx.fillStyle = cowGap;
-      mctx.fillRect(sx(0.40), sy(0.04), sx(0.60), sy(0.72));
+      mctx.fillRect(sx(0.48), sy(0.02), sx(0.40), sy(0.40));
 
       // Keep far-left golden sunlit meadow strip (u = 0..0.105) softly preserved
       const lErase = mctx.createLinearGradient(sx(0.04), 0, sx(0.185), 0);
@@ -1043,30 +1049,29 @@
       ctx.globalAlpha = 0.94 * brushFade;
       ctx.drawImage(scratchSweep, x0, y0, cw, ch);
 
-      // Soft fanned dry-brush charcoal/umber wing cloud EXCLUSIVELY behind boy's upper-left hair/sky
-      // (Matches REF 1:36.10 -> 1:37.50: dense feathered diagonal wing + lower wispy horizon smear, zero right rays!)
+      // Cohesive organic dry-brush charcoal/umber wing behind boy's upper-left hair/sky
+      // (Pass 2: unified dark brush body + irregular clustered torn tips — NO uniform peacock-fan rays!)
       if (sweepRL > 0.04) {
-        const wingX = cx - cw * mix(0.06, 0.145, sweepRL);
-        const wingY = cy - ch * mix(0.16, 0.255, sweepRL);
+        const wingX = cx - cw * mix(0.045, 0.118, sweepRL);
+        const wingY = cy - ch * mix(0.145, 0.215, sweepRL);
 
-        // Layer A: Dense organic charcoal-umber feathered wing mass (replaces thin straight stripes)
+        // A) Organic sculpted charcoal-umber wing silhouette (blurred enough to blend, tight enough to keep wing shape)
         ctx.save();
-        ctx.globalAlpha = 0.72 * sweepRL * brushFade;
-        if (typeof ctx.filter === 'string') ctx.filter = 'blur(9px)';
-        ctx.fillStyle = '#23180f';
-        const wingBlobs = [
-          [0.00, 0.00, 0.095, 0.110, -0.45, 0.92],
-          [-0.042, -0.055, 0.072, 0.088, -0.78, 0.85],
-          [-0.078, -0.025, 0.068, 0.062, -0.30, 0.72],
-          [0.036, 0.028, 0.078, 0.075, -0.18, 0.68],
-          // Lower horizontal-left dry-brush smear hovering above the horizon trees
-          [-0.105, 0.115, 0.092, 0.036, 0.28, 0.62],
-          [-0.145, 0.100, 0.065, 0.026, 0.34, 0.48]
+        if (typeof ctx.filter === 'string') ctx.filter = 'blur(5.4px)';
+        ctx.fillStyle = '#241a10';
+        const bodyMass = [
+          [0.015,  0.005, 0.088, 0.098, -0.46, 0.78],
+          [-0.036, -0.046, 0.064, 0.082, -0.78, 0.72],
+          [0.048, -0.042, 0.048, 0.068, -0.18, 0.62],
+          [-0.068,  0.018, 0.058, 0.050, -0.22, 0.56],
+          // Separated lower-left wispy smear hovering above the horizon trees
+          [-0.095,  0.140, 0.086, 0.028,  0.32, 0.46],
+          [-0.148,  0.116, 0.056, 0.020,  0.38, 0.36]
         ];
-        for (let b = 0; b < wingBlobs.length; b++) {
-          const [dxF, dyF, rxF, ryF, rot, aF] = wingBlobs[b];
+        for (let b = 0; b < bodyMass.length; b++) {
+          const [dxF, dyF, rxF, ryF, rot, aF] = bodyMass[b];
           ctx.save();
-          ctx.globalAlpha = 0.72 * aF * sweepRL * brushFade;
+          ctx.globalAlpha = aF * sweepRL * brushFade;
           ctx.translate(wingX + cw * dxF * sweepRL, wingY + ch * dyF * sweepRL);
           ctx.rotate(rot);
           ctx.beginPath();
@@ -1076,24 +1081,65 @@
         }
         ctx.restore();
 
-        // Layer B: Soft tapered dry-brush feather tips sweeping up-left & mid-left (authentic paint-edge breakup)
-        const inkRays = [
-          [-2.30, 0.21, 0.085],
-          [-2.52, 0.25, 0.096],
-          [-2.78, 0.23, 0.068],
-          [-2.94, 0.20, 0.044]
+        // B) Clustered irregular torn dry-brush tips (Pass 3: softer melt, shorter top strokes so zero bars cross bright sky!)
+        const tornTips = [
+          // Main upper-left crown tuft
+          [-1.98, 0.145, 0.044, -0.010, -0.036, 17],
+          [-2.30, 0.195, 0.056, -0.026, -0.020, 33],
+          [-2.42, 0.225, 0.040, -0.034, -0.010, 51],
+          [-2.58, 0.190, 0.048, -0.042,  0.006, 67],
+          // Lower-left drifting horizon streaks (gap below main wing!)
+          [-2.80, 0.205, 0.030, -0.050,  0.068, 91],
+          [-2.94, 0.175, 0.022, -0.064,  0.092, 119]
         ];
         ctx.save();
-        ctx.globalAlpha = 0.36 * sweepRL * brushFade;
-        if (typeof ctx.filter === 'string') ctx.filter = 'blur(5.2px)';
-        ctx.fillStyle = '#1c130b';
-        for (let r = 0; r < inkRays.length; r++) {
-          const [ang, lenF, thF] = inkRays[r];
+        if (typeof ctx.filter === 'string') ctx.filter = 'blur(3.6px)';
+        for (let r = 0; r < tornTips.length; r++) {
+          const [ang, lenF, thF, oxF, oyF, sd] = tornTips[r];
           const rayLen = cw * lenF * (0.30 + 0.70 * sweepRL);
-          const ax = cx - cw * 0.055;
-          const ay = cy - ch * (r >= 2 ? 0.12 : 0.18);
-          drawRoughBrushStroke(ctx, ax, ay, ax + Math.cos(ang) * rayLen, ay + Math.sin(ang) * rayLen, ch * thF, sweepRL, 210 + r * 19);
+          const ax = wingX + cw * oxF;
+          const ay = wingY + ch * oyF;
+          ctx.globalAlpha = (r < 4 ? 0.50 : 0.34) * sweepRL * brushFade;
+          ctx.fillStyle = r % 2 === 0 ? '#1e150c' : '#2a1e13';
+          drawRoughBrushStroke(ctx, ax, ay, ax + Math.cos(ang) * rayLen, ay + Math.sin(ang) * rayLen, ch * thF, sweepRL, sd);
         }
+        ctx.restore();
+      }
+
+      // Visible BACK LEFT -> RIGHT sweep puff hugging top border above cow's horns + diagonal trailing wisps (user arrows #2 & #3!)
+      if (sweepLR > 0.04) {
+        const rxBase = cx + cw * mix(0.18, 0.34, sweepLR);
+        const ryBase = cy - ch * mix(0.30, 0.425, sweepLR);
+        ctx.save();
+        if (typeof ctx.filter === 'string') ctx.filter = 'blur(8.0px)';
+        ctx.fillStyle = '#312316';
+        ctx.globalAlpha = 0.40 * sweepLR * brushFade;
+        ctx.beginPath();
+        ctx.ellipse(rxBase, ryBase, Math.max(2, cw * 0.095 * sweepLR), Math.max(2, ch * 0.046 * sweepLR), -0.30, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Airy diagonal whisper streaks trailing up-right above the cow's horn
+        ctx.save();
+        if (typeof ctx.filter === 'string') ctx.filter = 'blur(3.2px)';
+        ctx.fillStyle = '#2c1f13';
+        ctx.globalAlpha = 0.28 * sweepLR * brushFade;
+        const rStart = cx + cw * 0.16;
+        const rYStart = cy - ch * 0.24;
+        drawRoughBrushStroke(ctx, rStart, rYStart, rStart + cw * 0.23 * sweepLR, rYStart - ch * 0.20 * sweepLR, ch * 0.026, sweepLR, 401);
+        drawRoughBrushStroke(ctx, rStart + cw * 0.05, rYStart - ch * 0.02, rStart + cw * 0.21 * sweepLR, rYStart - ch * 0.16 * sweepLR, ch * 0.017, sweepLR, 427);
+        ctx.restore();
+
+        // Subtle mid-right trailing warm-umber veil sweeping behind the boy's collar toward cow's muzzle (user arrow #2!)
+        ctx.save();
+        if (typeof ctx.filter === 'string') ctx.filter = 'blur(8.5px)';
+        ctx.fillStyle = '#2b1e12';
+        ctx.globalAlpha = 0.30 * sweepLR * brushFade;
+        const mX = cx + cw * mix(0.06, 0.185, sweepLR);
+        const mY = cy + ch * mix(0.12, 0.02, sweepLR);
+        ctx.beginPath();
+        ctx.ellipse(mX, mY, Math.max(2, cw * 0.115 * sweepLR), Math.max(2, ch * 0.070 * sweepLR), -0.42, 0, Math.PI * 2);
+        ctx.fill();
         ctx.restore();
       }
 
