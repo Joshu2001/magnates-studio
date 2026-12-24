@@ -997,13 +997,21 @@
       if (!pop) {
         pop = document.createElement('div');
         pop.id = 'rg-bo-quick-editor';
-        // Calm 60-30-10 neutral floating popover (no unrequested neon/purple spam)
-        pop.style.cssText = 'position:fixed;z-index:20000;min-width:236px;max-width:280px;background:#14131c;border:1px solid #262332;border-radius:10px;padding:10px 12px;color:#eae7f2;font:12px/1.35 system-ui,-apple-system,sans-serif;box-shadow:0 12px 32px rgba(0,0,0,0.72);display:flex;flex-direction:column;gap:8px;';
+        // Calm 60-30-10 neutral floating popover ABOVE Studio modal (99999-100060) & toolbar (100045)!
+        pop.style.cssText = 'position:fixed;z-index:100200;min-width:236px;max-width:280px;background:#14131c;border:1px solid #262332;border-radius:10px;padding:10px 12px;color:#eae7f2;font:12px/1.35 system-ui,-apple-system,sans-serif;box-shadow:0 12px 32px rgba(0,0,0,0.72);display:flex;flex-direction:column;gap:8px;';
         for (const evName of ['pointerdown', 'mousedown', 'click']) {
           pop.addEventListener(evName, ev => ev.stopPropagation());
         }
         document.body.appendChild(pop);
         window.addEventListener('keydown', ev => { if (ev.key === 'Escape') { document.getElementById('rg-bo-quick-editor')?.remove(); } });
+        document.addEventListener('pointerdown', ev => {
+          const el = document.getElementById('rg-bo-quick-editor');
+          if (!el) return;
+          const t = ev.target;
+          if (!t || typeof t.closest !== 'function') return;
+          if (t.closest('#rg-bo-quick-editor') || t.closest('#tpl-modal-preview-canvas-box') || t.closest('.rg-ctx-toolbar')) return;
+          el.remove();
+        });
       }
       pop.style.display = 'flex';
       const curCfg = settings(id) || {};
