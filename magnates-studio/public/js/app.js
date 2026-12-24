@@ -28381,6 +28381,21 @@ const EFFECT_TEMPLATES_DATA = [
     previewGradient: 'linear-gradient(130deg, #451a03, #b45309)'
   },
   {
+    id: 'bethel-origin-reveal',
+    title: 'Cloud-to-Meadow Origin 2.5D',
+    category: 'Cinematic',
+    origCategory: 'Cinematic',
+    badge: '2.5D Origin',
+    difficulty: 'Editable',
+    timeToApply: '8.2 sec',
+    duration: 8.2,
+    previewDuration: 8.2,
+    description: 'Sunlit moody clouds with a glowing handwritten year tilt down onto a 1810 farmhouse scene, then sweep behind a dark oak tree wipe into a sunlit wildflower portrait.',
+    tags: ['Clouds', 'Cutout', '2.5D', 'Tree Wipe', 'Origin', 'Year', 'Documentary'],
+    defaultImage: '/assets/bethel-origin-reveal/preview.webp',
+    previewGradient: 'linear-gradient(130deg, #2b323b, #c89d46)'
+  },
+  {
     id: 'sky-drop-report',
     title: 'Sky Drop Report',
     category: 'Intro',

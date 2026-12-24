@@ -167,6 +167,7 @@
       viewOriginX:draft.viewOriginX ?? .5, viewOriginY:draft.viewOriginY ?? .5 });
   }
   function sceneDuration(id, base = 2) {
+    if (id === 'bethel-origin-reveal') return window.BethelOriginReveal?.duration || 8.2;
     if (id === 'circus-bigtop-quote') return window.BigTopQuote?.duration || 9.5;
     if (id === 'freak-show-phoenix-rise') return window.PhoenixRise?.duration || 5.5;
     if (id === 'freak-show-circus-25d') {
@@ -190,7 +191,7 @@
     return c.reveal === 'Left slide' ? Math.max(base, 2 * c.revealAt + c.revealTime + .25) : base;
   }
   function syncDuration(id, root) {
-    if (!root || ![punch, 'tension-text', 'flash-frame', 'paper-cutout-transitions', 'mask-reveal', 'freak-show-circus-25d', 'freak-show-phoenix-rise', 'circus-bigtop-quote'].includes(id)) return;
+    if (!root || ![punch, 'tension-text', 'flash-frame', 'paper-cutout-transitions', 'mask-reveal', 'freak-show-circus-25d', 'freak-show-phoenix-rise', 'circus-bigtop-quote', 'bethel-origin-reveal'].includes(id)) return;
     const duration = sceneDuration(id, id === 'paper-cutout-transitions' ? 1 : id === 'tension-text' ? 3 : 2);
     root.dataset.duration = duration;
     if (window.topCustomizerState) window.topCustomizerState.duration = duration;
@@ -618,7 +619,7 @@
     root.className = 'motion-template-effect';
     root.dataset.effect = tpl.id;
     root.dataset.duration = String(tpl.previewDuration || parseFloat(tpl.timeToApply) || 2);
-    if (['paper-cutout-transitions', 'freak-show-circus-25d', 'freak-show-phoenix-rise', 'circus-bigtop-quote'].includes(tpl.id)) {
+    if (['paper-cutout-transitions', 'freak-show-circus-25d', 'freak-show-phoenix-rise', 'circus-bigtop-quote', 'bethel-origin-reveal'].includes(tpl.id)) {
       root.dataset.duration = sceneDuration(tpl.id, Number(root.dataset.duration));
     }
     const media = [punch, mono].includes(tpl.id) ? tpl.defaultImage : tpl.secondaryImage || tpl.defaultImage;
@@ -1088,7 +1089,7 @@
         canvas.style.background=c.sceneBackdrop==='Black preview'?'#000':'';
         const fly = window.EditorialFlythrough?.fields[id] && host.id === 'tpl-modal-preview-stage';
         if (fly && window.topCustomizerState?.isPlaying) root.flyCamera = null;
-        const impact = (id === 'color-impact' || id === 'background-handoff' || id === 'alpine-scale-story' || id === 'cinematic-parallax-reveal' || id === 'freak-show-phoenix-rise' || id === 'circus-bigtop-quote' || (id === 'freak-show-circus-25d' && c.freakScene === window.PhoenixRise?.scene)) && canvas.closest('#tpl-modal-preview-stage');
+        const impact = (id === 'color-impact' || id === 'background-handoff' || id === 'alpine-scale-story' || id === 'cinematic-parallax-reveal' || id === 'freak-show-phoenix-rise' || id === 'circus-bigtop-quote' || id === 'bethel-origin-reveal' || (id === 'freak-show-circus-25d' && c.freakScene === window.PhoenixRise?.scene)) && canvas.closest('#tpl-modal-preview-stage');
         if (impact) root.impactFrame = [];
         const frame = renderer(id).draw(ctx,canvas.width,canvas.height,root.motionTemplate,
           fly ? {...c, flyLayers:root.flyDragLayers || c.flyLayers, liveCamera: root.flyCamera, inspectZoom: root.flyZoom, selectedLayer: root.flySelected} : impact
