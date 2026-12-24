@@ -21,6 +21,9 @@
 
   const stageFields = [
     ['btPreset', 'Scene preset', PRESETS],
+    ['btEnableIntro', '0:59 Money burst intro', ['On', 'Off']],
+    ['btIntroWord1', 'Intro word 1 (0:59)', 'MEANS'],
+    ['btIntroWord2', 'Intro word 2 (1:00)', 'NECESSARY'],
     ['btQuote', 'Quote text (newlines split lines)', DEFAULT_QUOTE],
     ['btAuthor', 'Attribution', '— P. T. Barnum'],
     ['btQuoteColor', 'Quote color', '#fff2cf'],
@@ -160,9 +163,187 @@
     ctx.restore();
   }
 
+  // Deterministic 48 swirling vintage dollar bills for the 0:59–1:01 kinetic title burst
+  const INTRO_BILLS = Array.from({ length: 48 }, (_, i) => {
+    const h1 = Math.sin(i * 113.1 + 19.7) * 43758.5453;
+    const h2 = Math.sin(i * 227.3 + 53.9) * 43758.5453;
+    const h3 = Math.sin(i * 349.7 + 89.3) * 43758.5453;
+    const h4 = Math.sin(i * 467.9 + 31.1) * 43758.5453;
+    const r1 = h1 - Math.floor(h1);
+    const r2 = h2 - Math.floor(h2);
+    const r3 = h3 - Math.floor(h3);
+    const r4 = h4 - Math.floor(h4);
+    return {
+      angle: r1 * Math.PI * 2,
+      baseR: 0.08 + Math.pow(r2, 0.85) * 0.62,
+      speed: 0.35 + r3 * 0.55,
+      spin: (r4 - 0.5) * 4.5,
+      rot0: r3 * Math.PI * 2,
+      flipSpeed: 1.5 + r2 * 2.5,
+      size: 0.085 + r4 * 0.115,
+      variant: i % 2,
+      front: i >= 26
+    };
+  });
+
+  function drawMoneyBurstIntro(ctx, w, h, it, word1, word2, billA, billB, manImg, capture) {
+    // 1. Warm dark sepia circus-poster background with faint radial sunburst & dark ring medallion
+    ctx.save();
+    const bgG = ctx.createRadialGradient(w * 0.5, h * 0.48, w * 0.04, w * 0.5, h * 0.5, w * 0.68);
+    bgG.addColorStop(0, '#8d5b2d');
+    bgG.addColorStop(0.42, '#4a2912');
+    bgG.addColorStop(0.78, '#1e0f06');
+    bgG.addColorStop(1, '#090402');
+    ctx.fillStyle = bgG;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle rotating sunburst rays
+    ctx.save();
+    ctx.translate(w * 0.5, h * 0.5);
+    ctx.rotate(it * 0.14);
+    ctx.fillStyle = 'rgba(255, 200, 110, 0.06)';
+    const rayCount = 16;
+    for (let i = 0; i < rayCount; i++) {
+      const a0 = (i / rayCount) * Math.PI * 2;
+      const a1 = a0 + Math.PI / rayCount * 0.72;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, Math.max(w, h) * 0.85, a0, a1);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Subtle central vintage circus poster medallion / Barnum silhouette ghost behind the burst
+    ctx.save();
+    ctx.strokeStyle = 'rgba(18, 9, 4, 0.65)';
+    ctx.lineWidth = Math.max(18, h * 0.065);
+    ctx.beginPath();
+    ctx.arc(w * 0.5, h * 0.50, h * 0.34, 0, Math.PI * 2);
+    ctx.stroke();
+    if (manImg && manImg.complete && manImg.naturalWidth) {
+      ctx.globalAlpha = 0.28;
+      ctx.filter = 'sepia(0.85) brightness(0.65) contrast(1.25)';
+      const gh = h * 0.76;
+      const gw = gh * (manImg.naturalWidth / manImg.naturalHeight);
+      ctx.drawImage(manImg, w * 0.5 - gw * 0.5, h * 0.18, gw, gh);
+    }
+    ctx.restore();
+
+    const drawBills = (frontPass) => {
+      for (let i = 0; i < INTRO_BILLS.length; i++) {
+        const b = INTRO_BILLS[i];
+        if (b.front !== frontPass) continue;
+        const img = b.variant === 0 ? billA : billB;
+        if (!img || !img.complete || !img.naturalWidth) continue;
+        const rad = ((b.baseR + it * b.speed * 0.42) % 0.76) + 0.06;
+        const ang = b.angle + it * (frontPass ? 0.55 : 0.35);
+        const bx = w * 0.5 + Math.cos(ang) * w * rad * 0.92;
+        const by = h * 0.5 + Math.sin(ang) * h * rad * 0.85;
+        const sc = b.size * (frontPass ? 1.25 : 0.85) * (0.65 + rad * 0.75);
+        const bw = w * sc;
+        const bh = bw * (img.naturalHeight / img.naturalWidth);
+        const tumble = Math.cos(it * b.flipSpeed * Math.PI + b.rot0);
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.rotate(b.rot0 + it * b.spin);
+        ctx.scale(1, Math.max(0.22, Math.abs(tumble)));
+        ctx.globalAlpha = frontPass ? clamp(0.82 - Math.abs(rad - 0.55) * 0.35, 0.4, 0.92) : 0.78;
+        ctx.filter = frontPass
+          ? 'sepia(0.22) contrast(1.08) brightness(0.96)'
+          : 'sepia(0.32) brightness(0.76) contrast(1.05)';
+        ctx.drawImage(img, -bw * 0.5, -bh * 0.5, bw, bh);
+        ctx.restore();
+      }
+    };
+
+    // Back layer of swirling dollar bills
+    drawBills(false);
+
+    // 2. Punch-swap golden vintage circus title (`MEANS` -> `NECESSARY`)
+    const isSecond = it >= 0.35;
+    const activeWord = (isSecond ? word2 : word1).trim().toUpperCase();
+    const localT = isSecond ? span(it, 0.35, 0.52) : span(it, 0.0, 0.16);
+    const punchScale = mix(isSecond ? 1.13 : 1.16, 1.0, easeOutExpo(localT));
+    const fontSize = Math.round(h * (activeWord.length > 7 ? 0.185 : 0.215));
+
+    if (activeWord) {
+      ctx.save();
+      ctx.translate(w * 0.5, h * 0.50);
+      ctx.scale(punchScale, punchScale);
+      ctx.font = `900 ${fontSize}px "Georgia", "Times New Roman", serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      // Heavy espresso shadow & outline
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+      ctx.shadowBlur = Math.round(fontSize * 0.18);
+      ctx.shadowOffsetY = Math.round(fontSize * 0.06);
+      ctx.strokeStyle = '#1d0d04';
+      ctx.lineWidth = Math.max(6, Math.round(fontSize * 0.10));
+      ctx.strokeText(activeWord, 0, 0);
+      // Warm golden vintage fill gradient
+      const tg = ctx.createLinearGradient(0, -fontSize * 0.55, 0, fontSize * 0.55);
+      tg.addColorStop(0, '#ffe378');
+      tg.addColorStop(0.55, '#f0ae2e');
+      tg.addColorStop(1, '#c97816');
+      ctx.shadowColor = 'rgba(255, 196, 68, 0.45)';
+      ctx.shadowBlur = Math.round(fontSize * 0.22);
+      ctx.shadowOffsetY = 0;
+      ctx.fillStyle = tg;
+      ctx.fillText(activeWord, 0, 0);
+      ctx.restore();
+    }
+
+    // Foreground swirling dollar bills rushing past the bold title
+    drawBills(true);
+
+    // Warm dark cinematic frame vignette matching 0:59–1:01
+    const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.24, w * 0.5, h * 0.5, w * 0.72);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(0.75, 'rgba(18, 8, 2, 0.48)');
+    vig.addColorStop(1, 'rgba(4, 2, 1, 0.90)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, w, h);
+
+    if (capture) {
+      capture({
+        id: 'intro-title',
+        label: `Intro Word (${activeWord})`,
+        x: w * 0.5,
+        y: h * 0.5,
+        width: w * 0.78,
+        height: fontSize * 1.35,
+        visible: true
+      });
+    }
+    ctx.restore();
+  }
+
   function draw(ctx, w, h, c = {}, time = 0, loadImage) {
-    const t = clamp(time);
+    const rawT = clamp(time);
     const preset = PRESETS.includes(c.btPreset) ? c.btPreset : PRESETS[0];
+    const enableIntro = preset === 'Full Story (Hero → Quote)' && (c.btEnableIntro !== 'Off');
+    // 0:59.0 -> 1:00.90 (`1.90s` of `11.5s` = normalized `0.165`) plays the MEANS / NECESSARY money-burst intro!
+    const introCut = enableIntro ? 0.165 : 0.0;
+    const validUrl = (v, fallback) => (typeof v === 'string' && v.trim() && v !== 'photo' && v !== 'image') ? v : fallback;
+    const manImg = loadImage(validUrl(c.btShowman, root + 'barnum-tophat.webp'));
+
+    if (enableIntro && rawT < introCut) {
+      const billA = loadImage('/assets/final-chapter/billA.png');
+      const billB = loadImage('/assets/final-chapter/billB.png');
+      const it = span(rawT, 0, introCut);
+      drawMoneyBurstIntro(
+        ctx, w, h, it,
+        String(c.btIntroWord1 ?? 'MEANS'),
+        String(c.btIntroWord2 ?? 'NECESSARY'),
+        billA, billB, manImg,
+        typeof c.captureImpactLayer === 'function' ? c.captureImpactLayer : null
+      );
+      return;
+    }
+
+    const t = enableIntro ? span(rawT, introCut, 1.0) : rawT;
     const depth = Number(c.btDepth ?? 1.15);
     const scrimAmt = clamp(Number(c.btScrim ?? 0.92), 0, 1);
     const wipeOpacity = clamp(Number(c.btWipeOpacity ?? 0.96), 0, 1);
@@ -175,10 +356,8 @@
     const capture = typeof c.captureImpactLayer === 'function' ? c.captureImpactLayer : null;
     const layers = c.impactLayers || {};
 
-    const validUrl = (v, fallback) => (typeof v === 'string' && v.trim() && v !== 'photo' && v !== 'image') ? v : fallback;
     const skyImg = loadImage(validUrl(c.btSky, root + 'sunset-sky.webp'));
     const tentImg = loadImage(validUrl(c.btTent, root + 'bigtop-tent-full.webp'));
-    const manImg = loadImage(validUrl(c.btShowman, root + 'barnum-tophat.webp'));
 
     // Opening After Effects camera pull-out blended directly into the continuous pan — ZERO dead pause!
     const introPull = preset === 'Quote Frame Only' ? 1 : easeOutExpo(span(t, 0.0, 0.22));
@@ -428,7 +607,7 @@
 
   window.BigTopQuote = {
     id: 'circus-bigtop-quote',
-    duration: 9.5,
+    duration: 11.5,
     fields: stageFields,
     presets: PRESETS,
     wipeDirections: WIPE_DIRS,
