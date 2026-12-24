@@ -447,22 +447,23 @@
 
   // Scene A — driven by ONE unified 3D camera rig (every layer projected by its Z depth!)
   function drawSceneA(ctx, w, h, sec, cfg, imgs, pDepth, glow, cam) {
-    // 1. Far Sky / Moody Sunburst Clouds (Z = 4.2: locked early, then gently drifts AFTER 3.8s + visible live cloud drift!)
+    // 1. Far Sky / Moody Sunburst Clouds with continuous downward sky-swipe motion (1:24.0 -> 1:27.5)
+    const skySwipeDown = smoother(span(sec, 0.0, 2.95)) * 0.22;
     const delayedSkyDrop = smoother(span(sec, 3.70, 5.40)) * 0.11;
     const skyP = project(0, -0.46, 4.6, cam, pDepth);
     const liveCloudDriftX = sec * 0.018;
     if (cfg.cloudPreset === 'Golden Horizon Only') {
       drawCover(ctx, imgs.horizonSky, w, h, {
-        scale: 1.30 * skyP.scale,
+        scale: 1.34 * skyP.scale,
         x: (skyP.dx + liveCloudDriftX) * w,
-        y: (skyP.dy - delayedSkyDrop) * h
+        y: (skyP.dy + skySwipeDown - delayedSkyDrop) * h
       });
     } else {
-      // Keep the dramatic moody sunburst clouds right behind the farmhouse treetops with alive horizontal drift
+      // Keep the dramatic moody sunburst clouds drifting smoothly downward while 1810 writes on!
       drawCover(ctx, imgs.moodyClouds, w, h, {
-        scale: 1.42 * skyP.scale,
+        scale: 1.46 * skyP.scale,
         x: (skyP.dx + liveCloudDriftX * 0.65) * w,
-        y: (skyP.dy - delayedSkyDrop) * h
+        y: (skyP.dy + skySwipeDown - delayedSkyDrop) * h
       });
       // Soft golden atmospheric tint near horizon as the camera lowers into the valley
       const valleyWarm = smooth(span(cam.y, -0.58, -0.02));
@@ -519,12 +520,12 @@
       ctx.restore();
     }
 
-    // 4. Handwritten glowing "1810" synced frame-by-frame to REF 1:26.00 -> 1:27.35!
-    const yearWrite = span(sec, 1.62, 3.04);
+    // 4. Handwritten glowing "1810" locked onto exact 50/50 overlap coordinates!
+    const yearWrite = span(sec, 1.50, 2.95);
     const craneP = smoother(span(sec, 2.95, 4.55));
-    const yrX = w * (0.50 + (0.00 - cam.x) * 0.42);
-    const yrY = h * mix(0.55, 0.142, craneP);
-    const yrSize = h * mix(0.30, 0.165, craneP);
+    const yrX = w * (0.49 + (0.00 - cam.x) * 0.42);
+    const yrY = h * mix(0.46, 0.145, craneP);
+    const yrSize = h * mix(0.245, 0.155, craneP);
 
     // 5. Hero Farmhouse-v2 cutout: pure sky until ~2.85s (1:27.18s), treetops peek at 1:27.60s -> full farm by 1:28.9s!
     if (ready(imgs.farmhouse)) {
@@ -549,6 +550,26 @@
       haze.addColorStop(1, 'rgba(255, 232, 178, 0)');
       ctx.fillStyle = haze;
       ctx.fillRect(0, 0, w, h * 0.65);
+
+      // 5b. Near-Foreground Left & Right 3D Depth-Framing Oak Trees (slim outer-edge framing, real 3D parallax!)
+      if (ready(imgs.oakTree) && pullP > 0.05) {
+        const treeIn = smoother(span(pullP, 0.08, 0.88));
+        const ftH = h * mix(1.38, 1.20, pullP);
+        const ftW = ftH * (imgs.oakTree.naturalWidth / imgs.oakTree.naturalHeight);
+        const canFilter = typeof ctx.filter === 'string';
+        ctx.save();
+        ctx.globalAlpha = treeIn * 0.68;
+        if (canFilter) ctx.filter = 'brightness(0.28) contrast(1.20) blur(1.6px)';
+        const leftTx = -ftW * mix(0.84, 0.90, pullP) - cam.x * w * 0.55;
+        ctx.drawImage(imgs.oakTree, leftTx, -ftH * 0.14 + mix(h * 0.06, 0, treeIn), ftW, ftH);
+        ctx.save();
+        ctx.translate(w, 0);
+        ctx.scale(-1, 1);
+        const rightTx = -ftW * mix(0.86, 0.92, pullP) + cam.x * w * 0.48;
+        ctx.drawImage(imgs.oakTree, rightTx, -ftH * 0.16 + mix(h * 0.08, 0, treeIn), ftW, ftH);
+        ctx.restore();
+        ctx.restore();
+      }
     }
 
     // Draw "1810" with multi-layer rounded handwritten pen strokes cleanly IN FRONT of the horizon haze!
@@ -603,10 +624,15 @@
     // Floating golden dust motes
     drawDustMotes(ctx, w, h, sec, smooth(span(sec, 2.5, 4.5)) * 0.55, 18);
 
-    // Subtle dark opening cloud floor (never pure dead black on paused t=0)
-    const fadeIn = mix(0.28, 1.0, smoother(span(sec, 0.0, 1.32)));
-    if (fadeIn < 0.999) {
-      ctx.fillStyle = `rgba(6, 7, 10, ${1 - fadeIn})`;
+    // Soft top-to-bottom dark sky swipe veil (matches REF 1:24.00 -> 1:25.25 unveiling sunlit clouds!)
+    const swipeOut = smoother(span(sec, 0.0, 1.48));
+    if (swipeOut < 0.995) {
+      const veilTop = mix(-h * 0.15, h * 0.95, swipeOut);
+      const vg = ctx.createLinearGradient(0, veilTop - h * 0.35, 0, veilTop + h * 0.38);
+      vg.addColorStop(0, `rgba(6, 7, 10, ${(1 - swipeOut * 0.88).toFixed(3)})`);
+      vg.addColorStop(0.65, `rgba(6, 7, 10, ${(0.55 * (1 - swipeOut)).toFixed(3)})`);
+      vg.addColorStop(1, 'rgba(6, 7, 10, 0)');
+      ctx.fillStyle = vg;
       ctx.fillRect(0, 0, w, h);
     }
   }
@@ -617,11 +643,14 @@
     const panSettle = (cam.x - 0.140) * -0.55; // gently finishes horizontal whip into center
 
     // Pass 4: Brighter warm sunlit cloud sky behind boy in Scene B (matches REF 1:31.70 hazy cream-gold!)
+    ctx.save();
+    if (typeof ctx.filter === 'string') ctx.filter = 'brightness(1.22) contrast(0.88) saturate(0.82)';
     drawCover(ctx, imgs.horizonSky, w, h, {
       scale: 1.08 + pushP * 0.05,
       x: (panSettle * 0.3 - pushP * 0.012 * pDepth) * w,
       y: -h * 0.04
     });
+    ctx.restore();
     drawSunBloom(ctx, w * 0.44, h * 0.28, w * 0.54, 0.52 * glow, '255, 240, 198');
     drawSunBloom(ctx, w * 0.16, h * 0.22, w * 0.36, 0.28 * glow, '248, 232, 188');
     drawSunBloom(ctx, w * 0.84, h * 0.22, w * 0.36, 0.24 * glow, '248, 232, 188');
