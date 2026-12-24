@@ -962,7 +962,8 @@
       }
     }
     root.addEventListener('pointerdown', event => {
-      if (!window.topCustomizerState?.is3DMode || (event.target !== canvas && event.target !== handle) || event.button !== 0) return;
+      const canTap = window.topCustomizerState?.is3DMode || id === 'bethel-origin-reveal';
+      if (!canTap || (event.target !== canvas && event.target !== handle) || event.button !== 0) return;
       const rect = canvas.getBoundingClientRect();
       const x = (event.clientX-rect.left)/rect.width*canvas.width;
       const y = (event.clientY-rect.top)/rect.height*canvas.height;
@@ -1004,6 +1005,7 @@
     if (!root?.impactFrame || !canvas) return null;
     const draft = window.tplGetContextualData(id)?.motionEffect || {};
     const layers = root.impactFrame.map(layer => ({...layer,
+      name: layer.name || layer.label || layer.id,
       editScale:draft.impactLayers?.[layer.id]?.scale ?? 1,
       parallaxGain:draft.impactLayers?.[layer.id]?.parallaxGain ?? 1,
       x:layer.x-canvas.width/2, y:layer.y-canvas.height/2,
@@ -1098,7 +1100,8 @@
         if (impact) {
           bindImpactSelection(root,canvas,host,id);
           const selected = root.impactFrame.find(layer => layer.id === root.impactSelected);
-          root.impactSelection.hidden = !selected?.visible || !window.topCustomizerState?.is3DMode;
+          const showSel = !!(window.topCustomizerState?.is3DMode || id === 'bethel-origin-reveal');
+          root.impactSelection.hidden = !selected?.visible || !showSel;
           if (selected) Object.assign(root.impactSelection.style,{
             left:(selected.x-selected.width/2)/canvas.width*100+'%',
             top:(selected.y-selected.height/2)/canvas.height*100+'%',

@@ -142,15 +142,21 @@
   const CARD_SHAPES = [
     'Pincushion Curved',
     'Subtle Curve',
+    'Rounded Frame',
     'Clean Rectangle'
   ];
 
+  // Organized by cognitive workflow (Motion -> Scene A -> Scene B -> Scene C -> Global Look)
   const fields = [
+    // — Motion & Camera —
     ['boMotion', '3D Camera Motion', MOTION_PRESETS],
+    range('boParallax', '2.5D parallax depth', 0, 2, 1.15, 0.05),
+
+    // — Scene A: Sky, Text & Branches —
     ['boYear', 'Sky year / title', '1810'],
-    ['boLocation', 'Location caption', 'CONNECTICUT, BETHEL'],
     ['boYearColor', 'Year glow color', '#fbe178'],
     range('boYearOpacity', 'Year opacity', 0, 1, 1.0, 0.05),
+    ['boLocation', 'Location caption', 'CONNECTICUT, BETHEL'],
     ['boLocationColor', 'Location color', '#fff5d6'],
     range('boLocationOpacity', 'Location opacity', 0, 1, 1.0, 0.05),
     ['boCloudPreset', 'Cloud preset', CLOUD_PRESETS],
@@ -160,7 +166,10 @@
     photo('boFarmhouse', 'Replace farmhouse cutout'),
     photo('boOakTree', 'Replace wipe tree cutout'),
     ['boBranchesOn', 'Side framing branches', ['On', 'Off']],
+    range('boBranchOpacity', 'Side branches opacity', 0, 1, 0.90, 0.02),
     range('boBranchBlur', 'Garden branch blur', 0, 16, 6.5, 0.5),
+
+    // — Scene B: Boy, Card Frame, Sweep & Red X —
     photo('boBoy', 'Replace hero boy cutout'),
     range('boBoyOpacity', 'Hero boy opacity', 0, 1, 1.0, 0.05),
     photo('boWildflowers', 'Replace wildflowers foreground'),
@@ -170,16 +179,19 @@
     ['boCowCardOn', 'Cow field reveal card', ['On', 'Off']],
     ['boCardShape', 'Card frame shape', CARD_SHAPES],
     range('boCowCardOpacity', 'Cow card opacity', 0, 1, 1.0, 0.05),
-    ['boBorderOn', 'Card snake border', ['On', 'Off']],
+    ['boBorderOn', 'Card frame border', ['On', 'Off']],
     ['boBorderColor', 'Card border color', '#fffdf6'],
-    range('boBorderWidth', 'Card border thickness', 0, 8, 3.8, 0.2),
+    range('boBorderOpacity', 'Card border opacity', 0, 1, 0.94, 0.02),
+    range('boBorderWidth', 'Card border thickness', 0, 24, 3.8, 0.5),
     ['boSweepOn', 'Sepia brush sweep', ['On', 'Off']],
     ['boSweepColor', 'Brush sweep color', '#181008'],
     range('boSweepOpacity', 'Brush sweep opacity', 0, 1, 0.94, 0.02),
     ['boRedXOn', 'Red X brush accent', ['On', 'Off']],
     ['boRedXColor', 'Red X color', '#dc3b3b'],
     range('boRedXOpacity', 'Red X opacity', 0, 1, 0.96, 0.02),
-    range('boRedXWidth', 'Red X stroke width', 0.5, 1.6, 1.0, 0.05),
+    range('boRedXWidth', 'Red X stroke width', 0.4, 3.0, 1.0, 0.05),
+
+    // — Scene C: Attic, Sleeping Boy, Eye-Bar & Gold Coins —
     photo('boAtticRoom', 'Replace attic room'),
     ['boAtticVeilOn', 'Attic cloud veil reveal', ['On', 'Off']],
     ['boAtticVeilColor', 'Attic cloud veil color', '#10100d'],
@@ -187,12 +199,13 @@
     ['boRedEyeBarOn', 'Red eye-bar brush', ['On', 'Off']],
     ['boEyeBarColor', 'Red eye-bar color', '#dc3b3b'],
     range('boEyeBarOpacity', 'Red eye-bar opacity', 0, 1, 0.96, 0.02),
-    range('boEyeBarWidth', 'Red eye-bar thickness', 0.5, 1.8, 1.0, 0.05),
+    range('boEyeBarWidth', 'Red eye-bar thickness', 0.4, 3.0, 1.0, 0.05),
     photo('boCoinStack', 'Replace gold coin stack'),
     ['boCoinsOn', 'Rising gold coins', ['On', 'Off']],
     range('boCoinsOpacity', 'Gold coins opacity', 0, 1, 1.0, 0.05),
     range('boCoinsBlur', 'Gold coins depth blur', 0, 3.5, 1.0, 0.1),
-    range('boParallax', '2.5D parallax depth', 0, 2, 1.15, 0.05),
+
+    // — Global Look & Grading —
     range('boGlow', 'Text bloom & sun glow', 0, 1.5, 1.0, 0.05),
     range('boFilmGrade', '35mm warmth & grain', 0, 1.5, 1.0, 0.05)
   ];
@@ -645,11 +658,11 @@
     const layers = opts.layers || {};
     const lt = id => {
       const l = layers[id] || {};
-      return { dx: Number(l.x || 0), dy: Number(l.y || 0), sc: Number(l.scale ?? 1), hidden: !!l.hidden };
+      return { dx: Number(l.x || 0) * w, dy: Number(l.y || 0) * h, sc: Number(l.scale ?? 1), hidden: !!l.hidden };
     };
     const skyL = lt('sky-clouds');
     if (capture && !skyL.hidden) {
-      capture({ id: 'sky-clouds', label: 'Sky & Clouds', x: w * 0.5 + skyL.dx, y: h * 0.34 + skyL.dy, width: w, height: h * 0.68, visible: true, image: imgs.moodyClouds });
+      capture({ id: 'sky-clouds', name: 'Sky & Clouds', label: 'Sky & Clouds', x: w * 0.5 + skyL.dx, y: h * 0.34 + skyL.dy, width: w, height: h * 0.68, visible: true, image: imgs.moodyClouds });
     }
 
     const farmL = lt('farmhouse');
@@ -701,7 +714,7 @@
         const canFilter = typeof ctx.filter === 'string';
 
         ctx.save();
-        ctx.globalAlpha = 0.92 * branchFade;
+        ctx.globalAlpha = clamp(Number(cfg.branchOpacity ?? 0.90), 0, 1) * branchFade;
         if (canFilter) ctx.filter = 'blur(2.0px) brightness(0.92) contrast(1.08)';
         // Flip each outer branch crop horizontally so FEATHERY LEAF TIPS reach inward toward "1810"
         // with exact 10fps foreground pullback + vertical rise parallax!
@@ -872,15 +885,16 @@
     ctx.stroke();
   }
 
-  function drawCurvedCowCard(ctx, w, h, sec, img, capture, layerObj, glow, cfg, sweepLayer) {
+  function drawCurvedCowCard(ctx, w, h, sec, img, capture, layerObj, glow, cfg, sweepLayer, borderLayer) {
     if (!ready(img) || sec < 8.15 || layerObj?.hidden) return;
     const cardPush = smoother(span(sec, 10.10, 12.60));
-    const ldx = Number(layerObj?.x || 0);
-    const ldy = Number(layerObj?.y || 0);
+    const ldx = Number(layerObj?.x || 0) * w;
+    const ldy = Number(layerObj?.y || 0) * h;
     const lsc = Number(layerObj?.scale ?? 1);
 
-    // Refined customizable pincushion curvature (Pincushion Curved / Subtle Curve / Clean Rectangle)
+    // Refined customizable curvature (Pincushion Curved / Subtle Curve / Rounded Frame / Clean Rectangle)
     const shapeBow = cfg?.cardShape === 'Clean Rectangle' ? [0.0, 0.0]
+      : cfg?.cardShape === 'Rounded Frame' ? [0.012, 0.005]
       : cfg?.cardShape === 'Subtle Curve' ? [0.022, 0.008]
       : [0.044, 0.016];
     const cardZoomIn = smoother(span(sec, 10.00, 13.60));
@@ -1198,18 +1212,19 @@
       ctx.restore();
     }
 
-    // Customizable SOLID snake border (~3.5-4 px default, NO red/cyan lines!)
-    if (cfg?.borderOn !== 'Off' && Number(cfg?.borderWidth ?? 3.8) > 0.1) {
-      const lw = Math.max(0.5, Math.min(10, Number(cfg?.borderWidth ?? 3.8) * (w / 960)));
+    // Customizable SOLID snake border (0-24px thickness, dedicated opacity & tap-selectable 'card-border' hit-box!)
+    if (cfg?.borderOn !== 'Off' && !borderLayer?.hidden && Number(cfg?.borderWidth ?? 3.8) > 0.1) {
+      const lw = Math.max(0.5, Math.min(28, Number(cfg?.borderWidth ?? 3.8) * (w / 960)));
       const bCol = cfg?.borderColor || '#fffdf6';
+      const bOp = clamp(Number(cfg?.borderOpacity ?? 0.94), 0, 1);
       ctx.save();
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       ctx.strokeStyle = bCol;
-      ctx.globalAlpha = 0.94 * cardOp;
+      ctx.globalAlpha = bOp * cardOp;
       ctx.lineWidth = lw;
       ctx.shadowColor = bCol;
-      ctx.shadowBlur = lw * 1.8 * Math.min(1, glow + 0.15);
+      ctx.shadowBlur = lw * 1.4 * Math.min(1, glow + 0.15);
 
       // 1. Top edge right-to-left (ahead of cow, Image 1!)
       const topRL = smoother(span(sec, 8.18, 9.05));
@@ -1230,6 +1245,9 @@
       if (leftUp > 0.01) strokeCurveSegment(ctx, geo.left, 0.0, mix(0.0, 1.0, leftUp));
 
       ctx.restore();
+      if (capture) {
+        capture({ id: 'card-border', name: 'Card Frame Border', label: 'Card Frame Border', x: cx, y: cy - ch * 0.46, width: cw * 0.96, height: Math.max(24, lw * 2.4), visible: true });
+      }
     }
 
     if (capture) {
@@ -1285,8 +1303,8 @@
     const p2 = smoother(span(sec, 14.42, 14.95));
     const fadeOut = 1 - smooth(span(sec, 17.15, 17.40));
     if (fadeOut <= 0.01) return;
-    const ldx = Number(layerObj?.x || 0);
-    const ldy = Number(layerObj?.y || 0);
+    const ldx = Number(layerObj?.x || 0) * w;
+    const ldy = Number(layerObj?.y || 0) * h;
     const lsc = Number(layerObj?.scale ?? 1);
     const pull = smoother(span(sec, 14.20, 17.00));
     const cx = w * 0.50 + ldx;
@@ -1320,21 +1338,27 @@
     const layers = opts.layers || {};
     const lt = id => {
       const l = layers[id] || {};
-      return { dx: Number(l.x || 0), dy: Number(l.y || 0), sc: Number(l.scale ?? 1), hidden: !!l.hidden };
+      return { dx: Number(l.x || 0) * w, dy: Number(l.y || 0) * h, sc: Number(l.scale ?? 1), hidden: !!l.hidden };
     };
     const boyRevealP = opts.boyRevealP ?? 1.0;
     const boyBlur = opts.boyBlur ?? 0;
 
     // v15/v49: Cool olive-grey overcast stormy sky matching REF 1:31.70 with gentle continuous wind drift!
+    const hSkyL = lt('horizon-sky');
     const skyDrift = (sec - 6.34) * w * 0.006;
-    ctx.save();
-    if (typeof ctx.filter === 'string') ctx.filter = 'brightness(0.90) contrast(1.04) saturate(0.62)';
-    drawCover(ctx, imgs.horizonSky, w, h, {
-      scale: 1.09 + pushP * 0.06,
-      x: (panSettle * 0.3 - pushP * 0.014 * pDepth) * w - skyDrift,
-      y: -h * 0.04
-    });
-    ctx.restore();
+    if (!hSkyL.hidden) {
+      ctx.save();
+      if (typeof ctx.filter === 'string') ctx.filter = 'brightness(0.90) contrast(1.04) saturate(0.62)';
+      drawCover(ctx, imgs.horizonSky, w, h, {
+        scale: (1.09 + pushP * 0.06) * hSkyL.sc,
+        x: (panSettle * 0.3 - pushP * 0.014 * pDepth) * w - skyDrift + hSkyL.dx,
+        y: -h * 0.04 + hSkyL.dy
+      });
+      ctx.restore();
+      if (capture) {
+        capture({ id: 'horizon-sky', name: 'Horizon Sky', label: 'Horizon Sky', x: w * 0.5 + hSkyL.dx, y: h * 0.24 + hSkyL.dy, width: w, height: h * 0.48, visible: true, image: imgs.horizonSky });
+      }
+    }
     // Soft overcast ceiling gradient across upper sky (leaves central cloud break glowing softly)
     const stormTop = ctx.createLinearGradient(0, 0, 0, h * 0.38);
     stormTop.addColorStop(0, 'rgba(30, 34, 34, 0.42)');
@@ -1392,7 +1416,7 @@
       const ih = imgs.oakTree.naturalHeight;
       const brIn = smooth(span(sec, 6.45, 7.05));
       const brOut = 1 - smooth(span(sec, 8.80, 10.50));
-      const brAlpha = 0.90 * brIn * brOut;
+      const brAlpha = clamp(Number(cfg.branchOpacity ?? 0.90), 0, 1) * brIn * brOut;
       if (brAlpha > 0.01) {
         const brPart = smoother(span(sec, 6.60, 10.40));
         const brW = w * mix(0.33, 0.37, brPart);
@@ -1427,7 +1451,7 @@
 
     // Procedural curved cow-field card sweeps right->left BEHIND the sharp foreground boy (1:32.5 -> 1:41.3!)
     if (cfg.cowCardOn !== 'Off') {
-      drawCurvedCowCard(ctx, w, h, sec, imgs.cowField, capture, layers['cow-field-card'], glow, cfg, layers['cow-sweep-fx']);
+      drawCurvedCowCard(ctx, w, h, sec, imgs.cowField, capture, layers['cow-field-card'], glow, cfg, layers['cow-sweep-fx'], layers['card-border']);
     }
 
     // Procedural hand-painted red "X" slashes across BEHIND the boy (1:38.5 -> 1:41.3!)
@@ -1570,7 +1594,7 @@
     const layers = layerOpts?.layers || {};
     const lt = id => {
       const o = layers[id] || {};
-      return { dx: Number(o.x || 0), dy: Number(o.y || 0), sc: Number(o.scale ?? 1), hidden: !!o.hidden };
+      return { dx: Number(o.x || 0) * w, dy: Number(o.y || 0) * h, sc: Number(o.scale ?? 1), hidden: !!o.hidden };
     };
 
     // Deep warm-black forest-floor backdrop behind the continuous vertical rig (#10100d matches REF 1:42.00!)
@@ -1657,6 +1681,9 @@
         ctx.fill();
       }
       ctx.restore();
+      if (capture) {
+        capture({ id: 'attic-veil', name: 'Attic Cloud Veil', label: 'Attic Cloud Veil', x: w * 0.5, y: Math.max(h * 0.15, veilBotY - featherH * 0.35), width: w, height: h * 0.38, visible: true });
+      }
     }
 
     // 2. Sleeping boy bed (WITH blanket) rising at ~2.5x parallax speed (measured dyB -13.2 vs attic -4.4!)
@@ -1860,6 +1887,7 @@
       cloudOpacity: clamp(Number(c.boCloudOpacity ?? 0.22), 0, 1),
       branchesOn: c.boBranchesOn || 'On',
       branchBlur: clamp(Number(c.boBranchBlur ?? 6.5), 0, 16),
+      branchOpacity: clamp(Number(c.boBranchOpacity ?? 0.90), 0, 1),
       boyOpacity: clamp(Number(c.boBoyOpacity ?? 1.0), 0, 1),
       flowersBlur: clamp(Number(c.boFlowersBlur ?? 19.5), 0, 26),
       flowersOpacity: clamp(Number(c.boFlowersOpacity ?? 1.0), 0, 1),
@@ -1868,20 +1896,21 @@
       cowCardOpacity: clamp(Number(c.boCowCardOpacity ?? 1.0), 0, 1),
       borderOn: c.boBorderOn || 'On',
       borderColor: c.boBorderColor || '#fffdf6',
-      borderWidth: clamp(Number(c.boBorderWidth ?? 3.8), 0, 8),
+      borderOpacity: clamp(Number(c.boBorderOpacity ?? 0.94), 0, 1),
+      borderWidth: clamp(Number(c.boBorderWidth ?? 3.8), 0, 24),
       sweepOn: c.boSweepOn || 'On',
       sweepColor: c.boSweepColor || '#181008',
       sweepOpacity: clamp(Number(c.boSweepOpacity ?? 0.94), 0, 1),
       redXOn: c.boRedXOn || 'On',
       redXColor: c.boRedXColor || '#dc3b3b',
       redXOpacity: clamp(Number(c.boRedXOpacity ?? 0.96), 0, 1),
-      redXWidth: clamp(Number(c.boRedXWidth ?? 1.0), 0.5, 1.6),
+      redXWidth: clamp(Number(c.boRedXWidth ?? 1.0), 0.4, 3.0),
       atticVeilOn: c.boAtticVeilOn || 'On',
       atticVeilColor: c.boAtticVeilColor || '#10100d',
       redEyeBarOn: c.boRedEyeBarOn || 'On',
       eyeBarColor: c.boEyeBarColor || '#dc3b3b',
       eyeBarOpacity: clamp(Number(c.boEyeBarOpacity ?? 0.96), 0, 1),
-      eyeBarWidth: clamp(Number(c.boEyeBarWidth ?? 1.0), 0.5, 1.8),
+      eyeBarWidth: clamp(Number(c.boEyeBarWidth ?? 1.0), 0.4, 3.0),
       coinsOn: c.boCoinsOn || 'On',
       coinsOpacity: clamp(Number(c.boCoinsOpacity ?? 1.0), 0, 1),
       coinsBlur: clamp(Number(c.boCoinsBlur ?? 1.0), 0, 3.5)
@@ -2064,7 +2093,7 @@
         ctx.drawImage(imgs.oakTree, oakX, oakY, tw, th);
         ctx.restore();
         if (capture) {
-          capture({ id: 'oak-wipe', label: 'Oak Tree Wipe', x: splitX + Number(oakL.x || 0), y: h * 0.5 + Number(oakL.y || 0), width: Math.max(w * 0.22, tw * 0.24), height: h, visible: true, image: imgs.oakTree });
+          capture({ id: 'oak-wipe', name: 'Oak Tree Wipe', label: 'Oak Tree Wipe', x: splitX + Number(oakL.x || 0) * w, y: h * 0.5 + Number(oakL.y || 0) * h, width: Math.max(w * 0.22, tw * 0.24), height: h, visible: true, image: imgs.oakTree });
         }
 
         // Clip "CONNECTICUT, BETHEL" strictly to Scene A right side of trunk so Scene B boy stays 100% clean (matches REF 1:30.67 "TICUT, BE"!)
