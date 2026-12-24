@@ -155,7 +155,7 @@
     photo('boCowField', 'Replace cow field card'),
     ['boCowCardOn', 'Cow field reveal card', ['On', 'Off']],
     ['boRedXOn', 'Red X brush accent', ['On', 'Off']],
-    ['boRedXColor', 'Red X color', '#c83232'],
+    ['boRedXColor', 'Red X color', '#dc3b3b'],
     range('boParallax', '2.5D parallax depth', 0, 2, 1.15, 0.05),
     range('boGlow', 'Text bloom & sun glow', 0, 1.5, 1.0, 0.05),
     range('boFilmGrade', '35mm warmth & grain', 0, 1.5, 1.0, 0.05)
@@ -840,15 +840,16 @@
     const lsc = Number(layerObj?.scale ?? 1);
 
     // Refined sleek pincushion curvature (gentle inward bow matching REF 1:34.70!)
-    const cardZoomIn = smoother(span(sec, 10.10, 14.20));
-    const cardPullOut = smoother(span(sec, 14.20, 17.00));
+    const cardZoomIn = smoother(span(sec, 10.00, 13.60));
+    const cardPullOut = smoother(span(sec, 13.90, 16.50));
     const cardZoom = mix(1.00, 1.24, cardZoomIn) * mix(1.00, 0.80, cardPullOut);
     const cw = w * 0.92 * cardZoom * lsc;
-    const ch = h * 0.76 * cardZoom * lsc;
+    const ch = h * 0.78 * mix(1.00, 1.12, cardZoomIn) * mix(1.00, 0.88, cardPullOut) * lsc;
     const cx = w * 0.50 + ldx;
-    const cy = h * mix(0.51, 0.49, cardZoomIn) + ldy;
-    const bowY = ch * 0.044;  // refined gentle inward bow (top & bottom)
-    const bowX = cw * 0.016;  // refined gentle inward bow (left & right)
+    // Keep top curved white border visibly framing the upper sky (~9-11% down) during peak zoom like REF 1:36-1:38!
+    const cy = h * mix(0.51, 0.535, cardZoomIn) * mix(1.00, 0.96, cardPullOut) + ldy;
+    const bowY = ch * 0.044;
+    const bowX = cw * 0.016;
     const x0 = cx - cw * 0.5, x1 = cx + cw * 0.5;
     const geo = samplePincushionPoints(cx, cy, cw, ch, bowY, bowX, 24);
 
@@ -865,9 +866,10 @@
     traceCurvedCardPath(ctx, cx, cy, cw, ch, bowY, bowX);
     ctx.clip();
     const iw = img.naturalWidth, ih = img.naturalHeight;
-    const fit = Math.max(cw / iw, ch / ih) * mix(1.04, 1.12, cardPush);
+    const fit = Math.max(cw / iw, ch / ih) * mix(1.08, 1.20, cardZoomIn);
     const dw = iw * fit, dh = ih * fit;
-    const drawImgX = cx - dw * 0.48 + (1 - cardPush) * cw * 0.01;
+    // Slightly tighter cow framing bringing brown cow closer behind the boy's shoulder
+    const drawImgX = cx - dw * mix(0.47, 0.43, cardZoomIn) + (1 - cardPush) * cw * 0.01;
     const drawImgY = cy - dh * 0.50;
 
     // Draw RIGHT HALF (right -> left wipe behind boy)
@@ -924,33 +926,37 @@
       for (let i = 1; i < jaggedPts.length; i++) ctx.lineTo(jaggedPts[i][0], jaggedPts[i][1]);
       ctx.closePath();
       ctx.clip();
-      ctx.globalAlpha = 0.90 * brushFade;
-      if (typeof ctx.filter === 'string') ctx.filter = 'sepia(0.68) contrast(1.16) brightness(1.06) saturate(0.55)';
+      ctx.globalAlpha = 0.92 * brushFade;
+      if (typeof ctx.filter === 'string') ctx.filter = 'sepia(0.76) contrast(1.28) brightness(0.72) saturate(0.42)';
       ctx.drawImage(img, drawImgX, drawImgY, dw, dh);
+      // Dark umber multiply shadow wash inside the jagged brush mask so the arriving sweep clearly DARKENS the layer!
+      ctx.filter = 'none';
+      ctx.fillStyle = `rgba(24, 16, 8, ${(0.34 * brushP * brushFade).toFixed(3)})`;
+      ctx.fillRect(x0 - 10, cy - ch * 0.54, cw + 20, ch * 1.08);
       ctx.restore();
 
-      // Fanned dark charcoal/umber dry-brush splash streaks radiating softly from behind the boy's hair (matches REF 1:36-1:38!)
+      // Fanned dark charcoal/umber dry-brush splash streaks radiating softly behind the boy's hair (matches REF 1:36-1:38!)
       ctx.save();
-      ctx.globalAlpha = 0.52 * brushP * brushFade;
-      if (typeof ctx.filter === 'string') ctx.filter = 'blur(5.5px)';
-      ctx.fillStyle = '#2d2116';
+      ctx.globalAlpha = 0.62 * brushP * brushFade;
+      if (typeof ctx.filter === 'string') ctx.filter = 'blur(6.5px)';
+      ctx.fillStyle = '#24180e';
       const inkRays = [
-        [-2.42, 0.22], [-2.68, 0.30], [-2.88, 0.26], [-2.18, 0.16],
-        [-0.55, 0.18], [-0.32, 0.22], [-0.14, 0.15]
+        [-2.38, 0.24], [-2.64, 0.32], [-2.88, 0.28], [-2.12, 0.18],
+        [-0.58, 0.20], [-0.34, 0.24], [-0.14, 0.16]
       ];
       for (let r = 0; r < inkRays.length; r++) {
         const [ang, lenF] = inkRays[r];
         const rayLen = cw * lenF * (0.35 + 0.65 * brushP);
         const ax = cx + (ang < -1.5 ? -cw * 0.08 : cw * 0.08);
-        const ay = cy - ch * 0.14;
+        const ay = cy - ch * 0.12;
         const ex = ax + Math.cos(ang) * rayLen;
         const ey = ay + Math.sin(ang) * rayLen;
-        drawRoughBrushStroke(ctx, ax, ay, ex, ey, h * (0.042 + (r % 3) * 0.018), brushP, 200 + r * 17);
+        drawRoughBrushStroke(ctx, ax, ay, ex, ey, h * (0.048 + (r % 3) * 0.020), brushP, 200 + r * 17);
       }
       ctx.restore();
 
-      // Warm golden highlight lift on far-left edge matching REF L/C ratio ~1.38
-      drawSunBloom(ctx, x0 + cw * 0.16, cy - ch * 0.02, cw * 0.30, 0.26 * brushP * brushFade * glow, '255, 228, 162');
+      // Restrained warm edge accent only on far-left outer crop so dark sepia center contrast stays rich
+      drawSunBloom(ctx, x0 + cw * 0.12, cy - ch * 0.02, cw * 0.24, 0.12 * brushP * brushFade * glow, '255, 224, 152');
       ctx.restore();
     }
 
@@ -1048,47 +1054,31 @@
     const pull = smoother(span(sec, 14.20, 17.00));
     const cx = w * 0.50 + ldx;
     const cy = h * 0.47 + ldy;
-    const spanW = w * 0.38 * mix(1.06, 0.90, pull) * lsc;
-    const spanH = h * 0.36 * mix(1.06, 0.90, pull) * lsc;
-    const thick = h * 0.135 * mix(1.04, 0.92, pull) * lsc;
+    const spanW = w * 0.36 * mix(1.06, 0.90, pull) * lsc;
+    const spanH = h * 0.39 * mix(1.06, 0.90, pull) * lsc;
+    const thick = h * 0.140 * mix(1.04, 0.92, pull) * lsc;
 
     ctx.save();
-    ctx.globalAlpha = 0.92 * fadeOut;
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.42)';
-    ctx.shadowBlur = 14;
-    ctx.fillStyle = color || '#c83232';
+    ctx.globalAlpha = 0.96 * fadeOut;
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.48)';
+    ctx.shadowBlur = 16;
+    ctx.fillStyle = color || '#dc3b3b';
     drawRoughBrushStroke(ctx, cx - spanW, cy - spanH, cx + spanW, cy + spanH, thick, p1, 11);
     drawRoughBrushStroke(ctx, cx + spanW, cy - spanH, cx - spanW, cy + spanH, thick, p2, 73);
     ctx.restore();
-
-    // Exact 30fps measured TRIPLE HARD-CUT SQUARE-WAVE crimson strobe (15.72-15.80s, 15.88-15.97s, 16.05-16.10s!)
-    const flash = (sec >= 15.71 && sec <= 15.80) ? 1.0
-      : (sec >= 15.88 && sec <= 15.97) ? 0.90
-      : (sec >= 16.04 && sec <= 16.11) ? 0.98 : 0.0;
-    if (flash > 0.01) {
-      ctx.save();
-      ctx.globalCompositeOperation = 'screen';
-      ctx.fillStyle = `rgba(245, 36, 10, ${(0.46 * flash).toFixed(3)})`;
-      ctx.fillRect(0, 0, w, h);
-      ctx.restore();
-      ctx.save();
-      ctx.fillStyle = `rgba(220, 28, 12, ${(0.24 * flash).toFixed(3)})`;
-      ctx.fillRect(0, 0, w, h);
-      ctx.restore();
-    }
 
     if (capture) {
       capture({ id: 'red-x-accent', label: 'Red X Accent', x: cx, y: cy, width: spanW * 2.1, height: spanH * 2.1, visible: true });
     }
   }
 
-  // Scene B — exact CV-measured whip-pan settle (-6.7% -> +0.9%) + zoom-in + curved cow-field card + painted red X!
+  // Scene B — exact CV-measured whip-pan settle (-6.7% -> +0.9%) + zoom-in + curved cow-field card + painted red X + foreground strobe!
   function drawSceneB(ctx, w, h, sec, cfg, imgs, pDepth, glow, cam, opts = {}) {
     const pushP = easeOut(span(sec, 6.34, 8.40));
-    const lateZoomIn = smoother(span(sec, 10.10, 14.20));
-    const latePullOut = smoother(span(sec, 14.20, 17.00));
+    const lateZoomIn = smoother(span(sec, 10.00, 13.60));
+    const latePullOut = smoother(span(sec, 13.90, 16.50));
     const panSettle = evalPchip(BOY_T, BOY_DX, sec);
-    const bScale = evalPchip(BOY_T, BOY_SCALE, sec) * mix(1.00, 1.36, lateZoomIn) * mix(1.00, 0.78, latePullOut);
+    const bScale = evalPchip(BOY_T, BOY_SCALE, sec) * mix(1.00, 1.62, lateZoomIn) * mix(1.00, 0.62, latePullOut);
     const capture = opts.capture || null;
     const layers = opts.layers || {};
     const lt = id => {
@@ -1166,7 +1156,7 @@
       const bh = h * 1.12 * bScale * boyL.sc;
       const bw = bh * (iw / ih);
       const bx = w * 0.495 - bw * 0.5 + panSettle * w * 0.55 * pDepth + boyL.dx;
-      const by = h * mix(0.135, 0.115, pushP) + boyL.dy;
+      const by = h * (mix(0.135, 0.115, pushP) - 0.085 * lateZoomIn + 0.065 * latePullOut) + boyL.dy;
 
       drawSunBloom(ctx, bx + bw * 0.5, by + bh * 0.22, bw * 0.65, 0.26 * glow * boyRevealP, '255, 232, 165');
 
@@ -1203,6 +1193,24 @@
     }
 
     drawDustMotes(ctx, w, h, sec, 0.65, 73);
+
+    // Exact 30fps measured TRIPLE HARD-CUT SQUARE-WAVE crimson strobe APPLIED OVER THE ENTIRE SCENE (including foreground boy!)
+    if (cfg.redXOn !== 'Off') {
+      const flash = (sec >= 15.71 && sec <= 15.80) ? 1.0
+        : (sec >= 15.88 && sec <= 15.97) ? 0.90
+        : (sec >= 16.04 && sec <= 16.11) ? 0.98 : 0.0;
+      if (flash > 0.01) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        ctx.fillStyle = `rgba(245, 36, 12, ${(0.40 * flash).toFixed(3)})`;
+        ctx.fillRect(0, 0, w, h);
+        ctx.restore();
+        ctx.save();
+        ctx.fillStyle = `rgba(220, 28, 12, ${(0.18 * flash).toFixed(3)})`;
+        ctx.fillRect(0, 0, w, h);
+        ctx.restore();
+      }
+    }
   }
 
   function applyFilmFinish(ctx, w, h, sec, grade) {
@@ -1262,7 +1270,7 @@
       cloudPreset: c.boCloudPreset || CLOUD_PRESETS[0],
       cowCardOn: c.boCowCardOn || 'On',
       redXOn: c.boRedXOn || 'On',
-      redXColor: c.boRedXColor || '#c83232'
+      redXColor: c.boRedXColor || '#dc3b3b'
     };
 
     const imgs = {
