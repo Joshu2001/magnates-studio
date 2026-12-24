@@ -1,6 +1,6 @@
 (() => {
   const root = '/assets/bethel-origin-reveal/';
-  const DURATION = 8.4;
+  const DURATION = 12.6;
 
   const clamp = (n, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, n));
   const mix = (a, b, t) => a + (b - a) * t;
@@ -152,6 +152,8 @@
     photo('boOakTree', 'Replace wipe tree cutout'),
     photo('boBoy', 'Replace hero boy cutout'),
     photo('boWildflowers', 'Replace wildflowers foreground'),
+    photo('boCowField', 'Replace cow field card'),
+    ['boCowCardOn', 'Cow field reveal card', ['On', 'Off']],
     range('boParallax', '2.5D parallax depth', 0, 2, 1.15, 0.05),
     range('boGlow', 'Text bloom & sun glow', 0, 1.5, 1.0, 0.05),
     range('boFilmGrade', '35mm warmth & grain', 0, 1.5, 1.0, 0.05)
@@ -774,11 +776,112 @@
     }
   }
 
-  // Scene B — exact CV-measured whip-pan settle (-6.7% -> +0.9%) + gentle +1.8% push-in on the boy!
+  // Procedural pincushion-curved CRT card path matching REF 1:33-1:37 (rounded corners + bowed top/bottom edges)
+  function traceCurvedCardPath(ctx, cx, cy, cw, ch, bowY, bowX, rad) {
+    const x0 = cx - cw * 0.5, x1 = cx + cw * 0.5;
+    const y0 = cy - ch * 0.5, y1 = cy + ch * 0.5;
+    const r = Math.min(rad, cw * 0.06, ch * 0.08);
+    ctx.beginPath();
+    ctx.moveTo(x0 + r, y0);
+    ctx.quadraticCurveTo(cx, y0 + bowY, x1 - r, y0);
+    ctx.quadraticCurveTo(x1, y0, x1 - bowX * 0.15, y0 + r);
+    ctx.quadraticCurveTo(x1 + bowX, cy, x1 - bowX * 0.15, y1 - r);
+    ctx.quadraticCurveTo(x1, y1, x1 - r, y1);
+    ctx.quadraticCurveTo(cx, y1 - bowY, x0 + r, y1);
+    ctx.quadraticCurveTo(x0, y1, x0 + bowX * 0.15, y1 - r);
+    ctx.quadraticCurveTo(x0 - bowX, cy, x0 + bowX * 0.15, y0 + r);
+    ctx.quadraticCurveTo(x0, y0, x0 + r, y0);
+    ctx.closePath();
+  }
+
+  function drawCurvedCowCard(ctx, w, h, sec, img, capture, layerObj, glow) {
+    if (!ready(img) || sec < 8.15 || layerObj?.hidden) return;
+    // Right-to-left reveal wipe matching REF 1:32.67 (8.34s) -> 1:34.33 (10.00s)
+    const wipeP = smoother(span(sec, 8.18, 10.15));
+    const cardPush = smoother(span(sec, 9.60, 12.60));
+    const ldx = Number(layerObj?.x || 0);
+    const ldy = Number(layerObj?.y || 0);
+    const lsc = Number(layerObj?.scale ?? 1);
+
+    const cw = w * mix(0.94, 1.04, cardPush) * lsc;
+    const ch = h * mix(0.76, 0.88, cardPush) * lsc;
+    const cx = w * 0.50 + ldx;
+    const cy = h * mix(0.54, 0.52, cardPush) + ldy;
+    const bowY = ch * 0.048;
+    const bowX = cw * 0.012;
+    const rad = ch * 0.032;
+
+    // Right -> Left horizontal wipe boundary
+    const xLeftFull = cx - cw * 0.52;
+    const xRightFull = cx + cw * 0.52;
+    const revealLeftX = mix(xRightFull + 8, xLeftFull - 12, wipeP);
+
+    ctx.save();
+    // Clip to right-to-left sweep region
+    ctx.beginPath();
+    ctx.rect(revealLeftX, 0, w - revealLeftX + 16, h);
+    ctx.clip();
+
+    // Subtle soft drop shadow behind curved card
+    ctx.save();
+    traceCurvedCardPath(ctx, cx, cy, cw, ch, bowY, bowX, rad);
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+    ctx.shadowBlur = 24;
+    ctx.fillStyle = 'rgba(0,0,0,0.01)';
+    ctx.fill();
+    ctx.restore();
+
+    // Draw image clipped inside exact procedural curved card shape
+    ctx.save();
+    traceCurvedCardPath(ctx, cx, cy, cw, ch, bowY, bowX, rad);
+    ctx.clip();
+    const iw = img.naturalWidth, ih = img.naturalHeight;
+    const fit = Math.max(cw / iw, ch / ih) * mix(1.04, 1.12, cardPush);
+    const dw = iw * fit, dh = ih * fit;
+    // Slight warm golden left-side alignment keeping cow framed right behind boy's right shoulder!
+    ctx.drawImage(img, cx - dw * 0.48 + (1 - cardPush) * cw * 0.02, cy - dh * 0.50, dw, dh);
+    ctx.restore();
+
+    // Procedural RGB chromatic aberration fringe lines along the curved border (matches Image 2!)
+    const lineW = Math.max(1.4, w * 0.0028);
+    ctx.save();
+    ctx.lineWidth = lineW;
+    ctx.strokeStyle = `rgba(255, 86, 78, ${(0.72 * Math.min(1, glow + 0.2)).toFixed(3)})`;
+    traceCurvedCardPath(ctx, cx - lineW * 1.4, cy - lineW * 0.6, cw, ch, bowY, bowX, rad);
+    ctx.stroke();
+
+    ctx.strokeStyle = `rgba(78, 224, 240, ${(0.72 * Math.min(1, glow + 0.2)).toFixed(3)})`;
+    traceCurvedCardPath(ctx, cx + lineW * 1.4, cy + lineW * 0.6, cw, ch, bowY, bowX, rad);
+    ctx.stroke();
+
+    ctx.lineWidth = Math.max(0.8, lineW * 0.55);
+    ctx.strokeStyle = 'rgba(255, 248, 228, 0.36)';
+    traceCurvedCardPath(ctx, cx, cy, cw, ch, bowY, bowX, rad);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.restore();
+
+    if (capture) {
+      capture({
+        id: 'cow-field-card',
+        label: 'Cow Field Card',
+        x: (Math.max(revealLeftX, xLeftFull) + xRightFull) * 0.5,
+        y: cy,
+        width: Math.max(24, xRightFull - Math.max(revealLeftX, xLeftFull)),
+        height: ch,
+        visible: true,
+        image: img
+      });
+    }
+  }
+
+  // Scene B — exact CV-measured whip-pan settle (-6.7% -> +0.9%) + gentle push-in + curved cow-field card!
   function drawSceneB(ctx, w, h, sec, cfg, imgs, pDepth, glow, cam, opts = {}) {
     const pushP = easeOut(span(sec, 6.34, 8.40));
+    const latePush = smoother(span(sec, 9.60, 12.60));
     const panSettle = evalPchip(BOY_T, BOY_DX, sec);
-    const bScale = evalPchip(BOY_T, BOY_SCALE, sec);
+    const bScale = evalPchip(BOY_T, BOY_SCALE, sec) * mix(1.00, 1.14, latePush);
     const capture = opts.capture || null;
     const layers = opts.layers || {};
     const lt = id => {
@@ -837,6 +940,11 @@
       mist.addColorStop(1, 'rgba(42, 46, 20, 0.18)');
       ctx.fillStyle = mist;
       ctx.fillRect(0, 0, w, h);
+    }
+
+    // Procedural curved cow-field card sweeps right->left BEHIND the sharp foreground boy (1:32.5 -> 1:37.0!)
+    if (cfg.cowCardOn !== 'Off') {
+      drawCurvedCowCard(ctx, w, h, sec, imgs.cowField, capture, layers['cow-field-card'], glow);
     }
 
     const boyL = lt('boy-portrait');
@@ -939,7 +1047,8 @@
       location: (c.boLocation ?? 'CONNECTICUT, BETHEL').toString(),
       yearColor: c.boYearColor || '#fbe178',
       locationColor: c.boLocationColor || '#fff5d6',
-      cloudPreset: c.boCloudPreset || CLOUD_PRESETS[0]
+      cloudPreset: c.boCloudPreset || CLOUD_PRESETS[0],
+      cowCardOn: c.boCowCardOn || 'On'
     };
 
     const imgs = {
@@ -949,6 +1058,7 @@
       oakTree: loadImage(c.boOakTree || root + 'oak-tree-v2.webp'),
       boy: loadImage(c.boBoy || root + 'boy-cutout.webp'),
       wildflowers: loadImage(c.boWildflowers || root + 'wildflowers.webp'),
+      cowField: loadImage(c.boCowField || root + 'cow-field.webp'),
       cloudCumulus: loadImage('/assets/cloud-cumulus.png'),
       cloudOvercast: loadImage('/assets/cloud-overcast.png'),
       cloudHorizon: loadImage('/assets/cloud-cumulus-horizon.png')
