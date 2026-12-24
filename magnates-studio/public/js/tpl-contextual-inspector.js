@@ -18543,7 +18543,11 @@
 
       const wirePreset = () => {
         container.querySelector('[data-pm-preset]')?.addEventListener('change', e => {
-          window.tplSetContextualData('power-meeting', { pmRenderMode: e.target.value });
+          const nextMode = e.target.value;
+          const want3D = nextMode === 'noir-3d' || nextMode === 'skyline-3d' || nextMode === '3d';
+          window.tplSetContextualData('power-meeting', { pmRenderMode: nextMode, is3DMode: want3D });
+          window.syncUniversal3DStageMode?.(want3D);
+          if (typeof window.renderTopTemplatePreviewStage === 'function') window.renderTopTemplatePreviewStage();
           window.tplRenderContextualInspector?.('power-meeting');
         });
       };

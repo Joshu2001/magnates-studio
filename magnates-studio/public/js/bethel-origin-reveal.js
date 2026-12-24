@@ -38,19 +38,47 @@
       + (s3 - s2) * h[idx] * m[idx + 1];
   }
 
-  // Unified 3D camera rig fitted to 0.15s OpenCV quadrant optical-flow & treeline-tip tracking
-  // of "The Freak Show Billionaire" (84.33s – 92.73s):
-  //  - 0.00–1.72s: Pure drifting sunlit moody clouds (no trees, no text yet)
-  //  - 1.72–2.77s: "1810" writes on ALONE in sky; very first tree tips barely peek at 2.6–2.9s
-  //  - 2.92–5.32s: Long silky 2.4s crane-down + pull-back (peak divZ=-24.7 at ~4.0s); sky follows with delay after 3.8s!
-  //  - 5.32–6.75s: Continuous horizontal whip into oak tree wipe (farmhouse clamped wide so zero right-edge gap!)
+  // Exact 6fps OpenCV homography + optical-flow telemetry from "The Freak Show Billionaire" (84.33s - 92.73s):
+  //  - True 3D perspective pullback anchored near the upper sky (scale 1.85x -> 1.00x -> 0.921x, NEVER a flat vertical slide!)
+  //  - Continuous forward tilt (topW/botW keystone 1.040x on entry, easing smoothly to 1.000x, gentle 1.022x breath at 5.67s)
+  //  - Smooth pre-wipe rightward whip pan (+1.0% -> +11.4%) flowing straight into the dark oak trunk wipe!
+  const FARM_T     = [2.95, 3.30, 3.50, 3.67, 3.84, 4.00, 4.17, 4.34, 4.50, 4.67, 4.84, 5.00, 5.17, 5.34, 5.50, 5.67, 5.84, 6.00, 6.17, 6.50];
+  const FARM_SCALE = [1.82, 1.58, 1.46, 1.30, 1.20, 1.114, 1.071, 1.030, 1.000, 0.979, 0.958, 0.946, 0.938, 0.931, 0.925, 0.921, 0.927, 0.929, 0.930, 0.930];
+  const FARM_DX    = [0.00, 0.00, -0.010, 0.00, 0.001, -0.004, 0.00, 0.001, 0.00, 0.001, 0.00, 0.00, 0.001, 0.004, 0.010, 0.020, 0.037, 0.065, 0.114, 0.180];
+  const FARM_DY    = [0.82, 0.58, 0.48, 0.313, 0.199, 0.120, 0.071, 0.030, 0.000, -0.021, -0.039, -0.052, -0.063, -0.070, -0.075, -0.082, -0.077, -0.077, -0.078, -0.078];
+  const FARM_TILT  = [0.060, 0.048, 0.040, 0.022, 0.014, 0.010, 0.006, 0.003, 0.000, 0.004, 0.008, 0.010, 0.012, 0.013, 0.014, 0.026, 0.010, 0.004, 0.000, 0.000];
+  const WIPE_T     = [5.86, 6.00, 6.17, 6.34, 6.50, 6.67, 6.84];
+  const TRUNK_CX   = [-0.14, 0.070, 0.247, 0.519, 0.780, 0.938, 1.18];
+  const BOY_T      = [6.34, 6.50, 6.67, 6.84, 7.00, 7.17, 7.34, 7.50, 7.67, 7.84, 8.00, 8.40];
+  const BOY_DX     = [-0.095, -0.067, -0.037, -0.019, -0.006, 0.000, 0.005, 0.008, 0.009, 0.009, 0.009, 0.010];
+  const BOY_SCALE  = [1.000, 1.002, 1.000, 0.999, 0.997, 1.000, 1.004, 1.008, 1.015, 1.015, 1.018, 1.022];
+
+  // Draw a landscape layer as a true subtle 3D perspective-tilted plane (top wider than bottom by tiltRatio)
+  function drawTiltedPlane(ctx, img, dx, dy, drawW, drawH, tiltRatio) {
+    if (Math.abs(tiltRatio) < 0.003) {
+      ctx.drawImage(img, dx, dy, drawW, drawH);
+      return;
+    }
+    const slices = 28;
+    const iw = img.naturalWidth;
+    const ih = img.naturalHeight;
+    const srcSliceH = ih / slices;
+    const dstSliceH = drawH / slices;
+    const cx = dx + drawW * 0.5;
+    for (let i = 0; i < slices; i++) {
+      const f = (i + 0.5) / slices; // 0 = top (tilted closer), 1 = bottom (pivot)
+      const wScale = 1 + tiltRatio * (1 - f);
+      const sw = drawW * wScale;
+      // Overlap 0.7px vertically to prevent any hairline gaps between slices
+      ctx.drawImage(img, 0, i * srcSliceH, iw, srcSliceH + 0.5, cx - sw * 0.5, dy + i * dstSliceH, sw, dstSliceH + 0.8);
+    }
+  }
+
+  // Smooth C1 camera rig synced to exact OpenCV timeline
   const CAM_T = [0.00, 1.55, 2.25, 2.75, 3.25, 3.75, 4.15, 4.65, 5.20, 5.70, 6.20, 6.80, 8.40];
-  // Vertical crane position (world Y: very negative = high in pure sky, 0.0 = settled wide farm)
   const CAM_Y = [-0.88, -0.84, -0.78, -0.68, -0.52, -0.32, -0.15, -0.05, -0.01, 0.00, 0.00, 0.00, 0.00];
-  // Dolly zoom (high = close-up in clouds/roofs, 1.00 = full wide revealing fence & cow)
   const CAM_Z = [1.58, 1.56, 1.52, 1.46, 1.38, 1.26, 1.13, 1.04, 1.00, 1.00, 1.01, 1.06, 1.13];
-  // Continuous horizontal drift / whip flowing seamlessly into the tree wipe
-  const CAM_X = [0.00, 0.00, 0.00, -0.006, -0.010, -0.006, 0.00, 0.004, 0.016, 0.058, 0.098, 0.118, 0.125];
+  const CAM_X = [0.00, 0.00, 0.00, -0.006, -0.010, -0.006, 0.00, 0.004, 0.016, 0.058, 0.114, 0.125, 0.125];
 
   function evalCamera(sec, pDepth) {
     const rawY = evalPchip(CAM_T, CAM_Y, sec);
@@ -111,6 +139,7 @@
 
   let grainCanvas = null;
   let scratchText = null;
+  let scratchTree = null;
 
   function ensureGrain() {
     if (grainCanvas) return grainCanvas;
@@ -465,17 +494,18 @@
         x: (skyP.dx + liveCloudDriftX * 0.65) * w,
         y: (skyP.dy + skySwipeDown - delayedSkyDrop) * h
       });
-      // Soft golden atmospheric tint near horizon as the camera lowers into the valley
+      // Soft feathered golden atmospheric tint across full canvas (zero horizontal seam at 0.72*h!)
       const valleyWarm = smooth(span(cam.y, -0.58, -0.02));
       if (valleyWarm > 0.01) {
-        const g = ctx.createLinearGradient(0, 0, 0, h * 0.72);
-        g.addColorStop(0, `rgba(255, 224, 152, ${0.06 * valleyWarm})`);
-        g.addColorStop(0.55, `rgba(248, 214, 138, ${0.18 * valleyWarm})`);
-        g.addColorStop(1, `rgba(240, 200, 120, ${0.24 * valleyWarm})`);
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, `rgba(255, 224, 152, ${0.04 * valleyWarm})`);
+        g.addColorStop(0.45, `rgba(248, 214, 138, ${0.12 * valleyWarm})`);
+        g.addColorStop(0.76, `rgba(240, 200, 120, ${0.06 * valleyWarm})`);
+        g.addColorStop(1, 'rgba(240, 200, 120, 0)');
         ctx.save();
         ctx.globalCompositeOperation = 'screen';
         ctx.fillStyle = g;
-        ctx.fillRect(0, 0, w, h * 0.72);
+        ctx.fillRect(0, 0, w, h);
         ctx.restore();
       }
     }
@@ -520,56 +550,45 @@
       ctx.restore();
     }
 
-    // 4. Handwritten glowing "1810" locked onto exact 50/50 overlap coordinates across 1:26.50 -> 1:29.60!
-    const yearWrite = span(sec, 1.32, 2.75);
-    const craneP = smoother(span(sec, 2.76, 4.38));
-    const yrX = w * (mix(0.455, 0.480, craneP) + (0.00 - cam.x) * 0.42);
-    const yrY = h * mix(0.555, 0.138, craneP);
+    // 4. Handwritten glowing "1810" synced directly to REF 1:26.00 (1.67s) -> 1:27.00 (2.67s) and rising smoothly into upper sky
+    const yearWrite = span(sec, 1.48, 2.74);
+    const craneP = smoother(span(sec, 2.74, 4.38));
+    const yrX = w * (mix(0.455, 0.480, craneP) + (0.00 - cam.x) * 0.30);
+    const yrY = h * mix(0.565, 0.140, craneP);
     const yrSize = h * mix(0.278, 0.155, craneP);
 
-    // 5. Hero Farmhouse-v2 cutout: pure sky until ~2.85s (1:27.18s), treetops peek at 1:27.60s -> full farm by 1:28.9s!
-    if (ready(imgs.farmhouse)) {
-      const pullP = smoother(span(sec, 2.88, 4.65));
-      const farmScale = mix(1.18, 1.00, pullP);
-      const drawW = w * 1.14 * farmScale;
-      const drawH = drawW * (imgs.farmhouse.naturalHeight / imgs.farmhouse.naturalWidth);
-      const rawDx = (w - drawW) * 0.5 - cam.x * w * 0.85;
-      const dx = Math.min(0, Math.max(w - drawW, rawDx));
-
-      const topWhenSettled = h * 1.03 - drawH;
-      const topWhenHidden = h * 0.82;
-      const farmTopY = mix(topWhenHidden, topWhenSettled, pullP);
-      if (farmTopY < h + 20) {
-        ctx.drawImage(imgs.farmhouse, dx, farmTopY, drawW, drawH);
+    // 5. Hero Farmhouse-v2 cutout: TRUE 3D tilted scale-up pullback (scale 1.82x -> 1.00x -> 0.921x, subtle forward keystone tilt, continuous pre-wipe pan!)
+    if (ready(imgs.farmhouse) && sec >= 2.95) {
+      const fScale = evalPchip(FARM_T, FARM_SCALE, sec);
+      const fDx = evalPchip(FARM_T, FARM_DX, sec);
+      const fDy = evalPchip(FARM_T, FARM_DY, sec);
+      const fTilt = evalPchip(FARM_T, FARM_TILT, sec);
+      // Anchor bottom ground line smoothly at h * 1.03 while fScale pulls back 1.82x -> 1.00x -> 0.921x!
+      // For fScale > 1.00, push top slightly downward so treetops rise out of the frame bottom as it scales back.
+      // For fScale <= 1.00, ground stays anchored at bottom so EVEN MORE golden sky opens overhead (never climbs into sky!).
+      const baseW = w * 1.24;
+      const baseH = baseW * (imgs.farmhouse.naturalHeight / imgs.farmhouse.naturalWidth);
+      const drawW = baseW * fScale;
+      const drawH = baseH * fScale;
+      const dx = (w - drawW) * 0.5 + fDx * w * 0.45;
+      const clampedDx = Math.min(0, Math.max(w - drawW, dx));
+      const overZoom = Math.max(0, fScale - 1.0);
+      const farmTopY = (h * 1.03 - drawH) + overZoom * baseH * 1.50;
+      const entryFade = smooth(span(sec, 2.95, 3.36));
+      if (entryFade > 0.01 && farmTopY < h + 20) {
+        ctx.save();
+        ctx.globalAlpha = entryFade;
+        // Blend tilt smoothly with parallax depth control
+        drawTiltedPlane(ctx, imgs.farmhouse, clampedDx, farmTopY, drawW, drawH, fTilt * Math.min(1.5, Math.max(0, pDepth)));
+        ctx.restore();
       }
-
-      // Soft warm horizon bloom from top edge down past the trees (zero hard horizontal seam!)
-      const haze = ctx.createLinearGradient(0, 0, 0, h * 0.65);
+      // Gentle full-frame feathered horizon bloom (zero horizontal cutoff seam!)
+      const haze = ctx.createLinearGradient(0, 0, 0, h);
       haze.addColorStop(0, 'rgba(255, 232, 178, 0)');
-      haze.addColorStop(0.55, 'rgba(255, 232, 178, 0.08)');
+      haze.addColorStop(0.42, `rgba(255, 232, 178, ${(0.05 * entryFade).toFixed(3)})`);
       haze.addColorStop(1, 'rgba(255, 232, 178, 0)');
       ctx.fillStyle = haze;
-      ctx.fillRect(0, 0, w, h * 0.65);
-
-      // 5b. Near-Foreground Left & Right 3D Depth-Framing Oak Trees (anchored tightly to outer edges so sunlit sky stays open!)
-      if (ready(imgs.oakTree) && pullP > 0.05) {
-        const treeIn = smoother(span(pullP, 0.08, 0.88));
-        const ftH = h * mix(1.32, 1.14, pullP);
-        const ftW = ftH * (imgs.oakTree.naturalWidth / imgs.oakTree.naturalHeight);
-        const canFilter = typeof ctx.filter === 'string';
-        ctx.save();
-        ctx.globalAlpha = treeIn * 0.34;
-        if (canFilter) ctx.filter = 'brightness(0.32) contrast(1.16) blur(2.0px)';
-        const leftTx = -ftW * mix(0.92, 0.96, pullP);
-        ctx.drawImage(imgs.oakTree, leftTx, -ftH * 0.04 + mix(h * 0.06, 0, treeIn), ftW, ftH);
-        ctx.save();
-        ctx.translate(w, 0);
-        ctx.scale(-1, 1);
-        const rightTx = -ftW * mix(0.92, 0.96, pullP);
-        ctx.drawImage(imgs.oakTree, rightTx, -ftH * 0.06 + mix(h * 0.08, 0, treeIn), ftW, ftH);
-        ctx.restore();
-        ctx.restore();
-      }
+      ctx.fillRect(0, 0, w, h);
     }
 
     // Draw "1810" with multi-layer rounded handwritten pen strokes cleanly IN FRONT of the horizon haze!
@@ -624,23 +643,19 @@
     // Floating golden dust motes
     drawDustMotes(ctx, w, h, sec, smooth(span(sec, 2.5, 4.5)) * 0.55, 18);
 
-    // Soft top-to-bottom dark sky swipe veil (matches REF 1:24.00 -> 1:25.25 unveiling sunlit clouds!)
-    const swipeOut = smoother(span(sec, 0.0, 1.26));
-    if (swipeOut < 0.995) {
-      const veilTop = mix(-h * 0.15, h * 0.95, swipeOut);
-      const vg = ctx.createLinearGradient(0, veilTop - h * 0.35, 0, veilTop + h * 0.38);
-      vg.addColorStop(0, `rgba(6, 7, 10, ${(1 - swipeOut * 0.88).toFixed(3)})`);
-      vg.addColorStop(0.65, `rgba(6, 7, 10, ${(0.48 * (1 - swipeOut)).toFixed(3)})`);
-      vg.addColorStop(1, 'rgba(6, 7, 10, 0)');
-      ctx.fillStyle = vg;
+    // Soft pure-black fade-in (1:24.33 -> 1:25.33) matching measured luminance curve
+    const fadeInP = smoother(span(sec, 0.0, 1.05));
+    if (fadeInP < 0.995) {
+      ctx.fillStyle = `rgba(6, 7, 10, ${(1 - fadeInP).toFixed(3)})`;
       ctx.fillRect(0, 0, w, h);
     }
   }
 
-  // Scene B — continuous camera deceleration & gentle dolly push-in on the young boy
+  // Scene B — exact CV-measured whip-pan settle (-6.7% -> +0.9%) + gentle +1.8% push-in on the boy!
   function drawSceneB(ctx, w, h, sec, cfg, imgs, pDepth, glow, cam) {
-    const pushP = easeOut(span(sec, 6.20, 8.40));
-    const panSettle = (cam.x - 0.140) * -0.55; // gently finishes horizontal whip into center
+    const pushP = easeOut(span(sec, 6.34, 8.40));
+    const panSettle = evalPchip(BOY_T, BOY_DX, sec);
+    const bScale = evalPchip(BOY_T, BOY_SCALE, sec);
 
     // v15: Cool olive-grey overcast stormy sky matching REF 1:31.70!
     ctx.save();
@@ -694,13 +709,12 @@
     }
 
     if (ready(imgs.boy)) {
-      const boyZoom = mix(0.96, 1.09, pushP);
       const iw = imgs.boy.naturalWidth;
       const ih = imgs.boy.naturalHeight;
-      const bh = h * 1.12 * boyZoom;
+      const bh = h * 1.12 * bScale;
       const bw = bh * (iw / ih);
-      const bx = w * 0.495 - bw * 0.5 + panSettle * w * 0.45 * pDepth;
-      const by = h * mix(0.145, 0.105, pushP);
+      const bx = w * 0.495 - bw * 0.5 + panSettle * w * 0.55 * pDepth;
+      const by = h * mix(0.135, 0.115, pushP);
 
       drawSunBloom(ctx, bx + bw * 0.5, by + bh * 0.22, bw * 0.65, 0.26 * glow, '255, 232, 165');
 
@@ -807,10 +821,11 @@
       cam.zoom = baseCam.zoom * mix(1.16, 1.02, smoother(normT));
     }
 
-    // Dual-trunk oak tree whip timed to nail BOTH 1:30.50 (far left) AND 1:30.80 (boy clear on left, trunk right!)
-    const wipeStart = 5.98;
-    const wipeEnd = 6.76;
-    const wipeP = smoother(span(sec, wipeStart, wipeEnd));
+    // Exact CV-measured dark oak trunk wipe track (center 0.07w @ 6.00s -> 0.247w @ 6.17s -> 0.519w @ 6.34s -> 0.780w @ 6.50s -> 0.938w @ 6.67s!)
+    const wipeStart = 5.86;
+    const wipeEnd = 6.84;
+    const trunkCx = evalPchip(WIPE_T, TRUNK_CX, sec);
+    const wipeP = clamp((sec - wipeStart) / (wipeEnd - wipeStart), 0, 1);
 
     ctx.fillStyle = '#050608';
     ctx.fillRect(0, 0, w, h);
@@ -820,7 +835,7 @@
     } else if (sec > wipeEnd) {
       drawSceneB(ctx, w, h, sec, cfg, imgs, pDepth, glow, cam);
     } else {
-      const splitX = mix(-w * 0.16, w * 1.16, wipeP);
+      const splitX = trunkCx * w;
 
       ctx.save();
       ctx.beginPath();
@@ -837,62 +852,51 @@
       ctx.restore();
 
       if (ready(imgs.oakTree)) {
-        const th = h * 1.48;
+        const th = h * 1.38;
         const tw = th * (imgs.oakTree.naturalWidth / imgs.oakTree.naturalHeight);
-        // Primary dark silhouette trunk balanced cleanly between 1:30.50 (far left) and 1:30.80 (right of boy!)
-        const tx = splitX - tw * 0.56;
-        const ty = -h * 0.06;
-        const canFilter = typeof ctx.filter === 'string';
+        // Flip horizontally onto an offscreen canvas with soft feathered left/right masks so
+        // ZERO hard vertical clip edge ever appears while the giant canopy stays cleanly off-right!
+        const sw = Math.ceil(Math.max(w * 0.34, tw * 0.36));
+        const sh = Math.ceil(h);
+        scratchTree = ensureScratch(scratchTree, sw, sh);
+        const kctx = scratchTree.getContext('2d');
+        kctx.save();
+        if (typeof kctx.filter === 'string') kctx.filter = 'brightness(0.16) contrast(1.32)';
+        // Place trunk center (u = 0.72) right at horizontal center of scratchTree
+        kctx.translate(sw * 0.5, 0);
+        kctx.scale(-1, 1);
+        kctx.drawImage(imgs.oakTree, -tw * 0.72, -h * 0.04, tw, th);
+        kctx.restore();
+        kctx.save();
+        kctx.globalCompositeOperation = 'destination-in';
+        const fmask = kctx.createLinearGradient(0, 0, sw, 0);
+        fmask.addColorStop(0.0, 'rgba(0,0,0,0)');
+        fmask.addColorStop(0.20, 'rgba(0,0,0,1)');
+        fmask.addColorStop(0.80, 'rgba(0,0,0,1)');
+        fmask.addColorStop(1.0, 'rgba(0,0,0,0)');
+        kctx.fillStyle = fmask;
+        kctx.fillRect(0, 0, sw, sh);
+        kctx.restore();
+
         const vel = Math.sin(wipeP * Math.PI);
-
-        // Trailing secondary narrow trunk clipped cleanly to slim bark strip on extreme left edge
-        const trailX = tx - w * 0.78;
-        if (trailX + tw * 0.48 > -40 && trailX < w + 40) {
-          ctx.save();
-          ctx.beginPath();
-          ctx.rect(trailX + tw * 0.39, 0, tw * 0.14, h);
-          ctx.clip();
-          if (canFilter) ctx.filter = 'brightness(0.24) contrast(1.28)';
-          ctx.drawImage(imgs.oakTree, trailX, ty + h * 0.02, tw * 0.92, th * 0.98);
-          ctx.restore();
-        }
-
         if (vel > 0.08) {
           for (let g = -2; g <= 2; g++) {
             if (g === 0) continue;
             ctx.save();
-            ctx.globalAlpha = (0.14 - Math.abs(g) * 0.04) * vel;
-            if (canFilter) ctx.filter = 'brightness(0.28) contrast(1.22)';
-            ctx.drawImage(imgs.oakTree, tx + g * w * 0.018 * vel, ty, tw, th);
+            ctx.globalAlpha = (0.14 - Math.abs(g) * 0.035) * vel;
+            ctx.drawImage(scratchTree, splitX - sw * 0.5 + g * w * 0.016 * vel, 0);
             ctx.restore();
           }
         }
+        ctx.drawImage(scratchTree, splitX - sw * 0.5, 0);
 
-        ctx.save();
-        if (canFilter) ctx.filter = 'brightness(0.28) contrast(1.26)';
-        ctx.drawImage(imgs.oakTree, tx, ty, tw, th);
-        ctx.restore();
-
-        // Subtle high overhanging canopy arches (kept high so boy's head & sky stay crisp at 1:30.80!)
-        const branchAlpha = Math.sin(wipeP * Math.PI) * 0.32;
-        if (branchAlpha > 0.04) {
-          ctx.save();
-          ctx.globalAlpha = branchAlpha;
-          if (canFilter) ctx.filter = 'brightness(0.24) contrast(1.28)';
-          ctx.drawImage(imgs.oakTree, -tw * 0.20 + wipeP * w * 0.08, -th * 0.50, tw * 0.72, th * 0.54);
-          ctx.translate(w, 0);
-          ctx.scale(-1, 1);
-          ctx.drawImage(imgs.oakTree, -tw * 0.24 + (1 - wipeP) * w * 0.06, -th * 0.48, tw * 0.68, th * 0.52);
-          ctx.restore();
-        }
-
-        // Clip "CONNECTICUT, BETHEL" strictly to Scene A right side of trunk so Scene B boy stays 100% clean (matches REF 1:30.80 "CUT, B"!)
-        const locPersist = 1 - smooth(span(sec, 6.45, 6.80));
+        // Clip "CONNECTICUT, BETHEL" strictly to Scene A right side of trunk so Scene B boy stays 100% clean (matches REF 1:30.67 "TICUT, BE"!)
+        const locPersist = 1 - smooth(span(sec, 6.45, 6.72));
         if (locPersist > 0.04) {
           const locP = project(0.00, 0.00, -0.35, cam, pDepth);
           ctx.save();
           ctx.beginPath();
-          ctx.rect(Math.max(0, splitX - tw * 0.06), 0, w, h);
+          ctx.rect(Math.max(0, splitX + w * 0.04), 0, w, h);
           ctx.clip();
           drawGlowingWriteOn(
             ctx,

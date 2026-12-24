@@ -38290,6 +38290,21 @@ window.syncUniversal3DStageMode = function (is3D) {
   });
 
   document.getElementById('tpl-modal-timer-badge')?.classList.toggle('rg-hidden-in-3d', !!is3D);
+  // Keep universal Scene mode Video | 3D toggle pills visually synced whenever 3D state changes programmatically
+  const rmVid = document.getElementById('rm-uni-mode-vid');
+  const rm3D = document.getElementById('rm-uni-mode-3d');
+  if (rmVid) {
+    rmVid.style.background = is3D ? 'transparent' : '#35234E';
+    rmVid.style.borderColor = is3D ? 'transparent' : '#9863E5';
+    rmVid.style.color = is3D ? '#AEABB8' : '#E1CEFF';
+    rmVid.setAttribute('aria-pressed', is3D ? 'false' : 'true');
+  }
+  if (rm3D) {
+    rm3D.style.background = is3D ? '#35234E' : 'transparent';
+    rm3D.style.borderColor = is3D ? '#9863E5' : 'transparent';
+    rm3D.style.color = is3D ? '#E1CEFF' : '#AEABB8';
+    rm3D.setAttribute('aria-pressed', is3D ? 'true' : 'false');
+  }
   const stageVolume3d = document.getElementById('tpl-stage-volume-3d');
   if (stageVolume3d) { stageVolume3d.hidden = true; stageVolume3d.style.display = 'none'; }
   const playbackBar = document.getElementById('tpl-modal-playback-bar');
@@ -38918,6 +38933,11 @@ function openTopTemplateCustomizer(tpl) {
     if (tpl.id === 'pyramid-scheme' && typeof window.tplSetContextualData === 'function') {
       window.tplSetContextualData('pyramid-scheme', { is3DMode: true });
     }
+    if (tpl.id === 'power-meeting' && typeof window.tplGetContextualData === 'function' && typeof window.tplSetContextualData === 'function') {
+      const pmCur = window.tplGetContextualData('power-meeting') || {};
+      const nextPm = (pmCur.pmRenderMode === 'skyline-3d' || pmCur.pmRenderMode === 'noir-3d') ? pmCur.pmRenderMode : 'noir-3d';
+      window.tplSetContextualData('power-meeting', { pmRenderMode: nextPm, is3DMode: true });
+    }
   } else {
     topCustomizerState.paperPreviewMode = 'video';
     topCustomizerState.is3DMode = false;
@@ -38926,6 +38946,9 @@ function openTopTemplateCustomizer(tpl) {
     }
     if (tpl.id === 'scam-redaction' && typeof window.tplSetContextualData === 'function') {
       window.tplSetContextualData('scam-redaction', { is3DMode: false });
+    }
+    if (tpl.id === 'power-meeting' && typeof window.tplSetContextualData === 'function') {
+      window.tplSetContextualData('power-meeting', { pmRenderMode: 'cutout', is3DMode: false });
     }
   }
 
@@ -38943,6 +38966,9 @@ function openTopTemplateCustomizer(tpl) {
       is3D = !!window.tplGetContextualData('scam-redaction').is3DMode;
     } else if (tpl.id === 'pyramid-scheme' && typeof window.tplGetContextualData === 'function') {
       is3D = window.tplGetContextualData('pyramid-scheme').is3DMode !== false;
+    } else if (tpl.id === 'power-meeting' && typeof window.tplGetContextualData === 'function') {
+      const pmMode = window.tplGetContextualData('power-meeting')?.pmRenderMode;
+      is3D = pmMode === 'noir-3d' || pmMode === 'skyline-3d' || pmMode === '3d';
     }
     if (typeof window.syncUniversal3DStageMode === 'function') {
       window.syncUniversal3DStageMode(is3D);
@@ -39000,6 +39026,10 @@ function openTopTemplateCustomizer(tpl) {
       window.tplSetContextualData('pyramid-scheme', { is3DMode: false });
       if (typeof window.tplRenderContextualInspector === 'function') window.tplRenderContextualInspector('pyramid-scheme');
       if (typeof window.applyModeLayout === 'function') window.applyModeLayout(false);
+    }
+    if (tpl.id === 'power-meeting' && typeof window.tplSetContextualData === 'function') {
+      window.tplSetContextualData('power-meeting', { pmRenderMode: 'cutout', is3DMode: false });
+      if (typeof window.tplRenderContextualInspector === 'function') window.tplRenderContextualInspector('power-meeting');
     }
     const btn3dVid = document.getElementById('btn-3d-mode-video');
     if (btn3dVid && tpl.id !== 'map' && tpl.id !== 'investigate-globe' && tpl.id !== 'empire-timeline') btn3dVid.click();
@@ -39060,6 +39090,12 @@ function openTopTemplateCustomizer(tpl) {
       window.tplSetContextualData('pyramid-scheme', { is3DMode: true });
       if (typeof window.tplRenderContextualInspector === 'function') window.tplRenderContextualInspector('pyramid-scheme');
       if (typeof window.applyModeLayout === 'function') window.applyModeLayout(true);
+    }
+    if (tpl.id === 'power-meeting' && typeof window.tplSetContextualData === 'function') {
+      const pmCur = window.tplGetContextualData?.('power-meeting') || {};
+      const nextPm = (pmCur.pmRenderMode === 'skyline-3d' || pmCur.pmRenderMode === 'noir-3d') ? pmCur.pmRenderMode : 'noir-3d';
+      window.tplSetContextualData('power-meeting', { pmRenderMode: nextPm, is3DMode: true });
+      if (typeof window.tplRenderContextualInspector === 'function') window.tplRenderContextualInspector('power-meeting');
     }
     const btn3dInteractive = document.getElementById('btn-toggle-3d-interactive-mode');
     if (btn3dInteractive) {

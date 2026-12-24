@@ -2413,8 +2413,24 @@
     if(vidBtn){vidBtn.style.background=is3D?'transparent':'#35234E';vidBtn.style.borderColor=is3D?'transparent':'#9863E5';vidBtn.style.color=is3D?'#AEABB8':'#E1CEFF';}
     if(d3Btn){d3Btn.style.background=is3D?'#35234E':'transparent';d3Btn.style.borderColor=is3D?'#9863E5':'transparent';d3Btn.style.color=is3D?'#E1CEFF':'#AEABB8';}
    };
-   vidBtn?.addEventListener('click',()=>{window.syncUniversal3DStageMode?.(false);syncBtnUI(false);});
-   d3Btn?.addEventListener('click',()=>{window.syncUniversal3DStageMode?.(true);syncBtnUI(true);});
+   vidBtn?.addEventListener('click',()=>{
+    if(curTpl==='power-meeting'&&typeof window.tplSetContextualData==='function'){
+     window.tplSetContextualData('power-meeting',{pmRenderMode:'cutout',is3DMode:false});
+     window.tplRenderContextualInspector?.('power-meeting');
+     window.renderTopTemplatePreviewStage?.();
+    }
+    window.syncUniversal3DStageMode?.(false);syncBtnUI(false);
+   });
+   d3Btn?.addEventListener('click',()=>{
+    if(curTpl==='power-meeting'&&typeof window.tplSetContextualData==='function'){
+     const pmCur=window.tplGetContextualData?.('power-meeting')||{};
+     const nextPm=(pmCur.pmRenderMode==='skyline-3d'||pmCur.pmRenderMode==='noir-3d')?pmCur.pmRenderMode:'noir-3d';
+     window.tplSetContextualData('power-meeting',{pmRenderMode:nextPm,is3DMode:true});
+     window.tplRenderContextualInspector?.('power-meeting');
+     window.renderTopTemplatePreviewStage?.();
+    }
+    window.syncUniversal3DStageMode?.(true);syncBtnUI(true);
+   });
    contentPane.prepend(barWrap);
   }
   const existingMode=contentPane?.querySelector('[data-rm-universal-modebar]');
