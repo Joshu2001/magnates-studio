@@ -38,7 +38,7 @@
     ['btWipeNoise', 'Wipe smoky noise', 0, 1.0, 0.02, 0.85],
     ['btDepth', '2.5D parallax depth', 0, 2, 0.05, 1.15],
     ['btDust', 'Floating golden dust', 0, 1.5, 0.05, 1.0],
-    ['btPanStart', 'Pan & wipe start', 0.10, 0.60, 0.01, 0.28]
+    ['btPanStart', 'Pan & wipe start', 0.10, 0.60, 0.01, 0.35]
   ];
 
   // Deterministic floating golden dust motes
@@ -352,21 +352,22 @@
     const wipeNoise = clamp(Number(c.btWipeNoise ?? 0.85), 0, 1.0);
     const wipeDirection = WIPE_DIRS.includes(c.btWipeDirection) ? c.btWipeDirection : 'Right to Left';
     const dustAmt = Number(c.btDust ?? 1.0);
-    const panStart = clamp(Number(c.btPanStart ?? 0.28), 0.05, 0.70);
+    const panStart = clamp(Number(c.btPanStart ?? 0.35), 0.05, 0.70);
     const capture = typeof c.captureImpactLayer === 'function' ? c.captureImpactLayer : null;
     const layers = c.impactLayers || {};
 
     const skyImg = loadImage(validUrl(c.btSky, root + 'sunset-sky.webp'));
     const tentImg = loadImage(validUrl(c.btTent, root + 'bigtop-tent-full.webp'));
 
-    // Opening After Effects camera pull-out blended directly into the continuous pan — ZERO dead pause!
-    const introPull = preset === 'Quote Frame Only' ? 1 : easeOutExpo(span(t, 0.0, 0.22));
-    const panDur = 0.30 / wipeSpeed;
+    // Pass 5: Calibrated directly from 720p MP4 hierarchical quadrant tracking (v16)
+    const introPull = preset === 'Quote Frame Only' ? 1 : easeOutExpo(span(t, 0.0, 0.075));
+    const manEntry = preset === 'Quote Frame Only' ? 1 : easeOut(span(t, 0.022, 0.082));
+    const panDur = 0.088 / wipeSpeed;
     let pan = 0;
     let wipeProg = 0;
     let drift = 0;
     if (preset === 'Hero Big Top Only') {
-      drift = smooth(span(t, 0.0, 1.0)) * 0.14;
+      drift = smooth(span(t, 0.0, 1.0)) * 0.08;
       pan = drift;
       wipeProg = 0;
     } else if (preset === 'Quote Frame Only') {
@@ -374,12 +375,10 @@
       pan = 1;
       wipeProg = 1;
     } else {
-      // Continuous forward glide from frame 0 -> never stops between zoom-out and horizontal pan!
-      drift = Math.pow(span(t, 0.0, 0.68), 1.25);
-      const push = smooth(span(t, Math.max(0.06, panStart - 0.12), Math.min(0.84, panStart + panDur)));
-      pan = clamp(drift * 0.22 + push * 0.78);
-      // Smooth diagonal cloud whip calibrated to sweep cleanly right behind Barnum at 64.45s (t=3.75s)
-      const wu = span(t, Math.max(0.18, panStart - 0.02), Math.min(0.78, panStart + 0.24 / wipeSpeed));
+      drift = smooth(span(t, 0.09, 0.34)) * 0.006;
+      const push = easeInOut(span(t, Math.max(0.24, panStart - 0.012), Math.min(0.84, panStart + panDur)));
+      pan = clamp(drift + push * (1 - drift));
+      const wu = span(t, Math.max(0.24, panStart - 0.025), Math.min(0.78, panStart + 0.125 / wipeSpeed));
       wipeProg = 1 - Math.pow(1 - wu, 1.55);
     }
 
@@ -410,18 +409,17 @@
     ctx.fillRect(0, 0, w, h);
     ctx.restore();
 
-    // 2. Full 3-Flag Circus Tent: opens SUPER zoomed & tilted on the crown (`61.00s`), smoothly pulls out with After Effects expo ease!
+    // 2. Full 3-Flag Circus Tent: opens EXTREME close-up tilted on the crown (`61.05s`), pulls back fast with AE expo ease!
     const tentEdit = layers['bigtop-tent'];
     const baseTentZoom = mix(1.76, 1.56, pan) * mix(0.99, 1.04, smooth(t));
-    const introZoom = mix(2.25, 1.0, introPull);
-    const tentZoom = baseTentZoom * introZoom * (tentEdit?.scale || 1);
+    const tentZoom = baseTentZoom * mix(4.2, 1.0, introPull) * (tentEdit?.scale || 1);
     const tentH = h * tentZoom;
     const tentW = tentImg?.naturalWidth ? tentH * (tentImg.naturalWidth / tentImg.naturalHeight) : tentH * 1.1;
-    const tentCx = mix(w * 0.44, mix(w * 0.25, w * 0.12, pan), introPull) + (tentEdit?.x || 0) * w;
-    const tentTop = mix(-h * 0.42, mix(-h * 0.04, -h * 0.06, pan), introPull) + (tentEdit?.y || 0) * h;
+    const tentCx = mix(w * 0.48, mix(w * 0.25, w * 0.12, pan), introPull) + (tentEdit?.x || 0) * w;
+    const tentTop = mix(-h * 0.72, mix(-h * 0.04, -h * 0.06, pan), introPull) + (tentEdit?.y || 0) * h;
     const tentLeft = tentCx - tentW * 0.5;
-    const tentTilt = mix(-0.045, 0, introPull);
-    const introBlur = (1 - introPull) * 6.0;
+    const tentTilt = mix(-0.055, 0, introPull);
+    const introBlur = (1 - introPull) * 11.0;
     const tentBlur = Math.max(introBlur, pan * 4.8);
 
     if (tentImg && tentImg.complete && tentImg.naturalWidth) {
@@ -471,17 +469,15 @@
 
       let mH, mW, manCx, manTop;
       if (isFullBody) {
-        // Landmark-calibrated heights so the full-body asset crops hands off-screen & matches REF head/hat/shoulder mass at every beat!
-        const introZoom = mix(1.20, 0.97, introPull);
-        const targetH = mix(2.38, 3.28, dragPunch);
+        // Off-screen at 61.05s -> enters right edge at 61.35s -> hero at 0.595 by 61.75s -> whips smoothly to 0.185!
+        const introZoom = mix(1.22, 0.96, manEntry);
+        const targetH = mix(2.38, 3.22, dragPunch);
         mH = h * introZoom * targetH * mix(0.995, 1.02, smooth(t)) * (manEdit?.scale || 1);
         mW = mH * (manImg.naturalWidth / manImg.naturalHeight);
-        // Horizontal arc: enters right -> settles hero at 0.60 -> curves down-left to 0.21
-        const heroEntryX = mix(w * 0.88, w * 0.60, introPull);
-        manCx = mix(heroEntryX, w * 0.21, pan) + arcX + holdBreath + (manEdit?.x || 0) * w;
-        // Vertical hat-crop progression: hat high/clipped on entry -> kisses top border at 62s/63.5s -> crops boldly at quote hold (`-0.215h`)
-        const entryTop = mix(-h * 0.12, -h * 0.03, introPull);
-        manTop = mix(entryTop, -h * 0.215, dropArc) + (manEdit?.y || 0) * h;
+        const heroEntryX = mix(w * 1.38, w * 0.595, manEntry);
+        manCx = mix(heroEntryX, w * 0.185, pan) + arcX + holdBreath + (manEdit?.x || 0) * w;
+        const entryTop = mix(-h * 0.14, -h * 0.055, manEntry);
+        manTop = mix(entryTop, -h * 0.222, dropArc) + (manEdit?.y || 0) * h;
       } else {
         // Fallback for custom chest-up replacements
         const introZoom = mix(1.18, 0.94, introPull);
@@ -529,8 +525,8 @@
         ws.forEach(word => wordsAll.push({ word, li }));
       });
       const totalWords = Math.max(1, wordsAll.length);
-      const qBase = preset === 'Quote Frame Only' ? 0.04 : Math.max(0.27, panStart + 0.01);
-      const wordStep = (preset === 'Quote Frame Only' ? 0.022 : 0.011) / Math.max(0.6, wipeSpeed);
+      const qBase = preset === 'Quote Frame Only' ? 0.04 : Math.max(0.26, panStart - 0.075);
+      const wordStep = (preset === 'Quote Frame Only' ? 0.022 : 0.0095) / Math.max(0.6, wipeSpeed);
       const qEdit = layers['quote-text'];
       // Slides gently left with the incoming wipe so it starts emerging cleanly inside the cloud at 64.45s
       const qSlide = preset === 'Quote Frame Only' ? 0 : mix(w * 0.16, 0, pan);
