@@ -552,6 +552,8 @@
           { label: 'Cormorant Garamond', val: "'Cormorant Garamond', serif" },
           { label: 'Chakra Petch', val: "'Chakra Petch', sans-serif" },
           { label: 'JetBrains Mono', val: "'JetBrains Mono', monospace" },
+          { label: 'Bethel Glow Script', val: "'Caveat', 'Segoe Print', cursive" },
+          { label: 'Bethel Caption Brush', val: "'Permanent Marker', 'Caveat', cursive" },
           { label: 'Impact', val: 'Impact, sans-serif' },
           { label: 'Georgia', val: "'Georgia', serif" }
         ];

@@ -13929,7 +13929,9 @@
         { label: 'Cinzel (Cinematic Epic)', val: "'Cinzel', serif" },
         { label: 'Garamond (Poetic Novel)', val: "Garamond, serif" },
         { label: 'Space Grotesk (Modern Bold)', val: "'Space Grotesk', sans-serif" },
-        { label: 'Inter (Clean Tech)', val: "'Inter', sans-serif" }
+        { label: 'Inter (Clean Tech)', val: "'Inter', sans-serif" },
+        { label: 'Bethel Glow Script (Handwritten)', val: "'Caveat', 'Segoe Print', cursive" },
+        { label: 'Bethel Caption Brush (Marker)', val: "'Permanent Marker', 'Caveat', cursive" }
       ];
 
       const curPal = data.palette || 'parchment';

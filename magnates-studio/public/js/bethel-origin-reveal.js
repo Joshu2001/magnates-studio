@@ -273,18 +273,53 @@
     ctx.drawImage(img, dx, dy, dw, dh);
   }
 
-  // Smooth organic calligraphic Bézier digit paths (1 -> 8 -> 1 -> 0, with 0 drawing bottom->right->top!)
+  // Complete calligraphic thin-pen Bézier stroke font: 0-9, A-Z & punctuation!
+  // Keeps exact original 1, 8, 0 paths so "1810" renders identically; ZERO font fallback on 18101876 or any text!
   const DIGIT_PATHS = {
-    '1': [
-      [[0.18, 0.28], [0.40, 0.14], [0.58, 0.08], [0.48, 0.50], [0.38, 0.90]],
-      [[0.16, 0.91], [0.42, 0.89], [0.68, 0.86]]
-    ],
-    '8': [
-      [[0.58, 0.12], [0.30, 0.10], [0.22, 0.28], [0.34, 0.44], [0.54, 0.50], [0.76, 0.64], [0.72, 0.84], [0.46, 0.94], [0.22, 0.84], [0.18, 0.64], [0.38, 0.50], [0.66, 0.38], [0.76, 0.22], [0.62, 0.10]]
-    ],
-    '0': [
-      [[0.18, 0.78], [0.42, 0.92], [0.70, 0.84], [0.84, 0.56], [0.78, 0.24], [0.56, 0.10], [0.30, 0.18], [0.16, 0.48], [0.18, 0.78]]
-    ]
+    '0': [[[0.18, 0.78], [0.42, 0.92], [0.70, 0.84], [0.84, 0.56], [0.78, 0.24], [0.56, 0.10], [0.30, 0.18], [0.16, 0.48], [0.18, 0.78]]],
+    '1': [[[0.18, 0.28], [0.40, 0.14], [0.58, 0.08], [0.48, 0.50], [0.38, 0.90]], [[0.16, 0.91], [0.42, 0.89], [0.68, 0.86]]],
+    '2': [[[0.20, 0.30], [0.38, 0.12], [0.68, 0.12], [0.80, 0.28], [0.68, 0.48], [0.38, 0.70], [0.16, 0.90], [0.82, 0.90]]],
+    '3': [[[0.22, 0.20], [0.50, 0.10], [0.76, 0.20], [0.74, 0.38], [0.46, 0.48], [0.74, 0.58], [0.78, 0.78], [0.52, 0.92], [0.22, 0.82]]],
+    '4': [[[0.66, 0.90], [0.66, 0.10], [0.16, 0.62], [0.84, 0.62]]],
+    '5': [[[0.78, 0.12], [0.28, 0.12], [0.22, 0.48], [0.54, 0.42], [0.78, 0.56], [0.76, 0.78], [0.50, 0.92], [0.20, 0.82]]],
+    '6': [[[0.72, 0.14], [0.42, 0.14], [0.22, 0.42], [0.20, 0.74], [0.44, 0.92], [0.74, 0.84], [0.80, 0.62], [0.58, 0.46], [0.28, 0.52], [0.20, 0.68]]],
+    '7': [[[0.18, 0.14], [0.82, 0.12], [0.54, 0.52], [0.34, 0.92]], [[0.32, 0.52], [0.68, 0.50]]],
+    '8': [[[0.58, 0.12], [0.30, 0.10], [0.22, 0.28], [0.34, 0.44], [0.54, 0.50], [0.76, 0.64], [0.72, 0.84], [0.46, 0.94], [0.22, 0.84], [0.18, 0.64], [0.38, 0.50], [0.66, 0.38], [0.76, 0.22], [0.62, 0.10]]],
+    '9': [[[0.78, 0.32], [0.60, 0.50], [0.32, 0.48], [0.20, 0.30], [0.34, 0.12], [0.64, 0.12], [0.80, 0.34], [0.72, 0.66], [0.52, 0.88], [0.24, 0.90]]],
+    'A': [[[0.14, 0.92], [0.50, 0.10], [0.86, 0.92]], [[0.28, 0.62], [0.72, 0.62]]],
+    'B': [[[0.22, 0.92], [0.22, 0.12], [0.62, 0.12], [0.76, 0.26], [0.62, 0.46], [0.24, 0.48], [0.68, 0.52], [0.80, 0.72], [0.64, 0.92], [0.22, 0.92]]],
+    'C': [[[0.80, 0.26], [0.58, 0.10], [0.30, 0.18], [0.18, 0.52], [0.30, 0.84], [0.58, 0.92], [0.82, 0.76]]],
+    'D': [[[0.22, 0.92], [0.22, 0.12], [0.56, 0.12], [0.80, 0.32], [0.80, 0.72], [0.56, 0.92], [0.22, 0.92]]],
+    'E': [[[0.78, 0.12], [0.24, 0.12], [0.24, 0.92], [0.78, 0.92]], [[0.24, 0.50], [0.68, 0.50]]],
+    'F': [[[0.78, 0.12], [0.24, 0.12], [0.24, 0.92]], [[0.24, 0.50], [0.66, 0.50]]],
+    'G': [[[0.80, 0.26], [0.56, 0.10], [0.28, 0.20], [0.18, 0.52], [0.30, 0.84], [0.60, 0.92], [0.82, 0.76], [0.82, 0.54], [0.54, 0.54]]],
+    'H': [[[0.22, 0.12], [0.22, 0.92]], [[0.78, 0.12], [0.78, 0.92]], [[0.22, 0.52], [0.78, 0.52]]],
+    'I': [[[0.34, 0.12], [0.66, 0.12]], [[0.50, 0.12], [0.50, 0.92]], [[0.34, 0.92], [0.66, 0.92]]],
+    'J': [[[0.68, 0.12], [0.68, 0.72], [0.52, 0.92], [0.28, 0.88], [0.20, 0.70]]],
+    'K': [[[0.24, 0.12], [0.24, 0.92]], [[0.78, 0.14], [0.26, 0.54], [0.80, 0.92]]],
+    'L': [[[0.24, 0.12], [0.24, 0.92], [0.78, 0.92]]],
+    'M': [[[0.14, 0.92], [0.22, 0.12], [0.50, 0.62], [0.78, 0.12], [0.86, 0.92]]],
+    'N': [[[0.20, 0.92], [0.20, 0.12], [0.80, 0.92], [0.80, 0.12]]],
+    'O': [[[0.50, 0.10], [0.24, 0.22], [0.16, 0.52], [0.26, 0.82], [0.52, 0.92], [0.78, 0.80], [0.84, 0.48], [0.74, 0.20], [0.50, 0.10]]],
+    'P': [[[0.24, 0.92], [0.24, 0.12], [0.64, 0.12], [0.80, 0.28], [0.76, 0.48], [0.54, 0.56], [0.24, 0.56]]],
+    'Q': [[[0.50, 0.10], [0.24, 0.22], [0.16, 0.52], [0.26, 0.82], [0.52, 0.92], [0.78, 0.80], [0.84, 0.48], [0.74, 0.20], [0.50, 0.10]], [[0.56, 0.70], [0.84, 0.94]]],
+    'R': [[[0.24, 0.92], [0.24, 0.12], [0.62, 0.12], [0.78, 0.28], [0.72, 0.48], [0.24, 0.52], [0.80, 0.92]]],
+    'S': [[[0.76, 0.22], [0.52, 0.10], [0.24, 0.20], [0.24, 0.40], [0.56, 0.50], [0.78, 0.64], [0.74, 0.84], [0.46, 0.92], [0.20, 0.80]]],
+    'T': [[[0.16, 0.12], [0.84, 0.12]], [[0.50, 0.12], [0.50, 0.92]]],
+    'U': [[[0.22, 0.12], [0.22, 0.68], [0.36, 0.90], [0.64, 0.90], [0.78, 0.68], [0.78, 0.12]]],
+    'V': [[[0.16, 0.12], [0.50, 0.92], [0.84, 0.12]]],
+    'W': [[[0.12, 0.12], [0.28, 0.92], [0.50, 0.46], [0.72, 0.92], [0.88, 0.12]]],
+    'X': [[[0.18, 0.12], [0.82, 0.92]], [[0.82, 0.12], [0.18, 0.92]]],
+    'Y': [[[0.18, 0.12], [0.50, 0.50], [0.82, 0.12]], [[0.50, 0.50], [0.50, 0.92]]],
+    'Z': [[[0.18, 0.14], [0.82, 0.14], [0.18, 0.90], [0.82, 0.90]]],
+    ',': [[[0.52, 0.82], [0.46, 0.98]]],
+    '.': [[[0.48, 0.86], [0.52, 0.90]]],
+    '-': [[[0.26, 0.52], [0.74, 0.52]]],
+    ':': [[[0.50, 0.34], [0.50, 0.38]], [[0.50, 0.78], [0.50, 0.82]]],
+    '!': [[[0.50, 0.12], [0.50, 0.68]], [[0.50, 0.86], [0.50, 0.90]]],
+    '/': [[[0.74, 0.10], [0.26, 0.92]]],
+    "'": [[[0.52, 0.12], [0.46, 0.34]]],
+    ' ': []
   };
 
   // Subdivide control points smoothly via Catmull-Rom so digits render as silky curves (zero polygon corners!)
@@ -342,11 +377,12 @@
   function drawHandwrittenYear(ctx, text, cx, cy, size, progress, opts = {}) {
     if (!text || progress <= 0.002) return false;
     const chars = String(text).split('');
-    // Use bespoke layered pen strokes strictly when every char is in DIGIT_PATHS (e.g. "1810")
-    if (!chars.every(ch => DIGIT_PATHS[ch])) return false;
+    // Support ALL digits 0-9, letters A-Z (case-insensitive) & punctuation in one consistent stroke font!
+    if (!chars.every(ch => Object.prototype.hasOwnProperty.call(DIGIT_PATHS, ch.toUpperCase()))) return false;
     const glowPower = opts.glowPower ?? 1;
     const color = opts.color || '#fde46c';
     const angle = opts.angle ?? -0.045;
+    const baseAlpha = clamp(Number(opts.alpha ?? 1), 0, 1);
     const cellW = size * 0.84;
     const cellH = size * 0.96;
     const gap = size * 0.14;
@@ -360,12 +396,13 @@
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     const canFilter = typeof ctx.filter === 'string';
+    const stepStart = chars.length > 1 ? Math.min(0.20, 0.62 / (chars.length - 1)) : 0;
 
     // 3 layered passes for true multi-layer neon-pen glow + silky smooth texture
     const passes = [
-      { blur: size * 0.28 * glowPower, width: size * 0.205, stroke: 'rgba(252, 206, 68, 0.52)', alpha: 0.92 },
-      { blur: size * 0.09 * glowPower, width: size * 0.118, stroke: color, alpha: 0.97 },
-      { blur: 0, width: size * 0.046, stroke: '#fffee8', alpha: 0.99 }
+      { blur: size * 0.28 * glowPower, width: size * 0.205, stroke: 'rgba(252, 206, 68, 0.52)', alpha: 0.92 * baseAlpha },
+      { blur: size * 0.09 * glowPower, width: size * 0.118, stroke: color, alpha: 0.97 * baseAlpha },
+      { blur: 0, width: size * 0.046, stroke: '#fffee8', alpha: 0.99 * baseAlpha }
     ];
 
     passes.forEach(ps => {
@@ -376,12 +413,12 @@
       if (canFilter && ps.blur > 0.6) ctx.filter = `blur(${ps.blur.toFixed(1)}px)`;
       else if (canFilter) ctx.filter = 'none';
       chars.forEach((ch, ci) => {
-        // Staggered per-digit reveal synced precisely to REF 1:26.05 -> 1:27.35!
-        const cp = smoother(span(progress, ci * 0.20, Math.min(1.0, ci * 0.20 + 0.40)));
+        const cp = smoother(span(progress, ci * stepStart, Math.min(1.0, ci * stepStart + 0.38)));
         if (cp <= 0.002) return;
+        const strokes = DIGIT_PATHS[ch.toUpperCase()];
+        if (!strokes || !strokes.length) return;
         const ox = -totalW * 0.5 + ci * (cellW + gap);
         const oy = -cellH * 0.5;
-        const strokes = DIGIT_PATHS[ch];
         strokes.forEach((st, si) => {
           const sp = span(cp, si / strokes.length, (si + 1) / strokes.length);
           const smoothPts = densifySmooth(st, 6);
@@ -395,22 +432,24 @@
     // Subtle moving glowing pen tip spark during active writing
     if (progress > 0.02 && progress < 0.985 && glowPower > 0.1) {
       const ci = Math.min(chars.length - 1, Math.floor(progress * chars.length));
-      const ch = chars[ci];
+      const ch = chars[ci].toUpperCase();
       const ox = -totalW * 0.5 + ci * (cellW + gap);
       const oy = -cellH * 0.5;
-      const st = DIGIT_PATHS[ch][0];
-      const tipIdx = Math.min(st.length - 1, Math.floor(clamp((progress * chars.length) % 1) * st.length));
-      const tx = ox + st[tipIdx][0] * cellW;
-      const ty = oy + st[tipIdx][1] * cellH;
-      const rad = size * 0.36;
-      const g = ctx.createRadialGradient(tx, ty, 0, tx, ty, rad);
-      g.addColorStop(0, 'rgba(255, 252, 224, 0.75)');
-      g.addColorStop(0.4, 'rgba(252, 214, 92, 0.35)');
-      g.addColorStop(1, 'rgba(252, 214, 92, 0)');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(tx, ty, rad, 0, Math.PI * 2);
-      ctx.fill();
+      const st = DIGIT_PATHS[ch]?.[0];
+      if (st && st.length) {
+        const tipIdx = Math.min(st.length - 1, Math.floor(clamp((progress * chars.length) % 1) * st.length));
+        const tx = ox + st[tipIdx][0] * cellW;
+        const ty = oy + st[tipIdx][1] * cellH;
+        const rad = size * 0.36;
+        const g = ctx.createRadialGradient(tx, ty, 0, tx, ty, rad);
+        g.addColorStop(0, 'rgba(255, 252, 224, 0.75)');
+        g.addColorStop(0.4, 'rgba(252, 214, 92, 0.35)');
+        g.addColorStop(1, 'rgba(252, 214, 92, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(tx, ty, rad, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
     ctx.restore();
@@ -761,7 +800,9 @@
         }
       );
       if (capture) {
-        capture({ id: 'year-1810', label: `Year (${cfg.year})`, x: fYrX, y: fYrY, width: Math.max(80, fYrSz * 3.1), height: Math.max(40, fYrSz * 1.15), visible: true });
+        const yLen = Math.max(1, String(cfg.year || '').length);
+        const yBoxW = Math.max(80, Math.min(w * 0.96, yLen * fYrSz * 0.96));
+        capture({ id: 'year-1810', name: `Year (${cfg.year})`, label: `Year (${cfg.year})`, x: fYrX, y: fYrY, width: yBoxW, height: Math.max(40, fYrSz * 1.15), visible: true });
       }
     }
 
@@ -2149,6 +2190,10 @@
     id: 'bethel-origin-reveal',
     duration: DURATION,
     fields,
+    fonts: [
+      { label: 'Bethel Glow Script', val: "'Caveat', 'Segoe Print', cursive", glyphs: Object.keys(DIGIT_PATHS) },
+      { label: 'Bethel Caption Brush', val: "'Permanent Marker', 'Caveat', 'Segoe Print', cursive" }
+    ],
     draw
   };
 })();

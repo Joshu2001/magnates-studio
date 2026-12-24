@@ -1133,7 +1133,13 @@
       const rect = canvas.getBoundingClientRect();
       const x = (event.clientX-rect.left)/rect.width*canvas.width;
       const y = (event.clientY-rect.top)/rect.height*canvas.height;
-      const hit = event.target === handle ? root.impactFrame.find(layer=>layer.id===root.impactSelected) : [...root.impactFrame].reverse().find(layer => hitsLayer(layer,x,y));
+      // Pick smallest-area hit layer first (tie-broken by topmost draw order) so little items inside larger ones are always selectable & draggable!
+      const hit = event.target === handle
+        ? root.impactFrame.find(layer => layer.id === root.impactSelected)
+        : root.impactFrame
+            .map((layer, idx) => ({ layer, idx, area: Math.max(1, (layer.width || 1) * (layer.height || 1)) }))
+            .filter(item => hitsLayer(item.layer, x, y))
+            .sort((a, b) => (a.area - b.area) || (b.idx - a.idx))[0]?.layer;
       root.impactSelected = hit?.id;
       step(host,id,Number(root.dataset.time));
       if (id === 'bethel-origin-reveal') {
