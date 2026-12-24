@@ -38,18 +38,19 @@
       + (s3 - s2) * h[idx] * m[idx + 1];
   }
 
-  // Unified 3D camera rig keyframes fitted directly to OpenCV optical-flow & quadrant divergence
-  // of "The Freak Show Billionaire" (84.33s – 92.73s, rel = 0.00s – 8.40s):
-  //  - Sky (Z=4.2) stays nearly stationary while 1810 & farmhouse pull BACK & crane DOWN with real depth lag
-  //  - Long silky pullback from 2.2s -> 5.7s (peak divergence at ~4.17s = -35.15!)
-  //  - Seamless horizontal pan starting ~5.1s sweeping through the dark oak tree wipe into the boy portrait
-  const CAM_T = [0.00, 1.40, 2.20, 2.90, 3.45, 3.95, 4.35, 4.90, 5.40, 5.95, 6.45, 7.15, 8.40];
-  // Vertical crane position (normalized world Y: negative = aimed high at clouds, 0.0 = settled on farm)
-  const CAM_Y = [-0.60, -0.58, -0.54, -0.45, -0.34, -0.20, -0.09, -0.03, -0.005, 0.00, 0.00, 0.00, 0.00];
-  // Camera dolly zoom (high = close-up in clouds/roofs, 1.00 = full wide revealing fence & cow, then gentle push on boy)
-  const CAM_Z = [1.56, 1.54, 1.50, 1.43, 1.33, 1.21, 1.10, 1.03, 1.00, 1.00, 1.01, 1.06, 1.13];
-  // Continuous horizontal drift / whip flowing into the tree wipe
-  const CAM_X = [0.00, 0.00, 0.00, -0.008, -0.012, -0.006, 0.00, 0.004, 0.018, 0.068, 0.115, 0.132, 0.140];
+  // Unified 3D camera rig fitted to 0.15s OpenCV quadrant optical-flow & treeline-tip tracking
+  // of "The Freak Show Billionaire" (84.33s – 92.73s):
+  //  - 0.00–1.72s: Pure drifting sunlit moody clouds (no trees, no text yet)
+  //  - 1.72–2.77s: "1810" writes on ALONE in sky; very first tree tips barely peek at 2.6–2.9s
+  //  - 2.92–5.32s: Long silky 2.4s crane-down + pull-back (peak divZ=-24.7 at ~4.0s); sky follows with delay after 3.8s!
+  //  - 5.32–6.75s: Continuous horizontal whip into oak tree wipe (farmhouse clamped wide so zero right-edge gap!)
+  const CAM_T = [0.00, 1.55, 2.25, 2.75, 3.25, 3.75, 4.15, 4.65, 5.20, 5.70, 6.20, 6.80, 8.40];
+  // Vertical crane position (world Y: very negative = high in pure sky, 0.0 = settled wide farm)
+  const CAM_Y = [-0.88, -0.84, -0.78, -0.68, -0.52, -0.32, -0.15, -0.05, -0.01, 0.00, 0.00, 0.00, 0.00];
+  // Dolly zoom (high = close-up in clouds/roofs, 1.00 = full wide revealing fence & cow)
+  const CAM_Z = [1.58, 1.56, 1.52, 1.46, 1.38, 1.26, 1.13, 1.04, 1.00, 1.00, 1.01, 1.06, 1.13];
+  // Continuous horizontal drift / whip flowing seamlessly into the tree wipe
+  const CAM_X = [0.00, 0.00, 0.00, -0.006, -0.010, -0.006, 0.00, 0.004, 0.016, 0.058, 0.098, 0.118, 0.125];
 
   function evalCamera(sec, pDepth) {
     const rawY = evalPchip(CAM_T, CAM_Y, sec);
@@ -291,23 +292,25 @@
 
   // Scene A — driven by ONE unified 3D camera rig (every layer projected by its Z depth!)
   function drawSceneA(ctx, w, h, sec, cfg, imgs, pDepth, glow, cam) {
-    // 1. Far Sky / Moody Sunburst Clouds (Z = 4.2: moves slowly with true far-plane parallax & stays BEHIND the trees!)
-    const skyP = project(0, -0.40, 4.2, cam, pDepth);
+    // 1. Far Sky / Moody Sunburst Clouds (Z = 4.2: locked early, then gently drifts AFTER 3.8s + visible live cloud drift!)
+    const delayedSkyDrop = smoother(span(sec, 3.70, 5.40)) * 0.11;
+    const skyP = project(0, -0.46, 4.6, cam, pDepth);
+    const liveCloudDriftX = sec * 0.018;
     if (cfg.cloudPreset === 'Golden Horizon Only') {
       drawCover(ctx, imgs.horizonSky, w, h, {
-        scale: 1.24 * skyP.scale,
-        x: skyP.dx * w,
-        y: skyP.dy * h
+        scale: 1.30 * skyP.scale,
+        x: (skyP.dx + liveCloudDriftX) * w,
+        y: (skyP.dy - delayedSkyDrop) * h
       });
     } else {
-      // Keep the dramatic moody sunburst clouds right behind the farmhouse treetops (matches reference screenshots!)
+      // Keep the dramatic moody sunburst clouds right behind the farmhouse treetops with alive horizontal drift
       drawCover(ctx, imgs.moodyClouds, w, h, {
-        scale: 1.36 * skyP.scale,
-        x: (skyP.dx + sec * 0.004) * w,
-        y: skyP.dy * h
+        scale: 1.42 * skyP.scale,
+        x: (skyP.dx + liveCloudDriftX * 0.65) * w,
+        y: (skyP.dy - delayedSkyDrop) * h
       });
       // Soft golden atmospheric tint near horizon as the camera lowers into the valley
-      const valleyWarm = smooth(span(cam.y, -0.48, -0.02));
+      const valleyWarm = smooth(span(cam.y, -0.58, -0.02));
       if (valleyWarm > 0.01) {
         const g = ctx.createLinearGradient(0, 0, 0, h * 0.72);
         g.addColorStop(0, `rgba(255, 224, 152, ${0.06 * valleyWarm})`);
@@ -322,72 +325,70 @@
     }
 
     // 2. Warm Sun Break Bloom anchored in the far sky plane (Z = 4.0)
-    const sunP = project(-0.04, -0.34, 4.0, cam, pDepth);
+    const sunP = project(-0.04, -0.34, 4.2, cam, pDepth);
     drawSunBloom(
       ctx,
-      w * (0.48 + sunP.dx),
-      h * (0.34 + sunP.dy),
+      w * (0.48 + sunP.dx + liveCloudDriftX * 0.35),
+      h * (0.34 + sunP.dy - delayedSkyDrop * 0.6),
       w * 0.44 * sunP.scale,
       (0.36 + 0.07 * Math.sin(sec * 1.1)) * glow
     );
 
-    // 3. Preset layered clouds for subtle drifting atmospheric depth (Z = 3.2 & Z = 2.6, smoothly feathered)
+    // 3. Preset layered clouds drifting visibly across the sky for true 2.5D atmosphere
     if (cfg.cloudPreset === 'Preset Cumulus + Moody') {
-      const midP = project(-0.03, -0.36, 3.2, cam, pDepth);
+      const midP = project(-0.03, -0.38, 3.3, cam, pDepth);
       ctx.save();
-      ctx.globalAlpha = 0.34;
+      ctx.globalAlpha = 0.38;
       drawCover(ctx, imgs.cloudOvercast, w, h, {
-        scale: 1.50 * midP.scale,
-        x: (midP.dx + sec * 0.008) * w,
-        y: midP.dy * h
+        scale: 1.56 * midP.scale,
+        x: (midP.dx + sec * 0.024) * w,
+        y: (midP.dy - delayedSkyDrop * 0.85) * h
       });
       ctx.restore();
 
-      const lowP = project(0.05, -0.26, 2.5, cam, pDepth);
-      const lowFade = 1 - smooth(span(cam.y, -0.28, -0.02)) * 0.65;
+      const lowP = project(0.05, -0.28, 2.5, cam, pDepth);
+      const lowFade = 1 - smooth(span(cam.y, -0.30, -0.02)) * 0.55;
       ctx.save();
-      ctx.globalAlpha = 0.28 * lowFade;
+      ctx.globalAlpha = 0.30 * lowFade;
       drawCover(ctx, imgs.cloudCumulus, w, h, {
-        scale: 1.48 * lowP.scale,
-        x: (lowP.dx - sec * 0.011) * w,
-        y: lowP.dy * h
+        scale: 1.54 * lowP.scale,
+        x: (lowP.dx - sec * 0.020) * w,
+        y: (lowP.dy - delayedSkyDrop * 1.05) * h
       });
       ctx.restore();
     }
 
-    // 4. Handwritten glowing "1810" anchored in 3D space (Z = 1.1: naturally scales down & rises with camera pull-back!)
-    const yearWrite = span(sec, 1.52, 2.86);
-    const yrP = project(0.00, -0.51, 1.1, cam, pDepth);
-    drawGlowingWriteOn(
-      ctx,
-      cfg.year,
-      w * (0.50 + yrP.dx),
-      h * (0.48 + yrP.dy),
-      h * 0.165 * yrP.scale,
-      yearWrite,
-      {
-        color: cfg.yearColor,
-        glowColor: 'rgba(250, 206, 80, 0.90)',
-        glowPower: glow,
-        angle: -0.042,
-        weight: '700',
-        tracking: 4
-      }
-    );
+    // 4. Handwritten glowing "1810" anchored in 3D sky space:
+    //    - 1.65–2.85s: ALONE in center clouds (y=0.47*h, completely crisp & unoccluded!)
+    //    - 2.85–5.20s: rides smoothly up to y=0.145*h cleanly ABOVE the farmhouse roofline & trees!
+    const yearWrite = span(sec, 1.60, 2.55);
+    const craneP = smoother(span(sec, 2.40, 4.95));
+    const yrX = w * (0.50 + (0.00 - cam.x) * 0.42);
+    const yrY = h * mix(0.47, 0.155, craneP);
+    const yrSize = h * mix(0.22, 0.148, craneP);
 
-    // 5. Hero Farmhouse + Trees + Sheep + Cow + Fence plane (Z = 0.0: FULL 3D crane down & pull-back!)
+    // 5. Hero Farmhouse + Trees + Sheep + Cow + Fence plane (Z = 0.0):
+    //    Exact treetop-relative anchor so:
+    //      - 0.00–2.35s: 100% offscreen below (pure drifting clouds + 1810 ALONE!)
+    //      - 2.65–2.95s: ONLY the very tips of the trees peek along the bottom ~12% edge!
+    //      - 2.95–5.20s: Long silky crane-down + pull-back revealing roof -> sheep -> cow -> fence!
+    //    Wide base (1.28 * w) + clamped dx guarantees ZERO exposed sky strip on either edge during the oak tree wipe!
     if (ready(imgs.farmhouse)) {
-      const farmP = project(0.00, 0.00, 0.0, cam, pDepth);
-      const drawW = w * 1.06 * farmP.scale;
+      const pullP = smoother(span(sec, 2.35, 5.20));
+      const farmScale = mix(1.26, 1.00, pullP);
+      const drawW = w * 1.28 * farmScale;
       const drawH = drawW * (imgs.farmhouse.naturalHeight / imgs.farmhouse.naturalWidth);
-      // Anchor bottom of farmhouse nicely slightly below bottom edge when settled (cam.y = 0, cam.z = 1.0)
-      const dx = (w - drawW) * 0.5 + farmP.dx * w;
-      const dy = h * (1.02 + farmP.dy * 1.18) - drawH;
-      if (dy < h + 40) {
-        ctx.drawImage(imgs.farmhouse, dx, dy, drawW, drawH);
+      const rawDx = (w - drawW) * 0.5 - cam.x * w * 0.95;
+      const dx = Math.min(0, Math.max(w - drawW, rawDx));
+
+      const topWhenSettled = h * 1.02 - drawH;
+      const topWhenHidden = h * 0.80;
+      const farmTopY = mix(topWhenHidden, topWhenSettled, pullP);
+      if (farmTopY < h + 20) {
+        ctx.drawImage(imgs.farmhouse, dx, farmTopY, drawW, drawH);
       }
 
-      // Soft warm horizon bloom from top edge to lower sky — zero hard horizontal seam!
+      // Soft warm horizon bloom from top edge down past the trees (zero hard horizontal seam!)
       const haze = ctx.createLinearGradient(0, 0, 0, h * 0.65);
       haze.addColorStop(0, 'rgba(255, 232, 178, 0)');
       haze.addColorStop(0.55, 'rgba(255, 232, 178, 0.08)');
@@ -395,6 +396,24 @@
       ctx.fillStyle = haze;
       ctx.fillRect(0, 0, w, h * 0.65);
     }
+
+    // Draw "1810" cleanly IN FRONT of the horizon haze so it glows crisp & bright above the treetops!
+    drawGlowingWriteOn(
+      ctx,
+      cfg.year,
+      yrX,
+      yrY,
+      yrSize,
+      yearWrite,
+      {
+        color: cfg.yearColor,
+        glowColor: 'rgba(250, 206, 80, 0.92)',
+        glowPower: glow,
+        angle: -0.042,
+        weight: '700',
+        tracking: 4
+      }
+    );
 
     // 6. Location caption ("CONNECTICUT, BETHEL") in near foreground (Z = -0.35: slight parallax over fence/grass)
     const locWrite = span(sec, 4.15, 5.25);
