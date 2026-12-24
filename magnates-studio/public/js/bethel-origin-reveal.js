@@ -13,8 +13,8 @@
     return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
   };
 
-  const photo = (key, label) => ({ key, label, type: 'file', accept: 'image/*' });
-  const range = (key, label, min, max, value, step = 0.01) => ({ key, label, type: 'range', min, max, value, step });
+  const photo = (key, label) => [key, label, 'image', null, null, ''];
+  const range = (key, label, min, max, value, step = 0.05) => [key, label, min, max, step, value];
 
   const CLOUD_PRESETS = [
     'Preset Cumulus + Moody',
@@ -378,8 +378,8 @@
     // Soft floating dust motes over the golden pasture
     drawDustMotes(ctx, w, h, sec, smooth(span(sec, 2.8, 4.5)) * 0.55, 18);
 
-    // 7. Beat 1 fade-up from dark (exact match to 1:24.33–1:25.25)
-    const fadeIn = smoother(span(sec, 0.0, 1.32));
+    // 7. Beat 1 fade-up from dark moody clouds (never pure dead black on paused t=0!)
+    const fadeIn = mix(0.28, 1.0, smoother(span(sec, 0.0, 1.32)));
     if (fadeIn < 0.999) {
       ctx.fillStyle = `rgba(6, 7, 10, ${1 - fadeIn})`;
       ctx.fillRect(0, 0, w, h);
