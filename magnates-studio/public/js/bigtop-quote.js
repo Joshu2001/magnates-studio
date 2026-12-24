@@ -40,9 +40,9 @@
     return h00 * vs[idx] + h10 * h[idx] * m[idx] + h01 * vs[idx + 1] + h11 * h[idx] * m[idx + 1];
   }
 
-  // Exact knots fitted by scipy.optimize.least_squares + Pass 2 residual calibration (61.05s->66.40s)
+  // Stage 2 optimized 3D PCHIP spline (62.0s at 0.67 -> 63.5s at 0.59 -> 64.45s whip -> 65.2-66.5s at 0.22)
   const CAM_K   = [0.00, 0.045, 0.11, 0.22, 0.32, 0.38, 0.45, 0.56, 1.00];
-  const CAM_PAN = [0.00, 0.004, 0.012, 0.022, 0.095, 0.445, 0.825, 0.960, 1.00];
+  const CAM_PAN = [0.00, 0.004, 0.012, 0.085, 0.165, 0.445, 0.825, 0.960, 1.00];
   const CAM_Y   = [0.00, -0.008, -0.018, -0.032, -0.038, -0.022, -0.002, 0.008, 0.014];
   const CAM_Z   = [1.18, 1.08, 1.00, 0.96, 0.95, 1.08, 1.22, 1.29, 1.33];
 
@@ -52,10 +52,10 @@
   const WIPE_DIRS = ['Right to Left', 'Left to Right', 'Top to Bottom', 'Bottom to Top'];
 
   const DEFAULT_QUOTE = [
-    '“I don’t care what the',
-    'newspapers say about me…',
-    'as long as they spell',
-    'my name right.”'
+    '“I DON’T CARE WHAT THE',
+    'NEWSPAPERS SAY ABOUT ME…',
+    'AS LONG AS THEY SPELL',
+    'MY NAME RIGHT.”'
   ].join('\n');
 
   const stageFields = [
@@ -472,8 +472,8 @@
       ctx.save();
       ctx.translate(tentCx, tentTop + tentH * 0.35);
       if (Math.abs(tentTilt) > 0.0005) ctx.rotate(tentTilt);
-      if (tentBlur > 0.3) ctx.filter = `blur(${tentBlur.toFixed(1)}px) brightness(1.06)`;
-      else ctx.filter = 'brightness(1.05)';
+      if (tentBlur > 0.3) ctx.filter = `blur(${tentBlur.toFixed(1)}px) brightness(0.82)`;
+      else ctx.filter = 'brightness(0.80)';
       ctx.drawImage(tentImg, -tentW * 0.5, -tentH * 0.35, tentW, tentH);
       ctx.restore();
       if (capture) {
@@ -509,12 +509,12 @@
       if (isFullBody) {
         // Pure coupled 1/Z depth scaling + continuous spline X & Y (never freezes still for a single frame!)
         const zFactor = clamp((camZ - 0.94) / 0.39);
-        const baseScale = mix(2.40, 3.22, zFactor);
+        const baseScale = mix(2.55, 3.75, zFactor);
         mH = h * mix(1.16, 1.0, manEntry) * baseScale * (manEdit?.scale || 1);
         mW = mH * (manImg.naturalWidth / manImg.naturalHeight);
-        const entryX = mix(w * 1.38, w * 0.598, manEntry);
-        manCx = mix(entryX, w * 0.192, pan) + (manEdit?.x || 0) * w;
-        const entryTop = mix(-h * 0.13, -h * 0.042, manEntry);
+        const entryX = mix(w * 1.38, w * 0.665, manEntry);
+        manCx = mix(entryX, w * 0.220, pan) + (manEdit?.x || 0) * w;
+        const entryTop = mix(-h * 0.13, -h * 0.060, manEntry);
         manTop = mix(entryTop, -h * 0.214, zFactor) + camYOff * h * 0.65 + (manEdit?.y || 0) * h;
       } else {
         // Fallback for custom chest-up replacements
@@ -543,7 +543,7 @@
       ctx.save();
       ctx.translate(pivotX, pivotY);
       if (Math.abs(manTilt) > 0.0004) ctx.rotate(manTilt);
-      ctx.filter = `brightness(${mix(1.10, 1.12, pan).toFixed(3)}) contrast(1.03) saturate(1.08)`;
+      ctx.filter = `brightness(${mix(0.98, 1.00, pan).toFixed(3)}) contrast(0.94) saturate(0.82)`;
       ctx.drawImage(manImg, manLeft - pivotX, manTop - pivotY, mW, mH);
       ctx.restore();
       if (capture) {
@@ -567,11 +567,11 @@
       const qEdit = layers['quote-text'];
       // Slides gently left with the incoming wipe so it starts emerging cleanly inside the cloud at 64.45s
       const qSlide = preset === 'Quote Frame Only' ? 0 : mix(w * 0.16, 0, pan);
-      const qX = w * 0.452 + qSlide + (qEdit?.x || 0) * w;
-      const fontSize = Math.round(h * 0.056 * (qEdit?.scale || 1));
+      const qX = w * 0.440 + qSlide + (qEdit?.x || 0) * w;
+      const fontSize = Math.round(h * 0.048 * (qEdit?.scale || 1));
       const lineH = fontSize * 1.28;
       const totalH = (lines.length + (author ? 1 : 0)) * lineH;
-      const startY = h * 0.255 + (qEdit?.y || 0) * h;
+      const startY = h * 0.270 + (qEdit?.y || 0) * h;
       const qColor = c.btQuoteColor || '#fff2cf';
 
       ctx.save();
@@ -657,10 +657,15 @@
       ctx.restore();
     }
 
-    // 7. Soft film vignette (keeps hero bright & quote dark matte velvety)
+    // 7. Warm golden 35mm film shadow-lift matte + gentle vignette (baked from Stage 2 optimizer!)
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.fillStyle = `rgba(210, 120, 88, ${mix(0.24, 0.084, pan).toFixed(3)})`;
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
     const vig = ctx.createRadialGradient(w * 0.44, h * 0.48, w * 0.28, w * 0.5, h * 0.5, w * 0.82);
     vig.addColorStop(0, 'rgba(0,0,0,0)');
-    vig.addColorStop(1, 'rgba(10, 5, 2, 0.26)');
+    vig.addColorStop(1, 'rgba(10, 5, 2, 0.05)');
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, w, h);
 
