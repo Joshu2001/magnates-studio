@@ -26,11 +26,11 @@
     ['btTent', 'Replace circus tent', 'image', null, null, ''],
     ['btSky', 'Replace sunset sky', 'image', null, null, ''],
     ['btWipeDirection', 'Dark wipe direction', WIPE_DIRS],
-    ['btWipeOpacity', 'Wipe opacity', 0, 1, 0.02, 0.96],
-    ['btScrim', 'Wipe darkness', 0, 1, 0.02, 0.92],
+    ['btWipeOpacity', 'Wipe opacity', 0, 1, 0.02, 0.99],
+    ['btScrim', 'Wipe darkness', 0, 1, 0.02, 0.98],
     ['btWipeSpeed', 'Wipe speed', 0.4, 2.5, 0.05, 1.0],
-    ['btWipeSoftness', 'Wipe edge softness', 0.1, 1.0, 0.02, 0.52],
-    ['btWipeNoise', 'Wipe smoky noise', 0, 1.0, 0.02, 0.48],
+    ['btWipeSoftness', 'Wipe edge softness', 0.1, 1.0, 0.02, 0.42],
+    ['btWipeNoise', 'Wipe smoky noise', 0, 1.0, 0.02, 0.55],
     ['btDepth', '2.5D parallax depth', 0, 2, 0.05, 1.15],
     ['btDust', 'Floating golden dust', 0, 1.5, 0.05, 1.0],
     ['btPanStart', 'Pan & wipe start', 0.10, 0.60, 0.01, 0.28]
@@ -82,34 +82,34 @@
   // Procedural horizontal (or directional) smoky dark wipe drawn BEHIND the character and quote!
   function drawProceduralDarkWipe(ctx, w, h, progress, t, { direction, opacity, darkness, softness, noise }) {
     if (progress <= 0.004 || opacity <= 0.004 || darkness <= 0.004) return;
-    const effAlpha = clamp(opacity * darkness, 0, 1);
-    const feather = clamp(softness, 0.08, 1.0) * 0.42;
-    // Sweep front stops cleanly so the left edge of the tent & sky stay warmly visible behind Barnum
-    const targetStop = direction === 'Right to Left' ? 0.20 : 0.80;
+    const effAlpha = clamp(opacity * Math.min(1, darkness * 1.06), 0, 1);
+    const feather = clamp(softness, 0.08, 1.0) * 0.36;
+    // Deep rich right-to-left wipe matching Freak Show 64.2s-66.5s (keeps warm rim around Barnum)
+    const targetStop = direction === 'Right to Left' ? 0.24 : 0.76;
     const front = direction === 'Right to Left'
-      ? mix(1.22, targetStop, progress)
+      ? mix(1.20, targetStop, progress)
       : direction === 'Left to Right'
-        ? mix(-0.22, targetStop, progress)
+        ? mix(-0.20, targetStop, progress)
         : direction === 'Top to Bottom'
-          ? mix(-0.22, 0.85, progress)
-          : mix(1.22, 0.15, progress);
+          ? mix(-0.20, 0.86, progress)
+          : mix(1.20, 0.14, progress);
 
-    const r = Math.round(mix(28, 7, darkness));
-    const g = Math.round(mix(14, 3, darkness));
-    const b = Math.round(mix(6, 1, darkness));
+    const r = Math.round(mix(20, 6, darkness));
+    const g = Math.round(mix(10, 3, darkness));
+    const b = Math.round(mix(4, 1, darkness));
 
     ctx.save();
     let grad;
     if (direction === 'Right to Left') {
-      grad = ctx.createLinearGradient(w * (front - feather * 0.7), 0, w * (front + feather * 1.15), 0);
+      grad = ctx.createLinearGradient(w * (front - feather * 0.6), 0, w * (front + feather * 0.92), 0);
       grad.addColorStop(0, `rgba(${r},${g},${b},0)`);
-      grad.addColorStop(0.52, `rgba(${r},${g},${b},${(effAlpha * 0.62).toFixed(3)})`);
-      grad.addColorStop(1, `rgba(${r},${g},${b},${(effAlpha * 0.98).toFixed(3)})`);
+      grad.addColorStop(0.46, `rgba(${r},${g},${b},${(effAlpha * 0.78).toFixed(3)})`);
+      grad.addColorStop(1, `rgba(${r},${g},${b},${(effAlpha * 0.995).toFixed(3)})`);
     } else if (direction === 'Left to Right') {
-      grad = ctx.createLinearGradient(w * (front + feather * 0.7), 0, w * (front - feather * 1.15), 0);
+      grad = ctx.createLinearGradient(w * (front + feather * 0.6), 0, w * (front - feather * 0.92), 0);
       grad.addColorStop(0, `rgba(${r},${g},${b},0)`);
-      grad.addColorStop(0.52, `rgba(${r},${g},${b},${(effAlpha * 0.62).toFixed(3)})`);
-      grad.addColorStop(1, `rgba(${r},${g},${b},${(effAlpha * 0.98).toFixed(3)})`);
+      grad.addColorStop(0.46, `rgba(${r},${g},${b},${(effAlpha * 0.78).toFixed(3)})`);
+      grad.addColorStop(1, `rgba(${r},${g},${b},${(effAlpha * 0.995).toFixed(3)})`);
     } else if (direction === 'Top to Bottom') {
       grad = ctx.createLinearGradient(0, h * (front + feather * 0.7), 0, h * (front - feather * 1.15));
       grad.addColorStop(0, `rgba(${r},${g},${b},0)`);
@@ -152,11 +152,11 @@
     const t = clamp(time);
     const preset = PRESETS.includes(c.btPreset) ? c.btPreset : PRESETS[0];
     const depth = Number(c.btDepth ?? 1.15);
-    const scrimAmt = clamp(Number(c.btScrim ?? 0.92), 0, 1);
-    const wipeOpacity = clamp(Number(c.btWipeOpacity ?? 0.96), 0, 1);
+    const scrimAmt = clamp(Number(c.btScrim ?? 0.98), 0, 1);
+    const wipeOpacity = clamp(Number(c.btWipeOpacity ?? 0.99), 0, 1);
     const wipeSpeed = clamp(Number(c.btWipeSpeed ?? 1.0), 0.35, 3.0);
-    const wipeSoftness = clamp(Number(c.btWipeSoftness ?? 0.52), 0.1, 1.0);
-    const wipeNoise = clamp(Number(c.btWipeNoise ?? 0.48), 0, 1.0);
+    const wipeSoftness = clamp(Number(c.btWipeSoftness ?? 0.42), 0.1, 1.0);
+    const wipeNoise = clamp(Number(c.btWipeNoise ?? 0.55), 0, 1.0);
     const wipeDirection = WIPE_DIRS.includes(c.btWipeDirection) ? c.btWipeDirection : 'Right to Left';
     const dustAmt = Number(c.btDust ?? 1.0);
     const panStart = clamp(Number(c.btPanStart ?? 0.28), 0.05, 0.70);
@@ -210,18 +210,17 @@
     ctx.fillRect(0, 0, w, h);
     ctx.restore();
 
-    // 2. Full 3-Flag Circus Tent (zoomed in on top crown + waving flags, softly blurred during quote pan!)
+    // 2. Full 3-Flag Circus Tent (starts zoomed closely on striped crown + flags, gently pulls & blurs behind Barnum!)
     const tentEdit = layers['bigtop-tent'];
-    const tentZoom = mix(1.62, 1.48, pan) * (tentEdit?.scale || 1);
+    const tentZoom = mix(1.76, 1.56, pan) * mix(0.98, 1.05, smooth(t)) * (tentEdit?.scale || 1);
     const tentH = h * tentZoom;
     const tentW = tentImg?.naturalWidth ? tentH * (tentImg.naturalWidth / tentImg.naturalHeight) : tentH * 1.1;
-    // Establishing: tent left of Barnum (`x=0.27`). Quote: zoomed tent peeks behind Barnum's left shoulder/hat (`x=0.14`)
-    const tentCx = mix(w * 0.27, w * 0.14, pan) + (tentEdit?.x || 0) * w;
+    // Establishing: tent left of Barnum (`x=0.25`). Quote: tent crown peeks behind Barnum's left/hat (`x=0.12`)
+    const tentCx = mix(w * 0.25, w * 0.12, pan) + (tentEdit?.x || 0) * w;
     const tentRise = preset === 'Quote Frame Only' ? 0 : mix(h * 0.04, 0, easeOut(span(t, 0.0, 0.22)));
-    // Position top crown near upper frame so the full tent's 3 flags & striped peak fill the shot!
-    const tentTop = mix(-h * 0.03, -h * 0.05, pan) + tentRise + (tentEdit?.y || 0) * h;
+    const tentTop = mix(-h * 0.04, -h * 0.06, pan) + tentRise + (tentEdit?.y || 0) * h;
     const tentLeft = tentCx - tentW * 0.5;
-    const tentBlur = pan * 5.2;
+    const tentBlur = pan * 5.0;
 
     if (tentImg && tentImg.complete && tentImg.naturalWidth) {
       ctx.save();
@@ -242,18 +241,26 @@
       noise: wipeNoise
     });
 
-    // 4. P.T. Barnum Hero Cutout (smooth scale-and-slide from right hero -> left illuminated close-up!)
+    // 4. P.T. Barnum Hero Cutout (warm halation bloom polish + smooth scale-and-slide to left!)
     if (manImg && manImg.complete && manImg.naturalWidth) {
       const manEdit = layers['barnum'];
-      const baseH = mix(1.01, 1.13, pan) * mix(0.985, 1.035, smooth(t)) * (manEdit?.scale || 1);
+      const baseH = mix(1.04, 1.14, pan) * mix(0.985, 1.035, smooth(t)) * (manEdit?.scale || 1);
       const mH = h * baseH;
       const mW = mH * (manImg.naturalWidth / manImg.naturalHeight);
-      const manCx = mix(w * 0.66, w * 0.245, pan) + (manEdit?.x || 0) * w;
+      const manCx = mix(w * 0.60, w * 0.235, pan) + (manEdit?.x || 0) * w;
       const manRise = preset === 'Quote Frame Only' ? 0 : mix(h * 0.04, 0, easeOut(span(t, 0.0, 0.22)));
       const manTop = h - mH + h * 0.025 + manRise + (manEdit?.y || 0) * h;
       const manLeft = manCx - mW * 0.5;
+      // Soft warm golden halation/bloom behind Barnum's sunlit hat rim & coat (matches MagnatesMedia grade!)
       ctx.save();
-      ctx.filter = `brightness(${mix(1.06, 1.09, pan).toFixed(3)}) contrast(1.04) saturate(1.05)`;
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = 0.26;
+      ctx.filter = `blur(${Math.max(8, Math.round(h * 0.022))}px) brightness(1.38) saturate(1.35)`;
+      ctx.drawImage(manImg, manLeft, manTop, mW, mH);
+      ctx.restore();
+      // Main crisp polished cutout
+      ctx.save();
+      ctx.filter = `brightness(${mix(1.08, 1.11, pan).toFixed(3)}) contrast(1.06) saturate(1.12)`;
       ctx.drawImage(manImg, manLeft, manTop, mW, mH);
       ctx.restore();
       if (capture) {
@@ -272,14 +279,15 @@
         ws.forEach(word => wordsAll.push({ word, li }));
       });
       const totalWords = Math.max(1, wordsAll.length);
-      const qBase = preset === 'Quote Frame Only' ? 0.04 : Math.max(panStart + 0.14, 0.42);
-      const wordStep = (preset === 'Quote Frame Only' ? 0.024 : 0.017) / Math.max(0.6, wipeSpeed);
+      const qBase = preset === 'Quote Frame Only' ? 0.04 : Math.max(panStart + 0.10, 0.38);
+      const wordStep = (preset === 'Quote Frame Only' ? 0.022 : 0.014) / Math.max(0.6, wipeSpeed);
       const qEdit = layers['quote-text'];
-      const qX = w * 0.445 + (qEdit?.x || 0) * w;
-      const fontSize = Math.round(h * 0.060 * (qEdit?.scale || 1));
-      const lineH = fontSize * 1.44;
+      // Positioned cleanly to the right and HIGHER so `— P. T. Barnum` sits in open dark space above his shoulder!
+      const qX = w * 0.452 + (qEdit?.x || 0) * w;
+      const fontSize = Math.round(h * 0.056 * (qEdit?.scale || 1));
+      const lineH = fontSize * 1.28;
       const totalH = (lines.length + (author ? 1 : 0)) * lineH;
-      const startY = h * 0.48 - totalH * 0.42 + (qEdit?.y || 0) * h;
+      const startY = h * 0.255 + (qEdit?.y || 0) * h;
       const qColor = c.btQuoteColor || '#fff2cf';
 
       ctx.save();
