@@ -139,28 +139,59 @@
     'Dual-Beat Echo Hold'
   ];
 
+  const CARD_SHAPES = [
+    'Pincushion Curved',
+    'Subtle Curve',
+    'Clean Rectangle'
+  ];
+
   const fields = [
     ['boMotion', '3D Camera Motion', MOTION_PRESETS],
     ['boYear', 'Sky year / title', '1810'],
     ['boLocation', 'Location caption', 'CONNECTICUT, BETHEL'],
     ['boYearColor', 'Year glow color', '#fbe178'],
+    range('boYearOpacity', 'Year opacity', 0, 1, 1.0, 0.05),
     ['boLocationColor', 'Location color', '#fff5d6'],
+    range('boLocationOpacity', 'Location opacity', 0, 1, 1.0, 0.05),
     ['boCloudPreset', 'Cloud preset', CLOUD_PRESETS],
+    range('boCloudOpacity', 'Drifting clouds opacity', 0, 1, 0.22, 0.02),
     photo('boMoodyClouds', 'Replace moody clouds'),
     photo('boHorizonSky', 'Replace horizon sky'),
     photo('boFarmhouse', 'Replace farmhouse cutout'),
     photo('boOakTree', 'Replace wipe tree cutout'),
+    ['boBranchesOn', 'Side framing branches', ['On', 'Off']],
+    range('boBranchBlur', 'Garden branch blur', 0, 16, 6.5, 0.5),
     photo('boBoy', 'Replace hero boy cutout'),
+    range('boBoyOpacity', 'Hero boy opacity', 0, 1, 1.0, 0.05),
     photo('boWildflowers', 'Replace wildflowers foreground'),
+    range('boFlowersBlur', 'Foreground flowers blur', 0, 26, 19.5, 0.5),
+    range('boFlowersOpacity', 'Foreground flowers opacity', 0, 1, 1.0, 0.05),
     photo('boCowField', 'Replace cow field card'),
     ['boCowCardOn', 'Cow field reveal card', ['On', 'Off']],
+    ['boCardShape', 'Card frame shape', CARD_SHAPES],
+    range('boCowCardOpacity', 'Cow card opacity', 0, 1, 1.0, 0.05),
+    ['boBorderOn', 'Card snake border', ['On', 'Off']],
+    ['boBorderColor', 'Card border color', '#fffdf6'],
+    range('boBorderWidth', 'Card border thickness', 0, 8, 3.8, 0.2),
+    ['boSweepOn', 'Sepia brush sweep', ['On', 'Off']],
+    ['boSweepColor', 'Brush sweep color', '#181008'],
+    range('boSweepOpacity', 'Brush sweep opacity', 0, 1, 0.94, 0.02),
     ['boRedXOn', 'Red X brush accent', ['On', 'Off']],
     ['boRedXColor', 'Red X color', '#dc3b3b'],
+    range('boRedXOpacity', 'Red X opacity', 0, 1, 0.96, 0.02),
+    range('boRedXWidth', 'Red X stroke width', 0.5, 1.6, 1.0, 0.05),
     photo('boAtticRoom', 'Replace attic room'),
+    ['boAtticVeilOn', 'Attic cloud veil reveal', ['On', 'Off']],
+    ['boAtticVeilColor', 'Attic cloud veil color', '#10100d'],
     photo('boSleepingBoy', 'Replace sleeping boy bed'),
     ['boRedEyeBarOn', 'Red eye-bar brush', ['On', 'Off']],
+    ['boEyeBarColor', 'Red eye-bar color', '#dc3b3b'],
+    range('boEyeBarOpacity', 'Red eye-bar opacity', 0, 1, 0.96, 0.02),
+    range('boEyeBarWidth', 'Red eye-bar thickness', 0.5, 1.8, 1.0, 0.05),
     photo('boCoinStack', 'Replace gold coin stack'),
     ['boCoinsOn', 'Rising gold coins', ['On', 'Off']],
+    range('boCoinsOpacity', 'Gold coins opacity', 0, 1, 1.0, 0.05),
+    range('boCoinsBlur', 'Gold coins depth blur', 0, 3.5, 1.0, 0.1),
     range('boParallax', '2.5D parallax depth', 0, 2, 1.15, 0.05),
     range('boGlow', 'Text bloom & sun glow', 0, 1.5, 1.0, 0.05),
     range('boFilmGrade', '35mm warmth & grain', 0, 1.5, 1.0, 0.05)
@@ -657,7 +688,7 @@
 
       // 5b. Independent Foreground Left & Right Overhanging Branches cropped from the SAME oak-tree-v2.webp!
       // Follows exact measured OpenCV pullback curves (Image 3 -> seamlessly parting into Image 4 full tree wipe!)
-      if (ready(imgs.oakTree) && sec >= 3.95 && sec <= 5.95) {
+      if (cfg.branchesOn !== 'Off' && ready(imgs.oakTree) && sec >= 3.95 && sec <= 5.95) {
         const iw = imgs.oakTree.naturalWidth;
         const ih = imgs.oakTree.naturalHeight;
         const branchFade = smooth(span(sec, 3.95, 4.30));
@@ -710,6 +741,7 @@
           color: cfg.yearColor,
           glowColor: 'rgba(250, 206, 80, 0.94)',
           glowPower: glow,
+          alpha: cfg.yearOpacity,
           angle: -0.028,
           weight: '700',
           tracking: 4
@@ -747,6 +779,7 @@
           glowColor: 'rgba(255, 232, 152, 0.76)',
           glowPower: glow * 0.80,
           shadowDark: true,
+          alpha: cfg.locationOpacity,
           angle: -0.018,
           weight: '700',
           tracking: 3
@@ -839,14 +872,17 @@
     ctx.stroke();
   }
 
-  function drawCurvedCowCard(ctx, w, h, sec, img, capture, layerObj, glow) {
+  function drawCurvedCowCard(ctx, w, h, sec, img, capture, layerObj, glow, cfg, sweepLayer) {
     if (!ready(img) || sec < 8.15 || layerObj?.hidden) return;
     const cardPush = smoother(span(sec, 10.10, 12.60));
     const ldx = Number(layerObj?.x || 0);
     const ldy = Number(layerObj?.y || 0);
     const lsc = Number(layerObj?.scale ?? 1);
 
-    // Refined sleek pincushion curvature (gentle inward bow matching REF 1:34.70!)
+    // Refined customizable pincushion curvature (Pincushion Curved / Subtle Curve / Clean Rectangle)
+    const shapeBow = cfg?.cardShape === 'Clean Rectangle' ? [0.0, 0.0]
+      : cfg?.cardShape === 'Subtle Curve' ? [0.022, 0.008]
+      : [0.044, 0.016];
     const cardZoomIn = smoother(span(sec, 10.00, 13.60));
     const cardPullOut = smoother(span(sec, 13.90, 16.50));
     const cardZoom = mix(1.00, 1.24, cardZoomIn) * mix(1.00, 0.80, cardPullOut);
@@ -855,8 +891,8 @@
     const cx = w * 0.50 + ldx;
     // Keep top curved white border visibly framing the upper sky (~9-11% down) during peak zoom like REF 1:36-1:38!
     const cy = h * mix(0.51, 0.535, cardZoomIn) * mix(1.00, 0.96, cardPullOut) + ldy;
-    const bowY = ch * 0.044;
-    const bowX = cw * 0.016;
+    const bowY = ch * shapeBow[0];
+    const bowX = cw * shapeBow[1];
     const x0 = cx - cw * 0.5, x1 = cx + cw * 0.5;
     const geo = samplePincushionPoints(cx, cy, cw, ch, bowY, bowX, 24);
 
@@ -869,7 +905,9 @@
     const leftWipeRightX = mix(x0 - 4, cx + 2, leftHalfP);
 
     // Subtle soft drop shadow behind curved card (only over revealed halves)
+    const cardOp = clamp(Number(cfg?.cowCardOpacity ?? 1.0), 0, 1);
     ctx.save();
+    ctx.globalAlpha = cardOp;
     traceCurvedCardPath(ctx, cx, cy, cw, ch, bowY, bowX);
     ctx.clip();
     const iw = img.naturalWidth, ih = img.naturalHeight;
@@ -912,7 +950,10 @@
     // Subtle secondary sweep emerging from behind the boy -> RIGHT (lower grass, cow cheek/neck & upper-right wispy puff)
     const sweepLR = smoother(span(sec, 11.25, 13.30));
     const brushFade = 1 - smooth(span(sec, 14.30, 15.10));
-    if ((sweepRL > 0.01 || sweepDown > 0.01 || sweepLR > 0.01) && brushFade > 0.01) {
+    if (cfg?.sweepOn !== 'Off' && !sweepLayer?.hidden && (sweepRL > 0.01 || sweepDown > 0.01 || sweepLR > 0.01) && brushFade > 0.01) {
+      if (capture) {
+        capture({ id: 'cow-sweep-fx', label: 'Sepia Brush Sweep', x: cx - cw * 0.14, y: cy - ch * 0.08, width: cw * 0.56, height: ch * 0.72, visible: true });
+      }
       const y0 = cy - ch * 0.5;
       const sw = 512;
       const sh = Math.max(128, Math.round(sw * ch / Math.max(1, cw)));
@@ -947,9 +988,13 @@
         dh / ch * sh
       );
       sctx.filter = 'none';
-      // Rich dark umber multiply shadow so the arriving sweep clearly darkens the layer
+      // Rich customizable dark umber multiply shadow so the arriving sweep clearly darkens the layer
       sctx.globalCompositeOperation = 'source-atop';
-      sctx.fillStyle = `rgba(18, 11, 4, ${(0.46 * Math.max(sweepRL, sweepDown)).toFixed(3)})`;
+      const swHex = cfg?.sweepColor || '#181008';
+      const swRgb = /^#([0-9a-f]{6})$/i.test(swHex)
+        ? `${parseInt(swHex.slice(1,3),16)}, ${parseInt(swHex.slice(3,5),16)}, ${parseInt(swHex.slice(5,7),16)}`
+        : '18, 11, 4';
+      sctx.fillStyle = `rgba(${swRgb}, ${(0.46 * Math.max(sweepRL, sweepDown)).toFixed(3)})`;
       sctx.fillRect(0, 0, sw, sh);
       sctx.restore();
 
@@ -1051,7 +1096,7 @@
       ctx.save();
       traceCurvedCardPath(ctx, cx, cy, cw, ch, bowY, bowX);
       ctx.clip();
-      ctx.globalAlpha = 0.94 * brushFade;
+      ctx.globalAlpha = clamp(Number(cfg?.sweepOpacity ?? 0.94), 0, 1) * brushFade;
       ctx.drawImage(scratchSweep, x0, y0, cw, ch);
 
       // Cohesive organic dry-brush charcoal/umber wing behind boy's upper-left hair/sky
@@ -1153,40 +1198,39 @@
       ctx.restore();
     }
 
-    // Pure SOLID WHITE snake border (~3.5-4 px, NO red/cyan lines!)
-    // Exact timing from Images 1 -> 7:
-    //  - Top line zips RIGHT->LEFT ahead of right half (8.18s -> 9.05s)
-    //  - Bottom line zips behind boy -> bottom-right corner (8.65s -> 9.40s)
-    //  - Right edge climbs UP from bottom-right -> top-right corner (9.05s -> 9.65s)
-    //  - Left half top/bottom + Left edge climbs UP from bottom-left -> top-left corner (9.45s -> 10.35s)
-    const lw = Math.max(2.6, Math.min(4.8, w * 0.0044));
-    ctx.save();
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = 'rgba(255, 253, 246, 0.94)';
-    ctx.lineWidth = lw;
-    ctx.shadowColor = `rgba(255, 250, 235, ${(0.55 * Math.min(1, glow + 0.15)).toFixed(3)})`;
-    ctx.shadowBlur = lw * 1.8;
+    // Customizable SOLID snake border (~3.5-4 px default, NO red/cyan lines!)
+    if (cfg?.borderOn !== 'Off' && Number(cfg?.borderWidth ?? 3.8) > 0.1) {
+      const lw = Math.max(0.5, Math.min(10, Number(cfg?.borderWidth ?? 3.8) * (w / 960)));
+      const bCol = cfg?.borderColor || '#fffdf6';
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = bCol;
+      ctx.globalAlpha = 0.94 * cardOp;
+      ctx.lineWidth = lw;
+      ctx.shadowColor = bCol;
+      ctx.shadowBlur = lw * 1.8 * Math.min(1, glow + 0.15);
 
-    // 1. Top edge right-to-left (ahead of cow, Image 1!)
-    const topRL = smoother(span(sec, 8.18, 9.05));
-    if (topRL > 0.01) strokeCurveSegment(ctx, geo.top, mix(1.0, 0.42, topRL), 1.0);
-    // 2. Bottom edge from center -> right corner (Image 2!)
-    const botCR = smoother(span(sec, 8.62, 9.35));
-    if (botCR > 0.01) strokeCurveSegment(ctx, geo.bottom, 0.48, mix(0.48, 1.0, botCR));
-    // 3. Right edge climbing UP from bottom-right -> top-right (Images 3 & 4!)
-    const rightUp = smoother(span(sec, 9.00, 9.65));
-    if (rightUp > 0.01) strokeCurveSegment(ctx, geo.right, mix(1.0, 0.0, rightUp), 1.0);
-    // 4. Left half top & bottom rolling left -> right to meet boy (Images 5 & 6!)
-    const leftTop = smoother(span(sec, 9.35, 10.22));
-    const leftBot = smoother(span(sec, 9.42, 10.28));
-    if (leftTop > 0.01) strokeCurveSegment(ctx, geo.top, 0.0, mix(0.0, 0.50, leftTop));
-    if (leftBot > 0.01) strokeCurveSegment(ctx, geo.bottom, 0.0, mix(0.0, 0.52, leftBot));
-    // 5. Left edge climbing UP from bottom-left -> top-left (Image 7!)
-    const leftUp = smoother(span(sec, 9.58, 10.35));
-    if (leftUp > 0.01) strokeCurveSegment(ctx, geo.left, 0.0, mix(0.0, 1.0, leftUp));
+      // 1. Top edge right-to-left (ahead of cow, Image 1!)
+      const topRL = smoother(span(sec, 8.18, 9.05));
+      if (topRL > 0.01) strokeCurveSegment(ctx, geo.top, mix(1.0, 0.42, topRL), 1.0);
+      // 2. Bottom edge from center -> right corner (Image 2!)
+      const botCR = smoother(span(sec, 8.62, 9.35));
+      if (botCR > 0.01) strokeCurveSegment(ctx, geo.bottom, 0.48, mix(0.48, 1.0, botCR));
+      // 3. Right edge climbing UP from bottom-right -> top-right (Images 3 & 4!)
+      const rightUp = smoother(span(sec, 9.00, 9.65));
+      if (rightUp > 0.01) strokeCurveSegment(ctx, geo.right, mix(1.0, 0.0, rightUp), 1.0);
+      // 4. Left half top & bottom rolling left -> right to meet boy (Images 5 & 6!)
+      const leftTop = smoother(span(sec, 9.35, 10.22));
+      const leftBot = smoother(span(sec, 9.42, 10.28));
+      if (leftTop > 0.01) strokeCurveSegment(ctx, geo.top, 0.0, mix(0.0, 0.50, leftTop));
+      if (leftBot > 0.01) strokeCurveSegment(ctx, geo.bottom, 0.0, mix(0.0, 0.52, leftBot));
+      // 5. Left edge climbing UP from bottom-left -> top-left (Image 7!)
+      const leftUp = smoother(span(sec, 9.58, 10.35));
+      if (leftUp > 0.01) strokeCurveSegment(ctx, geo.left, 0.0, mix(0.0, 1.0, leftUp));
 
-    ctx.restore();
+      ctx.restore();
+    }
 
     if (capture) {
       capture({
@@ -1235,7 +1279,7 @@
     ctx.fill();
   }
 
-  function drawProceduralRedX(ctx, w, h, sec, color, capture, layerObj) {
+  function drawProceduralRedX(ctx, w, h, sec, color, capture, layerObj, cfg) {
     if (sec < 14.15 || layerObj?.hidden) return;
     const p1 = smoother(span(sec, 14.18, 14.68));
     const p2 = smoother(span(sec, 14.42, 14.95));
@@ -1249,10 +1293,10 @@
     const cy = h * 0.47 + ldy;
     const spanW = w * 0.36 * mix(1.06, 0.90, pull) * lsc;
     const spanH = h * 0.39 * mix(1.06, 0.90, pull) * lsc;
-    const thick = h * 0.140 * mix(1.04, 0.92, pull) * lsc;
+    const thick = h * 0.140 * mix(1.04, 0.92, pull) * lsc * Number(cfg?.redXWidth ?? 1.0);
 
     ctx.save();
-    ctx.globalAlpha = 0.96 * fadeOut;
+    ctx.globalAlpha = clamp(Number(cfg?.redXOpacity ?? 0.96), 0, 1) * fadeOut;
     ctx.shadowColor = 'rgba(0, 0, 0, 0.48)';
     ctx.shadowBlur = 16;
     ctx.fillStyle = color || '#dc3b3b';
@@ -1302,18 +1346,22 @@
     drawSunBloom(ctx, w * 0.48, h * 0.46, w * 0.46, 0.24 * glow, '248, 232, 186');
 
     // Preset-safe atmospheric cumulus drift: softly blurred (no hard PNG cutout edges!) + continuous horizontal motion!
-    if (ready(imgs.cloudHorizon)) {
+    const skyBL = lt('sky-clouds');
+    if (ready(imgs.cloudHorizon) && !skyBL.hidden && cfg.cloudOpacity > 0.005) {
       const cDrift = (sec - 6.34) * w * 0.018;
       ctx.save();
-      ctx.globalAlpha = 0.22;
+      ctx.globalAlpha = clamp(cfg.cloudOpacity, 0, 1);
       if (typeof ctx.filter === 'string') ctx.filter = 'blur(11px) brightness(0.92) saturate(0.45)';
       drawCover(ctx, imgs.cloudHorizon, w, h, {
-        scale: 1.26 + pushP * 0.08 + Math.sin(sec * 0.25) * 0.015,
-        x: (w * 0.04 + panSettle * 0.5 * w - pushP * w * 0.030 * pDepth) - cDrift,
-        y: -h * 0.14 + Math.sin(sec * 0.20) * h * 0.008
+        scale: (1.26 + pushP * 0.08 + Math.sin(sec * 0.25) * 0.015) * skyBL.sc,
+        x: (w * 0.04 + panSettle * 0.5 * w - pushP * w * 0.030 * pDepth) - cDrift + skyBL.dx,
+        y: -h * 0.14 + Math.sin(sec * 0.20) * h * 0.008 + skyBL.dy
       });
       if (typeof ctx.filter === 'string') ctx.filter = 'none';
       ctx.restore();
+      if (capture) {
+        capture({ id: 'sky-clouds', label: 'Sky & Clouds', x: w * 0.5 + skyBL.dx, y: h * 0.28 + skyBL.dy, width: w, height: h * 0.56, visible: true, image: imgs.cloudHorizon });
+      }
     }
 
     if (ready(imgs.farmhouse)) {
@@ -1339,7 +1387,7 @@
 
     // Overhanging bokeh-blurred oak side branches framing the boy in the garden (matches REF 1:31.50 / Image 3!)
     // Reuses imgs.oakTree (100% preset/image-swap safe!) & parts naturally outward as camera pushes in.
-    if (ready(imgs.oakTree) && sec >= 6.45 && sec <= 10.65) {
+    if (cfg.branchesOn !== 'Off' && ready(imgs.oakTree) && sec >= 6.45 && sec <= 10.65) {
       const iw = imgs.oakTree.naturalWidth;
       const ih = imgs.oakTree.naturalHeight;
       const brIn = smooth(span(sec, 6.45, 7.05));
@@ -1356,7 +1404,7 @@
 
         ctx.save();
         ctx.globalAlpha = brAlpha;
-        if (canFilter) ctx.filter = 'blur(6.5px) brightness(0.84) contrast(1.06)';
+        if (canFilter) ctx.filter = `blur(${Number(cfg.branchBlur ?? 6.5).toFixed(1)}px) brightness(0.84) contrast(1.06)`;
         // Flip each outer branch crop horizontally so feathery leaf tips reach inward framing the boy!
         ctx.save();
         ctx.translate(leftRightX, brTopY);
@@ -1379,12 +1427,12 @@
 
     // Procedural curved cow-field card sweeps right->left BEHIND the sharp foreground boy (1:32.5 -> 1:41.3!)
     if (cfg.cowCardOn !== 'Off') {
-      drawCurvedCowCard(ctx, w, h, sec, imgs.cowField, capture, layers['cow-field-card'], glow);
+      drawCurvedCowCard(ctx, w, h, sec, imgs.cowField, capture, layers['cow-field-card'], glow, cfg, layers['cow-sweep-fx']);
     }
 
     // Procedural hand-painted red "X" slashes across BEHIND the boy (1:38.5 -> 1:41.3!)
     if (cfg.redXOn !== 'Off') {
-      drawProceduralRedX(ctx, w, h, sec, cfg.redXColor, capture, layers['red-x-accent']);
+      drawProceduralRedX(ctx, w, h, sec, cfg.redXColor, capture, layers['red-x-accent'], cfg);
     }
 
     const boyL = lt('boy-portrait');
@@ -1399,7 +1447,7 @@
       drawSunBloom(ctx, bx + bw * 0.5, by + bh * 0.22, bw * 0.65, 0.26 * glow * boyRevealP, '255, 232, 165');
 
       ctx.save();
-      ctx.globalAlpha = boyRevealP;
+      ctx.globalAlpha = boyRevealP * cfg.boyOpacity;
       if (typeof ctx.filter === 'string' && boyBlur > 0.2) ctx.filter = `blur(${boyBlur.toFixed(1)}px)`;
       ctx.shadowColor = 'rgba(255, 230, 168, 0.22)';
       ctx.shadowBlur = 12 * glow;
@@ -1466,9 +1514,9 @@
       // 2) Draw heavily blurred golden-green foreground wildflowers ON TOP of the dark bank (matches REF 1:41.35 -> 1:41.70!)
       ctx.save();
       const canBlur = typeof ctx.filter === 'string';
-      if (canBlur) ctx.filter = `blur(${mix(2.2, 19.5, wfOccl).toFixed(1)}px) brightness(${mix(1.0, 0.52, wfOccl).toFixed(2)})`;
+      if (canBlur) ctx.filter = `blur(${mix(2.2, Number(cfg.flowersBlur ?? 19.5), wfOccl).toFixed(1)}px) brightness(${mix(1.0, 0.52, wfOccl).toFixed(2)})`;
       // Smoothly melt wildflowers into dark forest floor once fully elevated
-      ctx.globalAlpha = 1 - smoother(span(sec, 17.28, 17.62)) * 0.58;
+      ctx.globalAlpha = (1 - smoother(span(sec, 17.28, 17.62)) * 0.58) * cfg.flowersOpacity;
       ctx.drawImage(imgs.wildflowers, fx, fy, fw, fh);
       if (canBlur) ctx.filter = 'none';
       ctx.restore();
@@ -1571,16 +1619,20 @@
 
     // Organic feathered dark cloud/mist veil lifting smoothly off the attic (ZERO hard straight seam — matches REF Image 4!)
     const veilClearP = smoother(span(sec, 17.60, 18.78));
-    if (veilClearP < 0.995) {
+    if (cfg.atticVeilOn !== 'Off' && veilClearP < 0.995) {
       // Wide feathered vertical gradient sweeping from opaque dark above -> soft mist seepage across 52% height!
       const veilBotY = h * mix(1.38, -0.10, veilClearP);
       const featherH = h * 0.56;
+      const vHex = cfg.atticVeilColor || '#10100d';
+      const vRgb = /^#([0-9a-f]{6})$/i.test(vHex)
+        ? `${parseInt(vHex.slice(1,3),16)}, ${parseInt(vHex.slice(3,5),16)}, ${parseInt(vHex.slice(5,7),16)}`
+        : '16, 16, 13';
       const vgCurtain = ctx.createLinearGradient(0, veilBotY - featherH, 0, veilBotY);
-      vgCurtain.addColorStop(0.00, 'rgba(16, 16, 13, 1.00)');
-      vgCurtain.addColorStop(0.32, 'rgba(16, 16, 13, 0.94)');
-      vgCurtain.addColorStop(0.58, 'rgba(16, 16, 13, 0.72)');
-      vgCurtain.addColorStop(0.80, 'rgba(16, 16, 13, 0.34)');
-      vgCurtain.addColorStop(1.00, 'rgba(16, 16, 13, 0.00)');
+      vgCurtain.addColorStop(0.00, `rgba(${vRgb}, 1.00)`);
+      vgCurtain.addColorStop(0.32, `rgba(${vRgb}, 0.94)`);
+      vgCurtain.addColorStop(0.58, `rgba(${vRgb}, 0.72)`);
+      vgCurtain.addColorStop(0.80, `rgba(${vRgb}, 0.34)`);
+      vgCurtain.addColorStop(1.00, `rgba(${vRgb}, 0.00)`);
       ctx.fillStyle = vgCurtain;
       ctx.fillRect(-w * 0.1, -h * 0.2, w * 1.2, Math.max(0, veilBotY + h * 0.2));
 
@@ -1588,7 +1640,7 @@
       const lobeAlpha = clamp((1 - veilClearP) * 1.45, 0, 1);
       ctx.save();
       if (typeof ctx.filter === 'string') ctx.filter = 'blur(30px)';
-      ctx.fillStyle = '#10100d';
+      ctx.fillStyle = vHex;
       const lobes = [
         [0.06, -0.18, 0.28, 0.16],
         [0.28, -0.12, 0.26, 0.15],
@@ -1639,12 +1691,12 @@
           const ey0 = by + bh * 0.188 + eyeL.dy;
           const ex1 = bx + bw * 0.720 + eyeL.dx;
           const ey1 = by + bh * 0.266 + eyeL.dy;
-          const thick = bh * 0.040 * eyeL.sc;
+          const thick = bh * 0.040 * eyeL.sc * Number(cfg.eyeBarWidth ?? 1.0);
           ctx.save();
-          ctx.globalAlpha = 0.96;
+          ctx.globalAlpha = clamp(Number(cfg.eyeBarOpacity ?? 0.96), 0, 1);
           ctx.shadowColor = 'rgba(0, 0, 0, 0.42)';
           ctx.shadowBlur = 10;
-          ctx.fillStyle = cfg.redXColor || '#dc3b3b';
+          ctx.fillStyle = cfg.eyeBarColor || cfg.redXColor || '#dc3b3b';
           drawRoughBrushStroke(ctx, ex0, ey0, ex1, ey1, thick, eyeP, 509);
           ctx.restore();
           if (capture) {
@@ -1699,8 +1751,9 @@
         const sy = mix(h * 1.04, targetTopY, p);
 
         ctx.save();
+        ctx.globalAlpha = clamp(Number(cfg.coinsOpacity ?? 1.0), 0, 1);
         if (typeof ctx.filter === 'string') {
-          ctx.filter = `blur(${blurPx.toFixed(1)}px) brightness(${bri.toFixed(2)}) saturate(1.08)`;
+          ctx.filter = `blur(${(blurPx * Number(cfg.coinsBlur ?? 1.0)).toFixed(1)}px) brightness(${bri.toFixed(2)}) saturate(1.08)`;
         }
         ctx.shadowColor = 'rgba(0, 0, 0, 0.42)';
         ctx.shadowBlur = 14;
@@ -1716,21 +1769,22 @@
     // 5. EXACT PCHIP REVERSE 3D TILTED PULLBACK on standing boy (just like farmhouse drawTiltedPlane!)
     //    Head looms BIGGER on entry (tiltRatio +0.095, height 5.20h, blur 15px) -> pulls back straight & sharp to 0.50w!
     //    Then subtly pushes closer (1.0 -> 1.08) as the gold coin stacks rise behind him!
-    if (ready(imgs.boy) && sec >= 19.95) {
+    const boyCL = lt('boy-portrait');
+    if (ready(imgs.boy) && !boyCL.hidden && sec >= 19.95) {
       const iw = imgs.boy.naturalWidth;
       const ih = imgs.boy.naturalHeight;
       const coinPush = smoother(span(sec, 21.80, 24.40));
-      const rbh = h * evalPchip(BOY_PB_T, BOY_PB_H, sec) * mix(1.0, 1.08, coinPush);
+      const rbh = h * evalPchip(BOY_PB_T, BOY_PB_H, sec) * mix(1.0, 1.08, coinPush) * boyCL.sc;
       const rbw = rbh * (iw / ih);
-      const faceX = w * evalPchip(BOY_PB_T, BOY_PB_X, sec);
-      const faceY = h * (evalPchip(BOY_PB_T, BOY_PB_Y, sec) + 0.042 * coinPush);
+      const faceX = w * evalPchip(BOY_PB_T, BOY_PB_X, sec) + boyCL.dx;
+      const faceY = h * (evalPchip(BOY_PB_T, BOY_PB_Y, sec) + 0.042 * coinPush) + boyCL.dy;
       const rbx = faceX - rbw * 0.50;
       const rby = faceY - rbh * 0.24;
       const bTilt = evalPchip(BOY_PB_T, BOY_TILT, sec);
       const bBlur = evalPchip(BOY_PB_T, BOY_BLUR, sec);
 
       ctx.save();
-      ctx.globalAlpha = Math.min(1, span(sec, 19.95, 20.14) * 1.15);
+      ctx.globalAlpha = Math.min(1, span(sec, 19.95, 20.14) * 1.15) * cfg.boyOpacity;
       if (typeof ctx.filter === 'string' && bBlur > 0.2) {
         ctx.filter = `blur(${bBlur.toFixed(1)}px)`;
       }
@@ -1738,6 +1792,9 @@
       ctx.shadowBlur = 22;
       drawTiltedPlane(ctx, imgs.boy, rbx, rby, rbw, rbh, bTilt);
       ctx.restore();
+      if (capture) {
+        capture({ id: 'boy-portrait', label: 'Young Boy Portrait', x: faceX, y: Math.min(h * 0.54, faceY + rbh * 0.14), width: Math.min(w, rbw * 0.72), height: Math.min(h, rbh * 0.78), visible: true, image: imgs.boy });
+      }
     }
 
     drawDustMotes(ctx, w, h, sec, 0.30, 191);
@@ -1796,13 +1853,38 @@
       year: (c.boYear ?? '1810').toString(),
       location: (c.boLocation ?? 'CONNECTICUT, BETHEL').toString(),
       yearColor: c.boYearColor || '#fbe178',
+      yearOpacity: clamp(Number(c.boYearOpacity ?? 1.0), 0, 1),
       locationColor: c.boLocationColor || '#fff5d6',
+      locationOpacity: clamp(Number(c.boLocationOpacity ?? 1.0), 0, 1),
       cloudPreset: c.boCloudPreset || CLOUD_PRESETS[0],
+      cloudOpacity: clamp(Number(c.boCloudOpacity ?? 0.22), 0, 1),
+      branchesOn: c.boBranchesOn || 'On',
+      branchBlur: clamp(Number(c.boBranchBlur ?? 6.5), 0, 16),
+      boyOpacity: clamp(Number(c.boBoyOpacity ?? 1.0), 0, 1),
+      flowersBlur: clamp(Number(c.boFlowersBlur ?? 19.5), 0, 26),
+      flowersOpacity: clamp(Number(c.boFlowersOpacity ?? 1.0), 0, 1),
       cowCardOn: c.boCowCardOn || 'On',
+      cardShape: CARD_SHAPES.includes(c.boCardShape) ? c.boCardShape : CARD_SHAPES[0],
+      cowCardOpacity: clamp(Number(c.boCowCardOpacity ?? 1.0), 0, 1),
+      borderOn: c.boBorderOn || 'On',
+      borderColor: c.boBorderColor || '#fffdf6',
+      borderWidth: clamp(Number(c.boBorderWidth ?? 3.8), 0, 8),
+      sweepOn: c.boSweepOn || 'On',
+      sweepColor: c.boSweepColor || '#181008',
+      sweepOpacity: clamp(Number(c.boSweepOpacity ?? 0.94), 0, 1),
       redXOn: c.boRedXOn || 'On',
       redXColor: c.boRedXColor || '#dc3b3b',
+      redXOpacity: clamp(Number(c.boRedXOpacity ?? 0.96), 0, 1),
+      redXWidth: clamp(Number(c.boRedXWidth ?? 1.0), 0.5, 1.6),
+      atticVeilOn: c.boAtticVeilOn || 'On',
+      atticVeilColor: c.boAtticVeilColor || '#10100d',
       redEyeBarOn: c.boRedEyeBarOn || 'On',
-      coinsOn: c.boCoinsOn || 'On'
+      eyeBarColor: c.boEyeBarColor || '#dc3b3b',
+      eyeBarOpacity: clamp(Number(c.boEyeBarOpacity ?? 0.96), 0, 1),
+      eyeBarWidth: clamp(Number(c.boEyeBarWidth ?? 1.0), 0.5, 1.8),
+      coinsOn: c.boCoinsOn || 'On',
+      coinsOpacity: clamp(Number(c.boCoinsOpacity ?? 1.0), 0, 1),
+      coinsBlur: clamp(Number(c.boCoinsBlur ?? 1.0), 0, 3.5)
     };
 
     const imgs = {

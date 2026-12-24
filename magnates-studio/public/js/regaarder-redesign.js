@@ -7399,7 +7399,7 @@
             <span class="rg-ctx-identity-caret">${LUCIDE_ICONS.chevronDown}</span>
           </button>
           <div class="rg-ctx-popover" data-ctx-popover="identity">
-            <div class="rg-ctx-popover-header">Scene Objects</div>
+            <div class="rg-ctx-popover-header">Scene Objects (${availableObjects.length})</div>
             ${availableObjects.map((obj) => `
               <button type="button" class="rg-ctx-menu-item ${obj.id === state.objectKey ? 'is-selected' : ''}" data-ctx-switch-object="${obj.id}">
                 <span class="rg-ctx-menu-item-left">
