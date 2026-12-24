@@ -52,11 +52,18 @@
   const BOY_T      = [6.34, 6.50, 6.67, 6.84, 7.00, 7.17, 7.34, 7.50, 7.67, 7.84, 8.00, 8.40];
   const BOY_DX     = [-0.095, -0.067, -0.037, -0.019, -0.006, 0.000, 0.005, 0.008, 0.009, 0.009, 0.009, 0.010];
   const BOY_SCALE  = [1.000, 1.002, 1.000, 0.999, 0.997, 1.000, 1.004, 1.008, 1.015, 1.015, 1.018, 1.022];
-  // Exact 6fps OpenCV upper-corner pullback curves for the SAME oak tree's outer branch tips (1:28.33 -> 1:30.25)
+  // Exact 10fps OpenCV upper-corner parallax curves for the SAME oak tree's outer branch tips (1:28.33 -> 1:30.25)
+  // Left branch pulls inward fast (10-20px/frame) while rising slightly; right branch swings in then reverses with whip pan!
   const BR_L_T     = [3.95, 4.17, 4.50, 4.84, 5.17, 5.50, 5.84];
-  const BR_L_RX    = [-0.04, 0.085, 0.125, 0.150, 0.175, 0.205, 0.235]; // right edge of delicate top-left branch tips
+  const BR_L_RX    = [-0.04, 0.088, 0.132, 0.162, 0.188, 0.218, 0.248];
+  const BR_L_RISE  = [0.00, 0.015, 0.035, 0.055, 0.072, 0.088, 0.098];
   const BR_R_T     = [3.95, 4.17, 4.50, 4.67, 5.17, 5.50, 5.84];
-  const BR_R_LX    = [1.04, 0.945, 0.875, 0.840, 0.825, 0.840, 0.870]; // left edge of delicate top-right branch tips
+  const BR_R_LX    = [1.04, 0.942, 0.865, 0.825, 0.808, 0.828, 0.868];
+  const BR_R_RISE  = [0.00, 0.012, 0.028, 0.042, 0.058, 0.070, 0.080];
+  // Exact 10fps OpenCV sky pullback (112 inliers: calm until 1.67s, then pulls UP & BACK 1.032x -> 0.936x!)
+  const SKY_T      = [0.00, 1.67, 2.07, 2.27, 2.47, 2.67, 2.87, 3.07, 4.50];
+  const SKY_SCALE  = [1.06, 1.06, 1.032, 1.020, 1.008, 0.990, 0.964, 0.936, 0.936];
+  const SKY_DY     = [0.00, 0.00, 0.035, 0.010, -0.022, -0.055, -0.088, -0.120, -0.165];
 
   // Draw a landscape layer as a true subtle 3D perspective-tilted plane (top wider than bottom by tiltRatio)
   function drawTiltedPlane(ctx, img, dx, dy, drawW, drawH, tiltRatio) {
@@ -487,23 +494,23 @@
 
   // Scene A — driven by ONE unified 3D camera rig (every layer projected by its Z depth!)
   function drawSceneA(ctx, w, h, sec, cfg, imgs, pDepth, glow, cam, opts = {}) {
-    // 1. Far Sky / Moody Sunburst Clouds with continuous downward sky-swipe motion (1:24.0 -> 1:27.5)
-    const skySwipeDown = smoother(span(sec, 0.0, 2.95)) * 0.22;
-    const delayedSkyDrop = smoother(span(sec, 3.70, 5.40)) * 0.11;
+    // 1. Far Sky / Moody Sunburst Clouds: calm during lifting curtain (0.0 -> 1.67s), then TRUE 112-inlier pullback (1.032x -> 0.936x)!
+    const skyScaleCurve = evalPchip(SKY_T, SKY_SCALE, sec);
+    const skyDyCurve = evalPchip(SKY_T, SKY_DY, sec);
+    const delayedSkyDrop = smoother(span(sec, 3.70, 5.40)) * 0.08;
     const skyP = project(0, -0.46, 4.6, cam, pDepth);
-    const liveCloudDriftX = sec * 0.018;
+    const liveCloudDriftX = sec * 0.010;
     if (cfg.cloudPreset === 'Golden Horizon Only') {
       drawCover(ctx, imgs.horizonSky, w, h, {
-        scale: 1.34 * skyP.scale,
+        scale: 1.30 * skyScaleCurve * (0.94 + 0.06 * skyP.scale),
         x: (skyP.dx + liveCloudDriftX) * w,
-        y: (skyP.dy + skySwipeDown - delayedSkyDrop) * h
+        y: (skyP.dy + skyDyCurve - delayedSkyDrop) * h
       });
     } else {
-      // Keep the dramatic moody sunburst clouds drifting smoothly downward while 1810 writes on!
       drawCover(ctx, imgs.moodyClouds, w, h, {
-        scale: 1.46 * skyP.scale,
+        scale: 1.40 * skyScaleCurve * (0.94 + 0.06 * skyP.scale),
         x: (skyP.dx + liveCloudDriftX * 0.65) * w,
-        y: (skyP.dy + skySwipeDown - delayedSkyDrop) * h
+        y: (skyP.dy + skyDyCurve - delayedSkyDrop) * h
       });
       // Soft feathered golden atmospheric tint across full canvas (zero horizontal seam at 0.72*h!)
       const valleyWarm = smooth(span(cam.y, -0.58, -0.02));
@@ -621,6 +628,8 @@
         const branchFade = smooth(span(sec, 3.95, 4.30));
         const brLRightX = evalPchip(BR_L_T, BR_L_RX, sec) * w;
         const brRLeftX = evalPchip(BR_R_T, BR_R_LX, sec) * w;
+        const brLRise = evalPchip(BR_L_T, BR_L_RISE, sec) * h;
+        const brRRise = evalPchip(BR_R_T, BR_R_RISE, sec) * h;
         const brW = w * 0.26;
         const brH = w * 0.20;
         const canFilter = typeof ctx.filter === 'string';
@@ -629,17 +638,14 @@
         ctx.globalAlpha = 0.92 * branchFade;
         if (canFilter) ctx.filter = 'blur(2.0px) brightness(0.92) contrast(1.08)';
         // Flip each outer branch crop horizontally so FEATHERY LEAF TIPS reach inward toward "1810"
-        // and the solid canopy base stays cleanly off-screen on both edges (zero vertical cut lines!)
-        // Left corner: use right outer branch tips flipped? No — left crop (0..0.32w) has tips on LEFT;
-        // flipping puts its feathery tips pointing RIGHT into the frame from the left border!
+        // with exact 10fps foreground pullback + vertical rise parallax!
         ctx.save();
-        ctx.translate(brLRightX, -brH * 0.16);
+        ctx.translate(brLRightX, -brH * 0.14 - brLRise);
         ctx.scale(-1, 1);
         ctx.drawImage(imgs.oakTree, 0, ih * 0.14, iw * 0.34, ih * 0.46, 0, 0, brW, brH);
         ctx.restore();
-        // Right corner: right crop (0.66..1.00w) has tips on RIGHT; flipping puts its feathery tips pointing LEFT into the frame!
         ctx.save();
-        ctx.translate(brRLeftX, -brH * 0.18);
+        ctx.translate(brRLeftX, -brH * 0.16 - brRRise);
         ctx.scale(-1, 1);
         ctx.drawImage(imgs.oakTree, iw * 0.66, ih * 0.14, iw * 0.34, ih * 0.46, -brW, 0, brW, brH);
         ctx.restore();
@@ -719,11 +725,28 @@
     // Floating golden dust motes
     drawDustMotes(ctx, w, h, sec, smooth(span(sec, 2.5, 4.5)) * 0.55, 18);
 
-    // Soft pure-black fade-in (1:24.33 -> 1:25.33) matching measured luminance curve
-    const fadeInP = smoother(span(sec, 0.0, 1.05));
-    if (fadeInP < 0.995) {
-      ctx.fillStyle = `rgba(6, 7, 10, ${(1 - fadeInP).toFixed(3)})`;
+    // Exact 10fps measured upward-lifting dark sky curtain (1:24.30 -> 1:25.50: bot-top = +28 -> +66 -> +24 -> 0!)
+    // Not a flat fade and not a vignette — a soft black band lifts straight off the bottom sky into the top edge!
+    if (sec < 1.35) {
+      const liftP = smoother(span(sec, 0.0, 0.72));
+      const topFade = 1 - smoother(span(sec, 0.58, 1.30));
+      const edgeY = mix(h * 1.15, -h * 0.10, liftP);
+      const vg = ctx.createLinearGradient(0, edgeY - h * 0.62, 0, edgeY + h * 0.48);
+      vg.addColorStop(0.0, `rgba(4, 5, 8, ${(0.98 * topFade).toFixed(3)})`);
+      vg.addColorStop(0.45, `rgba(4, 5, 8, ${(0.88 * topFade).toFixed(3)})`);
+      vg.addColorStop(0.78, `rgba(4, 5, 8, ${(0.38 * topFade).toFixed(3)})`);
+      vg.addColorStop(1.0, 'rgba(4, 5, 8, 0)');
+      ctx.fillStyle = vg;
       ctx.fillRect(0, 0, w, h);
+      // Residual soft upper-sky shadow (matches REF topLum=59 vs botLum=122 at +0.67s!)
+      if (topFade > 0.02) {
+        const tg = ctx.createLinearGradient(0, 0, 0, h * 0.62);
+        tg.addColorStop(0, `rgba(5, 6, 10, ${(0.64 * topFade).toFixed(3)})`);
+        tg.addColorStop(0.55, `rgba(5, 6, 10, ${(0.22 * topFade).toFixed(3)})`);
+        tg.addColorStop(1, 'rgba(5, 6, 10, 0)');
+        ctx.fillStyle = tg;
+        ctx.fillRect(0, 0, w, h * 0.62);
+      }
     }
   }
 
