@@ -1365,34 +1365,52 @@
 
     const wfL = lt('wildflowers');
     if (ready(imgs.wildflowers) && !wfL.hidden) {
-      // Measured 1:41.00 -> 1:41.84 (16.67s -> 17.51s) accelerating vertical pan + parallax flower wall:
-      // Flowers stay anchored to the bottom of Scene B, surging upward at ~1.25x parallax with heavy bokeh
-      // and a feathered dark bush silhouette (NO flat straight horizontal gradient bar!).
-      const wfOccl = smoother(span(sec, 16.45, 17.42));
+      // Measured 1:41.00 -> 1:41.84 (16.67s -> 17.51s) heavy bokeh flower surge closer to top (matches REF Image 2!):
+      // Flowers sweep upward closer to the top edge with deep dreamy blur (2.2 -> 21px) and billowing dark foliage veil.
+      const wfOccl = smoother(span(sec, 16.40, 17.42));
       const sway = Math.sin(sec * 1.6) * w * 0.008;
-      const flScale = mix(1.06, 1.18, pushP) * mix(1.0, 1.85, wfOccl) * wfL.sc;
+      const flScale = mix(1.06, 1.18, pushP) * mix(1.0, 2.18, wfOccl) * wfL.sc;
       const fw = w * flScale;
       const fh = fw * (imgs.wildflowers.naturalHeight / imgs.wildflowers.naturalWidth);
       const fx = (w - fw) * 0.5 + sway + panSettle * w * 1.0 * pDepth + wfL.dx;
       const normalFy = h - fh * mix(0.72, 0.82, pushP);
-      const fy = mix(normalFy, h * 0.04, wfOccl) + wfL.dy;
+      const fy = mix(normalFy, -h * 0.16, wfOccl) + wfL.dy;
 
       ctx.save();
       const canBlur = typeof ctx.filter === 'string';
-      if (canBlur) ctx.filter = `blur(${mix(2.2, 13.5, wfOccl).toFixed(1)}px)`;
+      if (canBlur) ctx.filter = `blur(${mix(2.2, 21.0, wfOccl).toFixed(1)}px)`;
       ctx.drawImage(imgs.wildflowers, fx, fy, fw, fh);
       if (canBlur) ctx.filter = 'none';
       ctx.restore();
 
-      // Organic dark foliage floor under the rising flowers (rises from bottom right behind them)
+      // Billowing organic cloud-shadow bank rising with the blurred flowers (NO flat straight horizontal edge!)
       if (wfOccl > 0.02) {
-        const darkStart = mix(h * 1.08, h * 0.24, wfOccl);
-        const og = ctx.createLinearGradient(0, darkStart, 0, h * 1.02);
-        og.addColorStop(0.0, 'rgba(16, 15, 10, 0)');
-        og.addColorStop(0.38, `rgba(15, 14, 9, ${(0.82 * wfOccl).toFixed(3)})`);
+        const cloudTopY = mix(h * 1.16, h * 0.18, wfOccl);
+        ctx.save();
+        if (typeof ctx.filter === 'string') ctx.filter = 'blur(26px)';
+        ctx.fillStyle = '#0e0e0a';
+        const tufts = [
+          [0.08,  0.04, 0.30, 0.22],
+          [0.32, -0.02, 0.28, 0.20],
+          [0.56,  0.03, 0.32, 0.23],
+          [0.82, -0.03, 0.30, 0.21],
+          [0.98,  0.04, 0.26, 0.22]
+        ];
+        for (let i = 0; i < tufts.length; i++) {
+          const [u, dyF, ru, rv] = tufts[i];
+          ctx.globalAlpha = Math.min(1, wfOccl * 1.18);
+          ctx.beginPath();
+          ctx.ellipse(w * u, cloudTopY + h * dyF + h * 0.16, w * ru, h * rv, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        const og = ctx.createLinearGradient(0, cloudTopY - h * 0.04, 0, h * 1.04);
+        og.addColorStop(0.0, 'rgba(14, 14, 10, 0)');
+        og.addColorStop(0.45, `rgba(14, 14, 10, ${(0.72 * wfOccl).toFixed(3)})`);
         og.addColorStop(1.0, 'rgba(13, 12, 9, 1.0)');
         ctx.fillStyle = og;
-        ctx.fillRect(0, darkStart, w, h * 1.4 - darkStart);
+        ctx.fillRect(0, Math.max(-h * 0.4, cloudTopY - h * 0.06), w, h * 1.6);
       }
 
       if (capture) {
@@ -1457,10 +1475,11 @@
     const bgPullTy = evalPchip(BG_PB_T, BG_PB_TY, sec) * h;
     const bgRackBlur = mix(0.0, 9.5, smoother(span(sec, 20.12, 20.95)));
 
-    // Measured continuous vertical camera scroll (attic glides upward starting 17.48s so slats land right at 18.12s!)
-    const atticScrollP = smoother(span(sec, 17.48, 18.65));
+    // Measured continuous vertical camera scroll (attic glides gently upward while a billowing dark cloud veil
+    // lifts organically off top — NEVER exposing the raw rectangular top border of attic-room.webp!)
+    const atticScrollP = smoother(span(sec, 17.52, 18.65));
     const roomDrift = smoother(span(sec, 18.65, 22.00));
-    const atticShiftY = h * mix(1.04, 0.0, atticScrollP);
+    const atticShiftY = h * mix(0.34, 0.0, atticScrollP);
 
     ctx.save();
     if (typeof ctx.filter === 'string' && bgRackBlur > 0.25) {
@@ -1472,13 +1491,12 @@
       ctx.translate(-w * 0.5, -h * 0.5);
     }
 
-    // 1. Attic room gliding continuously upward from bottom (dyT measured -9.9 -> -5.6 -> -3.2!)
+    // 1. Attic room gliding continuously upward (overscan + billowing fog veil hide top border completely!)
     const roomL = lt('attic-room');
     if (ready(imgs.atticRoom) && !roomL.hidden && atticScrollP > 0.001) {
       ctx.save();
-      // Slight overscan ensures zero edge clipping when background pulls back to 0.75x!
-      const roomScale = mix(1.38, 1.32, atticScrollP) * mix(1.0, 1.04, roomDrift) * roomL.sc;
-      const roomY = atticShiftY + h * mix(0.06, -0.02, atticScrollP) + roomL.dy;
+      const roomScale = mix(1.42, 1.32, atticScrollP) * mix(1.0, 1.04, roomDrift) * roomL.sc;
+      const roomY = atticShiftY + h * mix(0.05, -0.02, atticScrollP) + roomL.dy;
       drawCover(ctx, imgs.atticRoom, w, h, { scale: roomScale, x: roomL.dx, y: roomY });
       ctx.restore();
       if (capture) {
@@ -1489,6 +1507,44 @@
     // Subtle warm golden light leak through upper-left attic slats riding the continuous rig
     if (atticScrollP > 0.04) {
       drawSunBloom(ctx, w * 0.31, h * 0.14 + atticShiftY, w * 0.32, 0.18 * atticScrollP * glow, '255, 202, 112');
+    }
+
+    // Organic feathered dark cloud/mist veil lifting smoothly off the attic (ZERO hard straight seam — matches REF Image 4!)
+    const veilClearP = smoother(span(sec, 17.60, 18.78));
+    if (veilClearP < 0.995) {
+      // Wide feathered vertical gradient sweeping from opaque dark above -> soft mist seepage across 52% height!
+      const veilBotY = h * mix(1.38, -0.10, veilClearP);
+      const featherH = h * 0.56;
+      const vgCurtain = ctx.createLinearGradient(0, veilBotY - featherH, 0, veilBotY);
+      vgCurtain.addColorStop(0.00, 'rgba(16, 16, 13, 1.00)');
+      vgCurtain.addColorStop(0.32, 'rgba(16, 16, 13, 0.94)');
+      vgCurtain.addColorStop(0.58, 'rgba(16, 16, 13, 0.72)');
+      vgCurtain.addColorStop(0.80, 'rgba(16, 16, 13, 0.34)');
+      vgCurtain.addColorStop(1.00, 'rgba(16, 16, 13, 0.00)');
+      ctx.fillStyle = vgCurtain;
+      ctx.fillRect(-w * 0.1, -h * 0.2, w * 1.2, Math.max(0, veilBotY + h * 0.2));
+
+      // Heavily blurred billowing cloud lobes hugging the lifting mist boundary so the reveal looks smoky, NOT flat!
+      const lobeAlpha = clamp((1 - veilClearP) * 1.45, 0, 1);
+      ctx.save();
+      if (typeof ctx.filter === 'string') ctx.filter = 'blur(30px)';
+      ctx.fillStyle = '#10100d';
+      const lobes = [
+        [0.06, -0.18, 0.28, 0.16],
+        [0.28, -0.12, 0.26, 0.15],
+        [0.52, -0.20, 0.30, 0.17],
+        [0.76, -0.13, 0.27, 0.15],
+        [0.96, -0.18, 0.25, 0.16]
+      ];
+      for (let i = 0; i < lobes.length; i++) {
+        const [u, dyF, ru, rv] = lobes[i];
+        const wave = Math.sin(veilClearP * 4.2 + i * 1.3) * h * 0.03;
+        ctx.globalAlpha = 0.88 * lobeAlpha;
+        ctx.beginPath();
+        ctx.ellipse(w * u, veilBotY + h * dyF + wave, w * ru, h * rv, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
     }
 
     // 2. Sleeping boy bed (WITH blanket) rising at ~2.5x parallax speed (measured dyB -13.2 vs attic -4.4!)
