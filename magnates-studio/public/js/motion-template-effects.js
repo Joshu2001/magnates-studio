@@ -961,6 +961,172 @@
         return true;
       }
     }
+    function getBethelLayerSpec(layerId) {
+      const specs = {
+        'year-1810': { label: 'Year / Title', toggle: null, text: 'boYear', textDef: '1810', color: 'boYearColor', colorDef: '#fbe178', opacity: 'boYearOpacity', opacityDef: 1.0 },
+        'location-caption': { label: 'Location Caption', toggle: null, text: 'boLocation', textDef: 'CONNECTICUT, BETHEL', color: 'boLocationColor', colorDef: '#fff5d6', opacity: 'boLocationOpacity', opacityDef: 1.0 },
+        'card-border': { label: 'Card Frame Border', toggle: 'boBorderOn', color: 'boBorderColor', colorDef: '#fffdf6', opacity: 'boBorderOpacity', opacityDef: 0.94, width: ['boBorderWidth', 'Thickness', 0, 24, 0.5, 3.8], shape: 'boCardShape' },
+        'cow-field-card': { label: 'Cow Field Card', toggle: 'boCowCardOn', opacity: 'boCowCardOpacity', opacityDef: 1.0, shape: 'boCardShape' },
+        'cow-sweep-fx': { label: 'Sepia Brush Sweep', toggle: 'boSweepOn', color: 'boSweepColor', colorDef: '#181008', opacity: 'boSweepOpacity', opacityDef: 0.94 },
+        'red-x-accent': { label: 'Red X Accent', toggle: 'boRedXOn', color: 'boRedXColor', colorDef: '#dc3b3b', opacity: 'boRedXOpacity', opacityDef: 0.96, width: ['boRedXWidth', 'Width', 0.4, 3.0, 0.05, 1.0] },
+        'red-eye-bar': { label: 'Red Eye Bar', toggle: 'boRedEyeBarOn', color: 'boEyeBarColor', colorDef: '#dc3b3b', opacity: 'boEyeBarOpacity', opacityDef: 0.96, width: ['boEyeBarWidth', 'Width', 0.4, 3.0, 0.05, 1.0] },
+        'sky-clouds': { label: 'Sky & Clouds', opacity: 'boCloudOpacity', opacityDef: 0.22 },
+        'oak-branch-left': { label: 'Left Branch', toggle: 'boBranchesOn', opacity: 'boBranchOpacity', opacityDef: 0.90 },
+        'oak-branch-right': { label: 'Right Branch', toggle: 'boBranchesOn', opacity: 'boBranchOpacity', opacityDef: 0.90 },
+        'oak-branch-left-b': { label: 'Garden Left Branch', toggle: 'boBranchesOn', opacity: 'boBranchOpacity', opacityDef: 0.90, blur: ['boBranchBlur', 'Blur', 0, 16, 0.5, 6.5] },
+        'oak-branch-right-b': { label: 'Garden Right Branch', toggle: 'boBranchesOn', opacity: 'boBranchOpacity', opacityDef: 0.90, blur: ['boBranchBlur', 'Blur', 0, 16, 0.5, 6.5] },
+        'boy-portrait': { label: 'Hero Boy Portrait', opacity: 'boBoyOpacity', opacityDef: 1.0 },
+        'wildflowers': { label: 'Wildflowers Foreground', opacity: 'boFlowersOpacity', opacityDef: 1.0, blur: ['boFlowersBlur', 'Blur', 0, 26, 0.5, 19.5] },
+        'attic-veil': { label: 'Attic Cloud Veil', toggle: 'boAtticVeilOn', color: 'boAtticVeilColor', colorDef: '#10100d' },
+        'gold-coins': { label: 'Gold Coin Stacks', toggle: 'boCoinsOn', opacity: 'boCoinsOpacity', opacityDef: 1.0, blur: ['boCoinsBlur', 'Depth Blur', 0, 3.5, 0.1, 1.0] }
+      };
+      return specs[layerId] || null;
+    }
+
+    function openBethelQuickEditor(hit) {
+      let pop = document.getElementById('rg-bo-quick-editor');
+      if (!hit) {
+        if (pop) pop.remove();
+        return;
+      }
+      const spec = getBethelLayerSpec(hit.id);
+      if (!spec) {
+        if (pop) pop.remove();
+        return;
+      }
+      if (!pop) {
+        pop = document.createElement('div');
+        pop.id = 'rg-bo-quick-editor';
+        // Calm 60-30-10 neutral floating popover (no unrequested neon/purple spam)
+        pop.style.cssText = 'position:fixed;z-index:9999;min-width:228px;max-width:270px;background:#14131c;border:1px solid #262332;border-radius:10px;padding:10px 12px;color:#eae7f2;font:12px/1.35 system-ui,-apple-system,sans-serif;box-shadow:0 12px 32px rgba(0,0,0,0.68);display:flex;flex-direction:column;gap:8px;';
+        document.body.appendChild(pop);
+        window.addEventListener('keydown', ev => { if (ev.key === 'Escape') { document.getElementById('rg-bo-quick-editor')?.remove(); } });
+      }
+      const curCfg = settings(id) || {};
+      const patchCfg = patch => {
+        const cur = window.tplGetContextualData(id)?.motionEffect || {};
+        window.tplSetContextualData(id, { motionEffect: { ...cur, ...patch } });
+        step(host, id, Number(root.dataset.time));
+      };
+      const rowStyle = 'display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:#c9c4d6;';
+      const inputStyle = 'background:#1d1b26;border:1px solid #2d2a3a;border-radius:6px;color:#eae7f2;padding:4px 7px;font-size:12px;width:100%;box-sizing:border-box;outline:none;';
+
+      pop.innerHTML = '';
+      // Header + close + On/Off toggle
+      const hdr = document.createElement('div');
+      hdr.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #22202d;padding-bottom:6px;';
+      const title = document.createElement('strong');
+      title.textContent = spec.label;
+      title.style.cssText = 'font-size:12px;font-weight:600;color:#f3effe;';
+      const right = document.createElement('div');
+      right.style.cssText = 'display:flex;align-items:center;gap:6px;';
+      if (spec.toggle) {
+        const isOn = (curCfg[spec.toggle] ?? 'On') !== 'Off';
+        const tBtn = document.createElement('button');
+        tBtn.type = 'button';
+        tBtn.textContent = isOn ? 'On' : 'Off';
+        tBtn.style.cssText = `cursor:pointer;padding:2px 8px;border-radius:6px;font-size:11px;border:1px solid ${isOn ? '#532f6d' : '#2d2a3a'};background:${isOn ? '#3c2651' : '#1d1b26'};color:${isOn ? '#f3effe' : '#9c96ad'};`;
+        tBtn.onclick = ev => {
+          ev.stopPropagation();
+          const next = (settings(id)?.[spec.toggle] ?? 'On') !== 'Off' ? 'Off' : 'On';
+          patchCfg({ [spec.toggle]: next });
+          openBethelQuickEditor(hit);
+        };
+        right.appendChild(tBtn);
+      }
+      const cls = document.createElement('button');
+      cls.type = 'button';
+      cls.textContent = '×';
+      cls.title = 'Close';
+      cls.style.cssText = 'cursor:pointer;background:transparent;border:none;color:#9c96ad;font-size:15px;line-height:1;padding:0 2px;';
+      cls.onclick = ev => { ev.stopPropagation(); pop.remove(); };
+      right.appendChild(cls);
+      hdr.append(title, right);
+      pop.appendChild(hdr);
+
+      // Direct inline text editor
+      if (spec.text) {
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.value = String(curCfg[spec.text] ?? spec.textDef ?? '');
+        inp.placeholder = spec.label;
+        inp.style.cssText = inputStyle;
+        inp.addEventListener('pointerdown', ev => ev.stopPropagation());
+        inp.addEventListener('input', ev => patchCfg({ [spec.text]: ev.target.value }));
+        pop.appendChild(inp);
+      }
+
+      // Color picker row
+      if (spec.color) {
+        const row = document.createElement('label');
+        row.style.cssText = rowStyle;
+        const lbl = document.createElement('span'); lbl.textContent = 'Color';
+        const clr = document.createElement('input');
+        clr.type = 'color';
+        clr.value = String(curCfg[spec.color] || spec.colorDef || '#ffffff');
+        clr.style.cssText = 'width:28px;height:20px;padding:0;border:1px solid #2d2a3a;border-radius:4px;background:transparent;cursor:pointer;';
+        clr.addEventListener('pointerdown', ev => ev.stopPropagation());
+        clr.addEventListener('input', ev => patchCfg({ [spec.color]: ev.target.value }));
+        row.append(lbl, clr);
+        pop.appendChild(row);
+      }
+
+      // Helper for neutral 60-30-10 range row
+      const addRange = (key, labelTxt, min, max, stp, defVal, isPct) => {
+        const val = Number(curCfg[key] ?? defVal);
+        const wrap = document.createElement('div');
+        wrap.style.cssText = 'display:flex;flex-direction:column;gap:3px;';
+        const top = document.createElement('div');
+        top.style.cssText = rowStyle;
+        const lEl = document.createElement('span'); lEl.textContent = labelTxt;
+        const vEl = document.createElement('span');
+        vEl.textContent = isPct ? `${Math.round(val * 100)}%` : String(val);
+        vEl.style.color = '#eae7f2';
+        top.append(lEl, vEl);
+        const sl = document.createElement('input');
+        sl.type = 'range'; sl.min = String(min); sl.max = String(max); sl.step = String(stp); sl.value = String(val);
+        sl.style.cssText = 'width:100%;accent-color:#cfcad9;height:4px;cursor:pointer;';
+        sl.addEventListener('pointerdown', ev => ev.stopPropagation());
+        sl.addEventListener('input', ev => {
+          const nv = Number(ev.target.value);
+          vEl.textContent = isPct ? `${Math.round(nv * 100)}%` : String(nv);
+          patchCfg({ [key]: nv });
+        });
+        wrap.append(top, sl);
+        pop.appendChild(wrap);
+      };
+
+      if (spec.opacity) addRange(spec.opacity, 'Opacity', 0, 1, 0.02, spec.opacityDef ?? 1, true);
+      if (spec.width) addRange(spec.width[0], spec.width[1], spec.width[2], spec.width[3], spec.width[4], spec.width[5], false);
+      if (spec.blur) addRange(spec.blur[0], spec.blur[1], spec.blur[2], spec.blur[3], spec.blur[4], spec.blur[5], false);
+
+      // Shape picker row
+      if (spec.shape) {
+        const row = document.createElement('label');
+        row.style.cssText = 'display:flex;flex-direction:column;gap:4px;font-size:11px;color:#c9c4d6;';
+        const lbl = document.createElement('span'); lbl.textContent = 'Frame shape';
+        const sel = document.createElement('select');
+        sel.style.cssText = inputStyle;
+        for (const opt of ['Pincushion Curved', 'Subtle Curve', 'Rounded Frame', 'Clean Rectangle']) {
+          const o = document.createElement('option');
+          o.value = opt; o.textContent = opt;
+          if ((curCfg[spec.shape] || 'Pincushion Curved') === opt) o.selected = true;
+          sel.appendChild(o);
+        }
+        sel.addEventListener('pointerdown', ev => ev.stopPropagation());
+        sel.addEventListener('change', ev => patchCfg({ [spec.shape]: ev.target.value }));
+        row.append(lbl, sel);
+        pop.appendChild(row);
+      }
+
+      // Position cleanly next to selected layer without covering the stage
+      const cRect = canvas.getBoundingClientRect();
+      const px = Math.max(12, Math.min(window.innerWidth - 260, cRect.left + (hit.x / canvas.width) * cRect.width - 114));
+      const py = Math.max(64, Math.min(window.innerHeight - 260, cRect.top + (hit.y / canvas.height) * cRect.height + (hit.height / canvas.height) * cRect.height * 0.5 + 12));
+      pop.style.left = `${px}px`;
+      pop.style.top = `${py}px`;
+    }
+
     root.addEventListener('pointerdown', event => {
       const canTap = window.topCustomizerState?.is3DMode || id === 'bethel-origin-reveal';
       if (!canTap || (event.target !== canvas && event.target !== handle) || event.button !== 0) return;
@@ -970,6 +1136,22 @@
       const hit = event.target === handle ? root.impactFrame.find(layer=>layer.id===root.impactSelected) : [...root.impactFrame].reverse().find(layer => hitsLayer(layer,x,y));
       root.impactSelected = hit?.id;
       step(host,id,Number(root.dataset.time));
+      if (id === 'bethel-origin-reveal') {
+        openBethelQuickEditor(hit);
+        if (hit && window.RegaarderContextualToolbar?.showForObject) {
+          const isTxt = hit.id === 'year-1810' || hit.id === 'location-caption';
+          const isShape = ['card-border','red-x-accent','red-eye-bar','cow-sweep-fx','attic-veil'].includes(hit.id);
+          window.RegaarderContextualToolbar.showForObject({
+            contextType: 'template',
+            objectKey: hit.id,
+            label: hit.name || hit.label || hit.id,
+            variant: isTxt ? 'text' : (isShape ? 'shape' : 'media'),
+            anchorElement: root.impactSelection
+          });
+        } else if (!hit) {
+          window.RegaarderContextualToolbar?.hide?.();
+        }
+      }
       if (!hit) return;
       event.stopImmediatePropagation();
       event.preventDefault();
