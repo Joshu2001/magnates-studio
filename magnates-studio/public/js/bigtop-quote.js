@@ -327,7 +327,7 @@
     // 0:59.0 -> 1:00.90 (`1.90s` of `11.5s` = normalized `0.165`) plays the MEANS / NECESSARY money-burst intro!
     const introCut = enableIntro ? 0.165 : 0.0;
     const validUrl = (v, fallback) => (typeof v === 'string' && v.trim() && v !== 'photo' && v !== 'image') ? v : fallback;
-    const manImg = loadImage(validUrl(c.btShowman, root + 'barnum-tophat.webp'));
+    const manImg = loadImage(validUrl(c.btShowman, root + 'barnum-full.webp'));
 
     if (enableIntro && rawT < introCut) {
       const billA = loadImage('/assets/final-chapter/billA.png');
@@ -455,33 +455,48 @@
       noise: wipeNoise
     });
 
-    // 4. P.T. Barnum Hero Cutout — curved "zoom-drag" arc (gentle level entry -> staggered zoom-out -> diagonal down-left punch!)
+    // 4. P.T. Barnum Full-Body Cutout — zoomed strictly to landmark crop (tall hat crops top edge, hands stay off-screen, brass buttons & watch chain visible!)
     if (manImg && manImg.complete && manImg.naturalWidth) {
       const manEdit = layers['barnum'];
-      // Pull out slightly smaller at hero establishing (shows brass buttons & sky), then staggered ~120ms-lagged punch-zoom into close-up!
-      const introZoom = mix(1.18, 0.94, introPull);
+      // Detect if user uploaded a custom short chest-up cutout vs our full-body Barnum (`aspect < 0.72` = full-body!)
+      const isFullBody = (manImg.naturalWidth / manImg.naturalHeight) < 0.72;
       const scaleLag = preset === 'Quote Frame Only'
         ? 1
         : smooth(span(t, Math.max(0.08, panStart - 0.05), Math.min(0.86, panStart + 0.34 / wipeSpeed)));
       const dragPunch = preset === 'Quote Frame Only' ? 1 : (1 - Math.pow(1 - scaleLag, 2.0));
-      const baseH = introZoom * mix(1.0, 1.24, dragPunch) * mix(0.995, 1.02, smooth(t)) * (manEdit?.scale || 1);
-      const mH = h * baseH;
-      const mW = mH * (manImg.naturalWidth / manImg.naturalHeight);
-      // Curved path matching the user's red arc: short level glide left -> bending diagonally DOWN & LEFT into bottom-left corner
-      const heroEntryX = mix(w * 0.88, w * 0.61, introPull);
-      const holdBreath = Math.sin(t * Math.PI * 0.7) * w * 0.004 * pan;
-      const arcX = Math.sin(pan * Math.PI) * w * 0.032; // slight outward arc so path curves instead of sliding flat
-      const manCx = mix(heroEntryX, w * 0.23, pan) + arcX + holdBreath + (manEdit?.x || 0) * w;
-      // Vertical curve: rises gently on entry, then plunges diagonally DOWN into the bottom-left (`dropArc`)
-      const manRise = preset === 'Quote Frame Only' ? 0 : mix(h * 0.09, -h * 0.015, introPull);
       const dropArc = Math.pow(pan, 1.38);
-      const manSink = mix(0, h * 0.11, dropArc);
-      const manTop = h - mH + h * 0.005 + manRise + manSink + (manEdit?.y || 0) * h;
+      const holdBreath = Math.sin(t * Math.PI * 0.7) * w * 0.004 * pan;
+      const arcX = Math.sin(pan * Math.PI) * w * 0.032;
+      const manTilt = preset === 'Quote Frame Only' ? 0 : Math.sin(pan * Math.PI) * -0.020 + (1 - introPull) * 0.022;
+
+      let mH, mW, manCx, manTop;
+      if (isFullBody) {
+        // Landmark-calibrated heights so the full-body asset crops hands off-screen & matches REF head/hat/shoulder mass at every beat!
+        const introZoom = mix(1.20, 0.97, introPull);
+        const targetH = mix(2.38, 3.28, dragPunch);
+        mH = h * introZoom * targetH * mix(0.995, 1.02, smooth(t)) * (manEdit?.scale || 1);
+        mW = mH * (manImg.naturalWidth / manImg.naturalHeight);
+        // Horizontal arc: enters right -> settles hero at 0.60 -> curves down-left to 0.21
+        const heroEntryX = mix(w * 0.88, w * 0.60, introPull);
+        manCx = mix(heroEntryX, w * 0.21, pan) + arcX + holdBreath + (manEdit?.x || 0) * w;
+        // Vertical hat-crop progression: hat high/clipped on entry -> kisses top border at 62s/63.5s -> crops boldly at quote hold (`-0.215h`)
+        const entryTop = mix(-h * 0.12, -h * 0.03, introPull);
+        manTop = mix(entryTop, -h * 0.215, dropArc) + (manEdit?.y || 0) * h;
+      } else {
+        // Fallback for custom chest-up replacements
+        const introZoom = mix(1.18, 0.94, introPull);
+        const baseH = introZoom * mix(1.0, 1.24, dragPunch) * mix(0.995, 1.02, smooth(t)) * (manEdit?.scale || 1);
+        mH = h * baseH;
+        mW = mH * (manImg.naturalWidth / manImg.naturalHeight);
+        const heroEntryX = mix(w * 0.88, w * 0.61, introPull);
+        manCx = mix(heroEntryX, w * 0.23, pan) + arcX + holdBreath + (manEdit?.x || 0) * w;
+        const manRise = preset === 'Quote Frame Only' ? 0 : mix(h * 0.09, -h * 0.015, introPull);
+        const manSink = mix(0, h * 0.11, dropArc);
+        manTop = h - mH + h * 0.005 + manRise + manSink + (manEdit?.y || 0) * h;
+      }
       const manLeft = manCx - mW * 0.5;
-      // Subtle organic freehand-drag counter-tilt peaking mid-sweep, settling straight on the quote hold
-      const manTilt = preset === 'Quote Frame Only' ? 0 : Math.sin(pan * Math.PI) * -0.022 + (1 - introPull) * 0.024;
       const pivotX = manCx;
-      const pivotY = manTop + mH * 0.65;
+      const pivotY = manTop + mH * (isFullBody ? 0.28 : 0.65);
       // Soft warm golden halation/bloom behind Barnum's sunlit hat rim & coat (After Effects Deep Glow feel!)
       ctx.save();
       ctx.translate(pivotX, pivotY);
@@ -499,7 +514,7 @@
       ctx.drawImage(manImg, manLeft - pivotX, manTop - pivotY, mW, mH);
       ctx.restore();
       if (capture) {
-        capture({ id: 'barnum', label: 'P.T. Barnum', x: manCx, y: manTop + mH * 0.5, width: mW, height: mH, visible: true, image: manImg });
+        capture({ id: 'barnum', label: 'P.T. Barnum', x: manCx, y: Math.min(h * 0.92, manTop + mH * (isFullBody ? 0.24 : 0.5)), width: Math.min(w, mW * (isFullBody ? 0.62 : 1.0)), height: Math.min(h, mH * (isFullBody ? 0.48 : 1.0)), visible: true, image: manImg });
       }
     }
 
