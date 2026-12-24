@@ -52,6 +52,11 @@
   const BOY_T      = [6.34, 6.50, 6.67, 6.84, 7.00, 7.17, 7.34, 7.50, 7.67, 7.84, 8.00, 8.40];
   const BOY_DX     = [-0.095, -0.067, -0.037, -0.019, -0.006, 0.000, 0.005, 0.008, 0.009, 0.009, 0.009, 0.010];
   const BOY_SCALE  = [1.000, 1.002, 1.000, 0.999, 0.997, 1.000, 1.004, 1.008, 1.015, 1.015, 1.018, 1.022];
+  // Exact 6fps OpenCV upper-corner pullback curves for the SAME oak tree's outer branch tips (1:28.33 -> 1:30.25)
+  const BR_L_T     = [3.95, 4.17, 4.50, 4.84, 5.17, 5.50, 5.84];
+  const BR_L_RX    = [-0.04, 0.085, 0.125, 0.150, 0.175, 0.205, 0.235]; // right edge of delicate top-left branch tips
+  const BR_R_T     = [3.95, 4.17, 4.50, 4.67, 5.17, 5.50, 5.84];
+  const BR_R_LX    = [1.04, 0.945, 0.875, 0.840, 0.825, 0.840, 0.870]; // left edge of delicate top-right branch tips
 
   // Draw a landscape layer as a true subtle 3D perspective-tilted plane (top wider than bottom by tiltRatio)
   function drawTiltedPlane(ctx, img, dx, dy, drawW, drawH, tiltRatio) {
@@ -607,6 +612,32 @@
       haze.addColorStop(1, 'rgba(255, 232, 178, 0)');
       ctx.fillStyle = haze;
       ctx.fillRect(0, 0, w, h);
+
+      // 5b. Independent Foreground Left & Right Overhanging Branches cropped from the SAME oak-tree-v2.webp!
+      // Follows exact measured OpenCV pullback curves (Image 3 -> seamlessly parting into Image 4 full tree wipe!)
+      if (ready(imgs.oakTree) && sec >= 3.95 && sec <= 5.95) {
+        const iw = imgs.oakTree.naturalWidth;
+        const ih = imgs.oakTree.naturalHeight;
+        const branchFade = smooth(span(sec, 3.95, 4.30));
+        const brLRightX = evalPchip(BR_L_T, BR_L_RX, sec) * w;
+        const brRLeftX = evalPchip(BR_R_T, BR_R_LX, sec) * w;
+        const brW = w * 0.26;
+        const brH = w * 0.20;
+        const canFilter = typeof ctx.filter === 'string';
+
+        ctx.save();
+        ctx.globalAlpha = 0.90 * branchFade;
+        if (canFilter) ctx.filter = 'blur(2.0px) brightness(0.92) contrast(1.08)';
+        // Outer feathery LEFT branch tips only (zero solid inner canopy block!)
+        ctx.drawImage(imgs.oakTree, 0, ih * 0.18, iw * 0.30, ih * 0.42, brLRightX - brW, -brH * 0.16, brW, brH);
+        // Outer feathery RIGHT branch tips only
+        ctx.drawImage(imgs.oakTree, iw * 0.70, ih * 0.18, iw * 0.30, ih * 0.42, brRLeftX, -brH * 0.18, brW, brH);
+        ctx.restore();
+        if (capture) {
+          capture({ id: 'oak-branch-left', label: 'Left Branch Frame', x: brLRightX - brW * 0.35, y: brH * 0.22, width: brW * 0.7, height: brH * 0.55, visible: true, image: imgs.oakTree });
+          capture({ id: 'oak-branch-right', label: 'Right Branch Frame', x: brRLeftX + brW * 0.35, y: brH * 0.22, width: brW * 0.7, height: brH * 0.55, visible: true, image: imgs.oakTree });
+        }
+      }
     }
 
     // Draw "1810" with multi-layer rounded handwritten pen strokes cleanly IN FRONT of the horizon haze!
@@ -857,7 +888,7 @@
       moodyClouds: loadImage(c.boMoodyClouds || root + 'moody-clouds.webp'),
       horizonSky: loadImage(c.boHorizonSky || root + 'horizon-sky.webp'),
       farmhouse: loadImage(c.boFarmhouse || root + 'farmhouse-v2.webp'),
-      oakTree: loadImage(c.boOakTree || root + 'oak-tree.webp'),
+      oakTree: loadImage(c.boOakTree || root + 'oak-tree-v2.webp'),
       boy: loadImage(c.boBoy || root + 'boy-cutout.webp'),
       wildflowers: loadImage(c.boWildflowers || root + 'wildflowers.webp'),
       cloudCumulus: loadImage('/assets/cloud-cumulus.png'),
@@ -987,46 +1018,31 @@
 
       const oakL = (layers['oak-wipe'] || {});
       if (ready(imgs.oakTree) && !oakL.hidden) {
-        const th = h * 1.38;
+        // Use the EXACT natural silhouette of oak-tree-v2.webp (trunk_cx = 0.465, full overhead canopy matching Image 4!)
+        const th = h * 1.62;
         const tw = th * (imgs.oakTree.naturalWidth / imgs.oakTree.naturalHeight);
-        // Flip horizontally onto an offscreen canvas with soft feathered left/right masks so
-        // ZERO hard vertical clip edge ever appears while the giant canopy stays cleanly off-right!
-        const sw = Math.ceil(Math.max(w * 0.34, tw * 0.36));
-        const sh = Math.ceil(h);
-        scratchTree = ensureScratch(scratchTree, sw, sh);
-        const kctx = scratchTree.getContext('2d');
-        kctx.save();
-        if (typeof kctx.filter === 'string') kctx.filter = 'brightness(0.16) contrast(1.32)';
-        // Place trunk center (u = 0.72) right at horizontal center of scratchTree
-        kctx.translate(sw * 0.5, 0);
-        kctx.scale(-1, 1);
-        kctx.drawImage(imgs.oakTree, -tw * 0.72, -h * 0.04, tw, th);
-        kctx.restore();
-        kctx.save();
-        kctx.globalCompositeOperation = 'destination-in';
-        const fmask = kctx.createLinearGradient(0, 0, sw, 0);
-        fmask.addColorStop(0.0, 'rgba(0,0,0,0)');
-        fmask.addColorStop(0.20, 'rgba(0,0,0,1)');
-        fmask.addColorStop(0.80, 'rgba(0,0,0,1)');
-        fmask.addColorStop(1.0, 'rgba(0,0,0,0)');
-        kctx.fillStyle = fmask;
-        kctx.fillRect(0, 0, sw, sh);
-        kctx.restore();
-
-        const oakX = splitX - sw * 0.5 + Number(oakL.x || 0);
+        const trunkOffset = tw * 0.465;
+        const oakX = splitX - trunkOffset + Number(oakL.x || 0);
+        const oakY = -h * 0.58 + Number(oakL.y || 0);
+        const canFilter = typeof ctx.filter === 'string';
         const vel = Math.sin(wipeP * Math.PI);
+
         if (vel > 0.08) {
           for (let g = -2; g <= 2; g++) {
             if (g === 0) continue;
             ctx.save();
             ctx.globalAlpha = (0.14 - Math.abs(g) * 0.035) * vel;
-            ctx.drawImage(scratchTree, oakX + g * w * 0.016 * vel, Number(oakL.y || 0));
+            if (canFilter) ctx.filter = 'brightness(0.42) contrast(1.22)';
+            ctx.drawImage(imgs.oakTree, oakX + g * w * 0.018 * vel, oakY, tw, th);
             ctx.restore();
           }
         }
-        ctx.drawImage(scratchTree, oakX, Number(oakL.y || 0));
+        ctx.save();
+        if (canFilter) ctx.filter = 'brightness(0.68) contrast(1.16)';
+        ctx.drawImage(imgs.oakTree, oakX, oakY, tw, th);
+        ctx.restore();
         if (capture) {
-          capture({ id: 'oak-wipe', label: 'Oak Tree Wipe', x: oakX + sw * 0.5, y: h * 0.5 + Number(oakL.y || 0), width: sw * 0.72, height: h, visible: true, image: imgs.oakTree });
+          capture({ id: 'oak-wipe', label: 'Oak Tree Wipe', x: splitX + Number(oakL.x || 0), y: h * 0.5 + Number(oakL.y || 0), width: Math.max(w * 0.22, tw * 0.24), height: h, visible: true, image: imgs.oakTree });
         }
 
         // Clip "CONNECTICUT, BETHEL" strictly to Scene A right side of trunk so Scene B boy stays 100% clean (matches REF 1:30.67 "TICUT, BE"!)
@@ -1036,7 +1052,7 @@
           const locP = project(0.00, 0.00, -0.35, cam, pDepth);
           ctx.save();
           ctx.beginPath();
-          ctx.rect(Math.max(0, splitX + w * 0.04), 0, w, h);
+          ctx.rect(Math.max(0, splitX + w * 0.08), 0, w, h);
           ctx.clip();
           const fLocX = w * (0.50 + locP.dx * 0.65) + Number(locL.x || 0);
           const fLocY = h * (0.798 + locP.dy * 0.35) + Number(locL.y || 0);
