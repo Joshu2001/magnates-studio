@@ -9,6 +9,43 @@
   // After Effects-style exponential ease-out (fast initial zoom pull, buttery deceleration!)
   const easeOutExpo = t => { const x = clamp(t); return x === 1 ? 1 : 1 - Math.pow(2, -9 * x); };
   const easeInOut = t => { const x = clamp(t); return x < 0.5 ? 16 * x * x * x * x * x : 1 - Math.pow(-2 * x + 2, 5) / 2; };
+  // C1-continuous monotone cubic Hermite (PCHIP) spline — zero overshoot, zero kinks, zero dead zones!
+  function evalPchip(ks, vs, t) {
+    const n = ks.length;
+    if (t <= ks[0]) return vs[0];
+    if (t >= ks[n - 1]) return vs[n - 1];
+    // Compute secant slopes
+    const d = new Array(n - 1);
+    const h = new Array(n - 1);
+    for (let i = 0; i < n - 1; i++) {
+      h[i] = Math.max(1e-5, ks[i + 1] - ks[i]);
+      d[i] = (vs[i + 1] - vs[i]) / h[i];
+    }
+    const m = new Array(n);
+    m[0] = d[0];
+    m[n - 1] = d[n - 2];
+    for (let i = 1; i < n - 1; i++) {
+      m[i] = (d[i - 1] * d[i] > 0) ? (2 * d[i - 1] * d[i]) / (d[i - 1] + d[i]) : 0;
+    }
+    let idx = 0;
+    for (let i = 0; i < n - 1; i++) {
+      if (t >= ks[i] && t <= ks[i + 1]) { idx = i; break; }
+    }
+    const s = (t - ks[idx]) / h[idx];
+    const s2 = s * s, s3 = s2 * s;
+    const h00 = 2 * s3 - 3 * s2 + 1;
+    const h10 = s3 - 2 * s2 + s;
+    const h01 = -2 * s3 + 3 * s2;
+    const h11 = s3 - s2;
+    return h00 * vs[idx] + h10 * h[idx] * m[idx] + h01 * vs[idx + 1] + h11 * h[idx] * m[idx + 1];
+  }
+
+  // Exact knots fitted by scipy.optimize.least_squares + Pass 2 residual calibration (61.05s->66.40s)
+  const CAM_K   = [0.00, 0.045, 0.11, 0.22, 0.32, 0.38, 0.45, 0.56, 1.00];
+  const CAM_PAN = [0.00, 0.004, 0.012, 0.022, 0.095, 0.445, 0.825, 0.960, 1.00];
+  const CAM_Y   = [0.00, -0.008, -0.018, -0.032, -0.038, -0.022, -0.002, 0.008, 0.014];
+  const CAM_Z   = [1.18, 1.08, 1.00, 0.96, 0.95, 1.08, 1.22, 1.29, 1.33];
+
   const span = (t, a, b) => clamp((t - a) / Math.max(0.0001, b - a));
 
   const PRESETS = ['Full Story (Hero → Quote)', 'Hero Big Top Only', 'Quote Frame Only'];
@@ -361,33 +398,31 @@
     const skyImg = loadImage(validUrl(c.btSky, root + 'sunset-sky.webp'));
     const tentImg = loadImage(validUrl(c.btTent, root + 'bigtop-tent-full.webp'));
 
-    // v18: Unified C2-smooth 2.5D camera fitted from OpenCV 24x16 optical flow + exact tent crown rim anchor (y=0.248)
+    // v19: ONE single continuous C1 3D camera spline (PCHIP fitted to real 720p optical flow) — ZERO dead pauses!
+    const speedWarp = clamp((t - 0.11) * wipeSpeed + 0.11, 0, 1);
     const introPull = preset === 'Quote Frame Only' ? 1 : (1 - Math.pow(1 - span(t, 0.0, 0.095), 2.8));
     const manEntry = preset === 'Quote Frame Only' ? 1 : (1 - Math.pow(1 - span(t, 0.018, 0.105), 2.6));
-    const panDur = 0.165 / wipeSpeed;
-    let pan = 0;
-    let heroBreath = 0;
-    let holdGlide = 0;
-    let wipeProg = 0;
+    let pan, camYOff, camZ, wipeProg, holdGlide;
     if (preset === 'Hero Big Top Only') {
-      heroBreath = smoother(span(t, 0.08, 1.0));
-      pan = heroBreath * 0.04;
+      pan = evalPchip(CAM_K, CAM_PAN, t * 0.28);
+      camYOff = evalPchip(CAM_K, CAM_Y, t * 0.28);
+      camZ = evalPchip(CAM_K, CAM_Z, t * 0.28);
+      holdGlide = 0;
       wipeProg = 0;
     } else if (preset === 'Quote Frame Only') {
-      heroBreath = 1;
       pan = 1;
-      holdGlide = smoother(span(t, 0.0, 1.0));
+      camYOff = 0.014;
+      camZ = mix(1.28, 1.32, smoother(t));
+      holdGlide = smoother(t);
       wipeProg = 1;
     } else {
-      // Phase A (61.85->63.95s): gentle continuous zoom-out & downward settle (exact match to 62.60-63.40s flow arrows!)
-      heroBreath = smoother(span(t, 0.085, Math.max(0.14, panStart)));
-      // Phase B (63.95->65.65s): silky C2-smooth 2.5D camera drag left with true parallax across sky / tent / Barnum
-      pan = smoother(span(t, Math.max(0.16, panStart), Math.min(0.84, panStart + panDur)));
-      // Phase C (65.45->66.50s+): subtle monotonic living glide (NO back-and-forth sine wobble!)
-      holdGlide = smoother(span(t, Math.min(0.84, panStart + panDur * 0.72), 1.0));
-      // Diagonal smoky cloud wipe sweeps smoothly right across 64.05->65.15s
-      const wu = span(t, Math.max(0.20, panStart - 0.02), Math.min(0.78, panStart + panDur * 0.85));
-      wipeProg = smoother(wu);
+      // Shift spline gently if user moves panStart slider away from default 0.32
+      const uCam = clamp(speedWarp + (0.32 - panStart) * 0.65, 0, 1);
+      pan = evalPchip(CAM_K, CAM_PAN, uCam);
+      camYOff = evalPchip(CAM_K, CAM_Y, uCam);
+      camZ = evalPchip(CAM_K, CAM_Z, uCam);
+      holdGlide = span(uCam, 0.56, 1.0);
+      wipeProg = clamp(evalPchip(CAM_K, [0, 0, 0, 0, 0.03, 0.58, 0.91, 1.0, 1.0], uCam));
     }
 
     ctx.save();
@@ -417,17 +452,15 @@
     ctx.fillRect(0, 0, w, h);
     ctx.restore();
 
-    // 2. Full 3-Flag Circus Tent (0.70x 2.5D parallax): crown rim sits at y=0.248 in PNG -> anchor at -0.255*tentH at 61.05s!
+    // 2. Full 3-Flag Circus Tent (0.70x 3D perspective depth): crown rim anchored at -0.255*tentH at 61.05s!
     const tentEdit = layers['bigtop-tent'];
-    const baseTentZoom = mix(1.80, 1.70, heroBreath) * mix(1.0, 0.91, pan) * mix(1.0, 0.985, holdGlide);
+    const baseTentZoom = 1.76 * mix(1.0, 0.96, clamp((camZ - 0.94) / 0.38)) * mix(1.02, 0.91, pan);
     const tentZoom = baseTentZoom * mix(2.75, 1.0, introPull) * (tentEdit?.scale || 1);
     const tentH = h * tentZoom;
     const tentW = tentImg?.naturalWidth ? tentH * (tentImg.naturalWidth / tentImg.naturalHeight) : tentH * 1.1;
-    const tentHeroX = mix(w * 0.255, w * 0.235, heroBreath);
-    const tentCx = mix(w * 0.44, mix(tentHeroX, -w * 0.015, pan), introPull) - holdGlide * w * 0.01 + (tentEdit?.x || 0) * w;
-    const tentHeroY = mix(-h * 0.045, -h * 0.025, heroBreath);
+    const tentCx = mix(w * 0.44, mix(w * 0.258, -w * 0.018, pan), introPull) + (tentEdit?.x || 0) * w;
     const introCrownTop = -0.255 * tentH;
-    const tentTop = mix(introCrownTop, mix(tentHeroY, -h * 0.05, pan), introPull) + (tentEdit?.y || 0) * h;
+    const tentTop = mix(introCrownTop, -h * 0.042 + camYOff * h * 0.55, introPull) + (tentEdit?.y || 0) * h;
     const tentLeft = tentCx - tentW * 0.5;
     const tentTilt = mix(-0.045, 0, introPull);
     const introBlur = (1 - introPull) * 10.0;
@@ -464,42 +497,33 @@
       noise: wipeNoise
     });
 
-    // 4. P.T. Barnum Full-Body Cutout (1.00x 2.5D parallax): C2-smooth pull-back, diagonal drag-punch left, monotonic living glide!
+    // 4. P.T. Barnum Full-Body Cutout driven by the ONE continuous 3D camera spline (1.00x depth, zero dead pauses!)
     if (manImg && manImg.complete && manImg.naturalWidth) {
       const manEdit = layers['barnum'];
       const isFullBody = (manImg.naturalWidth / manImg.naturalHeight) < 0.72;
-      // Gentle lagged zoom-punch during the camera drag (NO sine oscillation or sudden snap!)
-      const dragPunch = preset === 'Quote Frame Only'
-        ? 1
-        : smoother(span(t, Math.max(0.18, panStart - 0.01), Math.min(0.86, panStart + panDur * 1.12)));
-      const dropArc = smoother(span(t, Math.max(0.18, panStart), Math.min(0.86, panStart + panDur)));
       const manTilt = preset === 'Quote Frame Only' ? 0 : (1 - manEntry) * 0.016 - Math.sin(pan * Math.PI) * 0.008;
 
       let mH, mW, manCx, manTop;
       if (isFullBody) {
-        // Phase A pulls slightly smaller (-3.5% = exact downward/outward optical-flow arrows at 62.6-63.4s!),
-        // Phase B zooms smoothly up to quote close-up while gliding diagonally down-left.
-        const heroScale = mix(1.02, 0.965, heroBreath);
-        const targetH = mix(2.42 * heroScale, 3.18, dragPunch) * mix(1.0, 1.015, holdGlide);
-        mH = h * mix(1.16, 1.0, manEntry) * targetH * (manEdit?.scale || 1);
+        // Pure coupled 1/Z depth scaling + continuous spline X & Y (never freezes still for a single frame!)
+        const zFactor = clamp((camZ - 0.94) / 0.39);
+        const baseScale = mix(2.40, 3.22, zFactor);
+        mH = h * mix(1.16, 1.0, manEntry) * baseScale * (manEdit?.scale || 1);
         mW = mH * (manImg.naturalWidth / manImg.naturalHeight);
-        const heroX = mix(w * 0.595, w * 0.568, heroBreath);
-        const entryX = mix(w * 1.38, heroX, manEntry);
-        manCx = mix(entryX, w * 0.195, pan) - holdGlide * w * 0.012 + (manEdit?.x || 0) * w;
-        const heroTop = mix(-h * 0.055, -h * 0.032, heroBreath);
-        const entryTop = mix(-h * 0.13, heroTop, manEntry);
-        manTop = mix(entryTop, -h * 0.212, dropArc) + holdGlide * h * 0.006 + (manEdit?.y || 0) * h;
+        const entryX = mix(w * 1.38, w * 0.598, manEntry);
+        manCx = mix(entryX, w * 0.192, pan) + (manEdit?.x || 0) * w;
+        const entryTop = mix(-h * 0.13, -h * 0.042, manEntry);
+        manTop = mix(entryTop, -h * 0.214, zFactor) + camYOff * h * 0.65 + (manEdit?.y || 0) * h;
       } else {
         // Fallback for custom chest-up replacements
-        const heroScale = mix(1.02, 0.96, heroBreath);
-        const baseH = mix(1.14, 1.0, introPull) * mix(heroScale, 1.22, dragPunch) * (manEdit?.scale || 1);
+        const zFactor = clamp((camZ - 0.94) / 0.39);
+        const baseH = mix(1.14, 1.0, introPull) * mix(0.98, 1.24, zFactor) * (manEdit?.scale || 1);
         mH = h * baseH;
         mW = mH * (manImg.naturalWidth / manImg.naturalHeight);
         const heroEntryX = mix(w * 0.88, w * 0.60, introPull);
-        manCx = mix(heroEntryX, w * 0.225, pan) - holdGlide * w * 0.01 + (manEdit?.x || 0) * w;
+        manCx = mix(heroEntryX, w * 0.225, pan) + (manEdit?.x || 0) * w;
         const manRise = preset === 'Quote Frame Only' ? 0 : mix(h * 0.09, -h * 0.015, introPull);
-        const manSink = mix(0, h * 0.11, dropArc);
-        manTop = h - mH + h * 0.005 + manRise + manSink + (manEdit?.y || 0) * h;
+        manTop = h - mH + h * 0.005 + manRise + mix(0, h * 0.11, pan) + camYOff * h * 0.4 + (manEdit?.y || 0) * h;
       }
       const manLeft = manCx - mW * 0.5;
       const pivotX = manCx;
