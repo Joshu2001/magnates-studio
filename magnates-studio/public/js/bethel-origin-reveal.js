@@ -110,13 +110,19 @@
     'Golden Horizon Only'
   ];
 
-  // 5 coordinated continuous C1 3D camera rig presets selectable in the inspector bar
+  // 11 coordinated story-driven 3D camera & transition presets selectable in the inspector bar
   const MOTION_PRESETS = [
     'Classic Crane Down + Tree Wipe',
     'Reverse Meadow → Sky',
     'Diagonal Drift Right-to-Left',
     'Slow Orbit Zoom-In',
-    'Low-Angle Hero Rise'
+    'Low-Angle Hero Rise',
+    'No-Tree Mist Dissolve',
+    'Boy Delayed Reveal',
+    'Sunbreak Canopy Drift',
+    'Horizon Whip Pan',
+    'Dreamlike Push & Fade',
+    'Dual-Beat Echo Hold'
   ];
 
   const fields = [
@@ -475,7 +481,7 @@
   }
 
   // Scene A — driven by ONE unified 3D camera rig (every layer projected by its Z depth!)
-  function drawSceneA(ctx, w, h, sec, cfg, imgs, pDepth, glow, cam) {
+  function drawSceneA(ctx, w, h, sec, cfg, imgs, pDepth, glow, cam, opts = {}) {
     // 1. Far Sky / Moody Sunburst Clouds with continuous downward sky-swipe motion (1:24.0 -> 1:27.5)
     const skySwipeDown = smoother(span(sec, 0.0, 2.95)) * 0.22;
     const delayedSkyDrop = smoother(span(sec, 3.70, 5.40)) * 0.11;
@@ -558,29 +564,41 @@
     const yrSize = h * mix(0.278, 0.155, craneP);
 
     // 5. Hero Farmhouse-v2 cutout: TRUE 3D tilted scale-up pullback (scale 1.82x -> 1.00x -> 0.921x, subtle forward keystone tilt, continuous pre-wipe pan!)
-    if (ready(imgs.farmhouse) && sec >= 2.95) {
-      const fScale = evalPchip(FARM_T, FARM_SCALE, sec);
+    const capture = opts.capture || null;
+    const layers = opts.layers || {};
+    const lt = id => {
+      const l = layers[id] || {};
+      return { dx: Number(l.x || 0), dy: Number(l.y || 0), sc: Number(l.scale ?? 1), hidden: !!l.hidden };
+    };
+    const skyL = lt('sky-clouds');
+    if (capture && !skyL.hidden) {
+      capture({ id: 'sky-clouds', label: 'Sky & Clouds', x: w * 0.5 + skyL.dx, y: h * 0.34 + skyL.dy, width: w, height: h * 0.68, visible: true, image: imgs.moodyClouds });
+    }
+
+    const farmL = lt('farmhouse');
+    if (ready(imgs.farmhouse) && sec >= 2.95 && !farmL.hidden) {
+      const fScale = evalPchip(FARM_T, FARM_SCALE, sec) * farmL.sc;
       const fDx = evalPchip(FARM_T, FARM_DX, sec);
-      const fDy = evalPchip(FARM_T, FARM_DY, sec);
       const fTilt = evalPchip(FARM_T, FARM_TILT, sec);
-      // Anchor bottom ground line smoothly at h * 1.03 while fScale pulls back 1.82x -> 1.00x -> 0.921x!
-      // For fScale > 1.00, push top slightly downward so treetops rise out of the frame bottom as it scales back.
-      // For fScale <= 1.00, ground stays anchored at bottom so EVEN MORE golden sky opens overhead (never climbs into sky!).
       const baseW = w * 1.24;
       const baseH = baseW * (imgs.farmhouse.naturalHeight / imgs.farmhouse.naturalWidth);
       const drawW = baseW * fScale;
       const drawH = baseH * fScale;
-      const dx = (w - drawW) * 0.5 + fDx * w * 0.45;
+      const dx = (w - drawW) * 0.5 + fDx * w * 0.45 + farmL.dx;
       const clampedDx = Math.min(0, Math.max(w - drawW, dx));
       const overZoom = Math.max(0, fScale - 1.0);
-      const farmTopY = (h * 1.03 - drawH) + overZoom * baseH * 1.50;
+      const farmTopY = (h * 1.03 - drawH) + overZoom * baseH * 1.50 + farmL.dy;
       const entryFade = smooth(span(sec, 2.95, 3.36));
       if (entryFade > 0.01 && farmTopY < h + 20) {
         ctx.save();
         ctx.globalAlpha = entryFade;
-        // Blend tilt smoothly with parallax depth control
         drawTiltedPlane(ctx, imgs.farmhouse, clampedDx, farmTopY, drawW, drawH, fTilt * Math.min(1.5, Math.max(0, pDepth)));
         ctx.restore();
+        if (capture) {
+          const visTop = Math.max(0, farmTopY);
+          const visH = Math.max(24, Math.min(h, farmTopY + drawH) - visTop);
+          capture({ id: 'farmhouse', label: '1810 Farmhouse', x: w * 0.5 + farmL.dx, y: visTop + visH * 0.5, width: Math.min(w, drawW), height: visH, visible: true, image: imgs.farmhouse });
+        }
       }
       // Gentle full-frame feathered horizon bloom (zero horizontal cutoff seam!)
       const haze = ctx.createLinearGradient(0, 0, 0, h);
@@ -592,27 +610,37 @@
     }
 
     // Draw "1810" with multi-layer rounded handwritten pen strokes cleanly IN FRONT of the horizon haze!
-    drawGlowingWriteOn(
-      ctx,
-      cfg.year,
-      yrX,
-      yrY,
-      yrSize,
-      yearWrite,
-      {
-        useDigitStrokes: true,
-        color: cfg.yearColor,
-        glowColor: 'rgba(250, 206, 80, 0.94)',
-        glowPower: glow,
-        angle: -0.055,
-        weight: '700',
-        tracking: 4
+    const yrL = lt('year-1810');
+    if (!yrL.hidden && yearWrite > 0.01) {
+      const fYrX = yrX + yrL.dx;
+      const fYrY = yrY + yrL.dy;
+      const fYrSz = yrSize * yrL.sc;
+      drawGlowingWriteOn(
+        ctx,
+        cfg.year,
+        fYrX,
+        fYrY,
+        fYrSz,
+        yearWrite,
+        {
+          useDigitStrokes: true,
+          color: cfg.yearColor,
+          glowColor: 'rgba(250, 206, 80, 0.94)',
+          glowPower: glow,
+          angle: -0.055,
+          weight: '700',
+          tracking: 4
+        }
+      );
+      if (capture) {
+        capture({ id: 'year-1810', label: `Year (${cfg.year})`, x: fYrX, y: fYrY, width: Math.max(80, fYrSz * 3.1), height: Math.max(40, fYrSz * 1.15), visible: true });
       }
-    );
+    }
 
     // 6. Location caption ("CONNECTICUT, BETHEL") — skipped during wipe since wipe overlay renders it cleanly in front of the trunk!
     const locWrite = span(sec, 4.15, 5.25);
-    if (locWrite > 0.01 && sec < 5.90) {
+    const locL = lt('location-caption');
+    if (locWrite > 0.01 && !locL.hidden && (opts.forceLocation || sec < 5.90)) {
       const locP = project(0.00, 0.00, -0.35, cam, pDepth);
       const legGrad = ctx.createLinearGradient(0, h * 0.72, 0, h);
       legGrad.addColorStop(0, 'rgba(8, 10, 6, 0)');
@@ -620,12 +648,15 @@
       ctx.fillStyle = legGrad;
       ctx.fillRect(0, h * 0.72, w, h * 0.28);
 
+      const fLocX = w * (0.50 + locP.dx * 0.65) + locL.dx;
+      const fLocY = h * (0.798 + locP.dy * 0.35) + locL.dy;
+      const fLocSz = h * 0.120 * (0.94 + 0.06 * locP.scale) * locL.sc;
       drawGlowingWriteOn(
         ctx,
         cfg.location,
-        w * (0.50 + locP.dx * 0.65),
-        h * (0.798 + locP.dy * 0.35),
-        h * 0.120 * (0.94 + 0.06 * locP.scale),
+        fLocX,
+        fLocY,
+        fLocSz,
         locWrite,
         {
           color: cfg.locationColor,
@@ -638,6 +669,9 @@
           tracking: 3
         }
       );
+      if (capture) {
+        capture({ id: 'location-caption', label: 'Location Caption', x: fLocX, y: fLocY, width: Math.min(w * 0.92, fLocSz * cfg.location.length * 0.56), height: Math.max(36, fLocSz * 1.45), visible: true });
+      }
     }
 
     // Floating golden dust motes
@@ -652,10 +686,18 @@
   }
 
   // Scene B — exact CV-measured whip-pan settle (-6.7% -> +0.9%) + gentle +1.8% push-in on the boy!
-  function drawSceneB(ctx, w, h, sec, cfg, imgs, pDepth, glow, cam) {
+  function drawSceneB(ctx, w, h, sec, cfg, imgs, pDepth, glow, cam, opts = {}) {
     const pushP = easeOut(span(sec, 6.34, 8.40));
     const panSettle = evalPchip(BOY_T, BOY_DX, sec);
     const bScale = evalPchip(BOY_T, BOY_SCALE, sec);
+    const capture = opts.capture || null;
+    const layers = opts.layers || {};
+    const lt = id => {
+      const l = layers[id] || {};
+      return { dx: Number(l.x || 0), dy: Number(l.y || 0), sc: Number(l.scale ?? 1), hidden: !!l.hidden };
+    };
+    const boyRevealP = opts.boyRevealP ?? 1.0;
+    const boyBlur = opts.boyBlur ?? 0;
 
     // v15: Cool olive-grey overcast stormy sky matching REF 1:31.70!
     ctx.save();
@@ -708,30 +750,37 @@
       ctx.fillRect(0, 0, w, h);
     }
 
-    if (ready(imgs.boy)) {
+    const boyL = lt('boy-portrait');
+    if (ready(imgs.boy) && !boyL.hidden && boyRevealP > 0.01) {
       const iw = imgs.boy.naturalWidth;
       const ih = imgs.boy.naturalHeight;
-      const bh = h * 1.12 * bScale;
+      const bh = h * 1.12 * bScale * boyL.sc;
       const bw = bh * (iw / ih);
-      const bx = w * 0.495 - bw * 0.5 + panSettle * w * 0.55 * pDepth;
-      const by = h * mix(0.135, 0.115, pushP);
+      const bx = w * 0.495 - bw * 0.5 + panSettle * w * 0.55 * pDepth + boyL.dx;
+      const by = h * mix(0.135, 0.115, pushP) + boyL.dy;
 
-      drawSunBloom(ctx, bx + bw * 0.5, by + bh * 0.22, bw * 0.65, 0.26 * glow, '255, 232, 165');
+      drawSunBloom(ctx, bx + bw * 0.5, by + bh * 0.22, bw * 0.65, 0.26 * glow * boyRevealP, '255, 232, 165');
 
       ctx.save();
+      ctx.globalAlpha = boyRevealP;
+      if (typeof ctx.filter === 'string' && boyBlur > 0.2) ctx.filter = `blur(${boyBlur.toFixed(1)}px)`;
       ctx.shadowColor = 'rgba(255, 230, 168, 0.22)';
       ctx.shadowBlur = 12 * glow;
       ctx.drawImage(imgs.boy, bx, by, bw, bh);
       ctx.restore();
+      if (capture) {
+        capture({ id: 'boy-portrait', label: 'Young Boy Portrait', x: bx + bw * 0.5, y: Math.min(h * 0.54, by + bh * 0.42), width: Math.min(w, bw * 0.72), height: Math.min(h, bh * 0.78), visible: true, image: imgs.boy });
+      }
     }
 
-    if (ready(imgs.wildflowers)) {
+    const wfL = lt('wildflowers');
+    if (ready(imgs.wildflowers) && !wfL.hidden) {
       const sway = Math.sin(sec * 1.6) * w * 0.008;
-      const flScale = mix(1.06, 1.18, pushP);
+      const flScale = mix(1.06, 1.18, pushP) * wfL.sc;
       const fw = w * flScale;
       const fh = fw * (imgs.wildflowers.naturalHeight / imgs.wildflowers.naturalWidth);
-      const fx = (w - fw) * 0.5 + sway + panSettle * w * 1.0 * pDepth;
-      const fy = h - fh * mix(0.72, 0.82, pushP);
+      const fx = (w - fw) * 0.5 + sway + panSettle * w * 1.0 * pDepth + wfL.dx;
+      const fy = h - fh * mix(0.72, 0.82, pushP) + wfL.dy;
 
       ctx.save();
       const canBlur = typeof ctx.filter === 'string';
@@ -739,6 +788,9 @@
       ctx.drawImage(imgs.wildflowers, fx, fy, fw, fh);
       if (canBlur) ctx.filter = 'none';
       ctx.restore();
+      if (capture) {
+        capture({ id: 'wildflowers', label: 'Wildflowers Foreground', x: w * 0.5 + wfL.dx, y: h * 0.84 + wfL.dy, width: w, height: h * 0.30, visible: true, image: imgs.wildflowers });
+      }
     }
 
     drawDustMotes(ctx, w, h, sec, 0.65, 73);
@@ -777,12 +829,21 @@
     const c = rawCfg || {};
     const motion = MOTION_PRESETS.includes(c.boMotion) ? c.boMotion : MOTION_PRESETS[0];
     const normT = clamp(time, 0, 1);
-    // Drive reverse mode cleanly along the exact same coordinated 3D spline backward!
-    const effT = motion === 'Reverse Meadow → Sky' ? (1 - normT) : normT;
+    // Drive reverse mode cleanly backward, and echo-hold pauses gently on 1810 & wide meadow!
+    let effT = normT;
+    if (motion === 'Reverse Meadow → Sky') {
+      effT = 1 - normT;
+    } else if (motion === 'Dual-Beat Echo Hold') {
+      // Slow breath on 1810 (0.30..0.42) and wide meadow (0.58..0.72) before sweeping to the boy
+      effT = clamp(normT - 0.045 * Math.sin(normT * Math.PI * 2.0) * Math.sin(normT * Math.PI), 0, 1);
+    }
     const sec = effT * DURATION;
     const pDepth = Number(c.boParallax ?? 1.15);
     const glow = Number(c.boGlow ?? 1.0);
     const grade = Number(c.boFilmGrade ?? 1.0);
+    const capture = typeof c.captureImpactLayer === 'function' ? c.captureImpactLayer : null;
+    const layers = c.impactLayers || {};
+    const layerOpts = { capture, layers };
 
     const cfg = {
       year: (c.boYear ?? '1810').toString(),
@@ -819,6 +880,82 @@
       cam.x = baseCam.x * 0.65;
       cam.y = baseCam.y + mix(0.24, -0.14, smoother(normT));
       cam.zoom = baseCam.zoom * mix(1.16, 1.02, smoother(normT));
+    } else if (motion === 'Sunbreak Canopy Drift') {
+      cam.x = baseCam.x + mix(-0.055, 0.045, smoother(normT));
+      cam.y = baseCam.y * 0.85 - Math.sin(normT * Math.PI) * 0.04;
+      cam.zoom = baseCam.zoom * mix(1.08, 1.02, smoother(normT));
+    } else if (motion === 'Dreamlike Push & Fade') {
+      cam.x = baseCam.x * 0.35;
+      cam.y = baseCam.y * 0.65;
+      cam.zoom = baseCam.zoom * mix(1.00, 1.32, smoother(normT));
+    }
+
+    // Story-driven alternate transitions (no forced tree wipe where the story breathes better without one!)
+    const isMistDissolve = motion === 'No-Tree Mist Dissolve';
+    const isBoyDelayed = motion === 'Boy Delayed Reveal';
+    const isSunbreak = motion === 'Sunbreak Canopy Drift';
+    const isWhipPan = motion === 'Horizon Whip Pan';
+    const isDreamPush = motion === 'Dreamlike Push & Fade';
+    const noTreeTransition = isMistDissolve || isBoyDelayed || isSunbreak || isWhipPan || isDreamPush;
+
+    ctx.fillStyle = '#050608';
+    ctx.fillRect(0, 0, w, h);
+
+    if (noTreeTransition) {
+      const trStart = isBoyDelayed ? 5.15 : (isDreamPush ? 5.35 : 5.45);
+      const trEnd = isBoyDelayed ? 6.25 : (isWhipPan ? 6.18 : 6.75);
+      const tp = smoother(span(sec, trStart, trEnd));
+      const bOpts = {
+        ...layerOpts,
+        boyRevealP: isBoyDelayed ? smoother(span(sec, 6.28, 7.35)) : 1.0,
+        boyBlur: isBoyDelayed ? mix(9.0, 0.0, smoother(span(sec, 6.28, 7.45))) : 0.0
+      };
+
+      if (sec <= trStart) {
+        drawSceneA(ctx, w, h, sec, cfg, imgs, pDepth, glow, cam, layerOpts);
+      } else if (sec >= trEnd) {
+        drawSceneB(ctx, w, h, sec, cfg, imgs, pDepth, glow, cam, bOpts);
+      } else if (isWhipPan) {
+        // Brisk horizontal whip-pan straight across the meadow into the boy with subtle motion blur + feathered seam
+        const shift = tp * w;
+        const blurPx = (Math.sin(tp * Math.PI) * 5.5).toFixed(1);
+        ctx.save();
+        if (typeof ctx.filter === 'string') ctx.filter = `blur(${blurPx}px)`;
+        ctx.translate(-shift, 0);
+        drawSceneA(ctx, w, h, sec, cfg, imgs, pDepth, glow, cam, { ...layerOpts, forceLocation: true });
+        ctx.restore();
+        ctx.save();
+        if (typeof ctx.filter === 'string') ctx.filter = `blur(${blurPx}px)`;
+        ctx.translate(w - shift, 0);
+        drawSceneB(ctx, w, h, sec, cfg, imgs, pDepth, glow, cam, bOpts);
+        ctx.restore();
+        const seamX = w - shift;
+        const seamW = w * 0.16;
+        const sg = ctx.createLinearGradient(seamX - seamW, 0, seamX + seamW, 0);
+        sg.addColorStop(0, 'rgba(228, 214, 182, 0)');
+        sg.addColorStop(0.5, `rgba(228, 214, 182, ${(0.55 * Math.sin(tp * Math.PI)).toFixed(3)})`);
+        sg.addColorStop(1, 'rgba(228, 214, 182, 0)');
+        ctx.fillStyle = sg;
+        ctx.fillRect(seamX - seamW, 0, seamW * 2, h);
+      } else {
+        // Soft atmospheric cross-dissolve (mist / sunbreak flare / dreamlike push)
+        drawSceneA(ctx, w, h, sec, cfg, imgs, pDepth, glow, cam, { ...layerOpts, forceLocation: true });
+        ctx.save();
+        ctx.globalAlpha = tp;
+        drawSceneB(ctx, w, h, sec, cfg, imgs, pDepth, glow, cam, bOpts);
+        ctx.restore();
+        const peak = Math.sin(tp * Math.PI);
+        if (isSunbreak) {
+          drawSunBloom(ctx, w * 0.50, h * 0.36, w * 0.85, 0.62 * peak * glow, '255, 232, 168');
+        } else {
+          ctx.save();
+          ctx.fillStyle = `rgba(232, 218, 186, ${(0.34 * peak).toFixed(3)})`;
+          ctx.fillRect(0, 0, w, h);
+          ctx.restore();
+        }
+      }
+      applyFilmFinish(ctx, w, h, sec, grade);
+      return;
     }
 
     // Exact CV-measured dark oak trunk wipe track (center 0.07w @ 6.00s -> 0.247w @ 6.17s -> 0.519w @ 6.34s -> 0.780w @ 6.50s -> 0.938w @ 6.67s!)
@@ -827,13 +964,10 @@
     const trunkCx = evalPchip(WIPE_T, TRUNK_CX, sec);
     const wipeP = clamp((sec - wipeStart) / (wipeEnd - wipeStart), 0, 1);
 
-    ctx.fillStyle = '#050608';
-    ctx.fillRect(0, 0, w, h);
-
     if (sec < wipeStart) {
-      drawSceneA(ctx, w, h, sec, cfg, imgs, pDepth, glow, cam);
+      drawSceneA(ctx, w, h, sec, cfg, imgs, pDepth, glow, cam, layerOpts);
     } else if (sec > wipeEnd) {
-      drawSceneB(ctx, w, h, sec, cfg, imgs, pDepth, glow, cam);
+      drawSceneB(ctx, w, h, sec, cfg, imgs, pDepth, glow, cam, layerOpts);
     } else {
       const splitX = trunkCx * w;
 
@@ -841,17 +975,18 @@
       ctx.beginPath();
       ctx.rect(Math.max(0, splitX), 0, w - Math.max(0, splitX), h);
       ctx.clip();
-      drawSceneA(ctx, w, h, sec, cfg, imgs, pDepth, glow, cam);
+      drawSceneA(ctx, w, h, sec, cfg, imgs, pDepth, glow, cam, layerOpts);
       ctx.restore();
 
       ctx.save();
       ctx.beginPath();
       ctx.rect(0, 0, Math.min(w, Math.max(0, splitX)), h);
       ctx.clip();
-      drawSceneB(ctx, w, h, sec, cfg, imgs, pDepth, glow, cam);
+      drawSceneB(ctx, w, h, sec, cfg, imgs, pDepth, glow, cam, layerOpts);
       ctx.restore();
 
-      if (ready(imgs.oakTree)) {
+      const oakL = (layers['oak-wipe'] || {});
+      if (ready(imgs.oakTree) && !oakL.hidden) {
         const th = h * 1.38;
         const tw = th * (imgs.oakTree.naturalWidth / imgs.oakTree.naturalHeight);
         // Flip horizontally onto an offscreen canvas with soft feathered left/right masks so
@@ -878,32 +1013,40 @@
         kctx.fillRect(0, 0, sw, sh);
         kctx.restore();
 
+        const oakX = splitX - sw * 0.5 + Number(oakL.x || 0);
         const vel = Math.sin(wipeP * Math.PI);
         if (vel > 0.08) {
           for (let g = -2; g <= 2; g++) {
             if (g === 0) continue;
             ctx.save();
             ctx.globalAlpha = (0.14 - Math.abs(g) * 0.035) * vel;
-            ctx.drawImage(scratchTree, splitX - sw * 0.5 + g * w * 0.016 * vel, 0);
+            ctx.drawImage(scratchTree, oakX + g * w * 0.016 * vel, Number(oakL.y || 0));
             ctx.restore();
           }
         }
-        ctx.drawImage(scratchTree, splitX - sw * 0.5, 0);
+        ctx.drawImage(scratchTree, oakX, Number(oakL.y || 0));
+        if (capture) {
+          capture({ id: 'oak-wipe', label: 'Oak Tree Wipe', x: oakX + sw * 0.5, y: h * 0.5 + Number(oakL.y || 0), width: sw * 0.72, height: h, visible: true, image: imgs.oakTree });
+        }
 
         // Clip "CONNECTICUT, BETHEL" strictly to Scene A right side of trunk so Scene B boy stays 100% clean (matches REF 1:30.67 "TICUT, BE"!)
         const locPersist = 1 - smooth(span(sec, 6.45, 6.72));
-        if (locPersist > 0.04) {
+        const locL = layers['location-caption'] || {};
+        if (locPersist > 0.04 && !locL.hidden) {
           const locP = project(0.00, 0.00, -0.35, cam, pDepth);
           ctx.save();
           ctx.beginPath();
           ctx.rect(Math.max(0, splitX + w * 0.04), 0, w, h);
           ctx.clip();
+          const fLocX = w * (0.50 + locP.dx * 0.65) + Number(locL.x || 0);
+          const fLocY = h * (0.798 + locP.dy * 0.35) + Number(locL.y || 0);
+          const fLocSz = h * 0.120 * (0.94 + 0.06 * locP.scale) * Number(locL.scale ?? 1);
           drawGlowingWriteOn(
             ctx,
             cfg.location,
-            w * (0.50 + locP.dx * 0.65),
-            h * (0.798 + locP.dy * 0.35),
-            h * 0.120 * (0.94 + 0.06 * locP.scale),
+            fLocX,
+            fLocY,
+            fLocSz,
             1.0,
             {
               color: cfg.locationColor,
@@ -918,6 +1061,9 @@
             }
           );
           ctx.restore();
+          if (capture) {
+            capture({ id: 'location-caption', label: 'Location Caption', x: fLocX, y: fLocY, width: Math.min(w * 0.92, fLocSz * cfg.location.length * 0.56), height: Math.max(36, fLocSz * 1.45), visible: true });
+          }
         }
       } else {
         const wg = ctx.createLinearGradient(splitX - 60, 0, splitX + 60, 0);
