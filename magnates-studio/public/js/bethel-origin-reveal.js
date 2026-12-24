@@ -594,9 +594,9 @@
     // 4. Handwritten glowing "1810" synced directly to REF 1:26.00 (1.67s) -> 1:27.00 (2.67s) and rising smoothly into upper sky
     const yearWrite = span(sec, 1.48, 2.74);
     const craneP = smoother(span(sec, 2.74, 4.38));
-    const yrX = w * (mix(0.455, 0.480, craneP) + (0.00 - cam.x) * 0.30);
-    const yrY = h * mix(0.565, 0.140, craneP);
-    const yrSize = h * mix(0.278, 0.155, craneP);
+    const yrX = w * (mix(0.460, 0.495, craneP) + (0.00 - cam.x) * 0.25);
+    const yrY = h * mix(0.560, 0.122, craneP);
+    const yrSize = h * mix(0.278, 0.142, craneP);
 
     // 5. Hero Farmhouse-v2 cutout: TRUE 3D tilted scale-up pullback (scale 1.82x -> 1.00x -> 0.921x, subtle forward keystone tilt, continuous pre-wipe pan!)
     const capture = opts.capture || null;
@@ -615,14 +615,15 @@
       const fScale = evalPchip(FARM_T, FARM_SCALE, sec) * farmL.sc;
       const fDx = evalPchip(FARM_T, FARM_DX, sec);
       const fTilt = evalPchip(FARM_T, FARM_TILT, sec);
-      const baseW = w * 1.24;
+      const baseW = w * 1.15;
       const baseH = baseW * (imgs.farmhouse.naturalHeight / imgs.farmhouse.naturalWidth);
       const drawW = baseW * fScale;
       const drawH = baseH * fScale;
       const dx = (w - drawW) * 0.5 + fDx * w * 0.45 + farmL.dx;
       const clampedDx = Math.min(0, Math.max(w - drawW, dx));
       const overZoom = Math.max(0, fScale - 1.0);
-      const farmTopY = (h * 1.03 - drawH) + overZoom * baseH * 1.50 + farmL.dy;
+      // Lowered ground anchor (1.07*h) + baseW 1.15w keeps a clean sky gap under "1810" throughout the entire pullback!
+      const farmTopY = (h * 1.07 - drawH) + overZoom * baseH * 1.50 + farmL.dy;
       const entryFade = smooth(span(sec, 2.95, 3.36));
       if (entryFade > 0.01 && farmTopY < h + 20) {
         ctx.save();
@@ -698,7 +699,7 @@
           color: cfg.yearColor,
           glowColor: 'rgba(250, 206, 80, 0.94)',
           glowPower: glow,
-          angle: -0.055,
+          angle: -0.028,
           weight: '700',
           tracking: 4
         }
