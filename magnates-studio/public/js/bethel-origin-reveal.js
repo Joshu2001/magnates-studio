@@ -82,7 +82,17 @@
     'Golden Horizon Only'
   ];
 
+  // 5 coordinated continuous C1 3D camera rig presets selectable in the inspector bar
+  const MOTION_PRESETS = [
+    'Classic Crane Down + Tree Wipe',
+    'Reverse Meadow → Sky',
+    'Diagonal Drift Right-to-Left',
+    'Slow Orbit Zoom-In',
+    'Low-Angle Hero Rise'
+  ];
+
   const fields = [
+    ['boMotion', '3D Camera Motion', MOTION_PRESETS],
     ['boYear', 'Sky year / title', '1810'],
     ['boLocation', 'Location caption', 'CONNECTICUT, BETHEL'],
     ['boYearColor', 'Year glow color', '#fbe178'],
@@ -159,21 +169,39 @@
     ctx.drawImage(img, dx, dy, dw, dh);
   }
 
-  // Smooth multi-layer handwritten stroke-on for "1810" (matches REF 1:26.00 -> 1:27.35 layer-by-layer!)
-  // Uses smooth quadratic-curve digit paths with 3 layered passes (wide golden bloom -> yellow body -> crisp cream core)
+  // Smooth organic calligraphic Bézier digit paths (1 -> 8 -> 1 -> 0, with 0 drawing bottom->right->top!)
   const DIGIT_PATHS = {
     '1': [
-      [[0.18, 0.28], [0.54, 0.08], [0.56, 0.08]],
-      [[0.55, 0.08], [0.46, 0.52], [0.38, 0.90]],
-      [[0.18, 0.91], [0.42, 0.89], [0.68, 0.87]]
+      [[0.18, 0.28], [0.40, 0.14], [0.58, 0.08], [0.48, 0.50], [0.38, 0.90]],
+      [[0.16, 0.91], [0.42, 0.89], [0.68, 0.86]]
     ],
     '8': [
-      [[0.56, 0.12], [0.24, 0.14], [0.24, 0.34], [0.50, 0.48], [0.76, 0.66], [0.70, 0.90], [0.42, 0.92], [0.18, 0.78], [0.24, 0.56], [0.50, 0.48], [0.74, 0.32], [0.72, 0.14], [0.54, 0.12]]
+      [[0.58, 0.12], [0.30, 0.10], [0.22, 0.28], [0.34, 0.44], [0.54, 0.50], [0.76, 0.64], [0.72, 0.84], [0.46, 0.94], [0.22, 0.84], [0.18, 0.64], [0.38, 0.50], [0.66, 0.38], [0.76, 0.22], [0.62, 0.10]]
     ],
     '0': [
-      [[0.56, 0.12], [0.28, 0.20], [0.16, 0.52], [0.24, 0.82], [0.48, 0.92], [0.74, 0.78], [0.84, 0.44], [0.74, 0.16], [0.54, 0.12]]
+      [[0.18, 0.78], [0.42, 0.92], [0.70, 0.84], [0.84, 0.56], [0.78, 0.24], [0.56, 0.10], [0.30, 0.18], [0.16, 0.48], [0.18, 0.78]]
     ]
   };
+
+  // Subdivide control points smoothly via Catmull-Rom so digits render as silky curves (zero polygon corners!)
+  function densifySmooth(pts, segs = 6) {
+    if (pts.length < 3) return pts;
+    const out = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[Math.max(0, i - 1)];
+      const p1 = pts[i];
+      const p2 = pts[i + 1];
+      const p3 = pts[Math.min(pts.length - 1, i + 2)];
+      for (let s = 0; s < segs; s++) {
+        const t = s / segs, t2 = t * t, t3 = t2 * t;
+        const x = 0.5 * ((2 * p1[0]) + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3);
+        const y = 0.5 * ((2 * p1[1]) + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3);
+        out.push([x, y]);
+      }
+    }
+    out.push(pts[pts.length - 1]);
+    return out;
+  }
 
   function strokePolylineProg(ctx, pts, p) {
     if (p <= 0.002 || pts.length < 2) return null;
@@ -215,42 +243,45 @@
     const glowPower = opts.glowPower ?? 1;
     const color = opts.color || '#fde46c';
     const angle = opts.angle ?? -0.045;
-    const cellW = size * 0.80;
-    const cellH = size * 0.96;
-    const gap = size * 0.10;
+    const cellW = size * 0.98;
+    const cellH = size * 0.98;
+    const gap = size * 0.26;
     const totalW = chars.length * cellW + (chars.length - 1) * gap;
 
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(angle);
+    // Natural handwritten italic slant matching REF 1810
+    ctx.transform(1, 0, -0.20, 1, 0, 0);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     const canFilter = typeof ctx.filter === 'string';
 
     // 3 layered passes for true multi-layer neon-pen glow + silky smooth texture
     const passes = [
-      { blur: size * 0.24 * glowPower, width: size * 0.155, stroke: 'rgba(250, 198, 62, 0.42)', alpha: 0.85 },
-      { blur: size * 0.07 * glowPower, width: size * 0.086, stroke: color, alpha: 0.95 },
-      { blur: 0, width: size * 0.036, stroke: '#fffde8', alpha: 0.98 }
+      { blur: size * 0.26 * glowPower, width: size * 0.185, stroke: 'rgba(252, 206, 68, 0.48)', alpha: 0.90 },
+      { blur: size * 0.08 * glowPower, width: size * 0.105, stroke: color, alpha: 0.96 },
+      { blur: 0, width: size * 0.044, stroke: '#fffee8', alpha: 0.99 }
     ];
 
     passes.forEach(ps => {
       ctx.save();
       ctx.globalAlpha = ps.alpha;
       ctx.strokeStyle = ps.stroke;
-      ctx.lineWidth = Math.max(1.4, ps.width);
+      ctx.lineWidth = Math.max(1.6, ps.width);
       if (canFilter && ps.blur > 0.6) ctx.filter = `blur(${ps.blur.toFixed(1)}px)`;
       else if (canFilter) ctx.filter = 'none';
       chars.forEach((ch, ci) => {
-        // Staggered per-digit reveal (matches 1 -> 8 -> 1 -> 0 across 1:26.00 -> 1:27.35!)
-        const cp = smoother(span(progress, ci * 0.17, Math.min(1.0, ci * 0.17 + 0.48)));
+        // Staggered per-digit reveal synced precisely to REF 1:26.05 -> 1:27.35!
+        const cp = smoother(span(progress, ci * 0.20, Math.min(1.0, ci * 0.20 + 0.40)));
         if (cp <= 0.002) return;
         const ox = -totalW * 0.5 + ci * (cellW + gap);
         const oy = -cellH * 0.5;
         const strokes = DIGIT_PATHS[ch];
         strokes.forEach((st, si) => {
           const sp = span(cp, si / strokes.length, (si + 1) / strokes.length);
-          const worldPts = st.map(([px, py]) => [ox + px * cellW, oy + py * cellH]);
+          const smoothPts = densifySmooth(st, 6);
+          const worldPts = smoothPts.map(([px, py]) => [ox + px * cellW, oy + py * cellH]);
           strokePolylineProg(ctx, worldPts, sp);
         });
       });
@@ -488,28 +519,22 @@
       ctx.restore();
     }
 
-    // 4. Handwritten glowing "1810" anchored in 3D sky space:
-    //    - 1.40–2.50s: LARGE & crisp in center clouds (y=0.52*h, pure sky!)
-    //    - 2.50–4.45s: rides smoothly up to y=0.145*h cleanly ABOVE the farmhouse roofline!
-    const yearWrite = span(sec, 1.40, 2.50);
-    const craneP = smoother(span(sec, 2.45, 4.45));
+    // 4. Handwritten glowing "1810" synced frame-by-frame to REF 1:26.00 -> 1:27.35!
+    const yearWrite = span(sec, 1.62, 3.04);
+    const craneP = smoother(span(sec, 2.95, 4.55));
     const yrX = w * (0.50 + (0.00 - cam.x) * 0.42);
-    const yrY = h * mix(0.52, 0.145, craneP);
-    const yrSize = h * mix(0.27, 0.155, craneP);
+    const yrY = h * mix(0.55, 0.142, craneP);
+    const yrSize = h * mix(0.30, 0.165, craneP);
 
-    // 5. Hero Farmhouse-v2 cutout (`right_house top_y=0.240`, `left_trees top_y=0.305`):
-    //    100% hidden until ~2.45s, rises smoothly through 1:27.75 treetops -> 1:28.40 full farm (matches red arrow!)
+    // 5. Hero Farmhouse-v2 cutout: pure sky until ~2.85s (1:27.18s), treetops peek at 1:27.60s -> full farm by 1:28.9s!
     if (ready(imgs.farmhouse)) {
-      const pullP = smoother(span(sec, 2.40, 4.45));
+      const pullP = smoother(span(sec, 2.88, 4.65));
       const farmScale = mix(1.18, 1.00, pullP);
       const drawW = w * 1.14 * farmScale;
       const drawH = drawW * (imgs.farmhouse.naturalHeight / imgs.farmhouse.naturalWidth);
       const rawDx = (w - drawW) * 0.5 - cam.x * w * 0.85;
       const dx = Math.min(0, Math.max(w - drawW, rawDx));
 
-      // At settled (drawH ~ 0.64h): topWhenSettled ~ 0.36h -> right_house top sits ~ 0.51h? Wait:
-      // drawH = 1.14 * w * (571/1024) = 1.14 * 16/9 * 0.5576 * h = 1.13 * h!
-      // So topWhenSettled = h * 1.03 - 1.13h = -0.10h -> right_house top sits at -0.10 + 0.24*1.13 = +0.17h (cleanly below 1810!)
       const topWhenSettled = h * 1.03 - drawH;
       const topWhenHidden = h * 0.82;
       const farmTopY = mix(topWhenHidden, topWhenSettled, pullP);
@@ -591,13 +616,15 @@
     const pushP = easeOut(span(sec, 6.20, 8.40));
     const panSettle = (cam.x - 0.140) * -0.55; // gently finishes horizontal whip into center
 
+    // Pass 4: Brighter warm sunlit cloud sky behind boy in Scene B (matches REF 1:31.70 hazy cream-gold!)
     drawCover(ctx, imgs.horizonSky, w, h, {
       scale: 1.08 + pushP * 0.05,
       x: (panSettle * 0.3 - pushP * 0.012 * pDepth) * w,
       y: -h * 0.04
     });
-
-    drawSunBloom(ctx, w * 0.44, h * 0.35, w * 0.46, 0.42 * glow, '255, 236, 182');
+    drawSunBloom(ctx, w * 0.44, h * 0.28, w * 0.54, 0.52 * glow, '255, 240, 198');
+    drawSunBloom(ctx, w * 0.16, h * 0.22, w * 0.36, 0.28 * glow, '248, 232, 188');
+    drawSunBloom(ctx, w * 0.84, h * 0.22, w * 0.36, 0.24 * glow, '248, 232, 188');
 
     if (ready(imgs.cloudHorizon)) {
       ctx.save();
@@ -699,7 +726,11 @@
 
   function draw(ctx, w, h, rawCfg, time, loadImage) {
     const c = rawCfg || {};
-    const sec = clamp(time, 0, 1) * DURATION;
+    const motion = MOTION_PRESETS.includes(c.boMotion) ? c.boMotion : MOTION_PRESETS[0];
+    const normT = clamp(time, 0, 1);
+    // Drive reverse mode cleanly along the exact same coordinated 3D spline backward!
+    const effT = motion === 'Reverse Meadow → Sky' ? (1 - normT) : normT;
+    const sec = effT * DURATION;
     const pDepth = Number(c.boParallax ?? 1.15);
     const glow = Number(c.boGlow ?? 1.0);
     const grade = Number(c.boFilmGrade ?? 1.0);
@@ -724,7 +755,22 @@
       cloudHorizon: loadImage('/assets/cloud-cumulus-horizon.png')
     };
 
-    const cam = evalCamera(sec, pDepth);
+    const baseCam = evalCamera(sec, pDepth);
+    // Coordinate alternate 3D camera rigs smoothly on top of the same continuous PCHIP spline
+    const cam = { x: baseCam.x, y: baseCam.y, zoom: baseCam.zoom };
+    if (motion === 'Diagonal Drift Right-to-Left') {
+      cam.x = baseCam.x + mix(0.085, -0.075, smoother(normT));
+      cam.y = baseCam.y + mix(-0.08, 0.04, smoother(normT));
+      cam.zoom = baseCam.zoom * mix(1.06, 1.12, smoother(normT));
+    } else if (motion === 'Slow Orbit Zoom-In') {
+      cam.x = baseCam.x + Math.sin(normT * Math.PI * 1.15) * 0.055;
+      cam.y = baseCam.y * 0.72;
+      cam.zoom = baseCam.zoom * mix(1.00, 1.24, smoother(normT));
+    } else if (motion === 'Low-Angle Hero Rise') {
+      cam.x = baseCam.x * 0.65;
+      cam.y = baseCam.y + mix(0.24, -0.14, smoother(normT));
+      cam.zoom = baseCam.zoom * mix(1.16, 1.02, smoother(normT));
+    }
 
     // Dual-trunk oak tree wipe timed precisely to REF 1:30.20 (5.87s) -> 1:31.20 (6.87s)
     const wipeStart = 5.90;
@@ -764,12 +810,15 @@
         const canFilter = typeof ctx.filter === 'string';
         const vel = Math.sin(wipeP * Math.PI);
 
-        // Trailing secondary dark trunk wider to the left so the boy frames cleanly between both trunks at 1:30.80!
-        const trailX = tx - w * 0.80;
-        if (trailX + tw > -40 && trailX < w + 40) {
+        // Trailing secondary narrow trunk clipped cleanly to bark strip (frames boy at 1:30.80 WITHOUT blocking meadow!)
+        const trailX = tx - w * 0.68;
+        if (trailX + tw * 0.42 > -40 && trailX < w + 40) {
           ctx.save();
+          ctx.beginPath();
+          ctx.rect(trailX + tw * 0.34, 0, tw * 0.24, h);
+          ctx.clip();
           if (canFilter) ctx.filter = 'brightness(0.24) contrast(1.28)';
-          ctx.drawImage(imgs.oakTree, trailX, ty + h * 0.04, tw * 0.92, th * 0.96);
+          ctx.drawImage(imgs.oakTree, trailX, ty + h * 0.02, tw * 0.92, th * 0.98);
           ctx.restore();
         }
 
