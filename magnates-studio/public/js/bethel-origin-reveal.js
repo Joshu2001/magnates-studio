@@ -164,6 +164,8 @@
   let grainCanvas = null;
   let scratchText = null;
   let scratchTree = null;
+  let scratchSweep = null;
+  let scratchSweepMask = null;
 
   function ensureGrain() {
     if (grainCanvas) return grainCanvas;
@@ -893,70 +895,210 @@
     }
     ctx.restore();
 
-    // Exact 1:35.13 -> 1:38.20 (10.80s -> 13.87s) procedural DRY-BRUSH SEPIA SWEEP expanding outward from behind the boy!
-    const brushP = smoother(span(sec, 10.80, 13.45));
+    // Exact 1:35.10 -> 1:38.00 (10.75s -> 13.67s) procedural FEATHERED DRY-BRUSH SEPIA SWEEP
+    // Measured via 10x5 fine-quadrant matte isolation on Freak Show Billionaire:
+    //  - Phase 1 (10.75s -> 12.65s): Sweeps RIGHT -> LEFT from behind the boy's hair/shoulders
+    //    across the upper-left sky & mid-left horizon (NO vertical/sawtooth cut over the cow!).
+    //  - Phase 2 (11.45s -> 13.55s): Bleeds DOWNWARD into the lower-left plowed furrows & subtly
+    //    down-right under the boy's coat shoulder toward the grass beneath the cow's chin.
+    //  - Far-left strip (0..0.11w) stays warm sunlit golden-green; upper-right sky/cow stay clean!
+    const sweepRL = smoother(span(sec, 10.75, 12.65));
+    const sweepDown = smoother(span(sec, 11.45, 13.55));
     const brushFade = 1 - smooth(span(sec, 14.30, 15.10));
-    if (brushP > 0.01 && brushFade > 0.01) {
+    if ((sweepRL > 0.01 || sweepDown > 0.01) && brushFade > 0.01) {
+      const y0 = cy - ch * 0.5;
+      const sw = 512;
+      const sh = Math.max(128, Math.round(sw * ch / Math.max(1, cw)));
+      if (!scratchSweep) scratchSweep = document.createElement('canvas');
+      if (!scratchSweepMask) scratchSweepMask = document.createElement('canvas');
+      if (scratchSweep.width !== sw || scratchSweep.height !== sh) {
+        scratchSweep.width = sw;
+        scratchSweep.height = sh;
+      }
+      if (scratchSweepMask.width !== sw || scratchSweepMask.height !== sh) {
+        scratchSweepMask.width = sw;
+        scratchSweepMask.height = sh;
+      }
+
+      const sx = u => u * sw;
+      const sy = v => v * sh;
+
+      // 1) Draw darkened sepia cow-field into offscreen scratchSweep (card-local coords)
+      const sctx = scratchSweep.getContext('2d');
+      sctx.save();
+      sctx.setTransform(1, 0, 0, 1, 0, 0);
+      sctx.globalCompositeOperation = 'source-over';
+      sctx.clearRect(0, 0, sw, sh);
+      if (typeof sctx.filter === 'string') {
+        sctx.filter = 'sepia(0.84) contrast(1.36) brightness(0.56) saturate(0.32)';
+      }
+      sctx.drawImage(
+        img,
+        (drawImgX - x0) / cw * sw,
+        (drawImgY - y0) / ch * sh,
+        dw / cw * sw,
+        dh / ch * sh
+      );
+      sctx.filter = 'none';
+      // Rich dark umber multiply shadow so the arriving sweep clearly darkens the layer
+      sctx.globalCompositeOperation = 'source-atop';
+      sctx.fillStyle = `rgba(18, 11, 4, ${(0.46 * Math.max(sweepRL, sweepDown)).toFixed(3)})`;
+      sctx.fillRect(0, 0, sw, sh);
+      sctx.restore();
+
+      // 2) Build organic feathered directional alpha mask on scratchSweepMask
+      const mctx = scratchSweepMask.getContext('2d');
+      mctx.save();
+      mctx.setTransform(1, 0, 0, 1, 0, 0);
+      mctx.globalCompositeOperation = 'source-over';
+      mctx.clearRect(0, 0, sw, sh);
+      if (typeof mctx.filter === 'string') mctx.filter = 'blur(11px)';
+      mctx.fillStyle = '#ffffff';
+
+      // Helper for soft feathered elliptical dry-brush dab in card-normalized (u, v) coords
+      const dab = (u, v, ru, rv, rot, alpha) => {
+        mctx.save();
+        mctx.globalAlpha = clamp(alpha);
+        mctx.translate(sx(u), sy(v));
+        mctx.rotate(rot || 0);
+        mctx.beginPath();
+        mctx.ellipse(0, 0, Math.max(2, ru * sw), Math.max(2, rv * sh), 0, 0, Math.PI * 2);
+        mctx.fill();
+        mctx.restore();
+      };
+
+      // Phase 1: Right -> Left organic dry-brush plume behind boy's hair & upper-left sky
+      // (Follows user's red contour: deep plume high behind hair, inward cleft at v~0.33, wider sweep on left horizon/furrows)
+      const tipSkyL = mix(0.50, 0.19, sweepRL);
+      const tipMidL = mix(0.50, 0.25, sweepRL);
+      const tipFieldL = mix(0.50, 0.135, sweepRL);
+
+      // Core behind boy's left hair & torso (origin!)
+      dab(0.45, 0.26, 0.12 * sweepRL + 0.02, 0.24, -0.22, 0.96 * sweepRL);
+      dab(0.42, 0.56, 0.14 * sweepRL + 0.02, 0.28, -0.10, 0.95 * sweepRL);
+
+      // Upper-left feathered cloud/wing sweep (right -> left across sky behind boy's hair)
+      dab(mix(0.44, 0.31, sweepRL), 0.17, 0.15 * sweepRL + 0.02, 0.14, -0.34, 0.92 * sweepRL);
+      dab(tipSkyL + 0.06, 0.15, 0.10 * sweepRL + 0.01, 0.09, -0.46, 0.72 * sweepRL);
+      dab(tipSkyL + 0.09, 0.28, 0.09 * sweepRL + 0.01, 0.08, -0.28, 0.58 * sweepRL);
+
+      // Mid-left slight cleft softening toward golden horizon trees (keeps sunlit left gap authentic!)
+      dab(tipMidL + 0.10, 0.42, 0.12 * sweepRL + 0.01, 0.10, -0.16, 0.78 * sweepRL);
+
+      // Phase 2: Downward diagonal sweep into the left furrowed field & subtle lower-right ground shadow
+      if (sweepDown > 0.01) {
+        const dropV = mix(0.46, 0.94, sweepDown);
+        // Left plowed furrows darken progressively RIGHT -> LEFT then TOP -> BOTTOM (leaving far-left u < 0.11 warm golden!)
+        dab(mix(0.42, 0.26, sweepDown), mix(0.54, 0.70, sweepDown), 0.18 * sweepDown + 0.02, 0.24 * sweepDown + 0.04, -0.14, 0.98 * sweepDown);
+        dab(tipFieldL + 0.13, mix(0.58, 0.80, sweepDown), 0.16 * sweepDown + 0.02, 0.24 * sweepDown + 0.04, -0.08, 0.95 * sweepDown);
+        dab(tipFieldL + 0.09, dropV - 0.04, 0.12 * sweepDown + 0.01, 0.14 * sweepDown + 0.03, -0.06, 0.84 * sweepDown);
+        dab(0.36, dropV, 0.16, 0.16 * sweepDown + 0.02, 0.05, 0.92 * sweepDown);
+
+        // Subtle downward-right shadow bleed off boy's right shoulder toward grass beneath cow's chin (user arrow #3!)
+        dab(mix(0.50, 0.62, sweepDown), mix(0.68, 0.88, sweepDown), 0.13 * sweepDown + 0.02, 0.18 * sweepDown + 0.02, 0.36, 0.62 * sweepDown);
+      }
+
+      // Soften outer edges with an explicit feathered erase over the cow's head/face & upper-right sky
+      // AND keep the far-left golden crop (u = 0..0.115) sunlit!
+      mctx.filter = 'none';
+      mctx.globalCompositeOperation = 'destination-out';
+
+      // Erase hard right bleed over cow head/snout/backlit sky (ZERO cut across cow!)
+      const rErase = mctx.createLinearGradient(sx(0.47), 0, sx(0.66), 0);
+      rErase.addColorStop(0.0, 'rgba(0,0,0,0)');
+      rErase.addColorStop(0.55, 'rgba(0,0,0,0.45)');
+      rErase.addColorStop(1.0, 'rgba(0,0,0,1)');
+      mctx.fillStyle = rErase;
+      mctx.fillRect(sx(0.47), 0, sx(0.54), sy(0.72));
+
+      // Gentle radial punch keeping bright backlit gap right between boy's right cheek & cow nose clean
+      const cowGap = mctx.createRadialGradient(sx(0.62), sy(0.40), sw * 0.02, sx(0.62), sy(0.40), sw * 0.22);
+      cowGap.addColorStop(0.0, 'rgba(0,0,0,1)');
+      cowGap.addColorStop(0.65, 'rgba(0,0,0,0.85)');
+      cowGap.addColorStop(1.0, 'rgba(0,0,0,0)');
+      mctx.fillStyle = cowGap;
+      mctx.fillRect(sx(0.40), sy(0.04), sx(0.60), sy(0.72));
+
+      // Keep far-left golden sunlit meadow strip (u = 0..0.105) softly preserved
+      const lErase = mctx.createLinearGradient(sx(0.04), 0, sx(0.185), 0);
+      lErase.addColorStop(0.0, 'rgba(0,0,0,1)');
+      lErase.addColorStop(0.45, 'rgba(0,0,0,0.72)');
+      lErase.addColorStop(1.0, 'rgba(0,0,0,0)');
+      mctx.fillStyle = lErase;
+      mctx.fillRect(0, 0, sx(0.20), sh);
+
+      mctx.restore();
+
+      // 3) Apply feathered matte to darkened sepia image
+      sctx.save();
+      sctx.setTransform(1, 0, 0, 1, 0, 0);
+      sctx.globalCompositeOperation = 'destination-in';
+      sctx.drawImage(scratchSweepMask, 0, 0);
+      sctx.restore();
+
+      // 4) Composite cleanly behind the foreground boy inside curved card clip
       ctx.save();
       traceCurvedCardPath(ctx, cx, cy, cw, ch, bowY, bowX);
       ctx.clip();
-      const spreadL = mix(0.06, 0.44, brushP) * cw;
-      const spreadR = mix(0.04, 0.26, brushP) * cw;
-      // Build organic jagged dry-brush polygon radiating behind the boy
-      const leftEdge = cx - spreadL;
-      const rightEdge = cx + spreadR;
-      const jaggedPts = [];
-      const rows = 26;
-      const rnd = s => { const v = Math.sin(s * 91.7 + 143.3) * 43758.5453; return (v - Math.floor(v)) - 0.5; };
-      for (let i = 0; i <= rows; i++) {
-        const f = i / rows;
-        const py = (cy - ch * 0.52) + ch * 1.04 * f;
-        const jag = (Math.sin(f * 19.0) * 0.45 + rnd(i * 3.1) * 0.95) * cw * 0.055 * (0.4 + 0.6 * brushP);
-        jaggedPts.push([leftEdge + jag, py]);
-      }
-      for (let i = rows; i >= 0; i--) {
-        const f = i / rows;
-        const py = (cy - ch * 0.52) + ch * 1.04 * f;
-        const jag = (Math.sin(f * 15.0 + 2.1) * 0.40 + rnd(i * 4.7 + 9) * 0.85) * cw * 0.045 * (0.4 + 0.6 * brushP);
-        jaggedPts.push([rightEdge + jag, py]);
-      }
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(jaggedPts[0][0], jaggedPts[0][1]);
-      for (let i = 1; i < jaggedPts.length; i++) ctx.lineTo(jaggedPts[i][0], jaggedPts[i][1]);
-      ctx.closePath();
-      ctx.clip();
-      ctx.globalAlpha = 0.92 * brushFade;
-      if (typeof ctx.filter === 'string') ctx.filter = 'sepia(0.76) contrast(1.28) brightness(0.72) saturate(0.42)';
-      ctx.drawImage(img, drawImgX, drawImgY, dw, dh);
-      // Dark umber multiply shadow wash inside the jagged brush mask so the arriving sweep clearly DARKENS the layer!
-      ctx.filter = 'none';
-      ctx.fillStyle = `rgba(24, 16, 8, ${(0.34 * brushP * brushFade).toFixed(3)})`;
-      ctx.fillRect(x0 - 10, cy - ch * 0.54, cw + 20, ch * 1.08);
-      ctx.restore();
+      ctx.globalAlpha = 0.94 * brushFade;
+      ctx.drawImage(scratchSweep, x0, y0, cw, ch);
 
-      // Fanned dark charcoal/umber dry-brush splash streaks radiating softly behind the boy's hair (matches REF 1:36-1:38!)
-      ctx.save();
-      ctx.globalAlpha = 0.62 * brushP * brushFade;
-      if (typeof ctx.filter === 'string') ctx.filter = 'blur(6.5px)';
-      ctx.fillStyle = '#24180e';
-      const inkRays = [
-        [-2.38, 0.24], [-2.64, 0.32], [-2.88, 0.28], [-2.12, 0.18],
-        [-0.58, 0.20], [-0.34, 0.24], [-0.14, 0.16]
-      ];
-      for (let r = 0; r < inkRays.length; r++) {
-        const [ang, lenF] = inkRays[r];
-        const rayLen = cw * lenF * (0.35 + 0.65 * brushP);
-        const ax = cx + (ang < -1.5 ? -cw * 0.08 : cw * 0.08);
-        const ay = cy - ch * 0.12;
-        const ex = ax + Math.cos(ang) * rayLen;
-        const ey = ay + Math.sin(ang) * rayLen;
-        drawRoughBrushStroke(ctx, ax, ay, ex, ey, h * (0.048 + (r % 3) * 0.020), brushP, 200 + r * 17);
-      }
-      ctx.restore();
+      // Soft fanned dry-brush charcoal/umber wing cloud EXCLUSIVELY behind boy's upper-left hair/sky
+      // (Matches REF 1:36.10 -> 1:37.50: dense feathered diagonal wing + lower wispy horizon smear, zero right rays!)
+      if (sweepRL > 0.04) {
+        const wingX = cx - cw * mix(0.06, 0.145, sweepRL);
+        const wingY = cy - ch * mix(0.16, 0.255, sweepRL);
 
-      // Restrained warm edge accent only on far-left outer crop so dark sepia center contrast stays rich
-      drawSunBloom(ctx, x0 + cw * 0.12, cy - ch * 0.02, cw * 0.24, 0.12 * brushP * brushFade * glow, '255, 224, 152');
+        // Layer A: Dense organic charcoal-umber feathered wing mass (replaces thin straight stripes)
+        ctx.save();
+        ctx.globalAlpha = 0.72 * sweepRL * brushFade;
+        if (typeof ctx.filter === 'string') ctx.filter = 'blur(9px)';
+        ctx.fillStyle = '#23180f';
+        const wingBlobs = [
+          [0.00, 0.00, 0.095, 0.110, -0.45, 0.92],
+          [-0.042, -0.055, 0.072, 0.088, -0.78, 0.85],
+          [-0.078, -0.025, 0.068, 0.062, -0.30, 0.72],
+          [0.036, 0.028, 0.078, 0.075, -0.18, 0.68],
+          // Lower horizontal-left dry-brush smear hovering above the horizon trees
+          [-0.105, 0.115, 0.092, 0.036, 0.28, 0.62],
+          [-0.145, 0.100, 0.065, 0.026, 0.34, 0.48]
+        ];
+        for (let b = 0; b < wingBlobs.length; b++) {
+          const [dxF, dyF, rxF, ryF, rot, aF] = wingBlobs[b];
+          ctx.save();
+          ctx.globalAlpha = 0.72 * aF * sweepRL * brushFade;
+          ctx.translate(wingX + cw * dxF * sweepRL, wingY + ch * dyF * sweepRL);
+          ctx.rotate(rot);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, Math.max(2, cw * rxF * (0.35 + 0.65 * sweepRL)), Math.max(2, ch * ryF * (0.35 + 0.65 * sweepRL)), 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.restore();
+
+        // Layer B: Soft tapered dry-brush feather tips sweeping up-left & mid-left (authentic paint-edge breakup)
+        const inkRays = [
+          [-2.30, 0.21, 0.085],
+          [-2.52, 0.25, 0.096],
+          [-2.78, 0.23, 0.068],
+          [-2.94, 0.20, 0.044]
+        ];
+        ctx.save();
+        ctx.globalAlpha = 0.36 * sweepRL * brushFade;
+        if (typeof ctx.filter === 'string') ctx.filter = 'blur(5.2px)';
+        ctx.fillStyle = '#1c130b';
+        for (let r = 0; r < inkRays.length; r++) {
+          const [ang, lenF, thF] = inkRays[r];
+          const rayLen = cw * lenF * (0.30 + 0.70 * sweepRL);
+          const ax = cx - cw * 0.055;
+          const ay = cy - ch * (r >= 2 ? 0.12 : 0.18);
+          drawRoughBrushStroke(ctx, ax, ay, ax + Math.cos(ang) * rayLen, ay + Math.sin(ang) * rayLen, ch * thF, sweepRL, 210 + r * 19);
+        }
+        ctx.restore();
+      }
+
+      // Subtle warm golden sunset rim accent strictly on far-left outer sunlit edge
+      drawSunBloom(ctx, x0 + cw * 0.09, cy - ch * 0.04, cw * 0.22, 0.14 * Math.max(sweepRL, sweepDown) * brushFade * glow, '255, 224, 152');
       ctx.restore();
     }
 
