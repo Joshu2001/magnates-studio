@@ -1,6 +1,6 @@
 (() => {
   const root = '/assets/bethel-origin-reveal/';
-  const DURATION = 20.8;
+  const DURATION = 21.4;
 
   const clamp = (n, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, n));
   const mix = (a, b, t) => a + (b - a) * t;
@@ -1420,9 +1420,10 @@
     }
   }
 
-  // Scene C (17.28s -> 20.80s / REF 1:41.61 -> 1:45.13):
-  // Deep warm-black dip -> flat attic scroll-down -> sleeping boy bed (with blanket) ->
-  // procedural red eye-bar brush (same material as Red X) -> mist wisps & original boy return!
+  // Scene C (16.95s -> 21.40s / REF 1:41.28 -> 1:45.73):
+  // Continuous vertical camera rig (Scene B glides UP off top -> dark under-canopy -> attic rises smoothly from bottom)
+  // -> sleeping boy bed (with blanket) + procedural red eye-bar
+  // -> TRUE REVERSE 3D CAMERA PULLBACK (giant blurred foreground boy pulls back sharp while attic+bed rack-focus to bokeh!)
   function drawSceneC(ctx, w, h, sec, cfg, imgs, glow, layerOpts) {
     const capture = layerOpts?.capture || null;
     const layers = layerOpts?.layers || {};
@@ -1431,22 +1432,36 @@
       return { dx: Number(o.x || 0), dy: Number(o.y || 0), sc: Number(o.scale ?? 1), hidden: !!o.hidden };
     };
 
-    // Base warm-black darkness dip (17.28s -> 17.92s)
+    // Deep warm-black backdrop behind the continuous vertical rig
     ctx.fillStyle = '#0d0b08';
     ctx.fillRect(0, 0, w, h);
 
-    const atticIn = smoother(span(sec, 17.74, 18.18));
-    if (atticIn <= 0.005) return;
+    // Reverse 3D pullback progression (19.95s -> 21.18s / REF 1:44.28 -> 1:45.51)
+    const pb = smoother(span(sec, 19.95, 21.18));
+    const bgRackBlur = mix(0.0, 9.5, smoother(span(sec, 20.18, 21.05)));
+    const bgPullScale = mix(1.0, 0.94, pb);
 
-    // 1. Attic room flat scroll-down (gentle downward glide onto sunlit slats + wooden floor!)
-    const scrollP = smoother(span(sec, 17.74, 18.90));
-    const roomDrift = smoother(span(sec, 18.90, 20.80));
+    // Continuous vertical upward glide bringing the attic room seamlessly up from below (NEVER a static fade!)
+    const atticScrollP = smoother(span(sec, 17.50, 18.70));
+    const roomDrift = smoother(span(sec, 18.70, 21.40));
+    const atticShiftY = h * mix(1.06, 0.0, atticScrollP);
+
+    ctx.save();
+    if (typeof ctx.filter === 'string' && bgRackBlur > 0.25) {
+      ctx.filter = `blur(${bgRackBlur.toFixed(1)}px)`;
+    }
+    if (bgPullScale !== 1.0) {
+      ctx.translate(w * 0.5, h * 0.5);
+      ctx.scale(bgPullScale, bgPullScale);
+      ctx.translate(-w * 0.5, -h * 0.5);
+    }
+
+    // 1. Attic room gliding continuously upward into view (attic table bottom -> golden slats -> full room)
     const roomL = lt('attic-room');
-    if (ready(imgs.atticRoom) && !roomL.hidden) {
+    if (ready(imgs.atticRoom) && !roomL.hidden && atticScrollP > 0.001) {
       ctx.save();
-      ctx.globalAlpha = atticIn;
-      const roomScale = mix(1.22, 1.07, scrollP) * mix(1.0, 1.05, roomDrift) * roomL.sc;
-      const roomY = h * mix(0.11, -0.02, scrollP) + roomL.dy;
+      const roomScale = mix(1.16, 1.07, atticScrollP) * mix(1.0, 1.04, roomDrift) * roomL.sc;
+      const roomY = atticShiftY + h * mix(0.04, -0.02, atticScrollP) + roomL.dy;
       drawCover(ctx, imgs.atticRoom, w, h, { scale: roomScale, x: roomL.dx, y: roomY });
       ctx.restore();
       if (capture) {
@@ -1454,27 +1469,27 @@
       }
     }
 
-    // Subtle warm golden light leak through upper-left attic slats
-    drawSunBloom(ctx, w * 0.31, h * 0.14, w * 0.32, 0.18 * atticIn * glow, '255, 202, 112');
+    // Subtle warm golden light leak through upper-left attic slats riding the continuous rig
+    if (atticScrollP > 0.05) {
+      drawSunBloom(ctx, w * 0.31, h * 0.14 + atticShiftY, w * 0.32, 0.18 * atticScrollP * glow, '255, 202, 112');
+    }
 
-    // 2. Sleeping boy bed (WITH blanket — matches REF 1:42.50 -> 1:44.80!)
+    // 2. Sleeping boy bed (WITH blanket) rising continuously right after the attic slats (REF 1:42.55 -> 1:43.20)
     const bedRise = smoother(span(sec, 18.08, 18.88));
-    const bedDrift = smoother(span(sec, 18.88, 20.80));
+    const bedDrift = smoother(span(sec, 18.88, 21.40));
     const bedL = lt('sleeping-boy-bed');
     if (ready(imgs.sleepingBoy) && !bedL.hidden && bedRise > 0.005) {
       const iw = imgs.sleepingBoy.naturalWidth;
       const ih = imgs.sleepingBoy.naturalHeight;
-      const bedZoom = mix(1.00, 1.05, bedDrift) * bedL.sc;
+      const bedZoom = mix(1.00, 1.04, bedDrift) * bedL.sc;
       const bw = w * 1.48 * bedZoom;
       const bh = bw * (ih / iw);
-      // Aligned via 50/50 overlap to match REF 1:43.65 face, pillow, headboard & vest position!
       const anchorX = w * 0.612 + bedL.dx;
-      const anchorY = h * (mix(1.02, 0.562, bedRise) - 0.015 * bedDrift) + bedL.dy;
+      const anchorY = h * (mix(1.22, 0.562, bedRise) - 0.014 * bedDrift) + bedL.dy;
       const bx = anchorX - bw * 0.675;
       const by = anchorY - bh * 0.235;
 
       ctx.save();
-      ctx.globalAlpha = Math.min(1, atticIn * (0.25 + 0.75 * bedRise));
       ctx.drawImage(imgs.sleepingBoy, bx, by, bw, bh);
       ctx.restore();
 
@@ -1487,8 +1502,6 @@
       if (cfg.redEyeBarOn !== 'Off' && !eyeL.hidden) {
         const eyeP = smoother(span(sec, 18.56, 19.04));
         if (eyeP > 0.01) {
-          // Measured normalized coords on sleeping-boy-bed.webp:
-          // Left eye (0.658, 0.210) -> Right eye (0.696, 0.244)
           const ex0 = bx + bw * 0.638 + eyeL.dx;
           const ey0 = by + bh * 0.188 + eyeL.dy;
           const ex1 = bx + bw * 0.720 + eyeL.dx;
@@ -1508,48 +1521,6 @@
       }
     }
 
-    // 4. Soft wispy atmospheric mist drifting across upper-left (REF 1:44.40 -> 1:44.80)
-    const mistP = smoother(span(sec, 19.72, 20.55));
-    if (mistP > 0.01) {
-      ctx.save();
-      if (typeof ctx.filter === 'string') ctx.filter = 'blur(18px)';
-      ctx.fillStyle = 'rgba(196, 188, 174, 0.36)';
-      const puffs = [
-        [0.14, 0.18, 0.22, 0.16, -0.35],
-        [0.24, 0.30, 0.18, 0.22,  0.22],
-        [0.08, 0.42, 0.20, 0.20, -0.20]
-      ];
-      for (let i = 0; i < puffs.length; i++) {
-        const [u, v, ru, rv, rot] = puffs[i];
-        ctx.save();
-        ctx.globalAlpha = 0.72 * mistP;
-        ctx.translate(w * (u + 0.03 * mistP), h * (v + 0.04 * (1 - mistP)));
-        ctx.rotate(rot);
-        ctx.beginPath();
-        ctx.ellipse(0, 0, w * ru * (0.65 + 0.35 * mistP), h * rv * (0.65 + 0.35 * mistP), 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-      ctx.restore();
-    }
-
-    // 5. Original standing boy close-up sweeps dramatically back in from lower-left (REF 1:44.65 -> 1:45.10)
-    const boyReturn = smoother(span(sec, 20.02, 20.72));
-    if (ready(imgs.boy) && boyReturn > 0.01) {
-      const iw = imgs.boy.naturalWidth;
-      const ih = imgs.boy.naturalHeight;
-      const rbh = h * mix(2.15, 2.55, boyReturn);
-      const rbw = rbh * (iw / ih);
-      const rbx = w * mix(-0.46, -0.22, boyReturn);
-      const rby = h * mix(0.18, -0.18, boyReturn);
-      ctx.save();
-      ctx.globalAlpha = Math.min(1, boyReturn * 1.15);
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.50)';
-      ctx.shadowBlur = 22;
-      ctx.drawImage(imgs.boy, rbx, rby, rbw, rbh);
-      ctx.restore();
-    }
-
     // Soft moody vignette unifying the dark attic
     const vg = ctx.createRadialGradient(w * 0.56, h * 0.46, w * 0.18, w * 0.52, h * 0.50, w * 0.72);
     vg.addColorStop(0, 'rgba(0, 0, 0, 0)');
@@ -1557,7 +1528,36 @@
     ctx.fillStyle = vg;
     ctx.fillRect(0, 0, w, h);
 
-    drawDustMotes(ctx, w, h, sec, 0.35, 191);
+    ctx.restore();
+
+    // 4. TRUE REVERSE 3D CAMERA PULLBACK on original standing boy (NO fake mist!)
+    //    - 20.00s (pb=0.0): GIANT heavily blurred curly hair / right cheek / collar entering far-left close to lens (REF 1:44.40-1:44.60)
+    //    - 20.47s (pb=0.35): Close-up face sweeping cleanly across left half (REF 1:44.80)
+    //    - 21.28s (pb=1.0): Crisp full portrait head, curly hair, cravat & shoulders (REF 1:45.60 / Image 2!)
+    if (ready(imgs.boy) && pb > 0.001) {
+      const iw = imgs.boy.naturalWidth;
+      const ih = imgs.boy.naturalHeight;
+      const rbh = h * mix(3.75, 2.42, easeOut(pb));
+      const rbw = rbh * (iw / ih);
+      // Anchor boy's eye/nose center (u=0.50, v=0.25) from offscreen-left lens-hug -> chest-up close portrait (REF 1:45.45 / Image 2!)
+      const faceX = w * mix(-0.32, 0.415, easeOut(pb));
+      const faceY = h * mix(0.28, 0.42, easeOut(pb));
+      const rbx = faceX - rbw * 0.50;
+      const rby = faceY - rbh * 0.25;
+      const boyBlur = mix(14.5, 0.0, smoother(span(pb, 0.05, 0.36)));
+
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, pb * 3.8);
+      if (typeof ctx.filter === 'string' && boyBlur > 0.2) {
+        ctx.filter = `blur(${boyBlur.toFixed(1)}px)`;
+      }
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.52)';
+      ctx.shadowBlur = 24;
+      ctx.drawImage(imgs.boy, rbx, rby, rbw, rbh);
+      ctx.restore();
+    }
+
+    drawDustMotes(ctx, w, h, sec, 0.32, 191);
   }
 
   function applyFilmFinish(ctx, w, h, sec, grade) {
@@ -1739,8 +1739,17 @@
 
     if (sec < wipeStart) {
       drawSceneA(ctx, w, h, sec, cfg, imgs, pDepth, glow, cam, layerOpts);
-    } else if (sec >= 17.30) {
+    } else if (sec >= 17.50) {
       drawSceneC(ctx, w, h, sec, cfg, imgs, glow, layerOpts);
+    } else if (sec >= 16.90) {
+      // Continuous vertical camera pan: Scene B glides smoothly UP off top edge as dark canopy leads into attic!
+      const panUp = smoother(span(sec, 16.90, 17.50));
+      ctx.fillStyle = '#0d0b08';
+      ctx.fillRect(0, 0, w, h);
+      ctx.save();
+      ctx.translate(0, -h * 1.04 * panUp);
+      drawSceneB(ctx, w, h, sec, cfg, imgs, pDepth, glow, cam, layerOpts);
+      ctx.restore();
     } else if (sec > wipeEnd) {
       drawSceneB(ctx, w, h, sec, cfg, imgs, pDepth, glow, cam, layerOpts);
     } else {
