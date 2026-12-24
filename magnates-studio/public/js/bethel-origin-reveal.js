@@ -776,89 +776,148 @@
     }
   }
 
-  // Procedural pincushion-curved CRT card path matching REF 1:33-1:37 (rounded corners + bowed top/bottom edges)
-  function traceCurvedCardPath(ctx, cx, cy, cw, ch, bowY, bowX, rad) {
+  // True 4-side INWARD-bowed pincushion/pillow curve (matches user Image 8 red outline!)
+  // Every side curves gently INWARD toward center; corners are smoothly rounded & reach slightly outward.
+  function samplePincushionPoints(cx, cy, cw, ch, bowY, bowX, segsPerSide = 24) {
     const x0 = cx - cw * 0.5, x1 = cx + cw * 0.5;
     const y0 = cy - ch * 0.5, y1 = cy + ch * 0.5;
-    const r = Math.min(rad, cw * 0.06, ch * 0.08);
+    const q = (p0, cp, p1, t) => {
+      const m = 1 - t;
+      return [m * m * p0[0] + 2 * m * t * cp[0] + t * t * p1[0], m * m * p0[1] + 2 * m * t * cp[1] + t * t * p1[1]];
+    };
+    const pushSide = (pts, p0, cp, p1, skipFirst) => {
+      for (let i = skipFirst ? 1 : 0; i <= segsPerSide; i++) {
+        pts.push(q(p0, cp, p1, i / segsPerSide));
+      }
+    };
+    const tl = [x0, y0], tr = [x1, y0], br = [x1, y1], bl = [x0, y1];
+    // INWARD bow on all 4 sides!
+    const topCP = [cx, y0 + bowY];
+    const rightCP = [x1 - bowX, cy];
+    const botCP = [cx, y1 - bowY];
+    const leftCP = [x0 + bowX, cy];
+    const top = [], right = [], bottom = [], left = [];
+    pushSide(top, tl, topCP, tr, false);
+    pushSide(right, tr, rightCP, br, false);
+    pushSide(bottom, bl, botCP, br, false);
+    pushSide(left, bl, leftCP, tl, false);
+    return { top, right, bottom, left, tl, tr, br, bl, topCP, rightCP, botCP, leftCP };
+  }
+
+  function traceCurvedCardPath(ctx, cx, cy, cw, ch, bowY, bowX) {
+    const p = samplePincushionPoints(cx, cy, cw, ch, bowY, bowX, 18);
     ctx.beginPath();
-    ctx.moveTo(x0 + r, y0);
-    ctx.quadraticCurveTo(cx, y0 + bowY, x1 - r, y0);
-    ctx.quadraticCurveTo(x1, y0, x1 - bowX * 0.15, y0 + r);
-    ctx.quadraticCurveTo(x1 + bowX, cy, x1 - bowX * 0.15, y1 - r);
-    ctx.quadraticCurveTo(x1, y1, x1 - r, y1);
-    ctx.quadraticCurveTo(cx, y1 - bowY, x0 + r, y1);
-    ctx.quadraticCurveTo(x0, y1, x0 + bowX * 0.15, y1 - r);
-    ctx.quadraticCurveTo(x0 - bowX, cy, x0 + bowX * 0.15, y0 + r);
-    ctx.quadraticCurveTo(x0, y0, x0 + r, y0);
+    ctx.moveTo(p.tl[0], p.tl[1]);
+    ctx.quadraticCurveTo(p.topCP[0], p.topCP[1], p.tr[0], p.tr[1]);
+    ctx.quadraticCurveTo(p.rightCP[0], p.rightCP[1], p.br[0], p.br[1]);
+    ctx.quadraticCurveTo(p.botCP[0], p.botCP[1], p.bl[0], p.bl[1]);
+    ctx.quadraticCurveTo(p.leftCP[0], p.leftCP[1], p.tl[0], p.tl[1]);
     ctx.closePath();
+  }
+
+  // Draw a smooth white snake stroke segment along a sampled side polyline from u0..u1 (0..1)
+  function strokeCurveSegment(ctx, pts, u0, u1) {
+    const a = clamp(u0), b = clamp(u1);
+    if (b - a <= 0.002 || pts.length < 2) return;
+    const n = pts.length - 1;
+    const i0 = Math.floor(a * n), i1 = Math.min(n, Math.ceil(b * n));
+    ctx.beginPath();
+    for (let i = i0; i <= i1; i++) {
+      const f = i / n;
+      if (i === i0) ctx.moveTo(pts[i][0], pts[i][1]);
+      else if (f <= b) ctx.lineTo(pts[i][0], pts[i][1]);
+    }
+    ctx.stroke();
   }
 
   function drawCurvedCowCard(ctx, w, h, sec, img, capture, layerObj, glow) {
     if (!ready(img) || sec < 8.15 || layerObj?.hidden) return;
-    // Right-to-left reveal wipe matching REF 1:32.67 (8.34s) -> 1:34.33 (10.00s)
-    const wipeP = smoother(span(sec, 8.18, 10.15));
-    const cardPush = smoother(span(sec, 9.60, 12.60));
+    const cardPush = smoother(span(sec, 10.10, 12.60));
     const ldx = Number(layerObj?.x || 0);
     const ldy = Number(layerObj?.y || 0);
     const lsc = Number(layerObj?.scale ?? 1);
 
-    const cw = w * mix(0.94, 1.04, cardPush) * lsc;
+    // Clear margin around all 4 curved sides before final push-in
+    const cw = w * mix(0.92, 1.04, cardPush) * lsc;
     const ch = h * mix(0.76, 0.88, cardPush) * lsc;
     const cx = w * 0.50 + ldx;
-    const cy = h * mix(0.54, 0.52, cardPush) + ldy;
-    const bowY = ch * 0.048;
-    const bowX = cw * 0.012;
-    const rad = ch * 0.032;
+    const cy = h * mix(0.51, 0.50, cardPush) + ldy;
+    const bowY = ch * 0.068;  // noticeable inward curve top & bottom (Image 8!)
+    const bowX = cw * 0.028;  // noticeable inward curve left & right (Image 8!)
+    const x0 = cx - cw * 0.5, x1 = cx + cw * 0.5;
+    const geo = samplePincushionPoints(cx, cy, cw, ch, bowY, bowX, 24);
 
-    // Right -> Left horizontal wipe boundary
-    const xLeftFull = cx - cw * 0.52;
-    const xRightFull = cx + cw * 0.52;
-    const revealLeftX = mix(xRightFull + 8, xLeftFull - 12, wipeP);
+    // Exact TWO-STAGE opposite-direction wipe choreography from user Images 1 -> 7:
+    //  Stage 1 (RIGHT HALF): sweeps RIGHT -> LEFT (8.20s -> 9.35s) from x1 -> cx
+    const rightHalfP = smoother(span(sec, 8.20, 9.35));
+    const rightWipeLeftX = mix(x1 + 4, cx - 2, rightHalfP);
+    //  Stage 2 (LEFT HALF): sweeps LEFT -> RIGHT (9.30s -> 10.30s) from x0 -> cx
+    const leftHalfP = smoother(span(sec, 9.30, 10.30));
+    const leftWipeRightX = mix(x0 - 4, cx + 2, leftHalfP);
 
+    // Subtle soft drop shadow behind curved card (only over revealed halves)
     ctx.save();
-    // Clip to right-to-left sweep region
-    ctx.beginPath();
-    ctx.rect(revealLeftX, 0, w - revealLeftX + 16, h);
-    ctx.clip();
-
-    // Subtle soft drop shadow behind curved card
-    ctx.save();
-    traceCurvedCardPath(ctx, cx, cy, cw, ch, bowY, bowX, rad);
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
-    ctx.shadowBlur = 24;
-    ctx.fillStyle = 'rgba(0,0,0,0.01)';
-    ctx.fill();
-    ctx.restore();
-
-    // Draw image clipped inside exact procedural curved card shape
-    ctx.save();
-    traceCurvedCardPath(ctx, cx, cy, cw, ch, bowY, bowX, rad);
+    traceCurvedCardPath(ctx, cx, cy, cw, ch, bowY, bowX);
     ctx.clip();
     const iw = img.naturalWidth, ih = img.naturalHeight;
     const fit = Math.max(cw / iw, ch / ih) * mix(1.04, 1.12, cardPush);
     const dw = iw * fit, dh = ih * fit;
-    // Slight warm golden left-side alignment keeping cow framed right behind boy's right shoulder!
-    ctx.drawImage(img, cx - dw * 0.48 + (1 - cardPush) * cw * 0.02, cy - dh * 0.50, dw, dh);
+    const drawImgX = cx - dw * 0.48 + (1 - cardPush) * cw * 0.01;
+    const drawImgY = cy - dh * 0.50;
+
+    // Draw RIGHT HALF (right -> left wipe behind boy)
+    if (rightHalfP > 0.005) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(rightWipeLeftX, 0, x1 - rightWipeLeftX + 6, h);
+      ctx.clip();
+      ctx.drawImage(img, drawImgX, drawImgY, dw, dh);
+      ctx.restore();
+    }
+
+    // Draw LEFT HALF (left -> right wipe behind boy — Images 5, 6, 7!)
+    if (leftHalfP > 0.005) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x0 - 6, 0, leftWipeRightX - x0 + 10, h);
+      ctx.clip();
+      ctx.drawImage(img, drawImgX, drawImgY, dw, dh);
+      ctx.restore();
+    }
     ctx.restore();
 
-    // Procedural RGB chromatic aberration fringe lines along the curved border (matches Image 2!)
-    const lineW = Math.max(1.4, w * 0.0028);
+    // Pure SOLID WHITE snake border (~3.5-4 px, NO red/cyan lines!)
+    // Exact timing from Images 1 -> 7:
+    //  - Top line zips RIGHT->LEFT ahead of right half (8.18s -> 9.05s)
+    //  - Bottom line zips behind boy -> bottom-right corner (8.65s -> 9.40s)
+    //  - Right edge climbs UP from bottom-right -> top-right corner (9.05s -> 9.65s)
+    //  - Left half top/bottom + Left edge climbs UP from bottom-left -> top-left corner (9.45s -> 10.35s)
+    const lw = Math.max(2.6, Math.min(4.8, w * 0.0044));
     ctx.save();
-    ctx.lineWidth = lineW;
-    ctx.strokeStyle = `rgba(255, 86, 78, ${(0.72 * Math.min(1, glow + 0.2)).toFixed(3)})`;
-    traceCurvedCardPath(ctx, cx - lineW * 1.4, cy - lineW * 0.6, cw, ch, bowY, bowX, rad);
-    ctx.stroke();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(255, 253, 246, 0.94)';
+    ctx.lineWidth = lw;
+    ctx.shadowColor = `rgba(255, 250, 235, ${(0.55 * Math.min(1, glow + 0.15)).toFixed(3)})`;
+    ctx.shadowBlur = lw * 1.8;
 
-    ctx.strokeStyle = `rgba(78, 224, 240, ${(0.72 * Math.min(1, glow + 0.2)).toFixed(3)})`;
-    traceCurvedCardPath(ctx, cx + lineW * 1.4, cy + lineW * 0.6, cw, ch, bowY, bowX, rad);
-    ctx.stroke();
-
-    ctx.lineWidth = Math.max(0.8, lineW * 0.55);
-    ctx.strokeStyle = 'rgba(255, 248, 228, 0.36)';
-    traceCurvedCardPath(ctx, cx, cy, cw, ch, bowY, bowX, rad);
-    ctx.stroke();
-    ctx.restore();
+    // 1. Top edge right-to-left (ahead of cow, Image 1!)
+    const topRL = smoother(span(sec, 8.18, 9.05));
+    if (topRL > 0.01) strokeCurveSegment(ctx, geo.top, mix(1.0, 0.42, topRL), 1.0);
+    // 2. Bottom edge from center -> right corner (Image 2!)
+    const botCR = smoother(span(sec, 8.62, 9.35));
+    if (botCR > 0.01) strokeCurveSegment(ctx, geo.bottom, 0.48, mix(0.48, 1.0, botCR));
+    // 3. Right edge climbing UP from bottom-right -> top-right (Images 3 & 4!)
+    const rightUp = smoother(span(sec, 9.00, 9.65));
+    if (rightUp > 0.01) strokeCurveSegment(ctx, geo.right, mix(1.0, 0.0, rightUp), 1.0);
+    // 4. Left half top & bottom rolling left -> right to meet boy (Images 5 & 6!)
+    const leftTop = smoother(span(sec, 9.35, 10.22));
+    const leftBot = smoother(span(sec, 9.42, 10.28));
+    if (leftTop > 0.01) strokeCurveSegment(ctx, geo.top, 0.0, mix(0.0, 0.50, leftTop));
+    if (leftBot > 0.01) strokeCurveSegment(ctx, geo.bottom, 0.0, mix(0.0, 0.52, leftBot));
+    // 5. Left edge climbing UP from bottom-left -> top-left (Image 7!)
+    const leftUp = smoother(span(sec, 9.58, 10.35));
+    if (leftUp > 0.01) strokeCurveSegment(ctx, geo.left, 0.0, mix(0.0, 1.0, leftUp));
 
     ctx.restore();
 
@@ -866,9 +925,9 @@
       capture({
         id: 'cow-field-card',
         label: 'Cow Field Card',
-        x: (Math.max(revealLeftX, xLeftFull) + xRightFull) * 0.5,
+        x: cx,
         y: cy,
-        width: Math.max(24, xRightFull - Math.max(revealLeftX, xLeftFull)),
+        width: cw,
         height: ch,
         visible: true,
         image: img
