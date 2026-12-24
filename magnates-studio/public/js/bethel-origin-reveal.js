@@ -1,6 +1,6 @@
 (() => {
   const root = '/assets/bethel-origin-reveal/';
-  const DURATION = 22.0;
+  const DURATION = 24.4;
 
   const clamp = (n, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, n));
   const mix = (a, b, t) => a + (b - a) * t;
@@ -159,6 +159,8 @@
     photo('boAtticRoom', 'Replace attic room'),
     photo('boSleepingBoy', 'Replace sleeping boy bed'),
     ['boRedEyeBarOn', 'Red eye-bar brush', ['On', 'Off']],
+    photo('boCoinStack', 'Replace gold coin stack'),
+    ['boCoinsOn', 'Rising gold coins', ['On', 'Off']],
     range('boParallax', '2.5D parallax depth', 0, 2, 1.15, 0.05),
     range('boGlow', 'Text bloom & sun glow', 0, 1.5, 1.0, 0.05),
     range('boFilmGrade', '35mm warmth & grain', 0, 1.5, 1.0, 0.05)
@@ -1661,15 +1663,67 @@
 
     ctx.restore();
 
-    // 4. EXACT PCHIP REVERSE 3D TILTED PULLBACK on standing boy (just like farmhouse drawTiltedPlane!)
-    //    Head looms BIGGER on entry (tiltRatio +0.095, height 4.65h, blur 15px) -> pulls back straight & sharp to 0.50w!
+    // 4. Staggered gold coin stacks rising behind the boy (matches REF 1:48.35 -> 1:51.10!)
+    //    (Uses gold-coin-stack.webp cutout with depth blur, warm metallic tint, and staggered easeOut rise!)
+    const coinsL = lt('gold-coins');
+    if (cfg.coinsOn !== 'Off' && ready(imgs.coinStack) && !coinsL.hidden && sec >= 21.75) {
+      const iw = imgs.coinStack.naturalWidth;
+      const ih = imgs.coinStack.naturalHeight;
+      // Draw back -> front: [cxFrac, peakTopFrac, wFrac, blurPx, brightness, startSec, durSec]
+      // Matches REF 1:48.85 -> 1:50.85 full edge-to-edge wall of towering gold coin stacks!
+      const stacks = [
+        [0.37, 0.45, 0.17, 3.4, 0.80, 22.28, 0.90], // back inner L
+        [0.64, 0.46, 0.18, 3.4, 0.80, 22.34, 0.90], // back inner R
+        [0.13, 0.40, 0.22, 2.0, 0.88, 22.00, 0.95], // mid outer L
+        [0.27, 0.28, 0.24, 1.3, 0.98, 22.12, 0.98], // mid tall L
+        [0.75, 0.30, 0.25, 1.3, 0.98, 22.18, 0.98], // mid tall R
+        [0.95, 0.44, 0.24, 2.0, 0.90, 22.04, 0.95], // far-right fill stack
+        [0.02, 0.52, 0.22, 2.4, 0.90, 21.78, 0.88], // front edge L
+        [0.19, 0.38, 0.28, 0.8, 1.06, 21.88, 0.95], // front hero L
+        [0.83, 0.41, 0.29, 0.8, 1.06, 21.94, 0.95]  // front hero R
+      ];
+      // Subtle ambient warm golden rim glow rising behind boy's shoulders with coins
+      const glowP = smoother(span(sec, 21.85, 23.40));
+      drawSunBloom(ctx, w * 0.22, h * 0.62, w * 0.38, 0.22 * glowP * glow, '248, 204, 88');
+      drawSunBloom(ctx, w * 0.78, h * 0.62, w * 0.38, 0.22 * glowP * glow, '248, 204, 88');
+
+      for (let i = 0; i < stacks.length; i++) {
+        const [cxF, topF, wF, blurPx, bri, st, dur] = stacks[i];
+        const p = easeOut(span(sec, st, st + dur));
+        if (p <= 0.005) continue;
+        const sw = w * wF * coinsL.sc;
+        // Stretch stack height tall enough so bottom stays cleanly offscreen while rising
+        const sh = Math.max(h * 1.10, sw * (ih / iw) * 1.08);
+        const sx = w * cxF - sw * 0.5 + coinsL.dx;
+        const targetTopY = h * topF + coinsL.dy;
+        const sy = mix(h * 1.04, targetTopY, p);
+
+        ctx.save();
+        if (typeof ctx.filter === 'string') {
+          ctx.filter = `blur(${blurPx.toFixed(1)}px) brightness(${bri.toFixed(2)}) saturate(1.08)`;
+        }
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.42)';
+        ctx.shadowBlur = 14;
+        ctx.drawImage(imgs.coinStack, sx, sy, sw, sh);
+        if (typeof ctx.filter === 'string') ctx.filter = 'none';
+        ctx.restore();
+      }
+      if (capture) {
+        capture({ id: 'gold-coins', label: 'Gold Coin Stacks', x: w * 0.5 + coinsL.dx, y: h * 0.62 + coinsL.dy, width: w, height: h * 0.72, visible: true, image: imgs.coinStack });
+      }
+    }
+
+    // 5. EXACT PCHIP REVERSE 3D TILTED PULLBACK on standing boy (just like farmhouse drawTiltedPlane!)
+    //    Head looms BIGGER on entry (tiltRatio +0.095, height 5.20h, blur 15px) -> pulls back straight & sharp to 0.50w!
+    //    Then subtly pushes closer (1.0 -> 1.08) as the gold coin stacks rise behind him!
     if (ready(imgs.boy) && sec >= 19.95) {
       const iw = imgs.boy.naturalWidth;
       const ih = imgs.boy.naturalHeight;
-      const rbh = h * evalPchip(BOY_PB_T, BOY_PB_H, sec);
+      const coinPush = smoother(span(sec, 21.80, 24.40));
+      const rbh = h * evalPchip(BOY_PB_T, BOY_PB_H, sec) * mix(1.0, 1.08, coinPush);
       const rbw = rbh * (iw / ih);
       const faceX = w * evalPchip(BOY_PB_T, BOY_PB_X, sec);
-      const faceY = h * evalPchip(BOY_PB_T, BOY_PB_Y, sec);
+      const faceY = h * (evalPchip(BOY_PB_T, BOY_PB_Y, sec) + 0.042 * coinPush);
       const rbx = faceX - rbw * 0.50;
       const rby = faceY - rbh * 0.24;
       const bTilt = evalPchip(BOY_PB_T, BOY_TILT, sec);
@@ -1747,7 +1801,8 @@
       cowCardOn: c.boCowCardOn || 'On',
       redXOn: c.boRedXOn || 'On',
       redXColor: c.boRedXColor || '#dc3b3b',
-      redEyeBarOn: c.boRedEyeBarOn || 'On'
+      redEyeBarOn: c.boRedEyeBarOn || 'On',
+      coinsOn: c.boCoinsOn || 'On'
     };
 
     const imgs = {
@@ -1760,6 +1815,7 @@
       cowField: loadImage(c.boCowField || root + 'cow-field.webp'),
       atticRoom: loadImage(c.boAtticRoom || root + 'attic-room.webp'),
       sleepingBoy: loadImage(c.boSleepingBoy || root + 'sleeping-boy-bed.webp'),
+      coinStack: loadImage(c.boCoinStack || root + 'gold-coin-stack.webp'),
       cloudCumulus: loadImage('/assets/cloud-cumulus.png'),
       cloudOvercast: loadImage('/assets/cloud-overcast.png'),
       cloudHorizon: loadImage('/assets/cloud-cumulus-horizon.png')
