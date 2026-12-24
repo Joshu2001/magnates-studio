@@ -1,6 +1,6 @@
 (() => {
   const root = '/assets/bethel-origin-reveal/';
-  const DURATION = 12.6;
+  const DURATION = 17.0;
 
   const clamp = (n, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, n));
   const mix = (a, b, t) => a + (b - a) * t;
@@ -154,6 +154,8 @@
     photo('boWildflowers', 'Replace wildflowers foreground'),
     photo('boCowField', 'Replace cow field card'),
     ['boCowCardOn', 'Cow field reveal card', ['On', 'Off']],
+    ['boRedXOn', 'Red X brush accent', ['On', 'Off']],
+    ['boRedXColor', 'Red X color', '#c83232'],
     range('boParallax', '2.5D parallax depth', 0, 2, 1.15, 0.05),
     range('boGlow', 'Text bloom & sun glow', 0, 1.5, 1.0, 0.05),
     range('boFilmGrade', '35mm warmth & grain', 0, 1.5, 1.0, 0.05)
@@ -837,13 +839,16 @@
     const ldy = Number(layerObj?.y || 0);
     const lsc = Number(layerObj?.scale ?? 1);
 
-    // Clear margin around all 4 curved sides before final push-in
-    const cw = w * mix(0.92, 1.04, cardPush) * lsc;
-    const ch = h * mix(0.76, 0.88, cardPush) * lsc;
+    // Refined sleek pincushion curvature (gentle inward bow matching REF 1:34.70!)
+    const cardZoomIn = smoother(span(sec, 10.10, 14.20));
+    const cardPullOut = smoother(span(sec, 14.20, 17.00));
+    const cardZoom = mix(1.00, 1.24, cardZoomIn) * mix(1.00, 0.80, cardPullOut);
+    const cw = w * 0.92 * cardZoom * lsc;
+    const ch = h * 0.76 * cardZoom * lsc;
     const cx = w * 0.50 + ldx;
-    const cy = h * mix(0.51, 0.50, cardPush) + ldy;
-    const bowY = ch * 0.068;  // noticeable inward curve top & bottom (Image 8!)
-    const bowX = cw * 0.028;  // noticeable inward curve left & right (Image 8!)
+    const cy = h * mix(0.51, 0.49, cardZoomIn) + ldy;
+    const bowY = ch * 0.044;  // refined gentle inward bow (top & bottom)
+    const bowX = cw * 0.016;  // refined gentle inward bow (left & right)
     const x0 = cx - cw * 0.5, x1 = cx + cw * 0.5;
     const geo = samplePincushionPoints(cx, cy, cw, ch, bowY, bowX, 24);
 
@@ -935,12 +940,85 @@
     }
   }
 
-  // Scene B — exact CV-measured whip-pan settle (-6.7% -> +0.9%) + gentle push-in + curved cow-field card!
+  // Procedural hand-painted rough-brushed diagonal red "X" behind the boy (matches REF 1:38.67 -> 1:41.33!)
+  function drawRoughBrushStroke(ctx, x0, y0, x1, y1, thickness, prog, seed) {
+    const p = clamp(prog);
+    if (p <= 0.01) return;
+    const steps = 28;
+    const maxI = Math.max(2, Math.floor(steps * p));
+    const dx = x1 - x0, dy = y1 - y0;
+    const len = Math.max(1, Math.hypot(dx, dy));
+    const nx = -dy / len, ny = dx / len;
+    const rnd = s => {
+      const v = Math.sin(s * 127.1 + 311.7) * 43758.5453;
+      return (v - Math.floor(v)) - 0.5;
+    };
+    const topPts = [], botPts = [];
+    for (let i = 0; i <= maxI; i++) {
+      const f = i / steps;
+      const taper = 0.86 + 0.22 * Math.sin(f * Math.PI);
+      const halfW = thickness * 0.5 * taper;
+      const bx = x0 + dx * f;
+      const by = y0 + dy * f;
+      const jT = rnd(seed + i * 1.7) * thickness * 0.22;
+      const jB = rnd(seed + 41 + i * 2.3) * thickness * 0.22;
+      topPts.push([bx + nx * (halfW + jT), by + ny * (halfW + jT)]);
+      botPts.push([bx - nx * (halfW + jB), by - ny * (halfW + jB)]);
+    }
+    ctx.beginPath();
+    ctx.moveTo(topPts[0][0], topPts[0][1]);
+    for (let i = 1; i < topPts.length; i++) ctx.lineTo(topPts[i][0], topPts[i][1]);
+    for (let i = botPts.length - 1; i >= 0; i--) ctx.lineTo(botPts[i][0], botPts[i][1]);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawProceduralRedX(ctx, w, h, sec, color, capture, layerObj) {
+    if (sec < 14.15 || layerObj?.hidden) return;
+    const p1 = smoother(span(sec, 14.18, 14.68));
+    const p2 = smoother(span(sec, 14.42, 14.95));
+    const fadeOut = 1 - smooth(span(sec, 16.65, 17.00));
+    if (fadeOut <= 0.01) return;
+    const ldx = Number(layerObj?.x || 0);
+    const ldy = Number(layerObj?.y || 0);
+    const lsc = Number(layerObj?.scale ?? 1);
+    const pull = smoother(span(sec, 14.20, 17.00));
+    const cx = w * 0.50 + ldx;
+    const cy = h * 0.47 + ldy;
+    const spanW = w * 0.38 * mix(1.06, 0.90, pull) * lsc;
+    const spanH = h * 0.36 * mix(1.06, 0.90, pull) * lsc;
+    const thick = h * 0.135 * mix(1.04, 0.92, pull) * lsc;
+
+    ctx.save();
+    ctx.globalAlpha = 0.92 * fadeOut;
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.42)';
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = color || '#c83232';
+    drawRoughBrushStroke(ctx, cx - spanW, cy - spanH, cx + spanW, cy + spanH, thick, p1, 11);
+    drawRoughBrushStroke(ctx, cx + spanW, cy - spanH, cx - spanW, cy + spanH, thick, p2, 73);
+    ctx.restore();
+
+    // Brief subtle crimson impact flash at 1:40.00 (15.67s) matching reference energy beat
+    const flash = Math.sin(span(sec, 15.58, 15.96) * Math.PI);
+    if (flash > 0.02) {
+      ctx.save();
+      ctx.fillStyle = `rgba(195, 36, 36, ${(0.20 * flash).toFixed(3)})`;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
+
+    if (capture) {
+      capture({ id: 'red-x-accent', label: 'Red X Accent', x: cx, y: cy, width: spanW * 2.1, height: spanH * 2.1, visible: true });
+    }
+  }
+
+  // Scene B — exact CV-measured whip-pan settle (-6.7% -> +0.9%) + zoom-in + curved cow-field card + painted red X!
   function drawSceneB(ctx, w, h, sec, cfg, imgs, pDepth, glow, cam, opts = {}) {
     const pushP = easeOut(span(sec, 6.34, 8.40));
-    const latePush = smoother(span(sec, 9.60, 12.60));
+    const lateZoomIn = smoother(span(sec, 10.10, 14.20));
+    const latePullOut = smoother(span(sec, 14.20, 17.00));
     const panSettle = evalPchip(BOY_T, BOY_DX, sec);
-    const bScale = evalPchip(BOY_T, BOY_SCALE, sec) * mix(1.00, 1.14, latePush);
+    const bScale = evalPchip(BOY_T, BOY_SCALE, sec) * mix(1.00, 1.36, lateZoomIn) * mix(1.00, 0.78, latePullOut);
     const capture = opts.capture || null;
     const layers = opts.layers || {};
     const lt = id => {
@@ -1001,9 +1079,14 @@
       ctx.fillRect(0, 0, w, h);
     }
 
-    // Procedural curved cow-field card sweeps right->left BEHIND the sharp foreground boy (1:32.5 -> 1:37.0!)
+    // Procedural curved cow-field card sweeps right->left BEHIND the sharp foreground boy (1:32.5 -> 1:41.3!)
     if (cfg.cowCardOn !== 'Off') {
       drawCurvedCowCard(ctx, w, h, sec, imgs.cowField, capture, layers['cow-field-card'], glow);
+    }
+
+    // Procedural hand-painted red "X" slashes across BEHIND the boy (1:38.5 -> 1:41.3!)
+    if (cfg.redXOn !== 'Off') {
+      drawProceduralRedX(ctx, w, h, sec, cfg.redXColor, capture, layers['red-x-accent']);
     }
 
     const boyL = lt('boy-portrait');
@@ -1107,7 +1190,9 @@
       yearColor: c.boYearColor || '#fbe178',
       locationColor: c.boLocationColor || '#fff5d6',
       cloudPreset: c.boCloudPreset || CLOUD_PRESETS[0],
-      cowCardOn: c.boCowCardOn || 'On'
+      cowCardOn: c.boCowCardOn || 'On',
+      redXOn: c.boRedXOn || 'On',
+      redXColor: c.boRedXColor || '#c83232'
     };
 
     const imgs = {
