@@ -183,8 +183,79 @@
     'Clean Rectangle'
   ];
 
-  // Organized by cognitive workflow (Motion -> Scene A -> Scene B -> Scene C -> Global Look)
+  const ORIGIN_PRESET_NAMES = [
+    'Bethel 1810 · Barnum',
+    'Dunfermline 1848 · Carnegie'
+  ];
+
+  const ORIGIN_PRESETS = {
+    'Bethel 1810 · Barnum': {
+      year: '1810',
+      location: 'CONNECTICUT, BETHEL',
+      yearColor: '#fbe178',
+      locationColor: '#fff5d6',
+      sweepColor: '#181008',
+      redXColor: '#dc3b3b',
+      eyeBarColor: '#dc3b3b',
+      atticVeilColor: '#10100d',
+      moodyClouds: root + 'moody-clouds.webp',
+      horizonSky: root + 'horizon-sky.webp',
+      farmhouse: root + 'farmhouse-v2.webp',
+      oakTree: root + 'oak-tree-v2.webp',
+      boy: root + 'boy-cutout.webp',
+      wildflowers: root + 'wildflowers.webp',
+      cowField: root + 'cow-field.webp',
+      atticRoom: root + 'attic-room.webp',
+      sleepingBoy: root + 'sleeping-boy-bed.webp',
+      coinStack: root + 'gold-coin-stack.webp',
+      bedAnchor: [0.612, 0.562, 0.675, 0.235, 1.48],
+      eyeBar: [0.638, 0.188, 0.720, 0.266, 0.040],
+      stackMode: 'coins',
+      bloomTint: '248, 204, 88',
+      cowOffset: [0.47, 0.43],
+      farmWidth: 1.15,
+      boyPbScale: 1.0,
+      boyPbTopPad: 0.0,
+      softHorizonBlend: false
+    },
+    'Dunfermline 1848 · Carnegie': {
+      year: '1848',
+      location: 'DUNFERMLINE, SCOTLAND',
+      yearColor: '#f2d98a',
+      locationColor: '#f4ede0',
+      sweepColor: '#151210',
+      redXColor: '#c82e2e',
+      eyeBarColor: '#c82e2e',
+      atticVeilColor: '#0e0d0b',
+      moodyClouds: root + 'carnegie-moody-clouds.webp',
+      horizonSky: root + 'carnegie-horizon-sky.webp',
+      farmhouse: root + 'carnegie-cottage.webp',
+      oakTree: root + 'oak-tree-v2.webp',
+      boy: root + 'carnegie-boy.webp',
+      wildflowers: root + 'carnegie-heather.webp',
+      cowField: root + 'carnegie-mill-card.webp',
+      atticRoom: root + 'carnegie-loom-room.webp',
+      sleepingBoy: root + 'carnegie-sleeping-boy.webp',
+      coinStack: root + 'carnegie-ingots.webp',
+      // Exact coordinates measured from carnegie-sleeping-boy.webp (1024x512):
+      // Boy's face centered at (0.785, 0.240); closed eyes span (0.742, 0.198) -> (0.848, 0.258)
+      bedAnchor: [0.635, 0.548, 0.785, 0.240, 1.38],
+      eyeBar: [0.742, 0.198, 0.848, 0.258, 0.046],
+      stackMode: 'ingots',
+      bloomTint: '232, 184, 108',
+      cowOffset: [0.50, 0.49],
+      farmWidth: 1.24,
+      boyPbScale: 0.90,
+      boyPbTopPad: 0.042,
+      softHorizonBlend: true
+    }
+  };
+
+  // Organized by cognitive workflow (Preset -> Motion -> Scene A -> Scene B -> Scene C -> Global Look)
   const fields = [
+    // — Origin Story Preset —
+    ['boOriginPreset', 'Origin story preset', ORIGIN_PRESET_NAMES],
+
     // — Motion & Camera —
     ['boMotion', '3D Camera Motion', MOTION_PRESETS],
     range('boParallax', '2.5D parallax depth', 0, 2, 1.15, 0.05),
@@ -666,8 +737,18 @@
           const blendH = smooth(span(sec, 1.35, 3.10));
           if (blendH > 0.02) {
             ctx.save();
-            ctx.globalAlpha = 0.52 * blendH;
-            ctx.drawImage(imgs.horizonSky, drawX, topY + dh * 0.82, dw, dh * 1.15);
+            if (cfg.softHorizonBlend) {
+              // Feathered lower-sky atmospheric wash (zero hard horizontal seam behind "1848"!)
+              const hg = ctx.createLinearGradient(0, h * 0.25, 0, h);
+              hg.addColorStop(0, 'rgba(130, 128, 122, 0)');
+              hg.addColorStop(0.55, `rgba(148, 138, 124, ${(0.18 * blendH).toFixed(3)})`);
+              hg.addColorStop(1, `rgba(186, 154, 118, ${(0.34 * blendH).toFixed(3)})`);
+              ctx.fillStyle = hg;
+              ctx.fillRect(0, h * 0.25, w, h * 0.75);
+            } else {
+              ctx.globalAlpha = 0.52 * blendH;
+              ctx.drawImage(imgs.horizonSky, drawX, topY + dh * 0.82, dw, dh * 1.15);
+            }
             ctx.restore();
           }
         }
@@ -754,7 +835,7 @@
       const fScale = evalPchip(FARM_T, FARM_SCALE, sec) * farmL.sc;
       const fDx = evalPchip(FARM_T, FARM_DX, sec);
       const fTilt = evalPchip(FARM_T, FARM_TILT, sec);
-      const baseW = w * 1.15;
+      const baseW = w * (cfg.farmWidth || 1.15);
       const baseH = baseW * (imgs.farmhouse.naturalHeight / imgs.farmhouse.naturalWidth);
       const drawW = baseW * fScale;
       const drawH = baseH * fScale;
@@ -868,7 +949,8 @@
       ctx.fillRect(0, h * 0.72, w, h * 0.28);
 
       const fLocX = w * (0.50 + locP.dx * 0.65) + locL.dx;
-      const fLocSz = h * 0.120 * (0.94 + 0.06 * locP.scale) * locL.sc * cfg.locationSize * locAnim.scaleMul;
+      const locAutoFit = Math.min(1.0, 19.2 / Math.max(1, String(cfg.location || '').length));
+      const fLocSz = h * 0.120 * locAutoFit * (0.94 + 0.06 * locP.scale) * locL.sc * cfg.locationSize * locAnim.scaleMul;
       const fLocY = h * (0.798 + locP.dy * 0.35) + locL.dy + fLocSz * locAnim.dyFrac;
       drawGlowingWriteOn(
         ctx,
@@ -1019,8 +1101,9 @@
     const iw = img.naturalWidth, ih = img.naturalHeight;
     const fit = Math.max(cw / iw, ch / ih) * mix(1.08, 1.20, cardZoomIn);
     const dw = iw * fit, dh = ih * fit;
-    // Slightly tighter cow framing bringing brown cow closer behind the boy's shoulder
-    const drawImgX = cx - dw * mix(0.47, 0.43, cardZoomIn) + (1 - cardPush) * cw * 0.01;
+    // Slightly tighter cow framing bringing brown cow closer behind the boy's shoulder (preset-aware!)
+    const cowOff = cfg?.cowOffset || [0.47, 0.43];
+    const drawImgX = cx - dw * mix(cowOff[0], cowOff[1], cardZoomIn) + (1 - cardPush) * cw * 0.01;
     const drawImgY = cy - dh * 0.50;
 
     // Draw RIGHT HALF (right -> left wipe behind boy)
@@ -1785,13 +1868,14 @@
     if (ready(imgs.sleepingBoy) && !bedL.hidden && bedRise > 0.005) {
       const iw = imgs.sleepingBoy.naturalWidth;
       const ih = imgs.sleepingBoy.naturalHeight;
+      const [ancX, ancY, headU, headV, bwMult] = cfg.bedAnchor || [0.612, 0.562, 0.675, 0.235, 1.48];
       const bedZoom = mix(1.00, 1.04, bedDrift) * bedL.sc;
-      const bw = w * 1.48 * bedZoom;
+      const bw = w * bwMult * bedZoom;
       const bh = bw * (ih / iw);
-      const anchorX = w * 0.612 + bedL.dx;
-      const anchorY = h * (mix(1.38, 0.562, bedRise) - 0.014 * bedDrift) + bedL.dy;
-      const bx = anchorX - bw * 0.675;
-      const by = anchorY - bh * 0.235;
+      const anchorX = w * ancX + bedL.dx;
+      const anchorY = h * (mix(1.38, ancY, bedRise) - 0.014 * bedDrift) + bedL.dy;
+      const bx = anchorX - bw * headU;
+      const by = anchorY - bh * headV;
 
       ctx.save();
       ctx.drawImage(imgs.sleepingBoy, bx, by, bw, bh);
@@ -1806,11 +1890,12 @@
       if (cfg.redEyeBarOn !== 'Off' && !eyeL.hidden) {
         const eyeP = smoother(span(sec, 18.56, 19.04));
         if (eyeP > 0.01) {
-          const ex0 = bx + bw * 0.638 + eyeL.dx;
-          const ey0 = by + bh * 0.188 + eyeL.dy;
-          const ex1 = bx + bw * 0.720 + eyeL.dx;
-          const ey1 = by + bh * 0.266 + eyeL.dy;
-          const thick = bh * 0.040 * eyeL.sc * Number(cfg.eyeBarWidth ?? 1.0);
+          const [eu0, ev0, eu1, ev1, eThick] = cfg.eyeBar || [0.638, 0.188, 0.720, 0.266, 0.040];
+          const ex0 = bx + bw * eu0 + eyeL.dx;
+          const ey0 = by + bh * ev0 + eyeL.dy;
+          const ex1 = bx + bw * eu1 + eyeL.dx;
+          const ey1 = by + bh * ev1 + eyeL.dy;
+          const thick = bh * eThick * eyeL.sc * Number(cfg.eyeBarWidth ?? 1.0);
           ctx.save();
           ctx.globalAlpha = clamp(Number(cfg.eyeBarOpacity ?? 0.96), 0, 1);
           ctx.shadowColor = 'rgba(0, 0, 0, 0.42)';
@@ -1834,37 +1919,46 @@
 
     ctx.restore();
 
-    // 4. Staggered gold coin stacks rising behind the boy (matches REF 1:48.35 -> 1:51.10!)
-    //    (Uses gold-coin-stack.webp cutout with depth blur, warm metallic tint, and staggered easeOut rise!)
+    // 4. Staggered wealth stacks rising behind the boy (gold coins for Barnum / broad steel ingot pyramids for Carnegie!)
     const coinsL = lt('gold-coins');
     if (cfg.coinsOn !== 'Off' && ready(imgs.coinStack) && !coinsL.hidden && sec >= 21.75) {
       const iw = imgs.coinStack.naturalWidth;
       const ih = imgs.coinStack.naturalHeight;
+      const isIngots = cfg.stackMode === 'ingots';
       // Draw back -> front: [cxFrac, peakTopFrac, wFrac, blurPx, brightness, startSec, durSec]
-      // Matches REF 1:48.85 -> 1:50.85 full edge-to-edge wall of towering gold coin stacks!
-      const stacks = [
-        [0.37, 0.45, 0.17, 3.4, 0.80, 22.28, 0.90], // back inner L
-        [0.64, 0.46, 0.18, 3.4, 0.80, 22.34, 0.90], // back inner R
-        [0.13, 0.40, 0.22, 2.0, 0.88, 22.00, 0.95], // mid outer L
-        [0.27, 0.28, 0.24, 1.3, 0.98, 22.12, 0.98], // mid tall L
-        [0.75, 0.30, 0.25, 1.3, 0.98, 22.18, 0.98], // mid tall R
-        [0.95, 0.44, 0.24, 2.0, 0.90, 22.04, 0.95], // far-right fill stack
-        [0.02, 0.52, 0.22, 2.4, 0.90, 21.78, 0.88], // front edge L
-        [0.19, 0.38, 0.28, 0.8, 1.06, 21.88, 0.95], // front hero L
-        [0.83, 0.41, 0.29, 0.8, 1.06, 21.94, 0.95]  // front hero R
-      ];
-      // Subtle ambient warm golden rim glow rising behind boy's shoulders with coins
+      const stacks = isIngots
+        ? [
+            [0.24, 0.44, 0.50, 2.8, 0.76, 22.24, 0.92], // back left pyramid
+            [0.77, 0.45, 0.50, 2.8, 0.76, 22.30, 0.92], // back right pyramid
+            [0.06, 0.50, 0.52, 1.8, 0.88, 22.02, 0.95], // mid far left
+            [0.94, 0.51, 0.52, 1.8, 0.88, 22.08, 0.95], // mid far right
+            [0.20, 0.55, 0.56, 0.7, 1.06, 21.84, 0.96], // front hero left
+            [0.80, 0.56, 0.56, 0.7, 1.06, 21.92, 0.96]  // front hero right
+          ]
+        : [
+            [0.37, 0.45, 0.17, 3.4, 0.80, 22.28, 0.90], // back inner L
+            [0.64, 0.46, 0.18, 3.4, 0.80, 22.34, 0.90], // back inner R
+            [0.13, 0.40, 0.22, 2.0, 0.88, 22.00, 0.95], // mid outer L
+            [0.27, 0.28, 0.24, 1.3, 0.98, 22.12, 0.98], // mid tall L
+            [0.75, 0.30, 0.25, 1.3, 0.98, 22.18, 0.98], // mid tall R
+            [0.95, 0.44, 0.24, 2.0, 0.90, 22.04, 0.95], // far-right fill stack
+            [0.02, 0.52, 0.22, 2.4, 0.90, 21.78, 0.88], // front edge L
+            [0.19, 0.38, 0.28, 0.8, 1.06, 21.88, 0.95], // front hero L
+            [0.83, 0.41, 0.29, 0.8, 1.06, 21.94, 0.95]  // front hero R
+          ];
+      // Subtle ambient warm rim glow rising behind boy's shoulders
       const glowP = smoother(span(sec, 21.85, 23.40));
-      drawSunBloom(ctx, w * 0.22, h * 0.62, w * 0.38, 0.22 * glowP * glow, '248, 204, 88');
-      drawSunBloom(ctx, w * 0.78, h * 0.62, w * 0.38, 0.22 * glowP * glow, '248, 204, 88');
+      const bTint = cfg.bloomTint || '248, 204, 88';
+      drawSunBloom(ctx, w * 0.22, h * 0.62, w * 0.38, 0.22 * glowP * glow, bTint);
+      drawSunBloom(ctx, w * 0.78, h * 0.62, w * 0.38, 0.22 * glowP * glow, bTint);
 
       for (let i = 0; i < stacks.length; i++) {
         const [cxF, topF, wF, blurPx, bri, st, dur] = stacks[i];
         const p = easeOut(span(sec, st, st + dur));
         if (p <= 0.005) continue;
         const sw = w * wF * coinsL.sc;
-        // Stretch stack height tall enough so bottom stays cleanly offscreen while rising
-        const sh = Math.max(h * 1.10, sw * (ih / iw) * 1.08);
+        // Keep natural proportions on wide steel ingot pyramids; stretch tall coin columns offscreen
+        const sh = isIngots ? (sw * (ih / iw)) : Math.max(h * 1.10, sw * (ih / iw) * 1.08);
         const sx = w * cxF - sw * 0.5 + coinsL.dx;
         const targetTopY = h * topF + coinsL.dy;
         const sy = mix(h * 1.04, targetTopY, p);
@@ -1872,16 +1966,22 @@
         ctx.save();
         ctx.globalAlpha = clamp(Number(cfg.coinsOpacity ?? 1.0), 0, 1);
         if (typeof ctx.filter === 'string') {
-          ctx.filter = `blur(${(blurPx * Number(cfg.coinsBlur ?? 1.0)).toFixed(1)}px) brightness(${bri.toFixed(2)}) saturate(1.08)`;
+          ctx.filter = `blur(${(blurPx * Number(cfg.coinsBlur ?? 1.0)).toFixed(1)}px) brightness(${bri.toFixed(2)}) saturate(${isIngots ? '1.02' : '1.08'})`;
         }
         ctx.shadowColor = 'rgba(0, 0, 0, 0.42)';
         ctx.shadowBlur = 14;
         ctx.drawImage(imgs.coinStack, sx, sy, sw, sh);
+        if (isIngots && sy + sh < h + 4) {
+          // Solid dark foundation beneath the rising ingot pyramid so bottom edge never floats in mid-air
+          ctx.filter = 'none';
+          ctx.fillStyle = '#0e0c0a';
+          ctx.fillRect(sx, sy + sh - 2, sw, h - (sy + sh) + 24);
+        }
         if (typeof ctx.filter === 'string') ctx.filter = 'none';
         ctx.restore();
       }
       if (capture) {
-        capture({ id: 'gold-coins', label: 'Gold Coin Stacks', x: w * 0.5 + coinsL.dx, y: h * 0.62 + coinsL.dy, width: w, height: h * 0.72, visible: true, image: imgs.coinStack });
+        capture({ id: 'gold-coins', label: isIngots ? 'Steel Ingot Pyramids' : 'Gold Coin Stacks', x: w * 0.5 + coinsL.dx, y: h * 0.62 + coinsL.dy, width: w, height: h * 0.72, visible: true, image: imgs.coinStack });
       }
     }
 
@@ -1893,10 +1993,10 @@
       const iw = imgs.boy.naturalWidth;
       const ih = imgs.boy.naturalHeight;
       const coinPush = smoother(span(sec, 21.80, 24.40));
-      const rbh = h * evalPchip(BOY_PB_T, BOY_PB_H, sec) * mix(1.0, 1.08, coinPush) * boyCL.sc;
+      const rbh = h * evalPchip(BOY_PB_T, BOY_PB_H, sec) * (cfg.boyPbScale || 1.0) * mix(1.0, 1.08, coinPush) * boyCL.sc;
       const rbw = rbh * (iw / ih);
       const faceX = w * evalPchip(BOY_PB_T, BOY_PB_X, sec) + boyCL.dx;
-      const faceY = h * (evalPchip(BOY_PB_T, BOY_PB_Y, sec) + 0.042 * coinPush) + boyCL.dy;
+      const faceY = h * (evalPchip(BOY_PB_T, BOY_PB_Y, sec) + (cfg.boyPbTopPad || 0) * coinPush + 0.042 * coinPush) + boyCL.dy;
       const rbx = faceX - rbw * 0.50;
       const rby = faceY - rbh * 0.24;
       const bTilt = evalPchip(BOY_PB_T, BOY_TILT, sec);
@@ -1950,6 +2050,11 @@
 
   function draw(ctx, w, h, rawCfg, time, loadImage) {
     const c = rawCfg || {};
+    const presetName = ORIGIN_PRESET_NAMES.includes(c.boOriginPreset) ? c.boOriginPreset : ORIGIN_PRESET_NAMES[0];
+    const preset = ORIGIN_PRESETS[presetName];
+    const basePreset = ORIGIN_PRESETS[ORIGIN_PRESET_NAMES[0]];
+    const pick = (rawVal, key) => (rawVal === undefined || rawVal === null || rawVal === '' || (presetName !== ORIGIN_PRESET_NAMES[0] && rawVal === basePreset[key])) ? preset[key] : rawVal;
+
     const motion = MOTION_PRESETS.includes(c.boMotion) ? c.boMotion : MOTION_PRESETS[0];
     const normT = clamp(time, 0, 1);
     // Drive reverse mode cleanly backward, and echo-hold pauses gently on 1810 & wide meadow!
@@ -1969,18 +2074,18 @@
     const layerOpts = { capture, layers };
 
     const cfg = {
-      year: (c.boYear ?? '1810').toString(),
+      year: pick(c.boYear, 'year').toString(),
       yearFont: c.boYearFont || 'Bethel Glow Script',
       yearSize: clamp(Number(c.boYearSize ?? 1.0), 0.4, 2.4),
       yearThickness: clamp(Number(c.boYearThickness ?? 1.0), 0.4, 2.6),
       yearAnim: c.boYearAnim || 'Write-On Pen',
-      location: (c.boLocation ?? 'CONNECTICUT, BETHEL').toString(),
+      location: pick(c.boLocation, 'location').toString(),
       locationFont: c.boLocationFont || 'Bethel Caption Brush',
       locationSize: clamp(Number(c.boLocationSize ?? 1.0), 0.4, 2.4),
       locationAnim: c.boLocationAnim || 'Write-On Pen',
-      yearColor: c.boYearColor || '#fbe178',
+      yearColor: pick(c.boYearColor, 'yearColor'),
       yearOpacity: clamp(Number(c.boYearOpacity ?? 1.0), 0, 1),
-      locationColor: c.boLocationColor || '#fff5d6',
+      locationColor: pick(c.boLocationColor, 'locationColor'),
       locationOpacity: clamp(Number(c.boLocationOpacity ?? 1.0), 0, 1),
       cloudPreset: c.boCloudPreset || CLOUD_PRESETS[0],
       cloudOpacity: clamp(Number(c.boCloudOpacity ?? 0.22), 0, 1),
@@ -1998,34 +2103,43 @@
       borderOpacity: clamp(Number(c.boBorderOpacity ?? 0.94), 0, 1),
       borderWidth: clamp(Number(c.boBorderWidth ?? 3.8), 0, 24),
       sweepOn: c.boSweepOn || 'On',
-      sweepColor: c.boSweepColor || '#181008',
+      sweepColor: pick(c.boSweepColor, 'sweepColor'),
       sweepOpacity: clamp(Number(c.boSweepOpacity ?? 0.94), 0, 1),
       redXOn: c.boRedXOn || 'On',
-      redXColor: c.boRedXColor || '#dc3b3b',
+      redXColor: pick(c.boRedXColor, 'redXColor'),
       redXOpacity: clamp(Number(c.boRedXOpacity ?? 0.96), 0, 1),
       redXWidth: clamp(Number(c.boRedXWidth ?? 1.0), 0.4, 3.0),
       atticVeilOn: c.boAtticVeilOn || 'On',
-      atticVeilColor: c.boAtticVeilColor || '#10100d',
+      atticVeilColor: pick(c.boAtticVeilColor, 'atticVeilColor'),
       redEyeBarOn: c.boRedEyeBarOn || 'On',
-      eyeBarColor: c.boEyeBarColor || '#dc3b3b',
+      eyeBarColor: pick(c.boEyeBarColor, 'eyeBarColor'),
       eyeBarOpacity: clamp(Number(c.boEyeBarOpacity ?? 0.96), 0, 1),
       eyeBarWidth: clamp(Number(c.boEyeBarWidth ?? 1.0), 0.4, 3.0),
       coinsOn: c.boCoinsOn || 'On',
       coinsOpacity: clamp(Number(c.boCoinsOpacity ?? 1.0), 0, 1),
-      coinsBlur: clamp(Number(c.boCoinsBlur ?? 1.0), 0, 3.5)
+      coinsBlur: clamp(Number(c.boCoinsBlur ?? 1.0), 0, 3.5),
+      bedAnchor: preset.bedAnchor,
+      eyeBar: preset.eyeBar,
+      stackMode: preset.stackMode,
+      bloomTint: preset.bloomTint,
+      cowOffset: preset.cowOffset,
+      farmWidth: preset.farmWidth,
+      boyPbScale: preset.boyPbScale,
+      boyPbTopPad: preset.boyPbTopPad,
+      softHorizonBlend: preset.softHorizonBlend
     };
 
     const imgs = {
-      moodyClouds: loadImage(c.boMoodyClouds || root + 'moody-clouds.webp'),
-      horizonSky: loadImage(c.boHorizonSky || root + 'horizon-sky.webp'),
-      farmhouse: loadImage(c.boFarmhouse || root + 'farmhouse-v2.webp'),
-      oakTree: loadImage(c.boOakTree || root + 'oak-tree-v2.webp'),
-      boy: loadImage(c.boBoy || root + 'boy-cutout.webp'),
-      wildflowers: loadImage(c.boWildflowers || root + 'wildflowers.webp'),
-      cowField: loadImage(c.boCowField || root + 'cow-field.webp'),
-      atticRoom: loadImage(c.boAtticRoom || root + 'attic-room.webp'),
-      sleepingBoy: loadImage(c.boSleepingBoy || root + 'sleeping-boy-bed.webp'),
-      coinStack: loadImage(c.boCoinStack || root + 'gold-coin-stack.webp'),
+      moodyClouds: loadImage(c.boMoodyClouds || preset.moodyClouds),
+      horizonSky: loadImage(c.boHorizonSky || preset.horizonSky),
+      farmhouse: loadImage(c.boFarmhouse || preset.farmhouse),
+      oakTree: loadImage(c.boOakTree || preset.oakTree),
+      boy: loadImage(c.boBoy || preset.boy),
+      wildflowers: loadImage(c.boWildflowers || preset.wildflowers),
+      cowField: loadImage(c.boCowField || preset.cowField),
+      atticRoom: loadImage(c.boAtticRoom || preset.atticRoom),
+      sleepingBoy: loadImage(c.boSleepingBoy || preset.sleepingBoy),
+      coinStack: loadImage(c.boCoinStack || preset.coinStack),
       cloudCumulus: loadImage('/assets/cloud-cumulus.png'),
       cloudOvercast: loadImage('/assets/cloud-overcast.png'),
       cloudHorizon: loadImage('/assets/cloud-cumulus-horizon.png')
