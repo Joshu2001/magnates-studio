@@ -1,6 +1,7 @@
 (() => {
   const root = '/assets/sideshow-archive-scroll/';
-  const DURATION = 7.2;
+  const DURATION = 11.2;
+  const GALLERY_END = 7.2;
 
   const clamp = (n, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, n));
   const mix = (a, b, t) => a + (b - a) * t;
@@ -121,6 +122,18 @@
     'Victorian Heirloom Gallery'
   ];
 
+  const NOTE_STYLES = [
+    'Taped Paper Cutout (Image)',
+    'Procedural Paper + Editable Text',
+    'Off'
+  ];
+
+  // Exact ORB-measured William Henry Johnson 3D zoom-in & note unfold curve (31:40.25 -> 31:45.00)
+  const FIN_ZOOM_T = [6.35, 6.85, 7.25, 7.65, 8.15, 8.65, 9.15, 9.65, 10.25, 11.20];
+  const FIN_ZOOM_S = [0.92, 1.00, 1.12, 1.30, 1.58, 1.94, 2.34, 2.66, 2.98, 3.06];
+  const FIN_FOC_X  = [0.58, 0.54, 0.51, 0.48, 0.44, 0.41, 0.39, 0.38, 0.37, 0.37];
+  const FIN_FOC_Y  = [0.52, 0.50, 0.48, 0.45, 0.42, 0.39, 0.37, 0.35, 0.34, 0.33];
+
   const PRESETS = {
     'Freak Show Curiosities': {
       p1: root + 'photo-1.webp',
@@ -132,6 +145,7 @@
       look: 'Original Archival',
       emberColor: '#ff9238',
       handOn: 'On',
+      finaleOn: 'On',
       cardCount: 3
     },
     'Victorian Heirloom Gallery': {
@@ -144,6 +158,7 @@
       look: 'Warm Sepia Album',
       emberColor: '#e8a258',
       handOn: 'On',
+      finaleOn: 'Off',
       cardCount: 4
     }
   };
@@ -236,7 +251,18 @@
     photo('sasPhoto1', 'Replace photo 1'),
     photo('sasPhoto2', 'Replace photo 2'),
     photo('sasPhoto3', 'Replace photo 3'),
-    photo('sasPhoto4', 'Replace photo 4 (optional)')
+    photo('sasPhoto4', 'Replace photo 4 (optional)'),
+
+    // — Cabinet Portrait & Taped Signature Finale —
+    ['sasFinaleOn', 'Portrait zoom finale', ['On', 'Off']],
+    ['sasNoteStyle', 'Signature note style', NOTE_STYLES],
+    ['sasNoteTitle', 'Note main name', 'William Henry\nJohnson'],
+    ['sasNoteSub', 'Note red subtitle', 'handicapped'],
+    ['sasNotePaperColor', 'Note paper color', '#f5ecda'],
+    ['sasNoteSubColor', 'Note subtitle color', '#c83b44'],
+    range('sasFinaleZoom', 'Finale zoom strength', 0.6, 1.35, 1.0, 0.05),
+    photo('sasFinalePortrait', 'Replace finale portrait'),
+    photo('sasSignedNote', 'Replace taped note cutout')
   ];
 
   function mulberry32(seed) {
@@ -488,13 +514,13 @@
     ctx.restore();
   }
 
-  function drawWoodWall(ctx, img, w, h, scrollXFrac, vigStrength) {
+  function drawWoodWall(ctx, img, w, h, scrollXFrac, vigStrength, zoomMul = 1.0) {
     if (!ready(img)) {
       ctx.fillStyle = '#24180f';
       ctx.fillRect(0, 0, w, h);
       return;
     }
-    const scale = 1.06;
+    const scale = 1.06 * zoomMul;
     const iw = img.naturalWidth;
     const ih = img.naturalHeight;
     const fit = Math.max(w / iw, h / ih) * scale;
@@ -787,6 +813,225 @@
     ctx.restore();
   }
 
+  // Draw procedural torn cream paper note with two matte black masking tape strips & editable script text
+  function drawProceduralSignedNote(ctx, nw, nh, cfg) {
+    const rnd = mulberry32(7731);
+    const pts = [];
+    // Slight organic torn top/bottom/sides
+    const pushSide = (x0, y0, x1, y1, steps, nx, ny, amp) => {
+      for (let i = 0; i < steps; i++) {
+        const u = i / steps;
+        const j = (rnd() - 0.5) * 2 * amp;
+        pts.push([mix(x0, x1, u) + nx * j, mix(y0, y1, u) + ny * j]);
+      }
+    };
+    pushSide(-0.5, -0.5, 0.5, -0.5, 24, 0, 1, 0.018);
+    pushSide(0.5, -0.5, 0.5, 0.5, 16, -1, 0, 0.014);
+    pushSide(0.5, 0.5, -0.5, 0.5, 26, 0, -1, 0.026);
+    pushSide(-0.5, 0.5, -0.5, -0.5, 16, 1, 0, 0.015);
+
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.48)';
+    ctx.shadowBlur = Math.max(8, nh * 0.08);
+    ctx.shadowOffsetX = -nh * 0.02;
+    ctx.shadowOffsetY = nh * 0.04;
+    ctx.fillStyle = cfg.notePaperColor || '#f5ecda';
+    tracePoly(ctx, pts, nw, nh);
+    ctx.fill();
+    ctx.restore();
+
+    // Subtle aged paper vignette gradient
+    ctx.save();
+    tracePoly(ctx, pts, nw, nh);
+    ctx.clip();
+    const pg = ctx.createRadialGradient(0, 0, nw * 0.14, 0, 0, nw * 0.62);
+    pg.addColorStop(0, 'rgba(255,252,244,0)');
+    pg.addColorStop(1, 'rgba(130, 96, 56, 0.22)');
+    ctx.fillStyle = pg;
+    ctx.fillRect(-nw * 0.5, -nh * 0.5, nw, nh);
+    ctx.restore();
+
+    // Two matte black masking tape strips (left diagonal, right diagonal matching ref_grid_note_950.jpg!)
+    const tape = (tx, ty, rot, tw, th) => {
+      ctx.save();
+      ctx.translate(tx, ty);
+      ctx.rotate(rot);
+      ctx.fillStyle = 'rgba(24, 22, 20, 0.90)';
+      ctx.shadowColor = 'rgba(0,0,0,0.35)';
+      ctx.shadowBlur = 4;
+      ctx.fillRect(-tw * 0.5, -th * 0.5, tw, th);
+      ctx.restore();
+    };
+    tape(-nw * 0.44, -nh * 0.34, 0.64, nw * 0.26, nh * 0.11);
+    tape(nw * 0.42, -nh * 0.44, -1.24, nw * 0.26, nh * 0.11);
+
+    // Editable calligraphic main name + red subtitle
+    const lines = String(cfg.noteTitle || 'William Henry\nJohnson').split(/\n|\\n/);
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#24201c';
+    const mainSz = nh * 0.185;
+    ctx.font = `600 ${mainSz.toFixed(1)}px 'Caveat', 'Segoe Print', 'Bradley Hand', 'Brush Script MT', cursive`;
+    lines.forEach((ln, idx) => {
+      const ly = -nh * 0.08 + idx * (mainSz * 1.02);
+      ctx.fillText(ln, -nw * 0.02, ly);
+    });
+    if (cfg.noteSub) {
+      const subSz = nh * 0.135;
+      ctx.fillStyle = cfg.noteSubColor || '#c83b44';
+      ctx.font = `italic 600 ${subSz.toFixed(1)}px 'Caveat', 'Segoe Print', 'Bradley Hand', cursive`;
+      ctx.fillText(cfg.noteSub, nw * 0.14, nh * 0.25);
+    }
+    ctx.restore();
+  }
+
+  // Exact CV-measured Cabinet Portrait + Unfolding Taped Signature Note + 3.22x 3D Zoom Finale!
+  function drawFinalePortrait(ctx, w, h, sec, portraitImg, noteImg, cfg, layers, capture) {
+    if (cfg.finaleOn === 'Off' || !ready(portraitImg) || sec < 5.46) return;
+    const portL = layers['finale-portrait'] || {};
+    if (portL.hidden) return;
+
+    const ldx = Number(portL.x || 0) * w;
+    const ldy = Number(portL.y || 0) * h;
+    const lsc = Number(portL.scale ?? 1);
+
+    // Enter seamlessly from RIGHT (5.46s -> 6.80s) alongside the exiting Feejee Mermaid!
+    const enterP = smoother(clamp((sec - 5.46) / 1.34));
+    const zoomRaw = evalPchip(FIN_ZOOM_T, FIN_ZOOM_S, sec);
+    const zoom = 1 + (zoomRaw - 1) * cfg.finaleZoom;
+
+    const aspect = portraitImg.naturalWidth / Math.max(1, portraitImg.naturalHeight);
+    const baseH = h * 0.80 * cfg.cardScale * lsc;
+    const baseW = baseH * aspect;
+    const dw = baseW * zoom;
+    const dh = baseH * zoom;
+
+    // Glide from right edge (1.22w) -> 0.61w settle -> zoom anchor drifting subtly right of center matching ref_grid_note_950.jpg!
+    const focX = evalPchip(FIN_ZOOM_T, FIN_FOC_X, sec);
+    const focY = evalPchip(FIN_ZOOM_T, FIN_FOC_Y, sec);
+    const cx = w * mix(1.20, focX, enterP) + ldx;
+    const cy = h * mix(0.56, focY, enterP) + (zoom - 1) * dh * 0.19 + ldy;
+
+    const baseAng = mix(-0.026, -0.008, smoother(clamp((sec - 6.85) / 2.6))) * cfg.cardTilt;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(baseAng);
+
+    // 1. Grounded drop shadow onto dark wood wall
+    const r = Math.max(4, Math.min(18, dw * 0.016));
+    const roundRectPath = (x, y, rw, rh, rad) => {
+      ctx.beginPath();
+      ctx.moveTo(x + rad, y);
+      ctx.lineTo(x + rw - rad, y);
+      ctx.quadraticCurveTo(x + rw, y, x + rw, y + rad);
+      ctx.lineTo(x + rw, y + rh - rad);
+      ctx.quadraticCurveTo(x + rw, y + rh, x + rw - rad, y + rh);
+      ctx.lineTo(x + rad, y + rh);
+      ctx.quadraticCurveTo(x, y + rh, x, y + rh - rad);
+      ctx.lineTo(x, y + rad);
+      ctx.quadraticCurveTo(x, y, x + rad, y);
+      ctx.closePath();
+    };
+
+    if (cfg.shadow > 0.01) {
+      ctx.save();
+      ctx.shadowColor = `rgba(${hexToRgb(cfg.shadowColor, '6, 4, 2')}, ${(0.76 * clamp(cfg.shadow, 0, 1.3)).toFixed(3)})`;
+      ctx.shadowBlur = h * 0.044;
+      ctx.shadowOffsetX = -w * 0.010;
+      ctx.shadowOffsetY = h * 0.024;
+      ctx.fillStyle = '#c8c3b2';
+      roundRectPath(-dw * 0.5, -dh * 0.5, dw, dh, r);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 2. Thin vintage cabinet cream border + clipped portrait with subtle look grade
+    ctx.save();
+    const rim = Math.max(2, dw * 0.008);
+    ctx.fillStyle = '#d4cfbe';
+    roundRectPath(-dw * 0.5 - rim, -dh * 0.5 - rim, dw + rim * 2, dh + rim * 2, r + rim * 0.5);
+    ctx.fill();
+
+    roundRectPath(-dw * 0.5, -dh * 0.5, dw, dh, r);
+    ctx.clip();
+    const lookF = photoFilterForLook(cfg.look);
+    if (typeof ctx.filter === 'string' && lookF !== 'none') ctx.filter = lookF;
+    ctx.drawImage(portraitImg, -dw * 0.5, -dh * 0.5, dw, dh);
+    if (typeof ctx.filter === 'string') ctx.filter = 'none';
+
+    // Subtle aged surface scratches & soft vignette matching ref_grid_note_950.jpg
+    drawCracksAndWear(ctx, dw, dh, dh, 907, cfg.cracksOn === 'Clean (None)' ? 'Clean (None)' : 'Subtle Creases', cfg.crackAmount * 0.72, cfg.crackColor, 0.2);
+    ctx.restore();
+
+    if (capture) {
+      capture({
+        id: 'finale-portrait',
+        label: 'Cabinet Portrait Finale',
+        x: cx,
+        y: cy,
+        width: Math.min(w, dw),
+        height: Math.min(h, dh),
+        rotation: baseAng,
+        visible: true,
+        image: portraitImg
+      });
+    }
+
+    // 3. Taped Signature Note unfolding & locking onto the portrait's chest (parented so it zooms together!)
+    const noteL = layers['signed-note'] || {};
+    if (cfg.noteStyle !== 'Off' && !noteL.hidden && sec >= 6.42) {
+      const unfoldP = smoother(clamp((sec - 6.42) / 0.80));
+      const nldx = Number(noteL.x || 0) * w;
+      const nldy = Number(noteL.y || 0) * h;
+      const nlsc = Number(noteL.scale ?? 1);
+
+      // Anchor cleanly beside his right cheek / upper-right chest (leaves face 100% uncovered matching ref_grid_note_950.jpg!)
+      const nx = dw * 0.31 + nldx;
+      const ny = -dh * mix(0.38, 0.245, unfoldP) + nldy;
+      const nRot = mix(-0.46, -0.055, unfoldP);
+      const scaleY = mix(0.24, 1.0, unfoldP);
+      const nw = dw * 0.54 * nlsc;
+
+      ctx.save();
+      ctx.translate(nx, ny);
+      ctx.rotate(nRot);
+      ctx.scale(mix(0.68, 1.0, unfoldP), scaleY);
+      ctx.globalAlpha = Math.min(1, unfoldP * 1.45);
+
+      let nh = nw / 1.425;
+      if (cfg.noteStyle === 'Procedural Paper + Editable Text' || !ready(noteImg)) {
+        nh = nw * 0.62;
+        drawProceduralSignedNote(ctx, nw, nh, cfg);
+      } else {
+        nh = nw * (noteImg.naturalHeight / Math.max(1, noteImg.naturalWidth));
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.44)';
+        ctx.shadowBlur = Math.max(6, dh * 0.025);
+        ctx.shadowOffsetX = -dw * 0.008;
+        ctx.shadowOffsetY = dh * 0.016;
+        ctx.drawImage(noteImg, -nw * 0.5, -nh * 0.5, nw, nh);
+      }
+      ctx.restore();
+
+      if (capture) {
+        capture({
+          id: 'signed-note',
+          label: 'Taped Signature Note',
+          x: cx + nx,
+          y: cy + ny,
+          width: nw,
+          height: nh,
+          rotation: baseAng + nRot,
+          visible: true,
+          image: cfg.noteStyle === 'Taped Paper Cutout (Image)' ? noteImg : undefined
+        });
+      }
+    }
+
+    ctx.restore();
+  }
+
   function draw(ctx, w, h, rawCfg, time, loadImage) {
     const c = rawCfg || {};
     const presetName = PRESET_NAMES.includes(c.sasPreset) ? c.sasPreset : PRESET_NAMES[0];
@@ -799,10 +1044,15 @@
     const pace = clamp(Number(c.sasScrollSpeed ?? 1.0), 0.5, 1.6);
     const normT = clamp(time, 0, 1);
 
+    const finaleOn = pick(c.sasFinaleOn, 'finaleOn') || 'On';
+    const hasFinale = finaleOn !== 'Off' && motion !== 'Pause on Hero Print';
+    const effDur = hasFinale ? DURATION : GALLERY_END;
+
     let effT = normT;
     if (motion === 'Reverse Scroll (L→R)') effT = 1 - normT;
-    const sec = clamp(effT * DURATION * pace, 0, DURATION * Math.max(1, pace));
-    const secClamped = Math.min(DURATION, effT * DURATION);
+    const secTotal = effT * effDur * pace;
+    const secClamped = Math.min(effDur, effT * effDur);
+    const secGallery = Math.min(GALLERY_END, secClamped);
 
     const cfg = {
       look: PHOTO_LOOKS.includes(pick(c.sasLook, 'look')) ? pick(c.sasLook, 'look') : PHOTO_LOOKS[0],
@@ -827,7 +1077,14 @@
       embers: clamp(Number(c.sasEmbers ?? 1.0), 0, 1.8),
       emberColor: pick(c.sasEmberColor, 'emberColor'),
       dust: clamp(Number(c.sasDust ?? 0.90), 0, 1.6),
-      vignette: clamp(Number(c.sasVignette ?? 0.75), 0, 1.5)
+      vignette: clamp(Number(c.sasVignette ?? 0.75), 0, 1.5),
+      finaleOn,
+      noteStyle: NOTE_STYLES.includes(c.sasNoteStyle) ? c.sasNoteStyle : NOTE_STYLES[0],
+      noteTitle: c.sasNoteTitle ?? 'William Henry\nJohnson',
+      noteSub: c.sasNoteSub ?? 'handicapped',
+      notePaperColor: c.sasNotePaperColor || '#f5ecda',
+      noteSubColor: c.sasNoteSubColor || '#c83b44',
+      finaleZoom: clamp(Number(c.sasFinaleZoom ?? 1.0), 0.6, 1.35)
     };
 
     const p4Url = c.sasPhoto4 || preset.p4 || '';
@@ -837,7 +1094,9 @@
       p1: loadImage(c.sasPhoto1 || preset.p1),
       p2: loadImage(c.sasPhoto2 || preset.p2),
       p3: loadImage(c.sasPhoto3 || preset.p3),
-      p4: p4Url ? loadImage(p4Url) : null
+      p4: p4Url ? loadImage(p4Url) : null,
+      finalePortrait: loadImage(c.sasFinalePortrait || root + 'william-portrait.webp'),
+      signedNote: loadImage(c.sasSignedNote || root + 'signed-note.webp')
     };
 
     const capture = typeof c.captureImpactLayer === 'function' ? c.captureImpactLayer : null;
@@ -851,24 +1110,27 @@
 
     let camX, camVel;
     if (motion === 'Smooth Museum Glide') {
-      camX = mix(-0.18, endX + 0.16, normT);
-      camVel = (endX + 0.34) / DURATION;
+      camX = mix(-0.18, endX + 0.16, Math.min(1, secGallery / GALLERY_END));
+      camVel = (endX + 0.34) / GALLERY_END;
     } else if (motion === 'Pause on Hero Print') {
       const heroX = isFourCard ? 3.72 : 2.78;
       const p = smoother(clamp(normT / 0.72));
       camX = mix(0.25, heroX, p) + (normT - 0.72) * 0.04;
       camVel = normT < 0.72 ? 1.1 : 0.08;
     } else {
-      camX = evalPchip(camTs, camXs, secClamped);
+      camX = evalPchip(camTs, camXs, secGallery);
       const dtEps = 0.04;
-      const cx2 = evalPchip(camTs, camXs, Math.min(DURATION, secClamped + dtEps));
+      const cx2 = evalPchip(camTs, camXs, Math.min(GALLERY_END, secGallery + dtEps));
       camVel = (cx2 - camX) / dtEps;
     }
+
+    // Subtle background zoom following the finale portrait push-in (0.40x depth ratio!)
+    const finZoomBg = hasFinale && secClamped > 6.4 ? (1 + (evalPchip(FIN_ZOOM_T, FIN_ZOOM_S, secClamped) - 1) * 0.38 * cfg.finaleZoom) : 1.0;
 
     // 1. Far wood wall backdrop
     const wallL = layers['wood-wall'] || {};
     if (!wallL.hidden) {
-      drawWoodWall(ctx, imgs.wood, w, h, camX / parallax + Number(wallL.x || 0), cfg.vignette);
+      drawWoodWall(ctx, imgs.wood, w, h, camX / parallax + Number(wallL.x || 0), cfg.vignette, finZoomBg);
       if (capture) {
         capture({ id: 'wood-wall', label: 'Wooden Table Backdrop', x: w * 0.5, y: h * 0.5, width: w, height: h, visible: true, image: imgs.wood });
       }
@@ -877,7 +1139,7 @@
       ctx.fillRect(0, 0, w, h);
     }
 
-    // 2. Archival inward-bowed torn-edge photo prints
+    // 2. Archival inward-bowed torn-edge photo prints (exit smoothly off-left before finale portrait!)
     const cards = [
       { id: 'photo-1', label: 'Archive Photo 1', img: imgs.p1, wx: 0.88, yFrac: 0.545, hFrac: 0.79, tiltDeg:  1.1, seed: 103, notchedLeft: false },
       { id: 'photo-2', label: 'Archive Photo 2', img: imgs.p2, wx: 1.84, yFrac: 0.555, hFrac: 0.77, tiltDeg:  0.8, seed: 241, notchedLeft: false },
@@ -893,12 +1155,17 @@
       drawTornPrint(ctx, w, h, card.img, card, screenCx, camVel, cfg, layers[card.id], capture);
     }
 
-    // 3. Foreground hand pushing prints
-    drawForegroundHand(ctx, w, h, imgs.hand, secClamped, isFourCard, hasP4, cfg, layers['foreground-hand'], capture);
+    // 3. Extended Cabinet Portrait + Taped Signature Note + 3.22x Zoom Finale (31:40.25 -> 31:44.85!)
+    if (hasFinale) {
+      drawFinalePortrait(ctx, w, h, secClamped, imgs.finalePortrait, imgs.signedNote, cfg, layers, capture);
+    }
 
-    // 4. Drifting embers + 35mm grain
-    drawEmbers(ctx, w, h, sec, cfg.embers, cfg.emberColor, capture);
-    applyFilmFinish(ctx, w, h, sec, cfg.dust);
+    // 4. Foreground hand pushing prints
+    drawForegroundHand(ctx, w, h, imgs.hand, secGallery, isFourCard, hasP4, cfg, layers['foreground-hand'], capture);
+
+    // 5. Drifting embers + 35mm grain
+    drawEmbers(ctx, w, h, secTotal, cfg.embers, cfg.emberColor, capture);
+    applyFilmFinish(ctx, w, h, secTotal, cfg.dust);
   }
 
   window.SideshowArchiveScroll = {
