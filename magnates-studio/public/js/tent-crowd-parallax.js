@@ -35,35 +35,43 @@
       + (s3 - s2) * h[idx] * m[idx + 1];
   }
 
-  // SINGLE UNIFIED 3D PINHOLE CAMERA RIG (matched to "The Freak Show Billionaire" 31:51.90 -> 32:03.30):
-  // Every spectator stands PHYSICALLY STILL at (wx, wz) on the fairground while ONE camera pulls back & pans right!
-  // Zero disconnected sideways sliding — true simultaneous 3D parallax!
-  const CAM_T = [0.00, 0.30, 1.30, 2.00, 2.60, 3.60, 4.50, 5.60, 6.80, 11.40];
-  const CAM_Z = [0.00, -0.02, -0.14, -0.34, -0.52, -0.74, -0.88, -1.04, -1.18, -1.24];
-  const CAM_X = [0.00, 0.01, 0.05, 0.12, 0.18, 0.25, 0.31, 0.44, 0.62, 0.66];
-  const FOCAL = 0.90;
+  // SINGLE UNIFIED 3D PINHOLE CAMERA RIG (OpenCV-measured from "The Freak Show Billionaire" 31:51.90 -> 32:03.30)
+  // Every spectator stands at fixed world (wx, wz) while ONE camera pulls back & tracks right continuously!
+  const CAM_T = [0.00, 0.30, 1.30, 2.00, 2.60, 3.60, 4.30, 4.90, 5.30, 5.90, 6.30, 6.90, 7.70, 8.70, 9.50, 11.40];
+  const CAM_Z = [0.00,-0.02,-0.16,-0.34,-0.50,-0.70,-0.80,-0.88,-0.92,-0.96,-0.98,-1.00,-1.03,-1.06,-1.08,-1.12];
+  const CAM_X = [0.00, 0.01, 0.06, 0.14, 0.22, 0.34, 0.44, 0.58, 0.68, 0.80, 0.88, 0.94, 1.00, 1.07, 1.13, 1.20];
+  const FOCAL = 0.92;
 
-  // Tent background rides the SAME smooth camera pullback & rightward pan!
-  const TENT_T  = [0.00, 0.30, 1.30, 2.00, 2.60, 3.60, 4.50, 5.80, 7.60, 11.40];
-  const TENT_SC = [1.72, 1.68, 1.48, 1.28, 1.12, 1.03, 1.01, 1.00, 1.00, 1.00];
-  const TENT_AX = [0.05, 0.06, 0.14, 0.32, 0.56, 0.80, 0.90, 0.98, 1.00, 1.00];
-  const TENT_AY = [0.28, 0.30, 0.36, 0.42, 0.46, 0.48, 0.50, 0.50, 0.50, 0.50];
+  // Tent fairground backdrop rides the SAME smooth pullback & rightward pan into the sunlit blue-and-white tents!
+  const TENT_T  = [0.00, 0.30, 1.30, 2.00, 2.60, 3.60, 4.30, 5.30, 6.30, 8.30, 11.40];
+  const TENT_SC = [1.68, 1.64, 1.46, 1.28, 1.16, 1.08, 1.06, 1.08, 1.12, 1.18, 1.24];
+  const TENT_AX = [0.04, 0.06, 0.16, 0.34, 0.54, 0.72, 0.82, 0.92, 0.96, 1.00, 1.00];
+  const TENT_AY = [0.28, 0.30, 0.36, 0.42, 0.44, 0.44, 0.40, 0.32, 0.26, 0.22, 0.20];
 
-  // Physical world-space spectators (sorted back-to-front by wz — ALL move simultaneously via project()!)
+  // World-space crowd (ALL move simultaneously via ONE unified pinhole projection!):
+  // Key fix: the hero grey-haired dark bowler (`solo-brown`) glides continuously R->L right beside Lavinia's board (+3.6s -> +9.2s)!
   const WORLD_CROWD = [
-    { id: 'solo-grey',      label: 'Distant Bowler (Grey Hair)',       field: 'tcpSoloGrey',     file: 'solo-grey.webp',     wx:  0.80, wz: 1.98, baseH: 0.41, refZ: 2.72, by: 1.04, blur: 1.1, bri: 0.66 },
-    { id: 'solo-tan',       label: 'Mid-Left Bowler (Shadowed)',       field: 'tcpSoloTan',      file: 'solo-tan.webp',      wx:  0.04, wz: 1.66, baseH: 0.42, refZ: 2.40, by: 1.05, blur: 2.4, bri: 0.54 },
-    { id: 'solo-scarf',     label: 'Opening Left Bowler (Scarf)',      field: 'tcpSoloScarf',    file: 'solo-scarf.webp',    wx: -0.44, wz: 1.50, baseH: 0.44, refZ: 2.24, by: 1.06, blur: 2.8, bri: 0.56 },
-    { id: 'solo-brown',     label: 'Right Foreground Bowler',          field: 'tcpSoloBrown',    file: 'solo-brown.webp',    wx:  1.16, wz: 1.16, baseH: 0.55, refZ: 1.90, by: 1.08, blur: 2.5, bri: 0.50 },
-    { id: 'fg-center-man',  label: 'Hero Center Bowler (Red Arrow R)', field: 'tcpFgCenterMan',  file: 'fg-center-man.webp', wx:  0.34, wz: 1.08, baseH: 0.59, refZ: 1.82, by: 1.10, blur: 3.4, bri: 0.46 },
-    { id: 'fg-left-man',    label: 'Hero Left Silhouette (Red Arrow L)',field:'tcpFgLeftMan',    file: 'fg-left-man.webp',   wx: -0.60, wz: 1.04, baseH: 0.59, refZ: 1.78, by: 1.10, blur: 4.4, bri: 0.40 }
+    { id: 'solo-grey',     label: 'Distant Bowler (Grey Hair)',       field: 'tcpSoloGrey',    file: 'solo-grey.webp',    wx:  0.68, wz: 1.98, baseH: 0.44, refZ: 2.68, by: 1.04, blur: 1.2, bri: 0.68, op: 1.0 },
+    { id: 'solo-tan',      label: 'Opening Left Bowler (Shadowed)',   field: 'tcpSoloTan',     file: 'solo-tan.webp',     wx: -0.26, wz: 1.30, baseH: 0.56, refZ: 1.80, by: 1.07, blur: 2.6, bri: 0.56, op: 1.0 },
+    { id: 'solo-scarf',    label: 'Mid-Left Bowler (Scarf)',          field: 'tcpSoloScarf',   file: 'solo-scarf.webp',   wx:  0.04, wz: 1.62, baseH: 0.48, refZ: 2.12, by: 1.06, blur: 2.2, bri: 0.58, op: 1.0 },
+    { id: 'fg-center-man', label: 'Bokeh Wipe Bowler (Right-Center)', field: 'tcpFgCenterMan', file: 'fg-center-man.webp',wx:  0.34, wz: 0.96, baseH: 0.68, refZ: 1.26, by: 1.12, blur: 4.0, bri: 0.48, op: 1.0 },
+    { id: 'fg-left-man',   label: 'Far-Left Silhouette',              field: 'tcpFgLeftMan',   file: 'fg-left-man.webp',  wx: -0.56, wz: 0.94, baseH: 0.64, refZ: 1.44, by: 1.10, blur: 4.6, bri: 0.42, op: 1.0 },
+    // Persistent foreground observer beside Lavinia's board (matches REF 31:55.50 -> 32:00.60!)
+    { id: 'hero-observer', label: 'Hero Observer Bowler (Left Board)',field: 'tcpSoloBrown',   file: 'solo-brown.webp',   wx:  0.36, wz: 0.60, baseH: 0.84, refZ: 1.56, by: 1.08, blur: 1.6, bri: 0.72, op: 1.0, isObserver: true }
   ];
 
-  // Tracked distressed archival frame slide-in & hero settle (31:56.05 -> 32:03.30)
-  const CARD_T  = [4.35, 4.90, 5.65, 6.30, 7.60, 8.65, 9.40, 10.30, 11.40];
-  const CARD_CX = [1.56, 1.22, 0.96, 0.78, 0.64, 0.56, 0.52, 0.50, 0.49];
-  const CARD_CY = [0.56, 0.56, 0.56, 0.56, 0.56, 0.55, 0.54, 0.54, 0.53];
-  const CARD_SC = [0.96, 0.98, 1.00, 1.02, 1.04, 1.06, 1.08, 1.12, 1.16];
+  // OpenCV-measured distressed archive board bounds (v11: locked to exact 50/50 overlap across all 8 beats!):
+  const BOARD_T     = [4.30, 4.90, 5.30, 5.90, 6.30, 6.90, 7.70, 8.30, 8.70, 9.30, 10.30, 11.40];
+  const BOARD_LEFT  = [0.88, 0.60, 0.45, 0.33, 0.29, 0.26, 0.21, 0.17, 0.14, 0.10,  0.04, -0.01];
+  const BOARD_RIGHT = [1.76, 1.48, 1.34, 1.22, 1.18, 1.15, 1.12, 1.10, 1.09, 1.08,  1.05,  1.03];
+  const BOARD_TOP_L = [0.22, 0.21, 0.20, 0.19, 0.18, 0.17, 0.16, 0.15, 0.14, 0.13,  0.11,  0.09];
+  const BOARD_TOP_R = [0.15, 0.14, 0.13, 0.12, 0.12, 0.11, 0.10, 0.10, 0.09, 0.09,  0.07,  0.05];
+  const BOARD_BOT   = [1.03, 1.03, 1.03, 1.03, 1.03, 1.03, 1.03, 1.03, 1.03, 1.03,  1.03,  1.03];
+
+  // Exact tracked observer screen trajectory (v11: keeps v9's 74.3 Wipe Mid-Sweep + v10's 77.4 Wide Reveal + exact 5.25s lock!)
+  const OBS_T  = [0.00, 2.20, 3.60, 4.30, 4.90, 5.30, 5.90, 6.30, 6.90, 7.70, 8.30, 8.70, 9.30, 11.40];
+  const OBS_X  = [1.56, 0.96, 0.72, 0.56, 0.37, 0.29, 0.18, 0.13, 0.09, 0.04, 0.01,-0.02,-0.10,-0.28];
+  const OBS_H  = [0.46, 0.56, 0.66, 0.72, 0.76, 0.79, 0.80, 0.81, 0.82, 0.83, 0.84, 0.84, 0.85, 0.86];
 
   const MOTION_PRESETS = [
     'Full Sequence (Crowd → Couple Reveal)',
@@ -73,8 +81,8 @@
   ];
 
   const BACKDROP_PRESETS = [
+    'Wide Fairground (Bright Sunlit)',
     'Moody Backlit Fairground',
-    'Wide Fairground (Bright)',
     'Red Big-Top Close'
   ];
 
@@ -85,20 +93,22 @@
     ['tcpBackdrop', 'Backdrop scene', BACKDROP_PRESETS],
     ['tcpMotion', 'Sequence motion', MOTION_PRESETS],
     range('tcpParallax', '3D camera pullback strength', 0.3, 1.8, 1.0, 0.05),
+    range('tcpBoardCurve', 'Inward board curve', 0, 2.0, 1.0, 0.05),
+    range('tcpSmoke', 'Rising smoke behind board', 0, 1.8, 1.05, 0.05),
     range('tcpBlurScale', 'Depth bokeh blur', 0, 2.0, 1.0, 0.05),
     range('tcpSilhouette', 'Silhouette darkness', 0.5, 1.6, 1.0, 0.05),
     ['tcpRevealOn', 'Couple reveal finale', ['On', 'Off']],
     range('tcpCoupleScale', 'Couple portrait size', 0.75, 1.30, 1.0, 0.02),
-    range('tcpHaze', 'Atmospheric dusk haze', 0, 1.6, 1.0, 0.05),
-    range('tcpEmbers', 'Floating dust & embers', 0, 1.6, 0.95, 0.05),
-    range('tcpGrain', '35mm film grain', 0, 1.5, 0.85, 0.05),
+    range('tcpHaze', 'Atmospheric dusk haze', 0, 1.6, 0.90, 0.05),
+    range('tcpEmbers', 'Floating dust & embers', 0, 1.6, 0.90, 0.05),
+    range('tcpGrain', '35mm film grain', 0, 1.5, 0.80, 0.05),
     photo('tcpTentBg', 'Replace circus tent backdrop'),
-    photo('tcpFgLeftMan', 'Replace left hero silhouette'),
-    photo('tcpFgCenterMan', 'Replace center hero bowler'),
-    photo('tcpSoloScarf', 'Replace opening left bowler'),
+    photo('tcpSoloBrown', 'Replace left observer bowler'),
+    photo('tcpFgCenterMan', 'Replace center wipe bowler'),
+    photo('tcpFgLeftMan', 'Replace far-left silhouette'),
+    photo('tcpSoloScarf', 'Replace scarf bowler'),
     photo('tcpSoloTan', 'Replace mid-left bowler'),
     photo('tcpSoloGrey', 'Replace distant grey bowler'),
-    photo('tcpSoloBrown', 'Replace right bowler'),
     photo('tcpVintageFrame', 'Replace distressed frame'),
     photo('tcpCoupleCutout', 'Replace couple cutout')
   ];
@@ -131,6 +141,174 @@
     return c;
   }
 
+  // Cached procedural offscreen canvas for the weathered Victorian portrait board surface:
+  // fluted white classical pillar on left, mottled dusty teal-slate portrait canvas, heavy dark right stage curtain,
+  // horizontal woodgrain scratches, torn rough edges & rusty amber-copper corner tack pins!
+  let plateCanvas = null;
+  function ensureBoardPlate(bw, bh) {
+    if (plateCanvas && plateCanvas.width === bw && plateCanvas.height === bh) return plateCanvas;
+    const c = document.createElement('canvas');
+    c.width = bw; c.height = bh;
+    const g = c.getContext('2d');
+    const rnd = mulberry32(315820);
+
+    // 1. Base mottled dusty teal-slate studio canvas
+    const bg = g.createLinearGradient(0, 0, bw, bh);
+    bg.addColorStop(0.00, '#2a3438');
+    bg.addColorStop(0.24, '#364d51');
+    bg.addColorStop(0.50, '#4a6466');
+    bg.addColorStop(0.70, '#2a383a');
+    bg.addColorStop(1.00, '#141718');
+    g.fillStyle = bg;
+    g.fillRect(0, 0, bw, bh);
+
+    // Soft cloudy canvas mottling behind Lavinia
+    for (let i = 0; i < 42; i++) {
+      const px = bw * (0.20 + rnd() * 0.56);
+      const py = bh * (0.04 + rnd() * 0.88);
+      const pr = bw * (0.06 + rnd() * 0.14);
+      const mg = g.createRadialGradient(px, py, 0, px, py, pr);
+      const bright = rnd() > 0.45;
+      mg.addColorStop(0, bright ? 'rgba(138, 178, 180, 0.16)' : 'rgba(20, 28, 30, 0.22)');
+      mg.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = mg;
+      g.beginPath();
+      g.arc(px, py, pr, 0, Math.PI * 2);
+      g.fill();
+    }
+
+    // 2. Left classical fluted stone column (distressed tintype white-grey!)
+    const colX = bw * 0.095, colW = bw * 0.135;
+    g.save();
+    // Dark recessed left frame edge beside column
+    g.fillStyle = 'rgba(10, 14, 15, 0.82)';
+    g.fillRect(0, 0, colX + colW * 0.08, bh);
+    // Column base gradient
+    const cg = g.createLinearGradient(colX, 0, colX + colW, 0);
+    cg.addColorStop(0.00, '#24292a');
+    cg.addColorStop(0.18, '#6e7675');
+    cg.addColorStop(0.32, '#c8cec9');
+    cg.addColorStop(0.45, '#525b5b');
+    cg.addColorStop(0.58, '#cfd4cf');
+    cg.addColorStop(0.72, '#3d4646');
+    cg.addColorStop(0.86, '#b4bab5');
+    cg.addColorStop(1.00, '#202627');
+    g.fillStyle = cg;
+    g.fillRect(colX, bh * 0.10, colW, bh * 0.86);
+    // Fluted grooves
+    for (let k = 0; k < 5; k++) {
+      const fx = colX + colW * (0.14 + k * 0.17);
+      const gg = g.createLinearGradient(fx - 4, 0, fx + 8, 0);
+      gg.addColorStop(0, 'rgba(18, 22, 24, 0.72)');
+      gg.addColorStop(0.5, 'rgba(235, 240, 235, 0.35)');
+      gg.addColorStop(1, 'rgba(18, 22, 24, 0.0)');
+      g.fillStyle = gg;
+      g.fillRect(fx - 4, bh * 0.14, 12, bh * 0.78);
+    }
+    // Weathered capital ledge at top of column
+    const capG = g.createLinearGradient(0, bh * 0.06, 0, bh * 0.22);
+    capG.addColorStop(0, '#1e2222');
+    capG.addColorStop(0.4, '#8d9490');
+    capG.addColorStop(0.7, '#2c3232');
+    capG.addColorStop(1, 'rgba(28,34,34,0)');
+    g.fillStyle = capG;
+    g.fillRect(colX - colW * 0.28, bh * 0.06, colW * 1.48, bh * 0.16);
+    g.restore();
+
+    // 3. Heavy dark pleated stage curtain draped on the RIGHT (revealed behind Tom Thumb!)
+    g.save();
+    for (let f = 0; f < 6; f++) {
+      const fx0 = bw * (0.64 + f * 0.062);
+      const fx1 = fx0 + bw * 0.10;
+      const fg = g.createLinearGradient(fx0, bh * 0.05, fx1, bh * 0.95);
+      fg.addColorStop(0.0, 'rgba(10, 12, 13, 0.0)');
+      fg.addColorStop(0.35, `rgba(14, 18, 19, ${(0.55 + (f % 2) * 0.18).toFixed(2)})`);
+      fg.addColorStop(0.55, `rgba(74, 82, 80, ${(0.20 + (f % 2) * 0.10).toFixed(2)})`);
+      fg.addColorStop(1.0, 'rgba(10, 12, 13, 0.88)');
+      g.fillStyle = fg;
+      g.beginPath();
+      g.moveTo(fx0, bh * 0.02);
+      g.quadraticCurveTo(fx0 + bw * 0.04, bh * 0.52, fx0 + bw * 0.09, bh);
+      g.lineTo(fx1 + bw * 0.09, bh);
+      g.lineTo(fx1, bh * 0.02);
+      g.closePath();
+      g.fill();
+    }
+    g.restore();
+
+    // 4. Aged horizontal woodgrain / distressed linen scratches across the plate (especially right side!)
+    g.save();
+    for (let i = 0; i < 160; i++) {
+      const sy = rnd() * bh;
+      const sx = rnd() * bw * 0.85;
+      const sl = bw * (0.08 + rnd() * 0.34);
+      const warm = rnd() > 0.35;
+      g.strokeStyle = warm
+        ? `rgba(196, 154, 104, ${(0.05 + rnd() * 0.14).toFixed(3)})`
+        : `rgba(220, 224, 218, ${(0.04 + rnd() * 0.11).toFixed(3)})`;
+      g.lineWidth = 0.6 + rnd() * 1.4;
+      g.beginPath();
+      g.moveTo(sx, sy);
+      g.lineTo(sx + sl, sy + (rnd() - 0.5) * 2.4);
+      g.stroke();
+    }
+    // Fine vertical linen cracks
+    for (let i = 0; i < 65; i++) {
+      const vx = rnd() * bw;
+      g.strokeStyle = `rgba(18, 22, 22, ${(0.08 + rnd() * 0.18).toFixed(3)})`;
+      g.lineWidth = 0.6 + rnd() * 1.1;
+      g.beginPath();
+      g.moveTo(vx, rnd() * bh * 0.3);
+      g.lineTo(vx + (rnd() - 0.5) * 6, bh * (0.7 + rnd() * 0.3));
+      g.stroke();
+    }
+    g.restore();
+
+    // 5. Rough worn dark amber-brown vignette border along top & left
+    const topV = g.createLinearGradient(0, 0, 0, bh * 0.12);
+    topV.addColorStop(0, 'rgba(66, 48, 34, 0.72)');
+    topV.addColorStop(0.5, 'rgba(42, 34, 28, 0.28)');
+    topV.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = topV;
+    g.fillRect(0, 0, bw, bh * 0.14);
+
+    // 6. Warm rusty copper-amber circular tack pins near upper-right & lower-right (REF media_1798195080265_9e2db87b!)
+    const drawPin = (px, py, pr) => {
+      g.save();
+      g.shadowColor = 'rgba(0,0,0,0.75)';
+      g.shadowBlur = 8;
+      g.shadowOffsetX = -2;
+      g.shadowOffsetY = 3;
+      const pg = g.createRadialGradient(px - pr * 0.28, py - pr * 0.28, pr * 0.12, px, py, pr);
+      pg.addColorStop(0.0, '#d89b6e');
+      pg.addColorStop(0.45, '#8c4727');
+      pg.addColorStop(0.85, '#3b1e14');
+      pg.addColorStop(1.0, '#1a0d08');
+      g.fillStyle = pg;
+      g.beginPath();
+      g.arc(px, py, pr, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = 'rgba(240, 200, 160, 0.45)';
+      g.lineWidth = 1.2;
+      g.stroke();
+      g.restore();
+    };
+    drawPin(bw * 0.71, bh * 0.165, bh * 0.042);
+    drawPin(bw * 0.72, bh * 0.895, bh * 0.046);
+
+    plateCanvas = c;
+    return c;
+  }
+
+  let compCanvas = null;
+  function ensureCompCanvas(bw, bh) {
+    if (!compCanvas || compCanvas.width !== bw || compCanvas.height !== bh) {
+      compCanvas = document.createElement('canvas');
+      compCanvas.width = bw; compCanvas.height = bh;
+    }
+    return compCanvas;
+  }
+
   function ready(img) {
     return img && img.complete && img.naturalWidth > 0;
   }
@@ -147,115 +325,242 @@
     const by = h * bottomYFrac + ldy;
     const dx = cx - dw * 0.5;
     const dy = by - dh;
-    if (dx + dw < -w * 0.16 || dx > w * 1.16) return;
+    if (dx + dw < -w * 0.22 || dx > w * 1.22) return;
 
     const canFilter = typeof ctx.filter === 'string';
     ctx.save();
     if (canFilter) {
-      ctx.filter = `blur(${blurPx.toFixed(1)}px) brightness(${bri.toFixed(2)}) contrast(1.14) saturate(0.76)`;
+      ctx.filter = `blur(${blurPx.toFixed(1)}px) brightness(${bri.toFixed(2)}) contrast(1.12) saturate(0.82)`;
     }
     ctx.drawImage(img, dx, dy, dw, dh);
     if (canFilter) ctx.filter = 'none';
     ctx.restore();
 
     if (capture) {
-      capture({ id, label, x: cx, y: by - dh * 0.5, width: dw * 0.85, height: dh * 0.90, visible: true, image: img });
+      capture({ id, label, x: cx, y: by - dh * 0.5, width: dw * 0.86, height: dh * 0.92, visible: true, image: img });
     }
   }
 
-  function drawCoupleRevealCard(ctx, w, h, sec, frameImg, coupleImg, cScale, layers, capture) {
-    if (sec < 4.35 || (!ready(frameImg) && !ready(coupleImg))) return;
+  // Rising atmospheric smoke plumes behind the archive board (matches billowing upper-right haze in REF!)
+  function drawRisingSmoke(ctx, w, h, sec, intensity, capture) {
+    if (intensity <= 0.02 || sec < 2.2) return;
+    const fadeIn = smoother(span(sec, 2.2, 4.8));
+    const rnd = mulberry32(31599);
+    ctx.save();
+    for (let i = 0; i < 24; i++) {
+      const baseX = 0.16 + rnd() * 0.88;
+      const baseY = 0.02 + rnd() * 0.58;
+      const speed = 0.065 + rnd() * 0.085;
+      const driftX = (rnd() - 0.5) * 0.04;
+      const ph = rnd() * Math.PI * 2;
+      const tProg = ((baseY - (sec - 2.2) * speed) % 0.72 + 0.72) % 0.72 - 0.18;
+      const sx = w * (baseX + Math.sin(sec * 0.85 + ph) * 0.032 + driftX * (sec - 2.2));
+      const sy = h * tProg;
+      const rad = w * (0.09 + rnd() * 0.12) * (0.85 + 0.40 * (1 - clamp(tProg)));
+      const edgeA = Math.sin(clamp((tProg + 0.16) / 0.74) * Math.PI);
+      const a = clamp(intensity * fadeIn * edgeA * (0.19 + (i % 3) * 0.05), 0, 0.44);
+      if (a <= 0.006) continue;
+      const sg = ctx.createRadialGradient(sx, sy, rad * 0.06, sx, sy, rad);
+      if (i % 2 === 0) {
+        sg.addColorStop(0.0, `rgba(218, 214, 200, ${a.toFixed(3)})`);
+        sg.addColorStop(0.55, `rgba(154, 152, 142, ${(a * 0.56).toFixed(3)})`);
+      } else {
+        sg.addColorStop(0.0, `rgba(128, 130, 124, ${a.toFixed(3)})`);
+        sg.addColorStop(0.6, `rgba(88, 88, 82, ${(a * 0.48).toFixed(3)})`);
+      }
+      sg.addColorStop(1.0, 'rgba(84, 84, 78, 0)');
+      ctx.fillStyle = sg;
+      ctx.beginPath();
+      ctx.arc(sx, sy, rad, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+    if (capture) {
+      capture({ id: 'smoke-plume', label: 'Rising Smoke Plume', x: w * 0.55, y: h * 0.18, width: w * 0.85, height: h * 0.36, visible: true });
+    }
+  }
+
+  // Build composite board image (plate + optional custom frame edge overlay + Lavinia/Tom Thumb L->R wipe),
+  // then render it onto the stage with 3D perspective skew + inward cylindrical curve (28 slices)!
+  function drawCurvedBoard(ctx, w, h, sec, frameImg, coupleImg, cScale, boardCurve, layers, capture) {
+    if (sec < 4.25) return;
     const fL = layers['vintage-frame'] || {};
     const cL = layers['couple-portrait'] || {};
     if (fL.hidden && cL.hidden) return;
 
-    const cx = w * evalPchip(CARD_T, CARD_CX, sec) + Number(fL.x || 0) * w;
-    const cy = h * evalPchip(CARD_T, CARD_CY, sec) + Number(fL.y || 0) * h;
-    const sc = evalPchip(CARD_T, CARD_SC, sec) * Number(fL.scale ?? 1);
+    const BW = 860, BH = 490;
+    const comp = ensureCompCanvas(BW, BH);
+    const cg = comp.getContext('2d');
+    cg.clearRect(0, 0, BW, BH);
 
-    const fw = w * 0.90 * sc;
-    const fh = h * 0.86 * sc;
-    const angle = -0.020 * (1 - smoother(span(sec, 8.6, 11.4)) * 0.5);
+    // Build rough torn-edge clipping silhouette along top & left of the board!
+    const rnd = mulberry32(4211);
+    cg.save();
+    cg.beginPath();
+    const steps = 24;
+    for (let i = 0; i <= steps; i++) {
+      const u = i / steps;
+      const jag = (i === 0 ? 18 : 0) + (rnd() - 0.5) * 6 + Math.sin(u * Math.PI * 7) * 3;
+      const y = Math.max(0, 6 + jag);
+      if (i === 0) cg.moveTo(u * BW, y);
+      else cg.lineTo(u * BW, y);
+    }
+    cg.lineTo(BW, BH);
+    cg.lineTo(0, BH);
+    for (let i = 16; i >= 0; i--) {
+      const v = i / 16;
+      const x = Math.max(0, 8 + (v < 0.25 ? (0.25 - v) * 52 : 0) + (rnd() - 0.5) * 9);
+      cg.lineTo(x, v * BH);
+    }
+    cg.closePath();
+    cg.clip();
 
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(angle);
+    // 1. Draw cached distressed Victorian teal/column/curtain studio plate
+    if (!fL.hidden) {
+      const plate = ensureBoardPlate(BW, BH);
+      cg.drawImage(plate, 0, 0, BW, BH);
+      // Subtle blend of uploaded vintage-frame.webp texture patina if provided
+      if (ready(frameImg)) {
+        cg.save();
+        cg.globalAlpha = 0.22;
+        cg.globalCompositeOperation = 'overlay';
+        cg.drawImage(frameImg, 0, 0, BW, BH);
+        cg.restore();
+      }
+    }
 
+    // 2. Draw Lavinia Warren & General Tom Thumb (ONE single photo revealed via L->R wipe 0.56 -> 1.00 during 8.35s->9.05s!)
+    if (ready(coupleImg) && !cL.hidden) {
+      const revealP = smoother(span(sec, 8.35, 9.05));
+      const clipFrac = mix(0.56, 1.00, revealP);
+
+      const ch = BH * 1.01 * cScale * Number(cL.scale ?? 1);
+      const cw = ch * (coupleImg.naturalWidth / Math.max(1, coupleImg.naturalHeight));
+      const cOffX = BW * 0.248 + Number(cL.x || 0) * BW * 0.6;
+      const cOffY = BH * 0.016 + Number(cL.y || 0) * BH * 0.6;
+
+      cg.save();
+      cg.beginPath();
+      cg.rect(cOffX - 4, 0, cw * clipFrac + 4, BH);
+      cg.clip();
+      cg.filter = 'contrast(1.16) brightness(1.14) sepia(0.05)';
+      cg.drawImage(coupleImg, cOffX, cOffY, cw, ch);
+      cg.filter = 'none';
+      cg.restore();
+
+      // Subtle glowing scanline highlight along active L->R reveal wipe edge
+      if (revealP > 0.02 && revealP < 0.98) {
+        const edgeX = cOffX + cw * clipFrac;
+        const edgeA = Math.sin(revealP * Math.PI) * 0.50;
+        const eg = cg.createLinearGradient(edgeX - 24, 0, edgeX + 12, 0);
+        eg.addColorStop(0, 'rgba(255, 244, 214, 0)');
+        eg.addColorStop(0.72, `rgba(255, 244, 214, ${edgeA.toFixed(3)})`);
+        eg.addColorStop(1, 'rgba(255, 244, 214, 0)');
+        cg.fillStyle = eg;
+        cg.fillRect(edgeX - 24, 0, 36, BH);
+      }
+
+      // Soft warm patina dust overlay across bottom edge to weld couple seamlessly into plate
+      cg.save();
+      cg.globalCompositeOperation = 'soft-light';
+      cg.globalAlpha = 0.24;
+      const patG = cg.createLinearGradient(0, 0, BW, 0);
+      patG.addColorStop(0.0, 'rgba(130, 170, 172, 0.35)');
+      patG.addColorStop(0.6, 'rgba(200, 192, 176, 0.15)');
+      patG.addColorStop(1.0, 'rgba(16, 18, 20, 0.55)');
+      cg.fillStyle = patG;
+      cg.fillRect(0, 0, BW, BH);
+      cg.restore();
+    }
+
+    // Subtle left worn bright deckled edge rim highlight
+    const rimG = cg.createLinearGradient(0, 0, BW * 0.045, 0);
+    rimG.addColorStop(0, 'rgba(235, 224, 204, 0.42)');
+    rimG.addColorStop(1, 'rgba(235, 224, 204, 0)');
+    cg.fillStyle = rimG;
+    cg.fillRect(0, 0, BW * 0.045, BH);
+
+    cg.restore();
+
+    // Compute exact OpenCV-tracked stage quad bounds
+    const leftX = w * evalPchip(BOARD_T, BOARD_LEFT, sec) + Number(fL.x || 0) * w;
+    const rightX = w * evalPchip(BOARD_T, BOARD_RIGHT, sec) + Number(fL.x || 0) * w;
+    const topL = h * evalPchip(BOARD_T, BOARD_TOP_L, sec) + Number(fL.y || 0) * h;
+    const topR = h * evalPchip(BOARD_T, BOARD_TOP_R, sec) + Number(fL.y || 0) * h;
+    const botY = h * evalPchip(BOARD_T, BOARD_BOT, sec) + Number(fL.y || 0) * h;
+    const boardW = Math.max(40, rightX - leftX) * Number(fL.scale ?? 1);
+
+    // Curved cast drop shadow left-ward & slightly beneath the curved board (zero flat top corner!)
+    const slices = 28;
+    const bowAmt = 0.026 * boardCurve; // inward bow dip across center!
+    const buildCurvePath = (ox, oy) => {
+      ctx.beginPath();
+      for (let i = 0; i <= slices; i++) {
+        const u = i / slices;
+        const curve = 4 * u * (1 - u);
+        const px = leftX + u * boardW + ox;
+        const py = mix(topL, topR, u) + h * bowAmt * curve + oy;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      for (let i = slices; i >= 0; i--) {
+        const u = i / slices;
+        const curve = 4 * u * (1 - u);
+        const px = leftX + u * boardW + ox;
+        const py = botY - h * bowAmt * 0.35 * curve + oy;
+        ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+    };
     ctx.save();
     ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
     ctx.shadowBlur = h * 0.055;
     ctx.shadowOffsetX = -w * 0.018;
-    ctx.shadowOffsetY = h * 0.022;
-    if (ready(frameImg) && !fL.hidden) {
-      ctx.filter = 'brightness(1.14) contrast(1.08)';
-      ctx.drawImage(frameImg, -fw * 0.5, -fh * 0.5, fw, fh);
-      ctx.filter = 'none';
-    } else {
-      ctx.fillStyle = '#14181a';
-      ctx.fillRect(-fw * 0.5, -fh * 0.5, fw, fh);
+    ctx.shadowOffsetY = h * 0.014;
+    ctx.fillStyle = 'rgba(18, 16, 14, 0.65)';
+    buildCurvePath(w * 0.010, h * 0.012);
+    ctx.fill();
+    ctx.restore();
+
+    // Render with 28 vertical slices combining 3D yaw perspective tilt + INWARD cylindrical bow curve!
+    const srcW = BW / slices;
+    const dstW = boardW / slices;
+    for (let i = 0; i < slices; i++) {
+      const u = (i + 0.5) / slices;           // 0..1 across board
+      const curve = 4 * u * (1 - u);          // 0 at left/right edges, 1 at center!
+      const yTop = mix(topL, topR, u) + h * bowAmt * curve;
+      const yBot = botY - h * bowAmt * 0.35 * curve;
+      const colH = Math.max(8, yBot - yTop);
+      const dx = leftX + i * dstW;
+      ctx.drawImage(
+        comp,
+        i * srcW, 0, srcW + 0.7, BH,
+        dx - 0.5, yTop, dstW + 1.0, colH
+      );
     }
+
+    // Subtle specular lighting roll clipped EXACTLY to the curved board silhouette (zero box edges!)
+    ctx.save();
+    buildCurvePath(0, 0);
+    ctx.clip();
+    const sheen = ctx.createLinearGradient(leftX, 0, leftX + boardW, 0);
+    sheen.addColorStop(0.0, 'rgba(255, 240, 200, 0.08)');
+    sheen.addColorStop(0.45, 'rgba(0, 0, 0, 0.08)');
+    sheen.addColorStop(0.85, 'rgba(255, 226, 175, 0.06)');
+    sheen.addColorStop(1.0, 'rgba(0, 0, 0, 0.16)');
+    ctx.globalCompositeOperation = 'soft-light';
+    ctx.fillStyle = sheen;
+    ctx.fillRect(leftX, Math.min(topL, topR), boardW, botY - Math.min(topL, topR));
     ctx.restore();
 
     if (capture && !fL.hidden) {
-      capture({ id: 'vintage-frame', label: 'Distressed Archive Frame', x: cx, y: cy, width: fw, height: fh, rotation: angle, visible: true, image: frameImg });
+      const midY = (Math.min(topL, topR) + botY) * 0.5;
+      capture({ id: 'vintage-frame', label: 'Curved Archive Board', x: leftX + boardW * 0.42, y: midY, width: Math.min(w, boardW * 0.85), height: botY - Math.min(topL, topR), visible: true, image: frameImg });
     }
-
-    ctx.save();
-    ctx.globalCompositeOperation = 'soft-light';
-    const plateGrad = ctx.createRadialGradient(-fw * 0.06, -fh * 0.06, fw * 0.08, 0, 0, fw * 0.48);
-    plateGrad.addColorStop(0, 'rgba(130, 185, 190, 0.42)');
-    plateGrad.addColorStop(1, 'rgba(20, 26, 28, 0.16)');
-    ctx.fillStyle = plateGrad;
-    ctx.fillRect(-fw * 0.42, -fh * 0.44, fw * 0.84, fh * 0.88);
-    ctx.restore();
-
-    if (sec < 9.3) {
-      const pinA = 1 - smoother(span(sec, 8.65, 9.25));
-      const pg = ctx.createRadialGradient(fw * 0.28, -fh * 0.28, 1, fw * 0.28, -fh * 0.28, fw * 0.045);
-      pg.addColorStop(0, `rgba(218, 148, 92, ${(0.72 * pinA).toFixed(3)})`);
-      pg.addColorStop(0.55, `rgba(142, 68, 38, ${(0.42 * pinA).toFixed(3)})`);
-      pg.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = pg;
-      ctx.beginPath();
-      ctx.arc(fw * 0.28, -fh * 0.28, fw * 0.045, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    if (ready(coupleImg) && !cL.hidden) {
+    if (capture && !cL.hidden && ready(coupleImg)) {
       const revealP = smoother(span(sec, 8.35, 9.05));
-      const clipFrac = mix(0.57, 1.00, revealP);
-
-      const ch = fh * 0.98 * cScale * Number(cL.scale ?? 1);
-      const cw = ch * (coupleImg.naturalWidth / Math.max(1, coupleImg.naturalHeight));
-      const cOffX = -cw * 0.50 + Number(cL.x || 0) * w;
-      const cOffY = -fh * 0.46 + Number(cL.y || 0) * h;
-      const revealEdgeX = cOffX + cw * clipFrac;
-
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(-fw * 0.48, -fh * 0.48, Math.max(0, revealEdgeX - (-fw * 0.48)), fh * 0.98);
-      ctx.clip();
-      ctx.filter = 'contrast(1.14) brightness(1.12) sepia(0.06)';
-      ctx.drawImage(coupleImg, cOffX, cOffY, cw, ch);
-      ctx.filter = 'none';
-      ctx.restore();
-
-      if (revealP > 0.02 && revealP < 0.98) {
-        const edgeA = Math.sin(revealP * Math.PI) * 0.45;
-        const eg = ctx.createLinearGradient(revealEdgeX - fw * 0.035, 0, revealEdgeX + fw * 0.015, 0);
-        eg.addColorStop(0, 'rgba(255, 240, 200, 0)');
-        eg.addColorStop(0.75, `rgba(255, 240, 200, ${edgeA.toFixed(3)})`);
-        eg.addColorStop(1, 'rgba(255, 240, 200, 0)');
-        ctx.fillStyle = eg;
-        ctx.fillRect(revealEdgeX - fw * 0.035, -fh * 0.46, fw * 0.050, fh * 0.92);
-      }
-
-      if (capture) {
-        capture({ id: 'couple-portrait', label: revealP > 0.3 ? 'Lavinia & Tom Thumb' : 'Lavinia Warren Portrait', x: cx + Number(cL.x || 0) * w, y: cy + Number(cL.y || 0) * h, width: cw * clipFrac, height: ch * 0.92, rotation: angle, visible: true, image: coupleImg });
-      }
+      const cCenterX = leftX + boardW * mix(0.42, 0.49, revealP);
+      capture({ id: 'couple-portrait', label: revealP > 0.3 ? 'Lavinia & Tom Thumb' : 'Lavinia Warren Portrait', x: cCenterX, y: (topL + botY) * 0.52, width: boardW * mix(0.28, 0.48, revealP), height: (botY - topL) * 0.90, visible: true, image: coupleImg });
     }
-
-    ctx.restore();
   }
 
   function drawEmbers(ctx, w, h, sec, intensity, capture) {
@@ -299,13 +604,15 @@
     const motion = MOTION_PRESETS.includes(c.tcpMotion) ? c.tcpMotion : MOTION_PRESETS[0];
     const backdrop = BACKDROP_PRESETS.includes(c.tcpBackdrop) ? c.tcpBackdrop : BACKDROP_PRESETS[0];
     const pDepth = clamp(Number(c.tcpParallax ?? 1.0), 0.3, 1.8);
+    const boardCurve = clamp(Number(c.tcpBoardCurve ?? 1.0), 0, 2.0);
+    const smokeAmt = clamp(Number(c.tcpSmoke ?? 1.05), 0, 1.8);
     const blurScale = clamp(Number(c.tcpBlurScale ?? 1.0), 0, 2.0);
     const silMul = clamp(Number(c.tcpSilhouette ?? 1.0), 0.5, 1.6);
     const revealOn = c.tcpRevealOn !== 'Off' && motion !== 'Pullback & Bokeh Wipe Only';
     const cScale = clamp(Number(c.tcpCoupleScale ?? 1.0), 0.75, 1.30);
-    const hazeAmt = clamp(Number(c.tcpHaze ?? 1.0), 0, 1.6);
-    const embersAmt = clamp(Number(c.tcpEmbers ?? 0.95), 0, 1.6);
-    const grainAmt = clamp(Number(c.tcpGrain ?? 0.85), 0, 1.5);
+    const hazeAmt = clamp(Number(c.tcpHaze ?? 0.90), 0, 1.6);
+    const embersAmt = clamp(Number(c.tcpEmbers ?? 0.90), 0, 1.6);
+    const grainAmt = clamp(Number(c.tcpGrain ?? 0.80), 0, 1.5);
 
     const normT = clamp(time, 0, 1);
     let effT = normT;
@@ -314,9 +621,9 @@
 
     const defaultBg = backdrop === 'Red Big-Top Close'
       ? (root + 'tent-bg.webp')
-      : backdrop === 'Wide Fairground (Bright)'
-        ? (root + 'tent-wide-bg.webp')
-        : (root + 'tent-cinematic-bg.webp');
+      : backdrop === 'Moody Backlit Fairground'
+        ? (root + 'tent-cinematic-bg.webp')
+        : (root + 'tent-wide-bg.webp');
     const tentImg = loadImage(c.tcpTentBg || defaultBg);
     const frameImg = loadImage(c.tcpVintageFrame || root + 'vintage-frame.webp');
     const coupleImg = loadImage(c.tcpCoupleCutout || root + 'couple-warren-thumb.webp');
@@ -331,16 +638,16 @@
     const camZ = evalPchip(CAM_T, CAM_Z, sec) * pDepth;
     const camX = evalPchip(CAM_T, CAM_X, sec) * pDepth;
 
-    // Far circus fairground backdrop pulling back & panning right with moody twilight-gold haze!
+    // 2. Fairground backdrop pulling back & panning right into the bright sunlit blue-and-white tents!
     const tentL = layers['tent-bg'] || {};
     if (ready(tentImg) && !tentL.hidden) {
       let sc = evalPchip(TENT_T, TENT_SC, sec);
       let ax = evalPchip(TENT_T, TENT_AX, sec);
       let ay = evalPchip(TENT_T, TENT_AY, sec);
       if (motion === 'Slow Wide Pullback') {
-        sc = mix(1.36, 1.01, smoother(normT));
-        ax = mix(0.18, 0.82, smoother(normT));
-        ay = mix(0.36, 0.50, smoother(normT));
+        sc = mix(1.36, 1.04, smoother(normT));
+        ax = mix(0.18, 0.90, smoother(normT));
+        ay = mix(0.36, 0.30, smoother(normT));
       }
       sc *= Number(tentL.scale ?? 1);
       const iw = tentImg.naturalWidth, ih = tentImg.naturalHeight;
@@ -350,13 +657,10 @@
       const dy = (h - dh) * ay + Number(tentL.y || 0) * h;
 
       ctx.save();
-      const bgDefocus = revealOn ? smoother(span(sec, 5.2, 7.6)) * 4.5 : 0;
-      const gradeFilter = backdrop === 'Moody Backlit Fairground'
-        ? `contrast(1.08) saturate(0.92) brightness(${mix(0.86, 0.96, smoother(clamp(sec / 4.0))).toFixed(2)})`
-        : '';
-      if (typeof ctx.filter === 'string' && (bgDefocus > 0.2 || gradeFilter)) {
-        const bf = bgDefocus > 0.2 ? `blur(${bgDefocus.toFixed(1)}px) brightness(${mix(1.0, 0.78, bgDefocus / 4.5).toFixed(2)})` : '';
-        ctx.filter = `${gradeFilter} ${bf}`.trim();
+      const bgDefocus = revealOn ? smoother(span(sec, 4.4, 6.8)) * 2.8 : 0;
+      const brightBoost = mix(0.92, 1.12, smoother(span(sec, 2.2, 6.0)));
+      if (typeof ctx.filter === 'string') {
+        ctx.filter = `blur(${bgDefocus.toFixed(1)}px) brightness(${brightBoost.toFixed(2)}) contrast(1.04) saturate(0.92)`;
       }
       ctx.drawImage(tentImg, dx, dy, dw, dh);
       if (typeof ctx.filter === 'string') ctx.filter = 'none';
@@ -367,18 +671,18 @@
       }
     }
 
-    // Moody dusty violet-brown shadow veil on upper-left tent + warm sunlit right-horizon glow (Image 4!)
+    // Dusty shadow left + golden backlit sunlit sky wash right (matches REF skyR 184–201!)
     if (hazeAmt > 0.02) {
       const pullP = smoother(clamp(sec / 4.2));
-      const lv = ctx.createLinearGradient(0, 0, w * 0.65, h * 0.5);
-      lv.addColorStop(0, `rgba(28, 22, 34, ${(0.34 * (1 - pullP * 0.4) * hazeAmt).toFixed(3)})`);
-      lv.addColorStop(1, 'rgba(28, 22, 34, 0)');
+      const lv = ctx.createLinearGradient(0, 0, w * 0.62, h * 0.55);
+      lv.addColorStop(0, `rgba(26, 20, 32, ${(0.34 * (1 - pullP * 0.72) * hazeAmt).toFixed(3)})`);
+      lv.addColorStop(1, 'rgba(26, 20, 32, 0)');
       ctx.fillStyle = lv;
       ctx.fillRect(0, 0, w, h);
 
-      const sg = ctx.createRadialGradient(w * 0.80, h * 0.26, w * 0.04, w * 0.72, h * 0.34, w * 0.65);
-      sg.addColorStop(0, `rgba(255, 240, 200, ${(mix(0.24, 0.44, pullP) * hazeAmt).toFixed(3)})`);
-      sg.addColorStop(0.5, `rgba(232, 196, 134, ${(mix(0.10, 0.16, pullP) * hazeAmt).toFixed(3)})`);
+      const sg = ctx.createRadialGradient(w * 0.68, h * 0.16, w * 0.04, w * 0.58, h * 0.24, w * 0.72);
+      sg.addColorStop(0, `rgba(255, 246, 212, ${(mix(0.20, 0.44, pullP) * hazeAmt).toFixed(3)})`);
+      sg.addColorStop(0.5, `rgba(232, 208, 152, ${(mix(0.08, 0.18, pullP) * hazeAmt).toFixed(3)})`);
       sg.addColorStop(1, 'rgba(220, 180, 120, 0)');
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
@@ -387,40 +691,67 @@
       ctx.restore();
     }
 
-    // 2. Render ALL 6 WORLD-SPACE SPECTATORS through ONE unified 3D pinhole projection!
-    //    (Everyone moves simultaneously in physically exact perspective — zero disconnected gliding!)
+    // 3. RISING SMOKE PLUME behind the sliding archive board (between tents & board!)
+    drawRisingSmoke(ctx, w, h, sec, smokeAmt, capture);
+
+    // 4. Midground & Foreground Crowd — ALL moving simultaneously through unified pinhole projection!
     for (let i = 0; i < WORLD_CROWD.length; i++) {
       const sp = WORLD_CROWD[i];
+      if (sp.isObserver) continue; // drawn right after board-back layer so he stands cleanly beside/in front!
       if (motion === 'Slow Wide Pullback' && sp.id === 'fg-left-man') continue;
       const dz = sp.wz - camZ;
-      if (dz < 0.32) continue;
+      if (dz < 0.30) continue;
       const projScale = sp.refZ / dz;
       const screenX = 0.50 + (sp.wx - camX) * (FOCAL / dz);
       const heightFrac = sp.baseH * projScale;
       const blurPx = sp.blur * Math.min(1.6, Math.max(0.75, projScale)) * blurScale;
-      const bri = clamp(sp.bri / Math.max(0.5, silMul), 0.16, 1.0);
+      const bri = clamp(sp.bri / Math.max(0.5, silMul), 0.18, 1.0);
       const img = loadImage(c[sp.field] || (root + sp.file));
       drawSpectator(ctx, w, h, img, screenX, sp.by, heightFrac, blurPx, bri, layers[sp.id], capture, sp.id, sp.label);
     }
 
-    // 3. Sequences 2 & 3: Distressed Frame + Lavinia Warren -> L-to-R wipe reveals General Tom Thumb!
+    // 5. Curved Inward-Bowed Distressed Archive Board + Lavinia Warren -> L->R Tom Thumb reveal!
     if (revealOn) {
-      drawCoupleRevealCard(ctx, w, h, sec, frameImg, coupleImg, cScale, layers, capture);
+      drawCurvedBoard(ctx, w, h, sec, frameImg, coupleImg, cScale, boardCurve, layers, capture);
     }
 
-    // Grounding dusty vignette
-    const vg = ctx.createRadialGradient(w * 0.5, h * 0.44, w * 0.24, w * 0.5, h * 0.50, w * 0.84);
+    // 6. Hero Observer Bowler (grey-haired dark bowler `solo-brown.webp` gliding continuously R->L beside the board!)
+    const obsSpec = WORLD_CROWD[WORLD_CROWD.length - 1];
+    const obsImg = loadImage(c[obsSpec.field] || (root + obsSpec.file));
+    const obsX = evalPchip(OBS_T, OBS_X, sec);
+    const obsH = evalPchip(OBS_T, OBS_H, sec);
+    const obsBlur = mix(1.4, 2.2, smoother(span(sec, 3.6, 8.0))) * blurScale;
+    const obsBri = clamp(0.78 / Math.max(0.5, silMul), 0.32, 1.0);
+    drawSpectator(ctx, w, h, obsImg, obsX, 1.05, obsH, obsBlur, obsBri, layers[obsSpec.id], capture, obsSpec.id, obsSpec.label);
+
+    // Subtle grounding vignette
+    const vg = ctx.createRadialGradient(w * 0.5, h * 0.44, w * 0.28, w * 0.5, h * 0.50, w * 0.88);
     vg.addColorStop(0, 'rgba(0,0,0,0)');
-    vg.addColorStop(1, 'rgba(12, 8, 10, 0.46)');
+    vg.addColorStop(1, 'rgba(12, 8, 10, 0.34)');
     ctx.fillStyle = vg;
     ctx.fillRect(0, 0, w, h);
 
-    // 4. Floating warm embers + subtle 35mm film grain
+    // 7. Opening crimson-gold optical film-burn flash (REF 31:51.90 +0.00s -> +0.42s)
+    if (sec < 0.45) {
+      const fp = 1 - smoother(span(sec, 0.0, 0.42));
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const fg = ctx.createRadialGradient(w * 0.28, h * 0.72, w * 0.02, w * 0.42, h * 0.62, w * 0.82);
+      fg.addColorStop(0.0, `rgba(255, 252, 232, ${(0.95 * fp).toFixed(3)})`);
+      fg.addColorStop(0.32, `rgba(255, 112, 36, ${(0.78 * fp).toFixed(3)})`);
+      fg.addColorStop(0.70, `rgba(220, 28, 18, ${(0.55 * fp).toFixed(3)})`);
+      fg.addColorStop(1.0, 'rgba(180, 12, 12, 0)');
+      ctx.fillStyle = fg;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
+
+    // 8. Floating warm embers + subtle 35mm film grain
     drawEmbers(ctx, w, h, sec, embersAmt, capture);
     if (grainAmt > 0.02) {
       const gr = ensureGrain();
       ctx.save();
-      ctx.globalAlpha = 0.085 * grainAmt;
+      ctx.globalAlpha = 0.075 * grainAmt;
       const ox = Math.floor((sec * 24) % 7) * 19;
       const oy = Math.floor((sec * 24) % 5) * 23;
       const pat = ctx.createPattern(gr, 'repeat');
