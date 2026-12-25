@@ -1159,8 +1159,48 @@
       pop.style.top = `${py}px`;
     }
 
+    const classifyImpactVariant = hit => {
+      if (!hit) return 'media';
+      if (hit.kind === 'text' || /year|title|headline|caption|quote|label|text|subtitle|heading/i.test(hit.id || '')) return 'text';
+      if (hit.kind === 'shape' || /border|accent|bar|sweep|veil|flare|streak|frame|iris|eye-bar/i.test(hit.id || '')) return 'shape';
+      return 'media';
+    };
+    const showUniversalToolbarForHit = hit => {
+      if (id === 'bethel-origin-reveal') openBethelQuickEditor(hit);
+      if (hit && window.RegaarderContextualToolbar?.showForObject) {
+        window.RegaarderContextualToolbar.showForObject({
+          contextType: 'template',
+          objectKey: hit.id,
+          label: hit.name || hit.label || hit.id,
+          variant: classifyImpactVariant(hit),
+          anchorElement: root.impactSelection
+        });
+      } else if (!hit) {
+        window.RegaarderContextualToolbar?.hide?.();
+      }
+    };
+    window.selectImpactLayerById = layerId => {
+      const activeRoot = document.querySelector('#tpl-modal-preview-stage .motion-template-effect');
+      if (!activeRoot?.impactFrame?.length) return false;
+      const target = activeRoot.impactFrame.find(layer => layer.id === layerId);
+      if (!target) return false;
+      activeRoot.impactSelected = target.id;
+      const activeHost = activeRoot.parentElement;
+      const activeId = activeRoot.dataset.effect;
+      if (activeHost && activeId) step(activeHost, activeId, Number(activeRoot.dataset.time || 0));
+      if (activeId === 'bethel-origin-reveal' && activeRoot === root) openBethelQuickEditor(target);
+      window.RegaarderContextualToolbar?.showForObject?.({
+        contextType: 'template',
+        objectKey: target.id,
+        label: target.name || target.label || target.id,
+        variant: classifyImpactVariant(target),
+        anchorElement: activeRoot.impactSelection
+      });
+      return true;
+    };
+
     root.addEventListener('pointerdown', event => {
-      const canTap = window.topCustomizerState?.is3DMode || id === 'bethel-origin-reveal';
+      const canTap = !!(root.impactFrame?.length);
       if (!canTap || (event.target !== canvas && event.target !== handle) || event.button !== 0) return;
       const rect = canvas.getBoundingClientRect();
       const x = (event.clientX-rect.left)/rect.width*canvas.width;
@@ -1174,22 +1214,7 @@
             .sort((a, b) => (a.area - b.area) || (b.idx - a.idx))[0]?.layer;
       root.impactSelected = hit?.id;
       step(host,id,Number(root.dataset.time));
-      if (id === 'bethel-origin-reveal') {
-        openBethelQuickEditor(hit);
-        if (hit && window.RegaarderContextualToolbar?.showForObject) {
-          const isTxt = hit.id === 'year-1810' || hit.id === 'location-caption';
-          const isShape = ['card-border','red-x-accent','red-eye-bar','cow-sweep-fx','attic-veil'].includes(hit.id);
-          window.RegaarderContextualToolbar.showForObject({
-            contextType: 'template',
-            objectKey: hit.id,
-            label: hit.name || hit.label || hit.id,
-            variant: isTxt ? 'text' : (isShape ? 'shape' : 'media'),
-            anchorElement: root.impactSelection
-          });
-        } else if (!hit) {
-          window.RegaarderContextualToolbar?.hide?.();
-        }
-      }
+      showUniversalToolbarForHit(hit);
       if (!hit) return;
       event.stopImmediatePropagation();
       event.preventDefault();
@@ -1270,6 +1295,11 @@
   depthAdapters['color-impact'] = editorialLayerDepth;
   depthAdapters['background-handoff'] = editorialLayerDepth;
   depthAdapters['cinematic-parallax-reveal'] = editorialLayerDepth;
+  depthAdapters['carnival-archive-reveal'] = editorialLayerDepth;
+  depthAdapters['freak-show-circus-25d'] = editorialLayerDepth;
+  depthAdapters['freak-show-phoenix-rise'] = editorialLayerDepth;
+  depthAdapters['circus-bigtop-quote'] = editorialLayerDepth;
+  depthAdapters['bethel-origin-reveal'] = editorialLayerDepth;
 
   (window.RegaarderDepthAdapters ||= {}).flythrough = function (id) {
     const root = document.querySelector('#tpl-modal-preview-stage .motion-template-effect');
@@ -1311,7 +1341,7 @@
         canvas.style.background=c.sceneBackdrop==='Black preview'?'#000':'';
         const fly = window.EditorialFlythrough?.fields[id] && host.id === 'tpl-modal-preview-stage';
         if (fly && window.topCustomizerState?.isPlaying) root.flyCamera = null;
-        const impact = (id === 'color-impact' || id === 'background-handoff' || id === 'alpine-scale-story' || id === 'cinematic-parallax-reveal' || id === 'freak-show-phoenix-rise' || id === 'circus-bigtop-quote' || id === 'bethel-origin-reveal' || (id === 'freak-show-circus-25d' && c.freakScene === window.PhoenixRise?.scene)) && canvas.closest('#tpl-modal-preview-stage');
+        const impact = !fly && !!canvas.closest('#tpl-modal-preview-stage');
         if (impact) root.impactFrame = [];
         const frame = renderer(id).draw(ctx,canvas.width,canvas.height,root.motionTemplate,
           fly ? {...c, flyLayers:root.flyDragLayers || c.flyLayers, liveCamera: root.flyCamera, inspectZoom: root.flyZoom, selectedLayer: root.flySelected} : impact
@@ -1320,8 +1350,7 @@
         if (impact) {
           bindImpactSelection(root,canvas,host,id);
           const selected = root.impactFrame.find(layer => layer.id === root.impactSelected);
-          const showSel = !!(window.topCustomizerState?.is3DMode || id === 'bethel-origin-reveal');
-          root.impactSelection.hidden = !selected?.visible || !showSel;
+          root.impactSelection.hidden = !selected?.visible;
           if (selected) Object.assign(root.impactSelection.style,{
             left:(selected.x-selected.width/2)/canvas.width*100+'%',
             top:(selected.y-selected.height/2)/canvas.height*100+'%',

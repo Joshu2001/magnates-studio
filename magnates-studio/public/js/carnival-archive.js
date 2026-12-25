@@ -340,6 +340,26 @@
       paint();
       ctx.restore();
     };
+    const capture = typeof c.captureImpactLayer === 'function' ? c.captureImpactLayer : null;
+    const impactEdits = c.impactLayers || {};
+    const emitLayer = (layerId, label, kind, cx, cy, lw, lh, z = 0, extra = {}) => {
+      if (!capture || lw <= 1 || lh <= 1) return;
+      const edit = impactEdits[layerId] || {};
+      capture({
+        id: layerId, name: label, label, kind,
+        x: cx, y: cy, width: lw, height: lh, z,
+        visible: !edit.hidden,
+        editScale: edit.scale ?? 1,
+        ...extra
+      });
+    };
+    const applyLayerEdit = (layerId, cx, cy, lw, lh) => {
+      const edit = impactEdits[layerId] || {};
+      const sc = edit.scale ?? 1;
+      const dx = (edit.x || 0) * w;
+      const dy = (edit.y || 0) * h;
+      return { cx: cx + dx, cy: cy + dy, lw: lw * sc, lh: lh * sc, hidden: !!edit.hidden, sc, dx, dy };
+    };
 
     function audience(at) {
       const shot = (start,end) => ease((at-start)/(end-start));
@@ -358,14 +378,29 @@
       ctx.translate(w * screenX, h * screenY);
       ctx.scale(zoom, zoom);
       ctx.translate(-w * .5, -h * .5);
-      place('crowd-depth', 0, 0, w, h, cooling);
-      place('facade', w * .22, h * .215, w * .56, h * .54, pale * .24);
-      alpha(c.archiveGrade ?? .08, () => fill('#8c521b', w * .22, h * .215, w * .56, h * .54));
+      const toScreen = (wx, wy, ww, wh) => ({
+        cx: w * screenX + (wx + ww * 0.5 - w * 0.5) * zoom,
+        cy: h * screenY + (wy + wh * 0.5 - h * 0.5) * zoom,
+        lw: ww * zoom, lh: wh * zoom
+      });
+      if (!impactEdits['crowd-depth']?.hidden) place('crowd-depth', 0, 0, w, h, cooling);
+      {
+        const fe = applyLayerEdit('facade', w * .5, h * .485, w * .56, h * .54);
+        if (!fe.hidden) {
+          place('facade', fe.cx - fe.lw / 2, fe.cy - fe.lh / 2, fe.lw, fe.lh, pale * .24);
+          alpha(c.archiveGrade ?? .08, () => fill('#8c521b', fe.cx - fe.lw / 2, fe.cy - fe.lh / 2, fe.lw, fe.lh));
+        }
+        const s = toScreen(fe.cx - fe.lw / 2, fe.cy - fe.lh / 2, fe.lw, fe.lh);
+        emitLayer('facade', 'Carnival Façade', 'media', s.cx, s.cy, s.lw, s.lh, 1);
+      }
       const hero = images.ringmaster;
       if (hero?.naturalWidth) {
         const height = h * ((c.archiveHeroEndScale ?? 50) / 100);
         const width = height * hero.naturalWidth / hero.naturalHeight;
-        place('ringmaster', w * .5 - width / 2, h * ((c.archiveHeroEndY ?? 28) / 100), width, height, pale * .42);
+        const re = applyLayerEdit('ringmaster', w * .5, h * ((c.archiveHeroEndY ?? 28) / 100) + height * 0.5, width, height);
+        if (!re.hidden) place('ringmaster', re.cx - re.lw / 2, re.cy - re.lh / 2, re.lw, re.lh, pale * .42);
+        const s = toScreen(re.cx - re.lw / 2, re.cy - re.lh / 2, re.lw, re.lh);
+        emitLayer('ringmaster', 'Ringmaster', 'media', s.cx, s.cy, s.lw, s.lh, 2, { worldScale: zoom });
       }
       ctx.filter = 'none';
       for (let i = 0; i < 4; i++) {
@@ -413,10 +448,11 @@
             const visible = at < 2.55 ? 1 : at < 3.05 ? 2 : words.length;
             const condense = c.archiveTitleCondense ?? .86;
             const ty = h * mix((c.archiveTitleStartY ?? 57) / 100, (c.archiveTitleEndY ?? 57) / 100, pull);
-            alpha(titleAlpha, () => {
+            const te = applyLayerEdit('headline', w * .5, ty, w * .44, h * .07);
+            if (!te.hidden) alpha(titleAlpha, () => {
               ctx.save();
-              ctx.translate(w * .5, ty);
-              ctx.scale(condense, 1.18);
+              ctx.translate(te.cx, te.cy);
+              ctx.scale(condense * te.sc, 1.18 * te.sc);
               ctx.font = `900 ${h * .050}px "Times New Roman", Georgia, serif`;
               ctx.textBaseline = 'middle';
               ctx.textAlign = 'left';
@@ -480,6 +516,11 @@
                 fill(beam, 0, browY - h * .0022, w, h * .0044);
               });
             }
+            const te2 = applyLayerEdit('headline', w * .5, ty, w * .44, h * .07);
+            emitLayer('headline', 'Headline', 'text',
+              w * screenX + (te2.cx - w * 0.5) * zoom,
+              h * screenY + (te2.cy - h * 0.5) * zoom,
+              te2.lw * zoom, te2.lh * zoom, titleZ, { worldScale: zoom });
           }
         });
       }
@@ -489,22 +530,25 @@
         if (!proj || proj.opacity <= 0.002) return;
         const person = images[proj.key];
         if (!person?.naturalWidth) return;
+        const spLabel = spec[1] || proj.id;
         renderQueue.push({
           z: proj.z,
           order: idx,
           paint: () => {
             const height = h * proj.hNorm;
             const width = height * person.naturalWidth / person.naturalHeight;
-            const x = w * proj.xNorm;
-            const y = h * proj.yTopNorm;
-            ctx.save();
-            if (proj.blurPx > 0.35) {
-              ctx.filter = `blur(${(proj.blurPx * (h / 720)).toFixed(2)}px)`;
+            const se = applyLayerEdit(proj.id, w * proj.xNorm, h * proj.yTopNorm + height * 0.5, width, height);
+            if (!se.hidden) {
+              ctx.save();
+              if (proj.blurPx > 0.35) {
+                ctx.filter = `blur(${(proj.blurPx * (h / 720)).toFixed(2)}px)`;
+              }
+              ctx.translate(se.cx, se.cy - se.lh * 0.5);
+              if (proj.mirror) ctx.scale(-1, 1);
+              alpha(proj.opacity, () => place(proj.key, -se.lw / 2, 0, se.lw, se.lh, cooling));
+              ctx.restore();
             }
-            ctx.translate(x, y);
-            if (proj.mirror) ctx.scale(-1, 1);
-            alpha(proj.opacity, () => place(proj.key, -width / 2, 0, width, height, cooling));
-            ctx.restore();
+            emitLayer(proj.id, spLabel, 'media', se.cx, se.cy, se.lw, se.lh, proj.z);
           }
         });
       });
@@ -597,10 +641,16 @@
       const zoom = evalPchip(EYE_SCALE_KEYS, t);
       const ctrY = evalPchip(EYE_CY_KEYS, t);
       ctx.save();
-      ctx.translate(w * 0.5, h * ctrY);
-      ctx.scale(zoom, zoom);
+      const pe = applyLayerEdit('face-cool', w * 0.5, h * 0.5, w, h);
+      ctx.translate(w * 0.5 + pe.dx, h * ctrY + pe.dy);
+      ctx.scale(zoom * pe.sc, zoom * pe.sc);
       ctx.translate(-w * 0.5, -h * 0.5);
-      place('face-cool', 0, 0, w, h);
+      if (!pe.hidden) place('face-cool', 0, 0, w, h);
+      emitLayer('face-cool', 'Closing Portrait', 'media', w * 0.5 + pe.dx, h * ctrY + pe.dy, w * zoom * pe.sc, h * zoom * pe.sc, 10, { worldScale: zoom });
+      if (red > 0.02) {
+        emitLayer('iris-eyes', 'Glowing Eyes', 'shape', w * 0.5 + pe.dx, h * (ctrY - 0.03 * zoom * pe.sc) + pe.dy, w * 0.44 * zoom * pe.sc, h * 0.16 * zoom * pe.sc, 12, { worldScale: zoom });
+      }
+      if (!impactEdits['iris-eyes']?.hidden) {
       if (c.archiveEyeTint !== 'Custom tint') {
         alpha(red, () => {
           place('iris-left', 0, 0, w, h);
@@ -624,6 +674,7 @@
         ctx.globalCompositeOperation = 'color';
         ctx.globalAlpha = red;
         ctx.drawImage(eyes, 0, 0);
+      }
       }
       ctx.restore();
     }
@@ -690,16 +741,27 @@
 
         // Print 0: Settled crowd photograph pulling back smoothly from REF 19.0s curved frame into table
         const crowdEase = 1 - Math.pow(1 - shrink, 2.0);
-        alpha(1 - phase(10.85, 11.45), () => print(
-          'crowd',
-          .5,
-          mix(.50, .50, crowdEase),
-          mix(.87, .49, crowdEase),
-          mix(.82, .48, crowdEase),
-          (c.archiveTilt ?? -1.5) * crowdEase,
-          .031 * border,
-          0.66 * border * (1 - crowdEase * 0.85)
-        ));
+        const tbScreen = (wx, wy, ww, wh) => ({
+          cx: w * 0.5 + (wx - w * 0.5) * tbZoom,
+          cy: h * tbCtrY + (wy - h * 0.5) * tbZoom,
+          lw: ww * tbZoom, lh: wh * tbZoom
+        });
+        const cardNames = {
+          'crowd-print': 'Crowd Photograph',
+          'mermaid': 'Mermaid Photograph',
+          'bearded-man': 'Bearded Man Photograph',
+          'aged-161': 'Aged 161 Years Photograph'
+        };
+        if (t < 11.45) {
+          const cw = mix(.87, .49, crowdEase), ch = mix(.82, .48, crowdEase);
+          const ce = applyLayerEdit('crowd-print', w * .5, h * .5, w * cw, h * ch);
+          if (!ce.hidden) alpha(1 - phase(10.85, 11.45), () => print(
+            'crowd', ce.cx / w, ce.cy / h, ce.lw / w, ce.lh / h,
+            (c.archiveTilt ?? -1.5) * crowdEase, .031 * border, 0.66 * border * (1 - crowdEase * 0.85)
+          ));
+          const s = tbScreen(ce.cx, ce.cy, ce.lw, ce.lh);
+          emitLayer('crowd-print', cardNames['crowd-print'], 'media', s.cx, s.cy, s.lw, s.lh, 1, { worldScale: tbZoom });
+        }
 
         // Cards laid onto the rigged wooden table plane (calibrated directly to REF 20.0s, 21.0s, 22.8s, 24.5s)
         const spacing = c.archiveSpacing ?? .31;
@@ -711,16 +773,19 @@
         ];
         ctx.save();
         ctx.filter = 'brightness(0.86) contrast(1.04)';
-        for (const [key, start, settleStart, endX, endY, startW, startH, endW, endH, angle] of cards) {
-          if (t < start) continue;
+        cards.forEach(([key, start, settleStart, endX, endY, startW, startH, endW, endH, angle], idx) => {
+          if (t < start) return;
           const enter = ease((t - start) / .48);
           const settle = ease((t - settleStart) / .95);
           const cx = mix(key === 'mermaid' ? .41 : key === 'bearded-man' ? .40 : .485, endX, settle);
           const cy = mix(1.38, mix(key === 'mermaid' ? .72 : key === 'bearded-man' ? .55 : .52, endY, settle), enter);
           const cw = mix(startW, endW, settle);
           const ch = mix(startH, endH, settle);
-          print(key, cx, cy, cw, ch, angle * enter, .026);
-        }
+          const ke = applyLayerEdit(key, cx * w, cy * h, cw * w, ch * h);
+          if (!ke.hidden) print(key, ke.cx / w, ke.cy / h, ke.lw / w, ke.lh / h, angle * enter, .026);
+          const s = tbScreen(ke.cx, ke.cy, ke.lw, ke.lh);
+          emitLayer(key, cardNames[key] || key, 'media', s.cx, s.cy, s.lw, s.lh, 4 + idx, { worldScale: tbZoom });
+        });
         ctx.restore();
         ctx.restore();
       }

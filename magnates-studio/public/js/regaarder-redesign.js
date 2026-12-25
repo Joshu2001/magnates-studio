@@ -6524,6 +6524,21 @@
             HUMAN_OBJECT_CATALOG.n3d_prop_desk
           ];
         }
+        const liveImpactRoot = document.querySelector('#tpl-modal-preview-stage .motion-template-effect');
+        if (liveImpactRoot?.impactFrame?.length) {
+          return liveImpactRoot.impactFrame.map((layer) => {
+            const lid = layer.id || '';
+            const isTxt = layer.kind === 'text' || /year|title|headline|caption|quote|label|text|subtitle|heading/i.test(lid);
+            const isShape = layer.kind === 'shape' || /border|accent|bar|sweep|veil|flare|streak|frame|iris|eye-bar/i.test(lid);
+            const cat = HUMAN_OBJECT_CATALOG[lid.toLowerCase()];
+            return cat || {
+              id: lid,
+              name: humanizeLayerName(layer.name || layer.label || lid),
+              variant: isTxt ? 'text' : (isShape ? 'shape' : 'media'),
+              icon: isTxt ? LUCIDE_ICONS.type : (isShape ? LUCIDE_ICONS.layers : LUCIDE_ICONS.image)
+            };
+          });
+        }
         return [
           HUMAN_OBJECT_CATALOG.text,
           HUMAN_OBJECT_CATALOG.fg,
@@ -7586,6 +7601,8 @@
           closeAllPopovers();
           if (state.contextType === 'blueprint' && typeof window.selectMagnatesBPLayer === 'function') {
             window.selectMagnatesBPLayer(nextKey);
+          } else if (state.contextType === 'template' && typeof window.selectImpactLayerById === 'function' && window.selectImpactLayerById(nextKey)) {
+            return;
           } else if (state.contextType === 'template' && typeof window.selectTplStageTarget === 'function') {
             window.selectTplStageTarget(nextKey);
           } else {
