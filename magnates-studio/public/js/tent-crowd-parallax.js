@@ -42,46 +42,51 @@
   // =========================================================================
   const TENT_T  = [0.00, 0.30, 0.90, 1.35, 1.80, 2.25, 2.70, 3.15, 3.60, 4.30, 5.30, 6.30, 8.30, 11.40];
   const TENT_SC = [1.56, 1.54, 1.46, 1.38, 1.28, 1.18, 1.10, 1.06, 1.04, 1.04, 1.08, 1.12, 1.18, 1.24];
-  const TENT_AX = [0.028, 0.038, 0.068, 0.128, 0.228, 0.368, 0.508, 0.628, 0.720, 0.880, 0.980, 1.000, 1.000, 1.000];
-  const TENT_AY = [0.452, 0.452, 0.472, 0.492, 0.512, 0.522, 0.532, 0.532, 0.512, 0.420, 0.320, 0.260, 0.220, 0.200];
+  const TENT_AX = [0.028, 0.038, 0.068, 0.128, 0.228, 0.368, 0.508, 0.628, 0.72, 0.88, 0.98, 1.0, 1.0, 1.0];
+  const TENT_AY = [0.452, 0.452, 0.472, 0.492, 0.512, 0.522, 0.532, 0.532, 0.512, 0.42, 0.32, 0.26, 0.22, 0.2];
 
   // Person A: Opening LEFT tan-jacket rounded bowler (Image 3 left / full-body Image 7 left!)
   // Wide adult shoulders, stays near left-center 0.00s->1.80s, then accelerates off left edge.
-  const A_T  = [0.00, 0.30, 0.60, 0.90, 1.20, 1.50, 1.80, 2.10, 2.40, 2.70, 3.00, 3.30, 3.60];
-  const A_X  = [0.270, 0.272, 0.276, 0.283, 0.290, 0.293, 0.283, 0.259, 0.242, 0.187, 0.090, 0.025, -0.080];
-  const A_Y  = [0.454, 0.453, 0.459, 0.466, 0.471, 0.468, 0.475, 0.460, 0.466, 0.495, 0.540, 0.550, 0.560];
-  const A_H  = [0.815, 0.805, 0.785, 0.760, 0.713, 0.661, 0.595, 0.575, 0.545, 0.536, 0.540, 0.520, 0.500];
+  const A_T  = [0.0, 0.6, 1.2, 1.8, 2.2, 2.6, 3.0, 3.5];
+  const A_X  = [0.27, 0.27, 0.26, 0.24, 0.21, 0.15, 0.08, -0.06];
+  const A_Y  = [0.45, 0.45, 0.46, 0.47, 0.48, 0.49, 0.5, 0.51];
+  const A_H  = [0.76, 0.74, 0.72, 0.68, 0.64, 0.6, 0.56, 0.54];
 
   // Person B: Opening RIGHT wide-brim grey-hair dark coat (Image 3 right!)
   // Starts wide & blurred at right edge, glides steadily LEFT behind Person C!
-  const B_T  = [0.00, 0.30, 0.60, 0.90, 1.20, 1.50, 1.80, 2.10, 2.40, 2.70, 3.00, 3.30, 3.60];
-  const B_X  = [0.914, 0.893, 0.870, 0.842, 0.803, 0.763, 0.723, 0.648, 0.580, 0.544, 0.520, 0.466, 0.404];
-  const B_Y  = [0.526, 0.543, 0.556, 0.569, 0.569, 0.568, 0.566, 0.543, 0.518, 0.513, 0.511, 0.521, 0.531];
-  const B_H  = [0.752, 0.749, 0.759, 0.745, 0.667, 0.620, 0.653, 0.577, 0.571, 0.544, 0.490, 0.480, 0.470];
+  const B_T  = [0.0, 0.6, 1.2, 1.8, 2.2, 2.6, 3.0, 3.5, 4.0, 4.5];
+  const B_X  = [0.9, 0.86, 0.78, 0.64, 0.5, 0.36, 0.26, 0.21, 0.15, 0.04];
+  const B_Y  = [0.49, 0.49, 0.49, 0.49, 0.49, 0.49, 0.49, 0.48, 0.48, 0.48];
+  const B_H  = [0.68, 0.66, 0.64, 0.62, 0.58, 0.56, 0.54, 0.52, 0.5, 0.48];
 
   // Person C: BIG dark foreground bowler sweeping IN from RIGHT edge at +1.35s (Image 4 & Image 5 red arrow RIGHT!)
-  const C_T  = [1.10, 1.35, 1.50, 1.65, 1.80, 1.95, 2.10, 2.25, 2.40, 2.55, 2.70, 2.85, 3.00, 3.15, 3.30, 3.60, 4.10];
-  const C_X  = [1.330, 1.100, 1.030, 0.990, 0.928, 0.865, 0.800, 0.747, 0.688, 0.638, 0.584, 0.523, 0.443, 0.347, 0.250, 0.110, -0.140];
-  const C_Y  = [0.364, 0.334, 0.293, 0.231, 0.237, 0.273, 0.314, 0.367, 0.416, 0.465, 0.487, 0.504, 0.519, 0.526, 0.528, 0.539, 0.549];
-  const C_H  = [1.817, 1.877, 1.960, 2.029, 1.961, 1.840, 1.719, 1.662, 1.637, 1.632, 1.561, 1.510, 1.482, 1.460, 1.437, 1.415, 1.395];
+  const C_T  = [1.1, 1.45, 1.8, 2.2, 2.6, 3.0, 3.5, 4.0, 4.5, 5.1];
+  const C_X  = [1.26, 1.04, 0.9, 0.72, 0.59, 0.49, 0.38, 0.29, 0.14, -0.14];
+  const C_Y  = [0.34, 0.34, 0.34, 0.34, 0.38, 0.41, 0.41, 0.39, 0.39, 0.4];
+  const C_H  = [1.8, 1.84, 1.86, 1.84, 1.76, 1.68, 1.68, 1.72, 1.72, 1.68];
 
   // Person D: Concurrent LEFT-edge dark foreground bowler (Image 5 red arrow LEFT!)
-  const D_T  = [1.30, 1.55, 1.80, 2.10, 2.40, 2.70, 3.00, 3.30, 3.60, 4.10];
-  const D_X  = [-0.220, -0.147, -0.116, -0.044, 0.053, 0.105, 0.110, 0.090, 0.080, -0.080];
-  const D_Y  = [0.360, 0.373, 0.398, 0.406, 0.424, 0.440, 0.459, 0.449, 0.454, 0.464];
-  const D_H  = [1.560, 1.548, 1.527, 1.495, 1.460, 1.420, 1.400, 1.400, 1.380, 1.360];
+  const D_T  = [1.4, 1.8, 2.2, 2.6, 3.0, 3.5, 4.0, 4.5];
+  const D_X  = [-0.18, -0.06, 0.04, 0.09, 0.1, 0.04, -0.02, -0.16];
+  const D_Y  = [0.34, 0.34, 0.34, 0.34, 0.35, 0.35, 0.36, 0.36];
+  const D_H  = [1.66, 1.68, 1.68, 1.68, 1.66, 1.64, 1.62, 1.6];
 
   // Person E: Smaller distant grey bowler peeking behind Person C (+2.25s -> +3.60s)
-  const E_T  = [2.05, 2.25, 2.55, 2.85, 3.15, 3.45, 3.90];
-  const E_X  = [1.010, 0.835, 0.795, 0.711, 0.693, 0.730, 0.640];
-  const E_Y  = [0.513, 0.530, 0.590, 0.588, 0.610, 0.641, 0.651];
-  const E_H  = [0.578, 0.548, 0.450, 0.440, 0.410, 0.371, 0.361];
+  const E_T  = [2.2, 2.6, 3.0, 3.5, 4.0, 4.5, 5.1];
+  const E_X  = [0.94, 0.8, 0.69, 0.57, 0.49, 0.37, 0.18];
+  const E_Y  = [0.49, 0.49, 0.5, 0.5, 0.49, 0.48, 0.48];
+  const E_H  = [0.56, 0.56, 0.56, 0.55, 0.54, 0.53, 0.52];
 
   // Person F: Far-right sharp bowler entering at +2.70s (becomes Hero Observer beside Lavinia's board!)
-  const F_T  = [2.55, 2.85, 3.15, 3.45, 3.60, 4.30, 4.90, 5.30, 5.90, 6.30, 6.90, 7.70, 8.30, 8.70, 9.30, 11.40];
-  const F_X  = [1.140, 0.992, 0.916, 0.840, 0.700, 0.560, 0.370, 0.290, 0.180, 0.130, 0.090, 0.040, 0.010, -0.020, -0.100, -0.280];
-  const F_Y  = [0.470, 0.495, 0.491, 0.467, 0.437, 0.340, 0.280, 0.250, 0.240, 0.230, 0.220, 0.210, 0.200, 0.200, 0.190, 0.180];
-  const F_H  = [1.420, 1.481, 1.429, 1.325, 1.365, 1.560, 1.660, 1.720, 1.740, 1.760, 1.780, 1.800, 1.820, 1.820, 1.840, 1.860];
+  const F_T  = [2.45, 3.0, 3.5, 4.0, 4.5, 5.15, 5.8, 6.3, 7.2, 8.3, 9.2];
+  const F_X  = [1.14, 0.94, 0.8, 0.68, 0.54, 0.28, 0.18, 0.12, 0.06, 0.0, -0.14];
+  const F_Y  = [0.36, 0.36, 0.36, 0.36, 0.34, 0.28, 0.25, 0.24, 0.22, 0.21, 0.2];
+  const F_H  = [1.84, 1.88, 1.92, 1.94, 1.94, 1.94, 1.94, 1.94, 1.94, 1.94, 1.94];
+
+  const G_T  = [3.20, 3.60, 4.00, 4.50, 5.00];
+  const G_X  = [1.14, 1.00, 0.86, 0.74, 0.58];
+  const G_Y  = [0.48, 0.48, 0.48, 0.48, 0.48];
+  const G_H  = [0.58, 0.58, 0.58, 0.58, 0.58];
 
   // OpenCV-measured distressed archive board bounds (v11: locked to exact 50/50 overlap across all 8 beats!):
   const BOARD_T     = [4.30, 4.90, 5.30, 5.90, 6.30, 6.90, 7.70, 8.30, 8.70, 9.30, 10.30, 11.40];
@@ -412,13 +417,13 @@
   }
 
   // Restored clean distressed archival frame (v8 style: flat gentle tilt, passes right over blue tent!)
-  const CARD_T  = [4.35, 4.90, 5.65, 6.30, 7.60, 8.65, 9.40, 10.30, 11.40];
-  const CARD_CX = [1.56, 1.22, 0.96, 0.78, 0.64, 0.56, 0.52, 0.50, 0.49];
-  const CARD_CY = [0.56, 0.56, 0.56, 0.56, 0.56, 0.55, 0.54, 0.54, 0.53];
-  const CARD_SC = [0.96, 0.98, 1.00, 1.02, 1.04, 1.06, 1.08, 1.12, 1.16];
+  const CARD_T  = [4.15, 4.5, 5.15, 5.8, 6.3, 7.6, 8.65, 9.4, 10.3, 11.4];
+  const CARD_CX = [1.46, 1.18, 0.9, 0.72, 0.64, 0.56, 0.52, 0.5, 0.49, 0.48];
+  const CARD_CY = [0.56, 0.56, 0.56, 0.56, 0.56, 0.55, 0.54, 0.54, 0.53, 0.53];
+  const CARD_SC = [0.92, 0.94, 0.96, 0.98, 1.0, 1.02, 1.04, 1.08, 1.12, 1.16];
 
   function drawCoupleRevealCard(ctx, w, h, sec, frameImg, coupleImg, cScale, layers, capture) {
-    if (sec < 4.35 || (!ready(frameImg) && !ready(coupleImg))) return;
+    if (sec < 4.15 || (!ready(frameImg) && !ready(coupleImg))) return;
     const fL = layers['vintage-frame'] || {};
     const cL = layers['couple-portrait'] || {};
     if (fL.hidden && cL.hidden) return;
@@ -427,7 +432,7 @@
     const cy = h * evalPchip(CARD_T, CARD_CY, sec) + Number(fL.y || 0) * h;
     const sc = evalPchip(CARD_T, CARD_SC, sec) * Number(fL.scale ?? 1);
 
-    const fw = w * 0.90 * sc;
+    const fw = w * 0.80 * sc;
     const fh = h * 0.86 * sc;
     const angle = -0.020 * (1 - smoother(span(sec, 8.6, 11.4)) * 0.5);
 
@@ -481,7 +486,7 @@
 
       const ch = fh * 0.98 * cScale * Number(cL.scale ?? 1);
       const cw = ch * (coupleImg.naturalWidth / Math.max(1, coupleImg.naturalHeight));
-      const cOffX = -cw * 0.50 + Number(cL.x || 0) * w;
+      const cOffX = -cw * 0.54 + Number(cL.x || 0) * w;
       const cOffY = -fh * 0.46 + Number(cL.y || 0) * h;
       const revealEdgeX = cOffX + cw * clipFrac;
 
@@ -661,7 +666,7 @@
     const silBri = (base) => clamp(base / Math.max(0.5, silMul), 0.16, 1.0);
 
     // Distant grey bowler E peeking in behind C (+2.05s -> +3.90s)
-    if (sec >= 2.00 && sec <= 4.30) {
+    if (sec >= 2.20 && sec <= 5.15) {
       const ex = evalPchip(E_T, E_X, sec);
       const ey = evalPchip(E_T, E_Y, sec);
       const eh = evalPchip(E_T, E_H, sec);
@@ -669,7 +674,7 @@
     }
 
     // Opening Pair B (right wide-brim grey-hair bowler — Image 3 right!)
-    if (sec <= 3.85) {
+    if (sec <= 4.55) {
       const bx = 0.50 + (evalPchip(B_T, B_X, sec) - 0.50) * mix(1, driftMul, 0.35);
       const by = evalPchip(B_T, B_Y, sec);
       const bh = evalPchip(B_T, B_H, sec);
@@ -677,7 +682,7 @@
     }
 
     // Opening Pair A (left tan-jacket rounded bowler — Image 3 left OR full-body Image 7 left!)
-    if (sec <= 3.85) {
+    if (sec <= 3.55) {
       const ax = 0.50 + (evalPchip(A_T, A_X, sec) - 0.50) * mix(1, driftMul, 0.35);
       const ay = evalPchip(A_T, A_Y, sec);
       const ah = evalPchip(A_T, A_H, sec) * (useFullLeft ? 2.25 : 1.0);
@@ -685,7 +690,7 @@
     }
 
     // Concurrent LEFT entrance D (curly-hair dark overcoat from Image 6 right!)
-    if (sec >= 1.28 && sec <= 4.30) {
+    if (sec >= 1.38 && sec <= 4.55) {
       const dx = evalPchip(D_T, D_X, sec);
       const dy = evalPchip(D_T, D_Y, sec);
       const dh = evalPchip(D_T, D_H, sec);
@@ -693,11 +698,23 @@
     }
 
     // BIG RIGHT sweeping foreground bowler C (enters RIGHT at +1.35s — Image 4 & Image 5 red arrow RIGHT!)
-    if (sec >= 1.08 && sec <= 4.30) {
+    if (sec >= 1.08 && sec <= 5.15) {
       const cxp = evalPchip(C_T, C_X, sec);
       const cyp = evalPchip(C_T, C_Y, sec);
       const chp = evalPchip(C_T, C_H, sec);
       drawByCrown(ctx, w, h, imgC, cxp, cyp, chp, 0.012, 4.2 * blurScale, silBri(0.59), layers['sweep-right'], capture, 'sweep-right', 'Right Sweep Bowler');
+    }
+
+    // Far-right faded pale silhouette G (Arrow 6 — closes far-right gap at 3.50s->4.50s!)
+    if (sec >= 3.18 && sec <= 5.05) {
+      const imgG = loadImage(c.tcpFgLeftMan || (root + 'fg-left-man.webp'));
+      const gxp = evalPchip(G_T, G_X, sec);
+      const gyp = evalPchip(G_T, G_Y, sec);
+      const ghp = evalPchip(G_T, G_H, sec);
+      ctx.save();
+      ctx.globalAlpha = 0.62 * (1 - smoother(span(sec, 4.45, 5.00)));
+      drawByCrown(ctx, w, h, imgG, gxp, gyp, ghp, 0.02, 3.6 * blurScale, silBri(0.84), layers['fg-right-fade'], capture, 'fg-right-fade', 'Far-Right Faded Bowler');
+      ctx.restore();
     }
 
     // 4. Curved Inward-Bowed Distressed Archive Board + Lavinia Warren -> L->R Tom Thumb reveal!
@@ -706,7 +723,7 @@
     }
 
     // 5. Far-right bowler F entering at +2.55s -> becomes Hero Observer beside Lavinia's board!
-    if (sec >= 2.52 && sec <= 10.20) {
+    if (sec >= 2.42 && sec <= 9.25) {
       const fxp = evalPchip(F_T, F_X, sec);
       const fyp = evalPchip(F_T, F_Y, sec);
       const fhp = evalPchip(F_T, F_H, sec);
