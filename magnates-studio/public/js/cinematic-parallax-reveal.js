@@ -296,7 +296,12 @@
   const BG_PULLBACK_KEYS = [[0.0, 1.74], [0.5, 1.74], [0.8, 1.62], [1.0, 1.49], [1.2, 1.36], [1.5, 1.24], [2.1, 1.18], [2.5, 1.14], [3.0, 1.07], [3.5, 1.03], [4.0, 1.00], [5.0, 1.00]];
   const FG_SCALE_KEYS = [[0.7, 1.88], [0.95, 1.76], [1.2, 1.56], [1.5, 1.38], [1.8, 1.24], [2.2, 1.12], [2.8, 1.05], [3.5, 1.015], [4.0, 1.00], [5.0, 1.00]];
   const OUT_OCCL_KEYS = [[5.00, 0.00], [5.16, 0.03], [5.24, 0.06], [5.32, 0.12], [5.40, 0.20], [5.48, 0.31], [5.56, 0.52], [5.64, 0.70], [5.72, 0.93], [5.80, 1.00]];
-  const IN_LIT_KEYS = [[5.98, 0.00], [6.08, 0.10], [6.16, 0.30], [6.24, 0.42], [6.32, 0.56], [6.40, 0.71], [6.56, 0.80], [6.72, 0.90], [6.88, 1.00]];
+  const IN_LIT_KEYS = [[5.98, 0.00], [6.08, 0.11], [6.16, 0.32], [6.24, 0.44], [6.32, 0.72], [6.48, 0.72], [6.56, 0.79], [6.72, 0.88], [6.88, 0.93], [7.12, 0.975], [7.28, 1.00]];
+  // Independent 2-layer elevation curves measured from Freak Show Billionaire (34.45s..36.25s)
+  const MTN_FG_DY_KEYS = [[5.98, -0.92], [6.15, -0.56], [6.25, -0.44], [6.35, -0.31], [6.45, -0.22], [6.56, -0.13], [6.72, -0.05], [6.88, -0.02], [7.04, 0.00], [7.44, 0.028], [7.72, 0.058]];
+  const MTN_SKY_DY_KEYS = [[5.98, -0.26], [6.25, -0.12], [6.50, -0.03], [6.72, 0.00], [7.20, -0.018], [7.72, -0.042]];
+  const MTN_FG_SCALE_KEYS = [[5.98, 1.02], [6.45, 1.04], [6.72, 1.07], [7.04, 1.11], [7.44, 1.17], [7.72, 1.25]];
+  const MTN_SKY_SCALE_KEYS = [[5.98, 1.14], [6.55, 1.11], [7.04, 1.08], [7.72, 1.02]];
   const parseHex = (hex, fb = [22, 18, 13]) => {
     if (typeof hex !== 'string' || !/^#[0-9a-f]{6}$/i.test(hex)) return fb;
     return [1, 3, 5].map(offset => parseInt(hex.slice(offset, offset + 2), 16));
@@ -876,13 +881,16 @@
       // while a solid-cored feathered dark occlusion skirt clears off the bottom edge!
       const useConnectedRig = (c.cprMountainRig || 'Connected man & rocks (2-layer)') !== 'Legacy separate layers (3-layer)';
       const enterProg = inRevealFront;
-      const skyDy = -h * (useConnectedRig ? 0.28 : 0.36) * (1 - enterProg);
-      const rockDyBase = -h * (useConnectedRig ? 0.42 : 0.54) * (1 - enterProg);
-      const manDyBase = -h * (useConnectedRig ? 0.42 : 0.58) * (1 - enterProg);
-      const mProg = phase(transStart + 1.15, 8.20);
       const mPar = c.cprMtnParallax ?? 1.0;
+      const mProg = phase(transStart + 1.15, 8.20);
+      // True 2.5D counter-elevation: foreground man+rocks plunge down (-92% -> 0% -> +5.8%) & push IN (1.02x -> 1.25x),
+      // while golden sky settles early and subtly pulls BACK & elevates upward (-4.2%, 1.14x -> 1.02x)!
+      const skyDy = h * evalPchip(MTN_SKY_DY_KEYS, tOut) * mix(0.65, 1.25, clamp(mPar * 0.5));
+      const rockDyBase = h * evalPchip(MTN_FG_DY_KEYS, tOut);
+      const manDyBase = useConnectedRig ? rockDyBase : rockDyBase - h * 0.03 * (1 - enterProg);
+      const skyScale = mix(1.06, evalPchip(MTN_SKY_SCALE_KEYS, tOut), clamp(mPar));
 
-      // 1. Mountain Sky & Valley Background (Layer 1 — slower parallax)
+      // 1. Mountain Sky & Valley Background (Layer 1 — slower parallax & subtle counter-elevation)
       const bgKey = useConnectedRig ? 'mountain-sunset' : 'mountain-background';
       const mBri = Math.round((c.cprMtnBrightness ?? (useConnectedRig ? 1.12 : 1.54)) * 100);
       const mSep = Math.round(c.cprMtnSepia ?? (useConnectedRig ? 10 : 52));
@@ -890,8 +898,39 @@
       ctx.save();
       ctx.globalAlpha = phase(5.96, 6.18);
       ctx.filter = `sepia(${mSep}%) saturate(${mSat}%) brightness(${mBri}%) contrast(${sceneCon}%)`;
-      drawCover(ctx, images[bgKey], w, h, mix(1.03, 1.08 + 0.04 * mPar, mProg), 0, skyDy + mix(-h * 0.015, h * 0.015, mProg));
+      drawCover(ctx, images[bgKey], w, h, Math.max(1.04, skyScale), 0, skyDy);
       ctx.restore();
+
+      // Stage 1 Rear Fire Plumes (drawn BEHIND the rocky ledge & silhouette man, matching ORIG 7.40s..7.72s!)
+      const fireEnabledRear = c.cprStoryFire === 'On' || (c.cprStoryFire !== 'Off' && (!story || transitionStyle === 'Fire'));
+      const rearFireStart = (c.cprLightLeakStart ?? 7.38) - 0.14;
+      const rearFireAmt = fireEnabledRear ? (c.cprLightLeak ?? 1.18) * phase(rearFireStart, rearFireStart + 0.42) * (1 - phase(rearFireStart + 0.62, rearFireStart + 0.92)) : 0;
+      if (rearFireAmt > 0.01) {
+        const [fr, fg, fb] = parseHex(c.cprLeakColor || '#ffdf1a', [255, 223, 26]);
+        const [gr, gg, gb] = parseHex(c.cprLeakGlowColor || '#ff7b00', [255, 123, 0]);
+        const rearSprite = getFeatheredFire(images.fire, gr, gg, gb);
+        const riseP = phase(rearFireStart, rearFireStart + 0.55);
+        for (const side of [-1, 1]) {
+          const cx = w * (0.5 + side * mix(0.38, 0.24, riseP));
+          const cy = h * mix(0.92, 0.56, riseP);
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          ctx.globalAlpha = clamp(rearFireAmt * 0.92);
+          const rg = ctx.createRadialGradient(cx, cy, h * 0.02, cx, cy, w * 0.34);
+          rg.addColorStop(0, `rgba(255,250,210,0.95)`);
+          rg.addColorStop(0.35, `rgba(${fr},${fg},${fb},0.75)`);
+          rg.addColorStop(0.72, `rgba(${gr},${gg},${gb},0.35)`);
+          rg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = rg;
+          ctx.fillRect(cx - w * 0.4, cy - w * 0.4, w * 0.8, w * 0.8);
+          if (rearSprite) {
+            ctx.translate(cx, cy);
+            ctx.scale(side * 1.05, 1.05);
+            ctx.drawImage(rearSprite, -w * 0.38, -h * 0.42, w * 0.76, h * 0.84);
+          }
+          ctx.restore();
+        }
+      }
 
       const catMode = c.cprCathedral || 'Off';
       const catAlpha = clamp(c.cprCathedralOpacity ?? 0.42) * enterProg;
@@ -932,20 +971,39 @@
       // 3. Foreground Layer: Connected man + rocky ledge (2-layer default) OR legacy separate rocks + man (3-layer)
       if (useConnectedRig && images['summit-man-rocks']?.naturalWidth) {
         const fgBaseScale = (c.cprManScale ?? 0.86) / 0.86;
-        const fgScale = Math.max(1.04, fgBaseScale * mix(1.04, 1.22 + 0.08 * mPar, mProg));
-        const fgDy = rockDyBase + h * ((c.cprManY ?? -1) / 100) + mix(h * 0.01, h * 0.035, mProg);
+        const fgCurveScale = evalPchip(MTN_FG_SCALE_KEYS, tOut);
+        const fgScale = Math.max(1.04, fgBaseScale * mix(1.04, fgCurveScale, clamp(0.45 + 0.55 * mPar)));
+        // Anchor foreground horizontally centered, descending cleanly with rockDyBase (zero clipping!)
+        const imgFg = images['summit-man-rocks'];
+        const fitFg = Math.max(w / imgFg.naturalWidth, h / imgFg.naturalHeight) * fgScale;
+        const dwFg = imgFg.naturalWidth * fitFg;
+        const dhFg = imgFg.naturalHeight * fitFg;
+        const pxFg = (w - dwFg) * 0.5;
+        const pyFg = (h - dhFg) * 0.5 + rockDyBase + h * ((c.cprManY ?? -1) / 100);
         const chrom = (c.cprChromatic ?? 0.45) * enterProg;
         if (chrom > 0.05) {
           ctx.save();
           ctx.globalAlpha = 0.22 * chrom;
           ctx.filter = 'hue-rotate(150deg) saturate(210%)';
-          drawCover(ctx, images['summit-man-rocks'], w, h, fgScale, w * 0.0028 * chrom, fgDy);
+          ctx.drawImage(imgFg, pxFg + w * 0.0028 * chrom, pyFg, dwFg, dhFg);
           ctx.restore();
         }
         ctx.save();
         ctx.filter = `brightness(96%) contrast(${Math.round(sceneCon * 1.04)}%)`;
-        drawCover(ctx, images['summit-man-rocks'], w, h, fgScale, 0, fgDy);
+        ctx.drawImage(imgFg, pxFg, pyFg, dwFg, dhFg);
         ctx.restore();
+        // Solid-cored dark continuation apron directly beneath the descending rocky ledge so sky NEVER leaks under the rocks!
+        const rockBot = pyFg + dhFg;
+        if (rockBot < h) {
+          const [mR, mG, mB] = parseHex(c.cprMatteColor || '#13100d', [19, 16, 13]);
+          const lap = Math.max(8, h * 0.045);
+          const ap = ctx.createLinearGradient(0, Math.max(0, rockBot - lap), 0, rockBot + h * 0.03);
+          ap.addColorStop(0, `rgba(${mR},${mG},${mB},0)`);
+          ap.addColorStop(0.55, `rgba(${mR},${mG},${mB},0.96)`);
+          ap.addColorStop(1, `rgb(${mR},${mG},${mB})`);
+          ctx.fillStyle = ap;
+          ctx.fillRect(0, Math.max(0, rockBot - lap), w, h - Math.max(0, rockBot - lap));
+        }
       } else {
         const rockScale = mix(1.03, 1.18 + 0.08 * mPar, mProg);
         const rockDy = rockDyBase + mix(h * 0.015, h * 0.055, mProg);
@@ -972,14 +1030,15 @@
 
       // 4. Realistic Optical Anamorphic Lens Flare & Soft Emerald-Green Coat Doublet (measured directly from Freak Show Billionaire 35.50s)
       const flareStyle = c.cprFlareStyle || 'Anamorphic Classic';
-      const flareAmt = flareStyle === 'Off' ? 0 : (c.cprFlareIntensity ?? 0.88) * clamp(enterProg * 1.15);
+      const flareAmt = flareStyle === 'Off' ? 0 : (c.cprFlareIntensity ?? 0.88) * phase(6.22 + transShift, 6.52 + transShift);
       if (flareAmt > 0.01) {
         const streakHex = c.cprFlareColor || '#38e8ff';
         const ghostHex = c.cprFlareGhostColor || '#36eb96';
-        const fyOff = manDyBase;
+        // Track the descending man+rocks gently; lower cyan streak rides along the horizon cliff edge (72% -> 66.5%)
+        const fyOff = manDyBase * 0.45;
         const neckY = (c.cprFlareNeckY ?? 31.5) / 100;
         const ghostY = (c.cprFlareGhostY ?? 49.0) / 100;
-        const streakY = (c.cprFlareStreakY ?? 66.5) / 100;
+        const streakY = mix(0.72, (c.cprFlareStreakY ?? 66.5) / 100, phase(6.22 + transShift, 6.82 + transShift));
 
         if (flareStyle === 'Soft Halo Bloom') {
           drawOpticalEllipse(ctx, w * 0.50, h * neckY + fyOff, w * 0.14, h * 0.08, streakHex, flareAmt * 0.58, 0.55);
@@ -1012,20 +1071,20 @@
         ctx.restore();
       }
 
-      // Layered occlusion dark underside clearing smoothly off the bottom as the mountain descends (matches ORIG 6.08s..6.80s!)
-      if (inRevealFront < 0.99) {
+      // Layered occlusion dark underside clearing smoothly off the bottom (measured exact occBot 6.08s..7.28s!)
+      if (inRevealFront < 0.995) {
         const [mR, mG, mB] = parseHex(c.cprMatteColor || '#13100d', [19, 16, 13]);
-        const edgeY = h * clamp(inRevealFront + 0.02);
-        const feather = h * 0.14 * (c.cprMatteFeather ?? 1.25);
-        const skirt = ctx.createLinearGradient(0, Math.max(0, edgeY - feather), 0, Math.min(h, edgeY + feather * 0.55));
+        const edgeY = h * clamp(inRevealFront + 0.01);
+        const feather = h * 0.13 * (c.cprMatteFeather ?? 1.25);
+        const skirt = ctx.createLinearGradient(0, Math.max(0, edgeY - feather), 0, Math.min(h, edgeY + feather * 0.42));
         skirt.addColorStop(0, `rgba(${mR},${mG},${mB},0)`);
-        skirt.addColorStop(0.68, `rgba(${mR},${mG},${mB},0.94)`);
+        skirt.addColorStop(0.65, `rgba(${mR},${mG},${mB},0.94)`);
         skirt.addColorStop(1, `rgba(${mR},${mG},${mB},1)`);
         ctx.fillStyle = skirt;
         ctx.fillRect(0, Math.max(0, edgeY - feather), w, h - Math.max(0, edgeY - feather));
-        if (edgeY + feather * 0.55 < h) {
+        if (edgeY + feather * 0.42 < h) {
           ctx.fillStyle = `rgb(${mR},${mG},${mB})`;
-          ctx.fillRect(0, edgeY + feather * 0.55, w, h - (edgeY + feather * 0.55));
+          ctx.fillRect(0, edgeY + feather * 0.42, w, h - (edgeY + feather * 0.42));
         }
       }
 
@@ -1131,13 +1190,14 @@
     // =========================================================
     // PHOTOREALISTIC DUAL-SIDE MERGING FIREBALL EXPLOSION (t = 7.38s..9.00s)
     // =========================================================
+    // Stage 2 Foreground Fireball Explosion (meshes right behind Stage 1 rear flames, flashing bright at 7.72s..7.85s!)
     const fireTransition = transitionStyle === 'Fire';
-    const leakStart = fireTransition ? transStart + .1 : c.cprLightLeakStart ?? 7.38;
+    const leakStart = fireTransition ? transStart + .1 : (c.cprLightLeakStart ?? 7.38);
     const fireDuration = c.cprFireDuration ?? 1.62;
     const firePhase = (start, end) => phase(leakStart + start * fireDuration / 1.62, leakStart + end * fireDuration / 1.62);
     const fireFade = 1 - phase(leakStart + fireDuration, leakStart + fireDuration + .18);
     const fireEnabled = c.cprStoryFire === 'On' || (c.cprStoryFire !== 'Off' && (!story || fireTransition));
-    const leakAmt = fireEnabled ? (c.cprLightLeak ?? 1.12) * firePhase(0, .25) * fireFade : 0;
+    const leakAmt = fireEnabled ? (c.cprLightLeak ?? 1.18) * firePhase(0, .24) * fireFade : 0;
     if (leakAmt > 0.01) {
       const fCol = c.cprLeakColor || '#ffdf1a';
       const gCol = c.cprLeakGlowColor || '#ff7b00';
