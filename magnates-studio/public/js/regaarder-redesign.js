@@ -6782,11 +6782,12 @@
       left += state.dragOffsetX || 0;
       top += state.dragOffsetY || 0;
 
-      // Collision awareness against left rail and right inspector sidebar
-      const previewCol = document.getElementById('tpl-modal-preview-column');
+      // Collision awareness against left rail and right inspector sidebar (full-viewport when in fullscreen!)
+      const isFullscreen = !!document.fullscreenElement;
+      const previewCol = isFullscreen ? null : document.getElementById('tpl-modal-preview-column');
       const colRect = previewCol?.getBoundingClientRect();
-      const minLeft = Math.max(76, colRect ? colRect.left + 12 : stageRect.left + 8);
-      const maxRight = Math.min(window.innerWidth - 356, colRect ? colRect.right - 12 : stageRect.right - 8);
+      const minLeft = isFullscreen ? 12 : Math.max(76, colRect ? colRect.left + 12 : stageRect.left + 8);
+      const maxRight = isFullscreen ? (window.innerWidth - 12) : Math.min(window.innerWidth - 356, colRect ? colRect.right - 12 : stageRect.right - 8);
       const maxAvailW = Math.max(240, maxRight - minLeft);
       toolbarEl.style.maxWidth = `${Math.floor(maxAvailW)}px`;
       const effectiveW = Math.min(tbWidth, maxAvailW);
@@ -6796,12 +6797,24 @@
       if (left < minLeft) {
         left = minLeft;
       }
+      if (isFullscreen) {
+        top = Math.max(12, Math.min(window.innerHeight - tbHeight - 12, top));
+      }
 
       toolbarEl.style.left = `${Math.round(left)}px`;
       toolbarEl.style.top = `${Math.round(top)}px`;
 
       // Update pointer beak position so it points directly at the selected object's horizontal center
       const beakEl = toolbarEl.querySelector('.rg-ctx-pointer-beak');
+      if (tbRect && state.visible) {
+        const toggleBtn = document.getElementById('btn-toggle-3d-interactive-mode');
+        const toggleLbl = document.getElementById('label-3d-mode');
+        if (toggleBtn && toggleLbl && toggleBtn.getAttribute('aria-pressed') !== 'true') {
+          toggleBtn.setAttribute('aria-pressed', 'true');
+          toggleBtn.classList.add('active');
+          toggleLbl.textContent = 'Disable editing';
+        }
+      }
       if (beakEl) {
         const isDetached = Math.abs(state.dragOffsetX || 0) > 6 || Math.abs(state.dragOffsetY || 0) > 6;
         beakEl.style.display = isDetached ? 'none' : '';
@@ -8098,12 +8111,14 @@
       }
     });
 
-    // Keep contextual toolbar & selection frame visible when entering fullscreen preview mode
+    // Keep contextual toolbar, selection frame & quick editor visible when entering fullscreen preview mode
     document.addEventListener('fullscreenchange', () => {
       const fsEl = document.fullscreenElement;
       const host = fsEl || document.body;
       if (selectionFrameEl && selectionFrameEl.parentElement !== host) host.appendChild(selectionFrameEl);
       if (toolbarEl && toolbarEl.parentElement !== host) host.appendChild(toolbarEl);
+      const quickEd = document.getElementById('rg-bo-quick-editor');
+      if (quickEd && quickEd.parentElement !== host) host.appendChild(quickEd);
       if (state.visible) requestAnimationFrame(updatePosition);
     });
 
@@ -8313,6 +8328,9 @@
       document.addEventListener('click', (e) => {
         const stage = e.target.closest('#tpl-modal-preview-stage');
         if (!stage || e.target.closest('.rg-ed-root, .rg-ctx-toolbar, .rg-cta-dropdown, .rg-comment-pin-badge, .rg-stage-hud, button, input, select, a')) return;
+        // CRITICAL: Never let DOM-only click handler wipe out a live canvas impact-layer selection made on pointerdown!
+        const impRoot = e.target.closest('.motion-template-effect');
+        if (impRoot?.impactFrame?.length && impRoot.impactSelected) return;
         const picked = pickStageLayerAtPoint(stage, e.target, e.clientX, e.clientY);
         if (!picked || picked === stage || picked.dataset?.objectType === 'background') {
           toolbar.hide();

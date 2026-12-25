@@ -966,19 +966,20 @@
         'year-1810': { label: 'Year / Title', toggle: null, text: 'boYear', textDef: '1810', font: 'boYearFont', fontDef: 'Bethel Glow Script', size: ['boYearSize', 'Size', 0.4, 2.4, 0.05, 1.0], width: ['boYearThickness', 'Thickness', 0.4, 2.6, 0.05, 1.0], anim: 'boYearAnim', animDef: 'Write-On Pen', color: 'boYearColor', colorDef: '#fbe178', opacity: 'boYearOpacity', opacityDef: 1.0 },
         'location-caption': { label: 'Location Caption', toggle: null, text: 'boLocation', textDef: 'CONNECTICUT, BETHEL', font: 'boLocationFont', fontDef: 'Bethel Caption Brush', size: ['boLocationSize', 'Size', 0.4, 2.4, 0.05, 1.0], anim: 'boLocationAnim', animDef: 'Write-On Pen', color: 'boLocationColor', colorDef: '#fff5d6', opacity: 'boLocationOpacity', opacityDef: 1.0 },
         'card-border': { label: 'Card Frame Border', toggle: 'boBorderOn', color: 'boBorderColor', colorDef: '#fffdf6', opacity: 'boBorderOpacity', opacityDef: 0.94, width: ['boBorderWidth', 'Thickness', 0, 24, 0.5, 3.8], shape: 'boCardShape' },
-        'cow-field-card': { label: 'Cow Field Card', toggle: 'boCowCardOn', opacity: 'boCowCardOpacity', opacityDef: 1.0, shape: 'boCardShape' },
+        'cow-field-card': { label: 'Cow Field Card', toggle: 'boCowCardOn', color: 'boCowTint', colorDef: '#ffffff', opacity: 'boCowCardOpacity', opacityDef: 1.0, shape: 'boCardShape' },
         'cow-sweep-fx': { label: 'Sepia Brush Sweep', toggle: 'boSweepOn', color: 'boSweepColor', colorDef: '#181008', opacity: 'boSweepOpacity', opacityDef: 0.94 },
         'red-x-accent': { label: 'Red X Accent', toggle: 'boRedXOn', color: 'boRedXColor', colorDef: '#dc3b3b', opacity: 'boRedXOpacity', opacityDef: 0.96, width: ['boRedXWidth', 'Width', 0.4, 3.0, 0.05, 1.0] },
         'red-eye-bar': { label: 'Red Eye Bar', toggle: 'boRedEyeBarOn', color: 'boEyeBarColor', colorDef: '#dc3b3b', opacity: 'boEyeBarOpacity', opacityDef: 0.96, width: ['boEyeBarWidth', 'Width', 0.4, 3.0, 0.05, 1.0] },
-        'sky-clouds': { label: 'Sky & Clouds', opacity: 'boCloudOpacity', opacityDef: 0.22 },
-        'oak-branch-left': { label: 'Left Branch', toggle: 'boBranchesOn', opacity: 'boBranchOpacity', opacityDef: 0.90 },
-        'oak-branch-right': { label: 'Right Branch', toggle: 'boBranchesOn', opacity: 'boBranchOpacity', opacityDef: 0.90 },
-        'oak-branch-left-b': { label: 'Garden Left Branch', toggle: 'boBranchesOn', opacity: 'boBranchOpacity', opacityDef: 0.90, blur: ['boBranchBlur', 'Blur', 0, 16, 0.5, 6.5] },
-        'oak-branch-right-b': { label: 'Garden Right Branch', toggle: 'boBranchesOn', opacity: 'boBranchOpacity', opacityDef: 0.90, blur: ['boBranchBlur', 'Blur', 0, 16, 0.5, 6.5] },
-        'boy-portrait': { label: 'Hero Boy Portrait', opacity: 'boBoyOpacity', opacityDef: 1.0 },
-        'wildflowers': { label: 'Wildflowers Foreground', opacity: 'boFlowersOpacity', opacityDef: 1.0, blur: ['boFlowersBlur', 'Blur', 0, 26, 0.5, 19.5] },
+        'sky-clouds': { label: 'Sky & Clouds', color: 'boSkyTint', colorDef: '#ffffff', opacity: 'boCloudOpacity', opacityDef: 0.22 },
+        'horizon-sky': { label: 'Horizon Sky', color: 'boSkyTint', colorDef: '#ffffff', opacity: 'boCloudOpacity', opacityDef: 0.22 },
+        'oak-branch-left': { label: 'Left Branch', toggle: 'boBranchesOn', color: 'boBranchTint', colorDef: '#ffffff', opacity: 'boBranchOpacity', opacityDef: 0.90 },
+        'oak-branch-right': { label: 'Right Branch', toggle: 'boBranchesOn', color: 'boBranchTint', colorDef: '#ffffff', opacity: 'boBranchOpacity', opacityDef: 0.90 },
+        'oak-branch-left-b': { label: 'Garden Left Branch', toggle: 'boBranchesOn', color: 'boBranchTint', colorDef: '#ffffff', opacity: 'boBranchOpacity', opacityDef: 0.90, blur: ['boBranchBlur', 'Blur', 0, 16, 0.5, 6.5] },
+        'oak-branch-right-b': { label: 'Garden Right Branch', toggle: 'boBranchesOn', color: 'boBranchTint', colorDef: '#ffffff', opacity: 'boBranchOpacity', opacityDef: 0.90, blur: ['boBranchBlur', 'Blur', 0, 16, 0.5, 6.5] },
+        'boy-portrait': { label: 'Hero Boy Portrait', color: 'boBoyTint', colorDef: '#ffffff', opacity: 'boBoyOpacity', opacityDef: 1.0 },
+        'wildflowers': { label: 'Wildflowers Foreground', color: 'boFlowersTint', colorDef: '#ffffff', opacity: 'boFlowersOpacity', opacityDef: 1.0, blur: ['boFlowersBlur', 'Blur', 0, 26, 0.5, 19.5] },
         'attic-veil': { label: 'Attic Cloud Veil', toggle: 'boAtticVeilOn', color: 'boAtticVeilColor', colorDef: '#10100d' },
-        'gold-coins': { label: 'Gold Coin Stacks', toggle: 'boCoinsOn', opacity: 'boCoinsOpacity', opacityDef: 1.0, blur: ['boCoinsBlur', 'Depth Blur', 0, 3.5, 0.1, 1.0] }
+        'gold-coins': { label: 'Gold Coin Stacks', toggle: 'boCoinsOn', color: 'boCoinsTint', colorDef: '#ffffff', opacity: 'boCoinsOpacity', opacityDef: 1.0, blur: ['boCoinsBlur', 'Depth Blur', 0, 3.5, 0.1, 1.0] }
       };
       return specs[layerId] || null;
     }
@@ -1001,8 +1002,8 @@
         pop.id = 'rg-bo-quick-editor';
         pop.className = 'rg-custom-layer-inspector rg-inspector-shell';
         pop.setAttribute('data-rm-preserve', 'true');
-        // Calm 60-30-10 neutral panel matching native Studio Inspector, above modal (99999-100060) & toolbar (100045)
-        pop.style.cssText = 'position:fixed;z-index:100200;width:272px;max-height:min(420px,calc(100vh - 96px));overflow-y:auto;background:#111116;border:1px solid #262332;border-radius:12px;padding:12px 14px;color:#edebf2;font:12px/1.35 system-ui,-apple-system,sans-serif;box-shadow:0 16px 40px rgba(0,0,0,0.74);display:flex;flex-direction:column;gap:12px;box-sizing:border-box;';
+        // Calm 60-30-10 neutral panel matching native Studio Inspector, above modal (100010) & toolbar (100045)
+        pop.style.cssText = 'position:fixed;z-index:100200;width:248px;max-height:min(420px,calc(100vh - 120px));overflow-y:auto;background:#111116;border:1px solid #262332;border-radius:12px;padding:12px 13px;color:#edebf2;font:12px/1.35 system-ui,-apple-system,sans-serif;box-shadow:0 16px 40px rgba(0,0,0,0.74);display:flex;flex-direction:column;gap:11px;box-sizing:border-box;';
         for (const evName of ['pointerdown', 'mousedown', 'click']) {
           pop.addEventListener(evName, ev => ev.stopPropagation());
         }
@@ -1083,21 +1084,60 @@
           : `<input type="range" id="${uid}-blur" min="${spec.blur[2]}" max="${spec.blur[3]}" step="${spec.blur[4]}" value="${bv}"/>`);
       }
 
-      // Styled RgInspectorUI.sel dropdowns with matching SVG chevron (no raw OS select chrome!)
+      // Rich visual dropdowns for Font, Animation & Frame shape (using native RgInspectorUI.richDropdown with SVG previews!)
+      const wireRichList = [];
       if (spec.font) {
         const curFont = curCfg[spec.font] || spec.fontDef;
         const fOpts = ['Bethel Glow Script', 'Bethel Caption Brush', 'Caveat', 'Playfair Display', 'Bebas Neue', 'Space Grotesk', 'Inter'];
-        parts.push(UI?.sel ? UI.sel(`${uid}-font`, 'Font', fOpts, curFont) : '');
+        if (UI?.richDropdown) {
+          parts.push(UI.richDropdown({
+            wrapId: `${uid}-font-wrap`, btnId: `${uid}-font-btn`, menuId: `${uid}-font-menu`,
+            label: 'Font', value: curFont,
+            items: fOpts.map(f => ({ value: f, label: f, thumb: `<span style="font-family:'${esc(f)}',Georgia,serif;font-size:12px;font-weight:700;color:#e1ceff;line-height:1;">Aa</span>` }))
+          }));
+          wireRichList.push([`${uid}-font-wrap`, val => patchCfg({ [spec.font]: val })]);
+        } else {
+          parts.push(UI?.sel ? UI.sel(`${uid}-font`, 'Font', fOpts, curFont) : '');
+        }
       }
       if (spec.anim) {
         const curAnim = curCfg[spec.anim] || spec.animDef || 'Write-On Pen';
-        const aOpts = ['Write-On Pen', 'Fade In', 'Scale Pop', 'Slide Up', 'Static'];
-        parts.push(UI?.sel ? UI.sel(`${uid}-anim`, 'Animation', aOpts, curAnim) : '');
+        const aMeta = [
+          ['Write-On Pen', '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#c4b5fd" stroke-width="1.8" stroke-linecap="round"><path d="M4 17c4-8 7 4 11-6l5 3"/></svg>'],
+          ['Fade In', '<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="4" y="6" width="16" height="12" rx="3" fill="#c4b5fd" fill-opacity="0.35" stroke="#c4b5fd" stroke-width="1.5"/></svg>'],
+          ['Scale Pop', '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#c4b5fd" stroke-width="1.8"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>'],
+          ['Slide Up', '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#c4b5fd" stroke-width="1.8" stroke-linecap="round"><path d="M12 19V6M7 11l5-5 5 5"/></svg>'],
+          ['Static', '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9a95a8" stroke-width="1.8"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>']
+        ];
+        if (UI?.richDropdown) {
+          parts.push(UI.richDropdown({
+            wrapId: `${uid}-anim-wrap`, btnId: `${uid}-anim-btn`, menuId: `${uid}-anim-menu`,
+            label: 'Animation', value: curAnim,
+            items: aMeta.map(([v, svg]) => ({ value: v, label: v, thumb: svg }))
+          }));
+          wireRichList.push([`${uid}-anim-wrap`, val => patchCfg({ [spec.anim]: val })]);
+        } else {
+          parts.push(UI?.sel ? UI.sel(`${uid}-anim`, 'Animation', aMeta.map(x => x[0]), curAnim) : '');
+        }
       }
       if (spec.shape) {
         const curShape = curCfg[spec.shape] || 'Pincushion Curved';
-        const sOpts = ['Pincushion Curved', 'Subtle Curve', 'Rounded Frame', 'Clean Rectangle'];
-        parts.push(UI?.sel ? UI.sel(`${uid}-shape`, 'Frame shape', sOpts, curShape) : '');
+        const sMeta = [
+          ['Pincushion Curved', '<svg width="20" height="14" viewBox="0 0 24 16" fill="none" stroke="#e1ceff" stroke-width="1.7"><path d="M2 2Q12 5 22 2Q20 8 22 14Q12 11 2 14Q4 8 2 2Z"/></svg>'],
+          ['Subtle Curve', '<svg width="20" height="14" viewBox="0 0 24 16" fill="none" stroke="#e1ceff" stroke-width="1.7"><path d="M2 2Q12 3.6 22 2Q21 8 22 14Q12 12.4 2 14Q3 8 2 2Z"/></svg>'],
+          ['Rounded Frame', '<svg width="20" height="14" viewBox="0 0 24 16" fill="none" stroke="#e1ceff" stroke-width="1.7"><rect x="2" y="2" width="20" height="12" rx="4"/></svg>'],
+          ['Clean Rectangle', '<svg width="20" height="14" viewBox="0 0 24 16" fill="none" stroke="#e1ceff" stroke-width="1.7"><rect x="2" y="2" width="20" height="12" rx="0.5"/></svg>']
+        ];
+        if (UI?.richDropdown) {
+          parts.push(UI.richDropdown({
+            wrapId: `${uid}-shape-wrap`, btnId: `${uid}-shape-btn`, menuId: `${uid}-shape-menu`,
+            label: 'Frame shape', value: curShape,
+            items: sMeta.map(([v, svg]) => ({ value: v, label: v, thumb: svg }))
+          }));
+          wireRichList.push([`${uid}-shape-wrap`, val => patchCfg({ [spec.shape]: val })]);
+        } else {
+          parts.push(UI?.sel ? UI.sel(`${uid}-shape`, 'Frame shape', sMeta.map(x => x[0]), curShape) : '');
+        }
       }
 
       pop.innerHTML = parts.join('');
@@ -1133,28 +1173,32 @@
       pop.querySelector(`#${uid}-font`)?.addEventListener('change', ev => patchCfg({ [spec.font]: ev.target.value }));
       pop.querySelector(`#${uid}-anim`)?.addEventListener('change', ev => patchCfg({ [spec.anim]: ev.target.value }));
       pop.querySelector(`#${uid}-shape`)?.addEventListener('change', ev => patchCfg({ [spec.shape]: ev.target.value }));
+      for (const [wrapId, onPick] of wireRichList) {
+        const wrap = pop.querySelector(`#${wrapId}`);
+        if (wrap && UI?.wireDropdown) UI.wireDropdown(pop, wrapId, onPick);
+      }
 
-      // Smart collision-free placement using REAL measured height (prefers beside stage so canvas + Storyboard stay clear!)
+      // Smart side-dock placement: keeps preview canvas center & contextual toolbar completely unobstructed!
+      const isFs = !!document.fullscreenElement;
       const cRect = canvas.getBoundingClientRect();
-      const pw = pop.offsetWidth || 272;
+      const pw = pop.offsetWidth || 248;
       const ph = pop.offsetHeight || 280;
-      const rightGap = window.innerWidth - 356 - cRect.right;
-      const leftGap = cRect.left - 76;
+      const leftMargin = isFs ? 16 : 76;
+      const rightLimit = isFs ? (window.innerWidth - 16) : (window.innerWidth - 356);
       let px, py;
-      if (leftGap >= pw + 18) {
+      if (cRect.left - leftMargin >= pw + 8) {
         px = cRect.left - pw - 14;
         py = cRect.top + 8;
-      } else if (rightGap >= pw + 18) {
+      } else if (rightLimit - cRect.right >= pw + 8) {
         px = cRect.right + 14;
         py = cRect.top + 8;
       } else {
-        const selBottom = cRect.top + ((hit.y + hit.height * 0.5) / canvas.height) * cRect.height;
-        const selTop = cRect.top + ((hit.y - hit.height * 0.5) / canvas.height) * cRect.height;
-        px = cRect.left + (hit.x / canvas.width) * cRect.width - pw * 0.5;
-        py = (selBottom + 14 + ph <= window.innerHeight - 16) ? selBottom + 14 : Math.max(64, selTop - ph - 14);
+        // Never sit dead-center over the subject: dock cleanly along the left rail edge beside the canvas
+        px = leftMargin;
+        py = Math.max(isFs ? 60 : 112, cRect.top + 4);
       }
-      px = Math.max(12, Math.min(window.innerWidth - pw - 12, px));
-      py = Math.max(64, Math.min(window.innerHeight - ph - 16, py));
+      px = Math.max(leftMargin, Math.min(rightLimit - pw, px));
+      py = Math.max(isFs ? 56 : 108, Math.min(window.innerHeight - ph - 16, py));
       pop.style.left = `${px}px`;
       pop.style.top = `${py}px`;
     }
@@ -1213,6 +1257,8 @@
             .filter(item => hitsLayer(item.layer, x, y))
             .sort((a, b) => (a.area - b.area) || (b.idx - a.idx))[0]?.layer;
       root.impactSelected = hit?.id;
+      if (!hit) root.impactUserDeselected = true;
+      else root.impactUserDeselected = false;
       step(host,id,Number(root.dataset.time));
       showUniversalToolbarForHit(hit);
       if (!hit) return;
@@ -1349,8 +1395,15 @@
             : c,seconds,duration);
         if (impact) {
           bindImpactSelection(root,canvas,host,id);
+          // First-time discoverability: auto-highlight one primary layer on load so creators see objects are directly editable!
+          if (!root.impactSelected && !root.impactUserDeselected && root.impactFrame.length > 0) {
+            const preferred = root.impactFrame.find(l => l.visible && l.width < canvas.width * 0.92 && l.height < canvas.height * 0.98)
+              || root.impactFrame.find(l => l.visible);
+            if (preferred) root.impactSelected = preferred.id;
+          }
           const selected = root.impactFrame.find(layer => layer.id === root.impactSelected);
-          root.impactSelection.hidden = !selected?.visible;
+          const editDisabled = root.dataset.impactEditingDisabled === 'true';
+          root.impactSelection.hidden = !selected?.visible || editDisabled;
           if (selected) Object.assign(root.impactSelection.style,{
             left:(selected.x-selected.width/2)/canvas.width*100+'%',
             top:(selected.y-selected.height/2)/canvas.height*100+'%',

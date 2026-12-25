@@ -38389,18 +38389,18 @@ window.syncUniversal3DStageMode = function (is3D) {
       btn.classList.remove('is-entering-edit');
     }
     if (!btn.closest('.rg-stage-toolbar')) {
-      btn.style.background = is3D ? 'rgba(46,255,198,0.25)' : 'rgba(168,85,247,0.15)';
-      btn.style.borderColor = is3D ? '#2effc6' : 'rgba(168,85,247,0.5)';
-      btn.style.color = is3D ? '#2effc6' : '#c084fc';
+      btn.style.background = is3D ? 'rgba(239,68,68,0.20)' : 'rgba(168,85,247,0.15)';
+      btn.style.borderColor = is3D ? '#ef4444' : 'rgba(168,85,247,0.5)';
+      btn.style.color = is3D ? '#fca5a5' : '#c084fc';
       const dot = btn.querySelector('span:first-child');
       if (dot) {
-        dot.style.background = is3D ? '#2effc6' : '#a855f7';
-        dot.style.boxShadow = is3D ? '0 0 10px #2effc6' : '0 0 8px #a855f7';
+        dot.style.background = is3D ? '#ef4444' : '#a855f7';
+        dot.style.boxShadow = is3D ? '0 0 8px rgba(239,68,68,0.75)' : '0 0 8px #a855f7';
       }
     }
     const lbl = btn.querySelector('#label-3d-mode, #magnates-bp-edit-mode-label, #magnates-bp-hud-preset');
     if (lbl) {
-      lbl.textContent = is3D ? 'Edit mode' : 'Enable editing';
+      lbl.textContent = is3D ? 'Disable editing' : 'Enable editing';
     }
   });
 
@@ -39125,7 +39125,7 @@ function openTopTemplateCustomizer(tpl) {
         globalBtnToggle3D.classList.remove('is-entering-edit');
       }
       const lbl = document.getElementById('label-3d-mode');
-      if (lbl) lbl.textContent = isEdit ? 'Edit mode' : 'Enable editing';
+      if (lbl) lbl.textContent = isEdit ? 'Disable editing' : 'Enable editing';
     };
     window._syncGlobalEditModeBtn = syncGlobalEditBtn;
     syncGlobalEditBtn();
@@ -39138,7 +39138,24 @@ function openTopTemplateCustomizer(tpl) {
             return;
           }
         }
+        const effEl = document.querySelector('#tpl-modal-preview-stage .motion-template-effect');
+        const wasToolbarActive = globalBtnToggle3D.getAttribute('aria-pressed') === 'true';
+        if (wasToolbarActive && !topCustomizerState.is3DMode && effEl?.impactFrame?.length) {
+          effEl.dataset.impactEditingDisabled = 'true';
+          if (effEl.impactSelection) effEl.impactSelection.hidden = true;
+          effEl.impactSelected = undefined;
+          document.getElementById('rg-bo-quick-editor')?.remove();
+          window.RegaarderContextualToolbar?.hide?.();
+          globalBtnToggle3D.setAttribute('aria-pressed', 'false');
+          globalBtnToggle3D.classList.remove('active');
+          const lbl = document.getElementById('label-3d-mode');
+          if (lbl) lbl.textContent = 'Enable editing';
+          showTextTimingAlert('Edit Mode OFF', 'info');
+          setTimeout(() => showTextTimingAlert(''), 2000);
+          return;
+        }
         topCustomizerState.is3DMode = !topCustomizerState.is3DMode;
+        if (topCustomizerState.is3DMode && effEl) delete effEl.dataset.impactEditingDisabled;
         topCustomizerState.paperPreviewMode = topCustomizerState.is3DMode ? '3d' : 'video';
         syncGlobalEditBtn();
         if (typeof syncPaperModeButtons === 'function') syncPaperModeButtons();

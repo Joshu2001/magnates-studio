@@ -275,23 +275,28 @@
     ['boLocationColor', 'Location color', '#fff5d6'],
     range('boLocationOpacity', 'Location opacity', 0, 1, 1.0, 0.05),
     ['boCloudPreset', 'Cloud preset', CLOUD_PRESETS],
+    ['boSkyTint', 'Sky & clouds tint', '#ffffff'],
     range('boCloudOpacity', 'Drifting clouds opacity', 0, 1, 0.22, 0.02),
     photo('boMoodyClouds', 'Replace moody clouds'),
     photo('boHorizonSky', 'Replace horizon sky'),
     photo('boFarmhouse', 'Replace farmhouse cutout'),
     photo('boOakTree', 'Replace wipe tree cutout'),
     ['boBranchesOn', 'Side framing branches', ['On', 'Off']],
+    ['boBranchTint', 'Side branches tint', '#ffffff'],
     range('boBranchOpacity', 'Side branches opacity', 0, 1, 0.90, 0.02),
     range('boBranchBlur', 'Garden branch blur', 0, 16, 6.5, 0.5),
 
     // — Scene B: Boy, Card Frame, Sweep & Red X —
     photo('boBoy', 'Replace hero boy cutout'),
+    ['boBoyTint', 'Hero boy tint', '#ffffff'],
     range('boBoyOpacity', 'Hero boy opacity', 0, 1, 1.0, 0.05),
     photo('boWildflowers', 'Replace wildflowers foreground'),
+    ['boFlowersTint', 'Wildflowers tint', '#ffffff'],
     range('boFlowersBlur', 'Foreground flowers blur', 0, 26, 19.5, 0.5),
     range('boFlowersOpacity', 'Foreground flowers opacity', 0, 1, 1.0, 0.05),
     photo('boCowField', 'Replace cow field card'),
     ['boCowCardOn', 'Cow field reveal card', ['On', 'Off']],
+    ['boCowTint', 'Cow card tint', '#ffffff'],
     ['boCardShape', 'Card frame shape', CARD_SHAPES],
     range('boCowCardOpacity', 'Cow card opacity', 0, 1, 1.0, 0.05),
     ['boBorderOn', 'Card frame border', ['On', 'Off']],
@@ -317,6 +322,7 @@
     range('boEyeBarWidth', 'Red eye-bar thickness', 0.4, 3.0, 1.0, 0.05),
     photo('boCoinStack', 'Replace gold coin stack'),
     ['boCoinsOn', 'Rising gold coins', ['On', 'Off']],
+    ['boCoinsTint', 'Gold coins tint', '#ffffff'],
     range('boCoinsOpacity', 'Gold coins opacity', 0, 1, 1.0, 0.05),
     range('boCoinsBlur', 'Gold coins depth blur', 0, 3.5, 1.0, 0.1),
 
@@ -330,6 +336,33 @@
   let scratchTree = null;
   let scratchSweep = null;
   let scratchSweepMask = null;
+
+  const tintCache = new WeakMap();
+  function tintImage(img, hex) {
+    if (!img || !hex || typeof hex !== 'string') return img;
+    const norm = hex.trim().toLowerCase();
+    if (!norm || norm === '#ffffff' || norm === '#fff') return img;
+    let entry = tintCache.get(img);
+    if (entry && entry.hex === norm) return entry.canvas;
+    const cw = img.naturalWidth || img.width || 0;
+    const ch = img.naturalHeight || img.height || 0;
+    if (!cw || !ch) return img;
+    const off = document.createElement('canvas');
+    off.width = cw;
+    off.height = ch;
+    const octx = off.getContext('2d');
+    octx.drawImage(img, 0, 0, cw, ch);
+    octx.globalCompositeOperation = 'source-atop';
+    octx.globalAlpha = 0.52;
+    octx.fillStyle = norm;
+    octx.fillRect(0, 0, cw, ch);
+    octx.globalCompositeOperation = 'color';
+    octx.globalAlpha = 0.65;
+    octx.fillStyle = norm;
+    octx.fillRect(0, 0, cw, ch);
+    tintCache.set(img, { hex: norm, canvas: off });
+    return off;
+  }
 
   function ensureGrain() {
     if (grainCanvas) return grainCanvas;
@@ -883,15 +916,16 @@
         if (canFilter) ctx.filter = 'blur(2.0px) brightness(0.92) contrast(1.08)';
         // Flip each outer branch crop horizontally so FEATHERY LEAF TIPS reach inward toward "1810"
         // with exact 10fps foreground pullback + vertical rise parallax!
+        const brSrcA = tintImage(imgs.oakTree, cfg.branchTint);
         ctx.save();
         ctx.translate(brLRightX, -brH * 0.14 - brLRise);
         ctx.scale(-1, 1);
-        ctx.drawImage(imgs.oakTree, 0, ih * 0.14, iw * 0.34, ih * 0.46, 0, 0, brW, brH);
+        ctx.drawImage(brSrcA, 0, ih * 0.14, iw * 0.34, ih * 0.46, 0, 0, brW, brH);
         ctx.restore();
         ctx.save();
         ctx.translate(brRLeftX, -brH * 0.16 - brRRise);
         ctx.scale(-1, 1);
-        ctx.drawImage(imgs.oakTree, iw * 0.66, ih * 0.14, iw * 0.34, ih * 0.46, -brW, 0, brW, brH);
+        ctx.drawImage(brSrcA, iw * 0.66, ih * 0.14, iw * 0.34, ih * 0.46, -brW, 0, brW, brH);
         ctx.restore();
         ctx.restore();
         if (capture) {
@@ -1524,7 +1558,7 @@
     if (!hSkyL.hidden) {
       ctx.save();
       if (typeof ctx.filter === 'string') ctx.filter = 'brightness(0.90) contrast(1.04) saturate(0.62)';
-      drawCover(ctx, imgs.horizonSky, w, h, {
+      drawCover(ctx, tintImage(imgs.horizonSky, cfg.skyTint), w, h, {
         scale: (1.09 + pushP * 0.06) * hSkyL.sc,
         x: (panSettle * 0.3 - pushP * 0.014 * pDepth) * w - skyDrift + hSkyL.dx,
         y: -h * 0.04 + hSkyL.dy
@@ -1605,15 +1639,16 @@
         ctx.globalAlpha = brAlpha;
         if (canFilter) ctx.filter = `blur(${Number(cfg.branchBlur ?? 6.5).toFixed(1)}px) brightness(0.84) contrast(1.06)`;
         // Flip each outer branch crop horizontally so feathery leaf tips reach inward framing the boy!
+        const brSrcB = tintImage(imgs.oakTree, cfg.branchTint);
         ctx.save();
         ctx.translate(leftRightX, brTopY);
         ctx.scale(-1, 1);
-        ctx.drawImage(imgs.oakTree, 0, ih * 0.14, iw * 0.34, ih * 0.46, 0, 0, brW, brH);
+        ctx.drawImage(brSrcB, 0, ih * 0.14, iw * 0.34, ih * 0.46, 0, 0, brW, brH);
         ctx.restore();
         ctx.save();
         ctx.translate(rightLeftX, brTopY - h * 0.02);
         ctx.scale(-1, 1);
-        ctx.drawImage(imgs.oakTree, iw * 0.66, ih * 0.14, iw * 0.34, ih * 0.46, -brW, 0, brW, brH);
+        ctx.drawImage(brSrcB, iw * 0.66, ih * 0.14, iw * 0.34, ih * 0.46, -brW, 0, brW, brH);
         ctx.restore();
         if (canFilter) ctx.filter = 'none';
         ctx.restore();
@@ -1626,7 +1661,7 @@
 
     // Procedural curved cow-field card sweeps right->left BEHIND the sharp foreground boy (1:32.5 -> 1:41.3!)
     if (cfg.cowCardOn !== 'Off') {
-      drawCurvedCowCard(ctx, w, h, sec, imgs.cowField, capture, layers['cow-field-card'], glow, cfg, layers['cow-sweep-fx'], layers['card-border']);
+      drawCurvedCowCard(ctx, w, h, sec, tintImage(imgs.cowField, cfg.cowTint), capture, layers['cow-field-card'], glow, cfg, layers['cow-sweep-fx'], layers['card-border']);
     }
 
     // Procedural hand-painted red "X" slashes across BEHIND the boy (1:38.5 -> 1:41.3!)
@@ -1716,7 +1751,7 @@
       if (canBlur) ctx.filter = `blur(${mix(2.2, Number(cfg.flowersBlur ?? 19.5), wfOccl).toFixed(1)}px) brightness(${mix(1.0, 0.52, wfOccl).toFixed(2)})`;
       // Smoothly melt wildflowers into dark forest floor once fully elevated
       ctx.globalAlpha = (1 - smoother(span(sec, 17.28, 17.62)) * 0.58) * cfg.flowersOpacity;
-      ctx.drawImage(imgs.wildflowers, fx, fy, fw, fh);
+      ctx.drawImage(tintImage(imgs.wildflowers, cfg.flowersTint), fx, fy, fw, fh);
       if (canBlur) ctx.filter = 'none';
       ctx.restore();
 
@@ -1970,7 +2005,7 @@
         }
         ctx.shadowColor = 'rgba(0, 0, 0, 0.42)';
         ctx.shadowBlur = 14;
-        ctx.drawImage(imgs.coinStack, sx, sy, sw, sh);
+        ctx.drawImage(tintImage(imgs.coinStack, cfg.coinsTint), sx, sy, sw, sh);
         if (isIngots && sy + sh < h + 4) {
           // Solid dark foundation beneath the rising ingot pyramid so bottom edge never floats in mid-air
           ctx.filter = 'none';
@@ -2009,7 +2044,7 @@
       }
       ctx.shadowColor = 'rgba(0, 0, 0, 0.50)';
       ctx.shadowBlur = 22;
-      drawTiltedPlane(ctx, imgs.boy, rbx, rby, rbw, rbh, bTilt);
+      drawTiltedPlane(ctx, tintImage(imgs.boy, cfg.boyTint), rbx, rby, rbw, rbh, bTilt);
       ctx.restore();
       if (capture) {
         capture({ id: 'boy-portrait', label: 'Young Boy Portrait', x: faceX, y: Math.min(h * 0.54, faceY + rbh * 0.14), width: Math.min(w, rbw * 0.72), height: Math.min(h, rbh * 0.78), visible: true, image: imgs.boy });
@@ -2093,6 +2128,12 @@
       branchBlur: clamp(Number(c.boBranchBlur ?? 6.5), 0, 16),
       branchOpacity: clamp(Number(c.boBranchOpacity ?? 0.90), 0, 1),
       boyOpacity: clamp(Number(c.boBoyOpacity ?? 1.0), 0, 1),
+      boyTint: c.boBoyTint || '#ffffff',
+      skyTint: c.boSkyTint || '#ffffff',
+      branchTint: c.boBranchTint || '#ffffff',
+      flowersTint: c.boFlowersTint || '#ffffff',
+      cowTint: c.boCowTint || '#ffffff',
+      coinsTint: c.boCoinsTint || '#ffffff',
       flowersBlur: clamp(Number(c.boFlowersBlur ?? 19.5), 0, 26),
       flowersOpacity: clamp(Number(c.boFlowersOpacity ?? 1.0), 0, 1),
       cowCardOn: c.boCowCardOn || 'On',

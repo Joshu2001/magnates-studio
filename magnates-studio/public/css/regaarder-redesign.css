@@ -6299,8 +6299,8 @@ body.rg-ctx-toolbar-active #tpl-modal-preview-canvas-box > #tpl-modal-stage-tool
 }
 
 #tpl-modal-stage-toolbar #btn-toggle-3d-interactive-mode[aria-pressed="true"] #pill-3d-dot {
-  background: #77c6a2 !important;
-  box-shadow: none !important;
+  background: #ef4444 !important;
+  box-shadow: 0 0 6px rgba(239, 68, 68, 0.7) !important;
 }
 
 #tpl-stage-record-slot {
