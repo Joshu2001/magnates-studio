@@ -5087,6 +5087,7 @@
     });
     control(transSec, 'cprTransStart', ' s');
     control(transSec, 'cprTransDuration', ' s');
+    control(transSec, 'cprMountainRig');
     control(transSec, 'cprMtnParallax', '×');
     control(transSec, 'cprCathedral');
     control(transSec, 'cprCathedralOpacity', '');

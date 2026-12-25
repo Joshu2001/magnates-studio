@@ -43,9 +43,11 @@
     'inventor': 'Seated inventor',
     'chair': 'Chair',
     'desk': 'Workbench and tools',
-    'mountain-background': 'Mountain sky & valley',
-    'summit-rocks': 'Foreground summit rocks',
-    'summit-man': 'Summit silhouette man',
+    'mountain-sunset': 'Sunset valley & sky (2-layer)',
+    'summit-man-rocks': 'Man & rocky ledge (2-layer)',
+    'mountain-background': 'Mountain sky & valley (legacy)',
+    'summit-rocks': 'Foreground summit rocks (legacy)',
+    'summit-man': 'Summit silhouette man (legacy)',
     fire: 'Explosion fireball texture',
     parcel: 'Parachute parcel',
     'overlay-image': 'Custom overlay image',
@@ -233,9 +235,10 @@
     ['cprMatteContrast', 'Transition contrast', .6, 1.8, .02, 1.08],
     ['cprMatteFeather', 'Transition softness', .2, 1.8, .05, 1.25],
     ['cprMtnParallax', '2.5D mountain parallax', 0, 2, .05, 1.0],
-    ['cprMtnBrightness', 'Mountain brightness', .7, 2.0, .02, 1.54],
-    ['cprMtnSepia', 'Mountain sepia (%)', 0, 100, 1, 52],
-    ['cprMtnSaturate', 'Mountain saturation (%)', 0, 200, 1, 118],
+    ['cprMountainRig', 'Mountain rig', ['Connected man & rocks (2-layer)', 'Legacy separate layers (3-layer)']],
+    ['cprMtnBrightness', 'Mountain brightness', .7, 2.0, .02, 1.12],
+    ['cprMtnSepia', 'Mountain sepia (%)', 0, 100, 1, 10],
+    ['cprMtnSaturate', 'Mountain saturation (%)', 0, 200, 1, 108],
     ['cprCathedral', 'Cathedral silhouette', ['Off', 'Behind mountain', 'In front (subtle)']],
     ['cprCathedralOpacity', 'Cathedral opacity', 0, 1, .02, .42],
     ['cprManScale', 'Summit man scale', .7, 1.5, .02, .86],
@@ -556,11 +559,14 @@
   const activeMedia = c => {
     const story = storyFor(c);
     const storyKeys = story ? [story.background, story.ending, ...storyLayers(c).map(layer => layer.key)] : [];
-    const workshopKeys = ['workshop', 'mountain-background', 'summit-rocks', 'summit-man', 'cathedral', 'mountain-composite',
+    const mtnRigKeys = (c.cprMountainRig || 'Connected man & rocks (2-layer)') === 'Legacy separate layers (3-layer)'
+      ? ['mountain-background', 'summit-rocks', 'summit-man']
+      : ['mountain-sunset', 'summit-man-rocks'];
+    const workshopKeys = ['workshop', 'cathedral', 'mountain-composite', ...mtnRigKeys,
       ...workshopLayers.map(layer => layer.key), ...connectedLayers.map(layer => layer.key)];
     const variantKeys = new Set(storyArtwork.map(([key]) => key));
     const shared = Object.keys(media).filter(key => !variantKeys.has(key) && !workshopKeys.includes(key));
-    const selectedWorkshop = [...workshopKeys.slice(0, 6), ...foregroundLayers(foregroundMode(c)).map(layer => layer.key)];
+    const selectedWorkshop = ['workshop', ...mtnRigKeys, 'cathedral', 'mountain-composite', ...foregroundLayers(foregroundMode(c)).map(layer => layer.key)];
     return [...shared, ...(story ? storyKeys : selectedWorkshop)];
   };
 
@@ -868,21 +874,23 @@
       ctx.save();
       // OpenCV-measured incoming reveal (6.00s..6.88s): sky + rocks + man descend continuously from top
       // while a solid-cored feathered dark occlusion skirt clears off the bottom edge!
+      const useConnectedRig = (c.cprMountainRig || 'Connected man & rocks (2-layer)') !== 'Legacy separate layers (3-layer)';
       const enterProg = inRevealFront;
-      const skyDy = -h * 0.36 * (1 - enterProg);
-      const rockDyBase = -h * 0.54 * (1 - enterProg);
-      const manDyBase = -h * 0.58 * (1 - enterProg);
+      const skyDy = -h * (useConnectedRig ? 0.28 : 0.36) * (1 - enterProg);
+      const rockDyBase = -h * (useConnectedRig ? 0.42 : 0.54) * (1 - enterProg);
+      const manDyBase = -h * (useConnectedRig ? 0.42 : 0.58) * (1 - enterProg);
       const mProg = phase(transStart + 1.15, 8.20);
       const mPar = c.cprMtnParallax ?? 1.0;
 
-      // 1. Mountain Sky & Valley Background (Layer 1 — slowest parallax)
-      const mBri = Math.round((c.cprMtnBrightness ?? 1.54) * 100);
-      const mSep = Math.round(c.cprMtnSepia ?? 52);
-      const mSat = Math.round(c.cprMtnSaturate ?? 118);
+      // 1. Mountain Sky & Valley Background (Layer 1 — slower parallax)
+      const bgKey = useConnectedRig ? 'mountain-sunset' : 'mountain-background';
+      const mBri = Math.round((c.cprMtnBrightness ?? (useConnectedRig ? 1.12 : 1.54)) * 100);
+      const mSep = Math.round(c.cprMtnSepia ?? (useConnectedRig ? 10 : 52));
+      const mSat = Math.round(c.cprMtnSaturate ?? (useConnectedRig ? 108 : 118));
       ctx.save();
       ctx.globalAlpha = phase(5.96, 6.18);
       ctx.filter = `sepia(${mSep}%) saturate(${mSat}%) brightness(${mBri}%) contrast(${sceneCon}%)`;
-      drawCover(ctx, images['mountain-background'], w, h, mix(1.02, 1.08 + 0.04 * mPar, mProg), 0, skyDy + mix(-h * 0.015, h * 0.015, mProg));
+      drawCover(ctx, images[bgKey], w, h, mix(1.03, 1.08 + 0.04 * mPar, mProg), 0, skyDy + mix(-h * 0.015, h * 0.015, mProg));
       ctx.restore();
 
       const catMode = c.cprCathedral || 'Off';
@@ -921,28 +929,46 @@
         ctx.fillRect(0, 0, w, h);
       }
 
-      // 3. Foreground Rocks (Layer 2) + Silhouette Man (Layer 3 — differential 2.5D parallax!)
-      const rockScale = mix(1.03, 1.18 + 0.08 * mPar, mProg);
-      const rockDy = rockDyBase + mix(h * 0.015, h * 0.055, mProg);
-      const manScale = (c.cprManScale ?? 0.86) * mix(1.00, 1.20 + 0.08 * mPar, mProg);
-      const manDy = manDyBase + h * ((c.cprManY ?? -1) / 100) + mix(h * 0.01, h * 0.045, mProg);
-
-      ctx.save();
-      ctx.filter = `sepia(24%) brightness(92%) contrast(${Math.round(sceneCon * 1.05)}%)`;
-      drawCover(ctx, images['summit-rocks'], w, h, rockScale, 0, rockDy);
-      ctx.restore();
-
-      const chrom = (c.cprChromatic ?? 0.45) * enterProg;
-      if (chrom > 0.05) {
+      // 3. Foreground Layer: Connected man + rocky ledge (2-layer default) OR legacy separate rocks + man (3-layer)
+      if (useConnectedRig && images['summit-man-rocks']?.naturalWidth) {
+        const fgBaseScale = (c.cprManScale ?? 0.86) / 0.86;
+        const fgScale = Math.max(1.04, fgBaseScale * mix(1.04, 1.22 + 0.08 * mPar, mProg));
+        const fgDy = rockDyBase + h * ((c.cprManY ?? -1) / 100) + mix(h * 0.01, h * 0.035, mProg);
+        const chrom = (c.cprChromatic ?? 0.45) * enterProg;
+        if (chrom > 0.05) {
+          ctx.save();
+          ctx.globalAlpha = 0.22 * chrom;
+          ctx.filter = 'hue-rotate(150deg) saturate(210%)';
+          drawCover(ctx, images['summit-man-rocks'], w, h, fgScale, w * 0.0028 * chrom, fgDy);
+          ctx.restore();
+        }
         ctx.save();
-        ctx.globalAlpha = 0.24 * chrom;
-        ctx.filter = 'hue-rotate(150deg) saturate(220%)';
-        drawCover(ctx, images['summit-man'], w, h, manScale, w * 0.0028 * chrom, manDy);
+        ctx.filter = `brightness(96%) contrast(${Math.round(sceneCon * 1.04)}%)`;
+        drawCover(ctx, images['summit-man-rocks'], w, h, fgScale, 0, fgDy);
+        ctx.restore();
+      } else {
+        const rockScale = mix(1.03, 1.18 + 0.08 * mPar, mProg);
+        const rockDy = rockDyBase + mix(h * 0.015, h * 0.055, mProg);
+        const manScale = (c.cprManScale ?? 0.86) * mix(1.00, 1.20 + 0.08 * mPar, mProg);
+        const manDy = manDyBase + h * ((c.cprManY ?? -1) / 100) + mix(h * 0.01, h * 0.045, mProg);
+
+        ctx.save();
+        ctx.filter = `sepia(24%) brightness(92%) contrast(${Math.round(sceneCon * 1.05)}%)`;
+        drawCover(ctx, images['summit-rocks'], w, h, rockScale, 0, rockDy);
+        ctx.restore();
+
+        const chrom = (c.cprChromatic ?? 0.45) * enterProg;
+        if (chrom > 0.05) {
+          ctx.save();
+          ctx.globalAlpha = 0.24 * chrom;
+          ctx.filter = 'hue-rotate(150deg) saturate(220%)';
+          drawCover(ctx, images['summit-man'], w, h, manScale, w * 0.0028 * chrom, manDy);
+          ctx.restore();
+        }
+        ctx.save();
+        drawCover(ctx, images['summit-man'], w, h, manScale, 0, manDy);
         ctx.restore();
       }
-      ctx.save();
-      drawCover(ctx, images['summit-man'], w, h, manScale, 0, manDy);
-      ctx.restore();
 
       // 4. Realistic Optical Anamorphic Lens Flare & Soft Emerald-Green Coat Doublet (measured directly from Freak Show Billionaire 35.50s)
       const flareStyle = c.cprFlareStyle || 'Anamorphic Classic';
