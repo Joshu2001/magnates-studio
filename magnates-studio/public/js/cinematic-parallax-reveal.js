@@ -137,7 +137,7 @@
     ...layerFields,
     ...clockFields,
     ['cprWhipTravel', 'Whip travel (% of frame)', 0, 180, 1, 108],
-    ['cprWhipDuration', 'Whip duration (s)', .15, .85, .02, .52],
+    ['cprWhipDuration', 'Whip duration (s)', .15, .85, .02, .64],
     ['cprFogDelay', 'Fog delay after whip starts (s)', 0, .55, .02, .22],
     ['cprTransDuration', 'Transition duration (s)', .3, 2.0, .02, .92],
     ['cprMainClockDepth', 'Main clock depth', .2, 1.5, .05, .88],
@@ -159,8 +159,8 @@
     ['cprDarkColor', 'Darkness & shadow color', '#070505'],
     ['cprDarkIntensity', 'Darkness intensity', 0, 1.5, .02, 1.0],
     ['cprSceneContrast', 'Scene contrast', .7, 1.6, .02, 1.06],
-    ['cprBgStartZoom', 'Workshop start zoom', 1.0, 2.0, .02, 1.44],
-    ['cprBgEndZoom', 'Workshop end zoom', .9, 1.5, .02, 1.04],
+    ['cprBgStartZoom', 'Workshop start zoom', 1.0, 2.0, .02, 1.74],
+    ['cprBgEndZoom', 'Workshop end zoom', .9, 1.5, .02, 1.00],
     ['cprBgBlur', 'Workshop depth blur', 0, 10, .25, 3.25],
     ['cprBgBrightness', 'Workshop brightness (%)', 40, 140, 1, 90],
     ['cprBgSaturate', 'Workshop saturation (%)', 0, 180, 1, 92],
@@ -175,10 +175,10 @@
     ['cprGroundFogHeight', 'Ground haze start (%)', 30, 95, 1, 65],
     ['cprGroundFogFeather', 'Ground haze falloff (%)', 2, 65, 1, 28],
     ['cprRightShadow', 'Right-side shadow fog', 0, 1.5, .02, .92],
-    ['cprSubjectStartY', 'Subject start Y', -20, 120, 1, 96],
-    ['cprSubjectEndY', 'Subject end Y', -20, 40, 1, 4],
+    ['cprSubjectStartY', 'Subject start Y', -20, 120, 1, 54],
+    ['cprSubjectEndY', 'Subject end Y', -20, 40, 1, 0],
     ['cprSubjectScale', 'Subject scale', .6, 1.6, .02, .78],
-    ['cprSubjectEntryScale', 'Subject close-up entry scale', 1.0, 4.0, .05, 1.90],
+    ['cprSubjectEntryScale', 'Subject close-up entry scale', 1.0, 4.0, .05, 2.08],
     ['cprSubjectDepth', 'Subject parallax depth', 0, 2, .05, 1.0],
     // Scene Overlay Graphics (generalized from Procedural Clocks)
     ['cprObject', 'Scene element', ['Off', 'Parachute parcels', 'Balls', 'Custom shape', 'Imported image']],
@@ -227,22 +227,22 @@
     ['cprDustSpeed', 'Particle speed', .2, 3.0, .05, 1.0],
     // Transition Layer & Scene 2: Mountain Parallax
     ['cprTransStyle', 'Transition layer style', ['Story default', 'Soft Volumetric Fog', 'Billowing Clouds', 'Atmospheric Smoke', 'Cinema Wipe', 'Radial Portal', 'Vertical Curtain', 'Flash Dip', 'Fire']],
-    ['cprTransStart', 'Transition start time', 4.2, 6.8, .05, 4.98],
+    ['cprTransStart', 'Transition start time', 4.2, 6.8, .05, 5.02],
     ['cprMatteColor', 'Transition fog color', '#13100d'],
     ['cprMatteIntensity', 'Transition fog density', .2, 1.5, .02, 1.0],
     ['cprMatteContrast', 'Transition contrast', .6, 1.8, .02, 1.08],
     ['cprMatteFeather', 'Transition softness', .2, 1.8, .05, 1.25],
     ['cprMtnParallax', '2.5D mountain parallax', 0, 2, .05, 1.0],
-    ['cprMtnBrightness', 'Mountain brightness', .7, 2.0, .02, 1.38],
-    ['cprMtnSepia', 'Mountain sepia (%)', 0, 100, 1, 34],
-    ['cprMtnSaturate', 'Mountain saturation (%)', 0, 200, 1, 112],
+    ['cprMtnBrightness', 'Mountain brightness', .7, 2.0, .02, 1.54],
+    ['cprMtnSepia', 'Mountain sepia (%)', 0, 100, 1, 52],
+    ['cprMtnSaturate', 'Mountain saturation (%)', 0, 200, 1, 118],
     ['cprCathedral', 'Cathedral silhouette', ['Off', 'Behind mountain', 'In front (subtle)']],
     ['cprCathedralOpacity', 'Cathedral opacity', 0, 1, .02, .42],
     ['cprManScale', 'Summit man scale', .7, 1.5, .02, .86],
     ['cprManY', 'Summit man Y offset', -25, 25, 1, -1],
     // Optical Flares & Real Fire Explosion
     ['cprFlareStyle', 'Flare style', ['Anamorphic Classic', 'Twin Laser Streaks', 'Soft Halo Bloom', 'Off']],
-    ['cprBacklight', 'Backlight sun bloom', 0, 1.5, .02, 1.15],
+    ['cprBacklight', 'Backlight sun bloom', 0, 1.5, .02, 1.38],
     ['cprFlareIntensity', 'Optical flare intensity', 0, 1.5, .02, .88],
     ['cprFlareColor', 'Anamorphic streak color', '#38e8ff'],
     ['cprFlareGhostColor', 'Coat ghost tint', '#36eb96'],
@@ -273,6 +273,27 @@
     return p * p * (3 - 2 * p);
   };
   const mix = (a, b, p) => a + (b - a) * p;
+  // Smooth monotone PCHIP curve evaluator for OpenCV-measured keyframes [[t, v], ...]
+  function evalPchip(keys, t) {
+    if (t <= keys[0][0]) return keys[0][1];
+    const last = keys.length - 1;
+    if (t >= keys[last][0]) return keys[last][1];
+    let i = 0;
+    while (i < last - 1 && t > keys[i + 1][0]) i++;
+    const [t0, y0] = keys[i], [t1, y1] = keys[i + 1];
+    const h = Math.max(1e-5, t1 - t0);
+    const u = (t - t0) / h;
+    const slope = (k) => (keys[k + 1][1] - keys[k][1]) / Math.max(1e-5, keys[k + 1][0] - keys[k][0]);
+    const d0 = i === 0 ? slope(0) : (slope(i - 1) * slope(i) <= 0 ? 0 : (slope(i - 1) + slope(i)) * 0.5);
+    const d1 = i === last - 1 ? slope(last - 1) : (slope(i) * slope(i + 1) <= 0 ? 0 : (slope(i) + slope(i + 1)) * 0.5);
+    const u2 = u * u, u3 = u2 * u;
+    return (2 * u3 - 3 * u2 + 1) * y0 + (u3 - 2 * u2 + u) * h * d0 + (-2 * u3 + 3 * u2) * y1 + (u3 - u2) * h * d1;
+  }
+  // OpenCV-measured keyframes from Freak Show Billionaire (28.50s..37.50s)
+  const BG_PULLBACK_KEYS = [[0.0, 1.74], [0.5, 1.74], [0.8, 1.62], [1.0, 1.49], [1.2, 1.36], [1.5, 1.24], [2.1, 1.18], [2.5, 1.14], [3.0, 1.07], [3.5, 1.03], [4.0, 1.00], [5.0, 1.00]];
+  const FG_SCALE_KEYS = [[0.7, 1.88], [0.95, 1.76], [1.2, 1.56], [1.5, 1.38], [1.8, 1.24], [2.2, 1.12], [2.8, 1.05], [3.5, 1.015], [4.0, 1.00], [5.0, 1.00]];
+  const OUT_OCCL_KEYS = [[5.00, 0.00], [5.16, 0.03], [5.24, 0.06], [5.32, 0.12], [5.40, 0.20], [5.48, 0.31], [5.56, 0.52], [5.64, 0.70], [5.72, 0.93], [5.80, 1.00]];
+  const IN_LIT_KEYS = [[5.98, 0.00], [6.08, 0.10], [6.16, 0.30], [6.24, 0.42], [6.32, 0.56], [6.40, 0.71], [6.56, 0.80], [6.72, 0.90], [6.88, 1.00]];
   const parseHex = (hex, fb = [22, 18, 13]) => {
     if (typeof hex !== 'string' || !/^#[0-9a-f]{6}$/i.test(hex)) return fb;
     return [1, 3, 5].map(offset => parseInt(hex.slice(offset, offset + 2), 16));
@@ -564,9 +585,13 @@
     const camMode = choice(c.cprCameraMotion, story?.camera || 'Pullback + Subject Rise');
     const transitionStyle = choice(c.cprTransStyle, story?.transition || 'Soft Volumetric Fog');
     const spd = c.cprMotionSpeed ?? 1.0;
-    const transStart = c.cprTransStart ?? 4.98;
+    const transStart = c.cprTransStart ?? 5.02;
     const transDur = c.cprTransDuration ?? 0.92;
+    const transShift = transStart - 5.02;
+    const tOut = t - transShift;
     const transProg = phase(transStart, transStart + transDur);
+    const outDarkFront = evalPchip(OUT_OCCL_KEYS, tOut);
+    const inRevealFront = evalPchip(IN_LIT_KEYS, tOut);
     const objectPhase = (t - (c.cprObjectStart ?? 0)) / (c.cprObjectDuration ?? 5);
     const drawObjects = () => {
       const kind = c.cprObject;
@@ -636,35 +661,52 @@
       const rawPull = clamp(((t - 0.15) * spd) / Math.max(0.4, transStart));
       const pullProg = ease(rawPull);
 
-      let bgZoom = mix(c.cprBgStartZoom ?? 1.44, c.cprBgEndZoom ?? 1.04, pullProg);
-      let bgDx = mix(-w * 0.04, w * 0.01, pullProg);
-      let bgDy = mix(h * 0.02, 0, pullProg) + h * 0.23 * transProg;
+      // OpenCV-measured top-center anchored pullback (pivot ~ 49.8%, -1.0%, NO vertical up/down bobbing!)
+      const bgStartZ = c.cprBgStartZoom ?? 1.74;
+      const bgEndZ = c.cprBgEndZoom ?? 1.00;
+      const bgCurveNorm = clamp((evalPchip(BG_PULLBACK_KEYS, t * spd) - 1.0) / 0.74);
+      let bgZoom = mix(bgEndZ, bgStartZ, bgCurveNorm);
+      let bgDx = 0;
+      let bgDy = 0;
+      let bgAnchorTop = true;
 
       if (camMode === 'Direct Optical Push-In') {
-        bgZoom = mix(c.cprBgEndZoom ?? 1.04, c.cprBgStartZoom ?? 1.44, pullProg);
+        bgZoom = mix(bgEndZ, bgStartZ, pullProg);
+        bgAnchorTop = false;
       } else if (camMode === 'Zoom Punch + Settle') {
         const punch = ease(clamp(t / 1.1));
         bgZoom = mix(1.02, 1.34, punch) * mix(1.0, 0.94, pullProg);
+        bgAnchorTop = false;
       } else if (camMode === 'Cinematic Lateral Drift') {
         bgZoom = 1.16;
         bgDx = mix(-w * .16, w * .16, pullProg);
+        bgAnchorTop = false;
       } else if (camMode === 'Vertical Crane Reveal') {
         bgZoom = mix(1.26, 1.06, pullProg);
         bgDy = mix(-h * .19, h * .14, pullProg) + h * 0.28 * transProg;
+        bgAnchorTop = false;
       } else if (camMode === 'Static Framed') {
-        bgZoom = c.cprBgEndZoom ?? 1.04;
-        bgDx = 0;
-        bgDy = h * 0.22 * transProg;
+        bgZoom = bgEndZ;
+        bgAnchorTop = false;
       }
 
-      // 1. Background workshop (drawCover auto-prevents any hard top/side border during pan!)
+      // 1. Background workshop — top-center anchored pullback (zero horizontal/vertical drift!)
       const bgBlur = (c.cprBgBlur ?? 3.25) * (h / 720);
       const bgBri = Math.round(c.cprBgBrightness ?? 90);
       const bgSat = Math.round(c.cprBgSaturate ?? 92);
       ctx.save();
       ctx.globalAlpha = reveal;
       ctx.filter = `blur(${bgBlur.toFixed(2)}px) brightness(${bgBri}%) contrast(${sceneCon}%) saturate(${bgSat}%)`;
-      drawCover(ctx, images[story?.background || 'workshop'], w, h, bgZoom, bgDx, bgDy);
+      const bgImg = images[story?.background || 'workshop'];
+      if (bgAnchorTop && bgImg?.naturalWidth) {
+        const fit = Math.max(w / bgImg.naturalWidth, h / bgImg.naturalHeight) * bgZoom;
+        const dw = bgImg.naturalWidth * fit;
+        const dh = bgImg.naturalHeight * fit;
+        const whipY = h * 0.34 * phase(transStart + 0.04, transStart + 0.78);
+        ctx.drawImage(bgImg, (w - dw) * 0.5 + bgDx, whipY, dw, dh);
+      } else {
+        drawCover(ctx, bgImg, w, h, bgZoom, bgDx, bgDy + h * 0.24 * transProg);
+      }
       ctx.restore();
 
       //Controllable Workshop Atmospheric Fog (color + intensity)
@@ -705,9 +747,9 @@
       }
 
       const travel = (c.cprWhipTravel ?? 108) * h / 100;
-      const whipDuration = c.cprWhipDuration ?? .52;
+      const whipDuration = c.cprWhipDuration ?? .64;
       const fall = (depth, delay = 0) =>
-        travel * depth * phase(transStart + delay, transStart + delay + whipDuration);
+        travel * depth * phase(transStart + .10 + delay, transStart + .10 + delay + whipDuration);
       const stack = [{ order: c.cprObjectPlane === 'Behind subject' ? 8 : 55, draw: drawObjects }];
       const style = choice(c.cprClockOn, story ? 'Off' : 'Chronometer Rings');
       const clockMotion = c.cprClockMotion || 'Sweep & Whip-Drop';
@@ -752,13 +794,15 @@
       }
 
       const pullingBack = camMode === 'Pullback + Subject Rise';
-      const settle = phase(.90, 4.25);
-      const rise = pullingBack ? phase(.95, 2.25 / Math.max(.5, spd)) : 1;
-      const zoom = pullingBack ? mix(c.cprSubjectEntryScale ?? 1.90, 1, settle)
+      // OpenCV PCHIP pullback curve anchored near the character's head — smooth zoom reveal, no elevator jump!
+      const fgCurveNorm = clamp((evalPchip(FG_SCALE_KEYS, t * spd) - 1.0) / 0.88);
+      const settle = 1 - fgCurveNorm;
+      const rise = pullingBack ? ease(clamp((t * spd - 0.82) / 1.48)) : 1;
+      const zoom = pullingBack ? mix(1.0, c.cprSubjectEntryScale ?? 2.08, fgCurveNorm)
         : camMode === 'Direct Optical Push-In' ? mix(.8, 1.34, pullProg)
         : camMode === 'Zoom Punch + Settle' ? mix(1, 1.48, phase(.55, .82)) - .48 * phase(.82, 1.67)
         : camMode === 'Vertical Crane Reveal' ? mix(1.12, 1, pullProg) : 1;
-      const alpha = pullingBack ? phase(.75, 1.05) : reveal;
+      const alpha = pullingBack ? phase(.70, 1.02) : reveal;
       const framing = (c.cprSubjectScale ?? .78) / .78;
 
       const mode = foregroundMode(c);
@@ -776,10 +820,13 @@
             ? Math.max(h, w * image.naturalHeight / image.naturalWidth) * value('height') / 100 * framing * approach
             : height;
           const width = fit * image.naturalWidth / image.naturalHeight * (value('width') ?? 100) / 100;
-          const enterX = camMode === 'Cinematic Lateral Drift' ? mix(.24, -.24, pullProg) : pullingBack ? -.14*(1-settle) : 0;
+          // Pivot close to the character's head (no big horizontal sweep or vertical bounce)
+          const enterX = camMode === 'Cinematic Lateral Drift' ? mix(.24, -.24, pullProg) : pullingBack ? -.15 * fgCurveNorm : 0;
           const x = w * (value('x')/100 + enterX*depth);
           const craneY = camMode === 'Vertical Crane Reveal' ? mix(.29, -.09, pullProg) : 0;
-          const yOffset = mix((c.cprSubjectStartY ?? 96)/100, (c.cprSubjectEndY ?? 4)/100, rise) - .04 + craneY;
+          const yOffset = pullingBack
+            ? mix((c.cprSubjectStartY ?? 54)/100, (c.cprSubjectEndY ?? 0)/100, rise) + craneY
+            : craneY;
           const y = h * (value('y')/100 + yOffset*depth) + fall(mix(.82, 1, depth), -.04);
           ctx.save();
           ctx.globalAlpha = alpha * value('opacity');
@@ -817,21 +864,25 @@
       ctx.restore();
       drawBackdrop();
     }
-    if (!story && t >= transStart + 0.62) {
+    if (!story && tOut >= 5.96) {
       ctx.save();
-      const enterProg = phase(transStart + 0.62, transStart + 1.15);
-      const scene2PanY = -h * 0.55 * (1 - enterProg);
-      const mProg = phase(transStart + 0.85, 8.20);
+      // OpenCV-measured incoming reveal (6.00s..6.88s): sky + rocks + man descend continuously from top
+      // while a solid-cored feathered dark occlusion skirt clears off the bottom edge!
+      const enterProg = inRevealFront;
+      const skyDy = -h * 0.36 * (1 - enterProg);
+      const rockDyBase = -h * 0.54 * (1 - enterProg);
+      const manDyBase = -h * 0.58 * (1 - enterProg);
+      const mProg = phase(transStart + 1.15, 8.20);
       const mPar = c.cprMtnParallax ?? 1.0;
 
-      // 1. Mountain Sky & Valley Background
-      const mBri = Math.round((c.cprMtnBrightness ?? 1.38) * 100);
-      const mSep = Math.round(c.cprMtnSepia ?? 34);
-      const mSat = Math.round(c.cprMtnSaturate ?? 112);
+      // 1. Mountain Sky & Valley Background (Layer 1 — slowest parallax)
+      const mBri = Math.round((c.cprMtnBrightness ?? 1.54) * 100);
+      const mSep = Math.round(c.cprMtnSepia ?? 52);
+      const mSat = Math.round(c.cprMtnSaturate ?? 118);
       ctx.save();
-      ctx.globalAlpha = phase(transStart + 0.62, transStart + 0.95);
+      ctx.globalAlpha = phase(5.96, 6.18);
       ctx.filter = `sepia(${mSep}%) saturate(${mSat}%) brightness(${mBri}%) contrast(${sceneCon}%)`;
-      drawCover(ctx, images['mountain-background'], w, h, mix(1.00, 1.08 + 0.04 * mPar, mProg), 0, scene2PanY * 0.55 + mix(-h * 0.02, h * 0.02, mProg));
+      drawCover(ctx, images['mountain-background'], w, h, mix(1.02, 1.08 + 0.04 * mPar, mProg), 0, skyDy + mix(-h * 0.015, h * 0.015, mProg));
       ctx.restore();
 
       const catMode = c.cprCathedral || 'Off';
@@ -839,7 +890,7 @@
       if (catMode === 'Behind mountain' && images.cathedral?.naturalWidth && catAlpha > 0.01) {
         ctx.save();
         ctx.globalAlpha = catAlpha;
-        drawCover(ctx, images.cathedral, w, h, mix(1.02, 1.12, mProg), 0, scene2PanY * 0.65);
+        drawCover(ctx, images.cathedral, w, h, mix(1.02, 1.12, mProg), 0, skyDy * 1.15);
         ctx.restore();
       }
 
@@ -859,9 +910,9 @@
       }
 
       // 2. Warm Golden Backlighting Sun Bloom
-      const backAmt = (c.cprBacklight ?? 1.15) * enterProg;
+      const backAmt = (c.cprBacklight ?? 1.38) * clamp(enterProg * 1.25);
       if (backAmt > 0.01) {
-        const sun = ctx.createRadialGradient(w * 0.5, h * 0.34 + scene2PanY * 0.5, 0, w * 0.5, h * 0.34 + scene2PanY * 0.5, w * 0.62);
+        const sun = ctx.createRadialGradient(w * 0.5, h * 0.34 + skyDy * 0.7, 0, w * 0.5, h * 0.34 + skyDy * 0.7, w * 0.62);
         sun.addColorStop(0, `rgba(255, 250, 232, ${clamp(0.80 * backAmt).toFixed(3)})`);
         sun.addColorStop(0.28, `rgba(255, 228, 175, ${clamp(0.52 * backAmt).toFixed(3)})`);
         sun.addColorStop(0.68, `rgba(218, 172, 112, ${clamp(0.24 * backAmt).toFixed(3)})`);
@@ -870,14 +921,13 @@
         ctx.fillRect(0, 0, w, h);
       }
 
-      // 3. Foreground Rocks + Silhouette Man with subtle Chromatic Aberration (clipped cleanly inside rock/man alpha)
+      // 3. Foreground Rocks (Layer 2) + Silhouette Man (Layer 3 — differential 2.5D parallax!)
       const rockScale = mix(1.03, 1.18 + 0.08 * mPar, mProg);
-      const rockDy = scene2PanY * 0.85 + mix(h * 0.02, h * 0.06, mProg);
-      const manScale = (c.cprManScale ?? 0.86) * mix(1.00, 1.22 + 0.08 * mPar, mProg);
-      const manDy = scene2PanY + h * ((c.cprManY ?? -1) / 100) + mix(h * 0.01, h * 0.045, mProg);
+      const rockDy = rockDyBase + mix(h * 0.015, h * 0.055, mProg);
+      const manScale = (c.cprManScale ?? 0.86) * mix(1.00, 1.20 + 0.08 * mPar, mProg);
+      const manDy = manDyBase + h * ((c.cprManY ?? -1) / 100) + mix(h * 0.01, h * 0.045, mProg);
 
       ctx.save();
-      ctx.globalAlpha = enterProg;
       ctx.filter = `sepia(24%) brightness(92%) contrast(${Math.round(sceneCon * 1.05)}%)`;
       drawCover(ctx, images['summit-rocks'], w, h, rockScale, 0, rockDy);
       ctx.restore();
@@ -891,17 +941,16 @@
         ctx.restore();
       }
       ctx.save();
-      ctx.globalAlpha = enterProg;
       drawCover(ctx, images['summit-man'], w, h, manScale, 0, manDy);
       ctx.restore();
 
       // 4. Realistic Optical Anamorphic Lens Flare & Soft Emerald-Green Coat Doublet (measured directly from Freak Show Billionaire 35.50s)
       const flareStyle = c.cprFlareStyle || 'Anamorphic Classic';
-      const flareAmt = flareStyle === 'Off' ? 0 : (c.cprFlareIntensity ?? 0.88) * phase(transStart + 0.78, transStart + 1.18);
+      const flareAmt = flareStyle === 'Off' ? 0 : (c.cprFlareIntensity ?? 0.88) * clamp(enterProg * 1.15);
       if (flareAmt > 0.01) {
         const streakHex = c.cprFlareColor || '#38e8ff';
         const ghostHex = c.cprFlareGhostColor || '#36eb96';
-        const fyOff = scene2PanY;
+        const fyOff = manDyBase;
         const neckY = (c.cprFlareNeckY ?? 31.5) / 100;
         const ghostY = (c.cprFlareGhostY ?? 49.0) / 100;
         const streakY = (c.cprFlareStreakY ?? 66.5) / 100;
@@ -933,21 +982,38 @@
         ctx.save();
         ctx.globalCompositeOperation = 'screen';
         ctx.globalAlpha = catAlpha * 0.48;
-        drawCover(ctx, images.cathedral, w, h, mix(1.04, 1.15, mProg), 0, scene2PanY * 0.8);
+        drawCover(ctx, images.cathedral, w, h, mix(1.04, 1.15, mProg), 0, rockDyBase);
         ctx.restore();
+      }
+
+      // Layered occlusion dark underside clearing smoothly off the bottom as the mountain descends (matches ORIG 6.08s..6.80s!)
+      if (inRevealFront < 0.99) {
+        const [mR, mG, mB] = parseHex(c.cprMatteColor || '#13100d', [19, 16, 13]);
+        const edgeY = h * clamp(inRevealFront + 0.02);
+        const feather = h * 0.14 * (c.cprMatteFeather ?? 1.25);
+        const skirt = ctx.createLinearGradient(0, Math.max(0, edgeY - feather), 0, Math.min(h, edgeY + feather * 0.55));
+        skirt.addColorStop(0, `rgba(${mR},${mG},${mB},0)`);
+        skirt.addColorStop(0.68, `rgba(${mR},${mG},${mB},0.94)`);
+        skirt.addColorStop(1, `rgba(${mR},${mG},${mB},1)`);
+        ctx.fillStyle = skirt;
+        ctx.fillRect(0, Math.max(0, edgeY - feather), w, h - Math.max(0, edgeY - feather));
+        if (edgeY + feather * 0.55 < h) {
+          ctx.fillStyle = `rgb(${mR},${mG},${mB})`;
+          ctx.fillRect(0, edgeY + feather * 0.55, w, h - (edgeY + feather * 0.55));
+        }
       }
 
       ctx.restore();
     }
 
     // =========================================================
-    // VOLUMETRIC FOG / CLOUD TRANSITION LAYER (t = 5.45s..6.50s — sweeps softly top-down, leaving workshop & dropping clock visible at 5.5s-5.6s!)
+    // LAYERED OCCLUSION TRANSITION (OpenCV measured: outgoing dark bank sweeps DOWN 5.02s..5.80s, brief dark hold 5.80s..6.00s, incoming mountain clears skirt downward 6.00s..6.88s)
     // =========================================================
-    const matteIn = phase(transStart + (c.cprFogDelay ?? .24), transStart + .78);
-    const matteOut = 1 - phase(transStart + 0.94, transStart + 1.38);
-    const mattePeak = clamp(matteIn * 1.12) * matteOut;
+    const matteIn = outDarkFront;
+    const matteOut = 1 - phase(5.94 + transShift, 6.12 + transShift);
+    const mattePeak = clamp(matteIn) * matteOut;
     const matteDensity = c.cprMatteIntensity ?? 1.0;
-    if (mattePeak > 0.005 && matteDensity > 0.01) {
+    if (mattePeak > 0.005 && matteDensity > 0.01 && tOut < 6.15) {
       const [mR, mG, mB] = parseHex(c.cprMatteColor || '#13100d', [19, 16, 13]);
       const transStyle = transitionStyle;
       const softness = c.cprMatteFeather ?? 1.25;
@@ -983,46 +1049,23 @@
         ctx.fillStyle = `rgba(255,244,220,${clamp(dip * 0.92).toFixed(3)})`;
         ctx.fillRect(0, 0, w, h);
       } else {
-        // Top-down billowing radial fog bank: covers upper edge first while glowing workshop & dropping clock stay visible below!
-        const frontY = mix(-h * .15, h * 1.1, matteIn);
-        const edge = ctx.createLinearGradient(0, frontY - h*.24*softness, 0, frontY + h*.12*softness);
-        edge.addColorStop(0, `rgba(${mR},${mG},${mB},${clamp(matteDensity*matteOut)})`);
+        // Exact OpenCV-measured dark feathered occlusion curtain sweeping straight DOWN from top (0..100%)
+        const frontY = h * outDarkFront;
+        const feather = h * 0.16 * softness;
+        const edge = ctx.createLinearGradient(0, Math.max(0, frontY - feather * 0.45), 0, frontY + feather);
+        edge.addColorStop(0, `rgba(${mR},${mG},${mB},${clamp(matteDensity * matteOut).toFixed(3)})`);
+        edge.addColorStop(0.55, `rgba(${mR},${mG},${mB},${clamp(matteDensity * matteOut * 0.78).toFixed(3)})`);
         edge.addColorStop(1, `rgba(${mR},${mG},${mB},0)`);
         ctx.fillStyle = edge;
-        ctx.fillRect(0, 0, w, h);
-        const veil = ctx.createRadialGradient(w * 0.5, frontY - h * 0.18, h * 0.05, w * 0.5, frontY - h * 0.10, w * (0.48 + 0.20 * softness));
-        const coreOp = clamp(matteOut * matteDensity * mix(0.75, 1.02, matteIn));
-        veil.addColorStop(0, `rgba(${mR},${mG},${mB},${coreOp.toFixed(3)})`);
-        veil.addColorStop(0.52, `rgba(${mR},${mG},${mB},${clamp(coreOp * 0.85).toFixed(3)})`);
-        veil.addColorStop(0.82, `rgba(${mR},${mG},${mB},${clamp(coreOp * 0.36).toFixed(3)})`);
-        veil.addColorStop(1, `rgba(${mR},${mG},${mB},0)`);
-        ctx.fillStyle = veil;
-        ctx.fillRect(0, 0, w, h);
-
-        // Full-frame deep settle right at the transition midpoint
-        const fullCover = phase(transStart + 0.68, transStart + 0.90) * matteOut;
-        if (fullCover > 0.01) {
-          ctx.fillStyle = `rgba(${mR},${mG},${mB},${clamp(fullCover * matteDensity).toFixed(3)})`;
-          ctx.fillRect(0, 0, w, h);
+        ctx.fillRect(0, 0, w, Math.min(h, frontY + feather));
+        if (frontY - feather * 0.45 > 0) {
+          ctx.fillStyle = `rgba(${mR},${mG},${mB},${clamp(matteDensity * matteOut).toFixed(3)})`;
+          ctx.fillRect(0, 0, w, frontY - feather * 0.45);
         }
 
-        // Organic billowing fog/smoke puffs along the descending cloud front
-        const puffs = [
-          [0.12, -0.10, 0.36], [0.34, 0.02, 0.40], [0.56, -0.06, 0.38],
-          [0.82, 0.00, 0.38], [0.22, 0.14, 0.34], [0.74, 0.12, 0.36], [0.48, 0.16, 0.38]
-        ];
-        for (let i = 0; i < puffs.length; i++) {
-          const [px, pyOff, pr] = puffs[i];
-          const drift = (t - transStart) * (i % 2 ? 0.04 : -0.04);
-          const cx = w * (px + drift);
-          const cy = frontY + h * pyOff;
-          const rad = w * pr * (0.58 + 0.16 * softness);
-          const pg = ctx.createRadialGradient(cx, cy, 0, cx, cy, rad);
-          const pOp = clamp(coreOp * (transStyle === 'Atmospheric Smoke' ? 0.34 : 0.42));
-          pg.addColorStop(0, `rgba(${mR},${mG},${mB},${pOp.toFixed(3)})`);
-          pg.addColorStop(0.50, `rgba(${mR},${mG},${mB},${(pOp * 0.52).toFixed(3)})`);
-          pg.addColorStop(1, `rgba(${mR},${mG},${mB},0)`);
-          ctx.fillStyle = pg;
+        // Brief solid charcoal hold (5.80s..5.98s) between outgoing workshop and incoming mountain
+        if (tOut >= 5.78 && tOut <= 6.00) {
+          ctx.fillStyle = `rgba(${mR},${mG},${mB},${clamp(matteDensity * matteOut).toFixed(3)})`;
           ctx.fillRect(0, 0, w, h);
         }
 
@@ -1149,10 +1192,10 @@
       }
 
       // Brief optical prismatic shockwave right as fireballs enter (side blow-out matching reference!)
-      const multi = firePhase(0, 0.30) * (1 - firePhase(0.32, 0.58));
+      const multi = firePhase(0, 0.34) * (1 - firePhase(0.36, 0.62));
       if (multi > 0.01) {
-        drawOpticalEllipse(ctx, w * 0.18, h * 0.66, w * 0.38, h * 0.36, '#fff0b8', multi * 0.72 * leakAmt, 0.65);
-        drawOpticalEllipse(ctx, w * 0.82, h * 0.66, w * 0.38, h * 0.36, '#fff0b8', multi * 0.72 * leakAmt, 0.65);
+        drawOpticalEllipse(ctx, w * 0.16, h * 0.60, w * 0.42, h * 0.42, '#fffcf2', multi * 0.92 * leakAmt, 0.82);
+        drawOpticalEllipse(ctx, w * 0.84, h * 0.60, w * 0.42, h * 0.42, '#fffcf2', multi * 0.92 * leakAmt, 0.82);
       }
 
       // Blinding white-hot collision flash (reference peak at c=8.00s)
