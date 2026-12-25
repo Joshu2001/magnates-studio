@@ -28396,6 +28396,21 @@ const EFFECT_TEMPLATES_DATA = [
     previewGradient: 'linear-gradient(130deg, #2b323b, #c89d46)'
   },
   {
+    id: 'sideshow-archive-scroll',
+    title: 'Sideshow Archive Scroll 2.5D',
+    category: 'Cinematic',
+    origCategory: 'Cinematic',
+    badge: '2.5D Gallery',
+    difficulty: 'Editable',
+    timeToApply: '7.2 sec',
+    duration: 7.2,
+    previewDuration: 7.2,
+    description: 'Torn-edge vintage photographs glide across a weathered wooden gallery wall with 1.5x parallax depth, procedural deckle fibers, drifting embers, and whip-pan velocity tilt.',
+    tags: ['Archive', 'Torn Paper', '2.5D', 'Parallax', 'Scroll', 'Photos', 'Documentary'],
+    defaultImage: '/assets/sideshow-archive-scroll/preview.webp',
+    previewGradient: 'linear-gradient(130deg, #2d1b0e, #6e4522)'
+  },
+  {
     id: 'sky-drop-report',
     title: 'Sky Drop Report',
     category: 'Intro',
