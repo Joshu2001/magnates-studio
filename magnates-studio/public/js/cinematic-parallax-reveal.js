@@ -35,6 +35,8 @@
   const media = {
     ...Object.fromEntries(storyArtwork),
     workshop: 'Workshop background',
+    'inventor-belljar': 'Bell jar & rods cutout',
+    'inventor-blueprints': 'Blueprints & oil lamp cutout',
     'inventor-desk': 'Original connected cutout',
     'inventor-wide': 'Connected cutout · reference framing',
     'inventor-wide-first': 'Connected cutout · wider view',
@@ -62,11 +64,20 @@
   );
   const matches = id => id === 'cinematic-parallax-reveal';
 
-  const foregroundModes = ['Original cutout', 'Wide connected cutout', 'Wider connected cutout', 'Separate layers'];
+  const foregroundModes = [
+    'Bell jar & rods',
+    'Blueprints & oil lamp',
+    'Original cutout',
+    'Wide connected cutout',
+    'Wider connected cutout',
+    'Separate layers'
+  ];
   const foregroundMode = c => foregroundModes.includes(c.cprForegroundMode)
     ? c.cprForegroundMode
-    : 'Original cutout';
+    : 'Bell jar & rods';
   const foregroundPreview = mode => root + ({
+    'Bell jar & rods': 'preview-belljar.webp?v=1',
+    'Blueprints & oil lamp': 'preview-blueprints.webp?v=1',
     'Original cutout': 'preview-original.webp?v=4',
     'Wide connected cutout': 'preview-wide.webp?v=4',
     'Wider connected cutout': 'preview-wide-first.webp?v=5'
@@ -86,6 +97,8 @@
     { x: 81, y: 13, radius: 5, delay: .75, blur: 3, depth: .4, order: 5 }
   ];
   const connectedLayers = [
+    { key: 'inventor-belljar', label: 'Bell jar & rods', x: 50, y: 50, height: 105, depth: 1, order: 30, brightness: 108 },
+    { key: 'inventor-blueprints', label: 'Blueprints & oil lamp', x: 50, y: 50, height: 105, depth: 1, order: 30, brightness: 90 },
     { key: 'inventor-desk', label: 'Original cutout', x: 50, y: 54, height: 100, depth: 1, order: 30 },
     { key: 'inventor-wide', label: 'Wide cutout', x: 50, y: 59, height: 86, width: 124, depth: 1, order: 30 },
     { key: 'inventor-wide-first', label: 'Wider cutout', x: 50, y: 55, height: 84, depth: 1, order: 30 }
@@ -94,7 +107,7 @@
     const layer = connectedLayers[foregroundModes.indexOf(mode)];
     return layer ? [layer] : workshopLayers;
   };
-  const layerFields = [...workshopLayers, ...connectedLayers, ...Object.values(stories).filter(Boolean).flatMap(story => [...story.connected, ...(story.layered || [])])].flatMap(({ key, label, x, y, height, width, depth, order }) => [
+  const layerFields = [...workshopLayers, ...connectedLayers, ...Object.values(stories).filter(Boolean).flatMap(story => [...story.connected, ...(story.layered || [])])].flatMap(({ key, label, x, y, height, width, depth, order, brightness }) => [
     [key+'X', label+' X', -50, 150, .5, x],
     [key+'Y', label+' Y', -50, 150, .5, y],
     [key+'Height', label+' height', 5, 150, .5, height],
@@ -103,7 +116,7 @@
     [key+'Order', label+' stacking order', 0, 60, 1, order],
     [key+'Opacity', label+' opacity', 0, 1, .02, 1],
     [key+'Blur', label+' blur', 0, 15, .25, 0],
-    [key+'Brightness', label+' brightness', 30, 160, 1, 88]
+    [key+'Brightness', label+' brightness', 30, 160, 1, brightness ?? 88]
   ].map(([suffix, ...field]) => ['cprLayer-'+suffix, ...field]));
   const clockFields = edgeClocks.flatMap((clock, index) => [
     ['x', 'X', -25, 125, .5], ['y', 'Y', -25, 125, .5],
