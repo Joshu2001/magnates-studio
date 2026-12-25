@@ -123,16 +123,17 @@
   ];
 
   const NOTE_STYLES = [
-    'Taped Paper Cutout (Image)',
     'Procedural Paper + Editable Text',
+    'Taped Paper Cutout (Image)',
     'Off'
   ];
 
-  // Exact ORB-measured William Henry Johnson 3D zoom-in & note unfold curve (31:40.25 -> 31:45.00)
-  const FIN_ZOOM_T = [6.35, 6.85, 7.25, 7.65, 8.15, 8.65, 9.15, 9.65, 10.25, 11.20];
-  const FIN_ZOOM_S = [0.92, 1.00, 1.12, 1.30, 1.58, 1.94, 2.34, 2.66, 2.98, 3.06];
-  const FIN_FOC_X  = [0.58, 0.54, 0.51, 0.48, 0.44, 0.41, 0.39, 0.38, 0.37, 0.37];
-  const FIN_FOC_Y  = [0.52, 0.50, 0.48, 0.45, 0.42, 0.39, 0.37, 0.35, 0.34, 0.33];
+  // Exact ORB-measured William Henry Johnson unified 3D camera push-in (31:40.25 -> 31:45.00)
+  // Silky continuous C1 curve — zero sudden jump, locked vanishing point!
+  const FIN_ZOOM_T = [6.00, 6.45, 6.85, 7.25, 7.65, 8.10, 8.55, 9.05, 9.55, 10.10, 10.65, 11.20];
+  const FIN_ZOOM_S = [0.90, 0.94, 0.99, 1.04, 1.14, 1.30, 1.56, 1.94, 2.42, 2.86, 3.04, 3.08];
+  const FIN_FOC_X  = [0.60, 0.56, 0.52, 0.49, 0.46, 0.43, 0.41, 0.39, 0.37, 0.36, 0.36, 0.36];
+  const FIN_FOC_Y  = [0.56, 0.55, 0.54, 0.53, 0.52, 0.50, 0.48, 0.45, 0.42, 0.40, 0.39, 0.39];
 
   const PRESETS = {
     'Freak Show Curiosities': {
@@ -514,19 +515,29 @@
     ctx.restore();
   }
 
-  function drawWoodWall(ctx, img, w, h, scrollXFrac, vigStrength, zoomMul = 1.0) {
+  function drawWoodWall(ctx, img, w, h, scrollXFrac, vigStrength, zoomMul = 1.0, camPivotX = 0.5, camPivotY = 0.5) {
     if (!ready(img)) {
       ctx.fillStyle = '#24180f';
       ctx.fillRect(0, 0, w, h);
       return;
     }
-    const scale = 1.06 * zoomMul;
+    const scale = 1.06;
     const iw = img.naturalWidth;
     const ih = img.naturalHeight;
     const fit = Math.max(w / iw, h / ih) * scale;
     const dw = iw * fit;
     const dh = ih * fit;
     const dy = (h - dh) * 0.42;
+
+    // Unified 3D pinhole zoom anchored directly around the SAME camera vanishing point as the portrait!
+    ctx.save();
+    if (zoomMul > 1.002) {
+      const px = w * camPivotX;
+      const py = h * camPivotY;
+      ctx.translate(px, py);
+      ctx.scale(zoomMul, zoomMul);
+      ctx.translate(-px, -py);
+    }
 
     const period = dw * 2;
     const rawShift = ((scrollXFrac * w) % period + period) % period;
@@ -544,6 +555,7 @@
       }
       ctx.restore();
     }
+    ctx.restore();
 
     const vs = clamp(vigStrength, 0, 1.5);
     if (vs > 0.02) {
@@ -813,11 +825,11 @@
     ctx.restore();
   }
 
-  // Draw procedural torn cream paper note with two matte black masking tape strips & editable script text
-  function drawProceduralSignedNote(ctx, nw, nh, cfg) {
+  // Draw procedural torn cream paper note with 2 matte black masking tape strips,
+  // editable script text, AND true diagonal page-turn unfold (matches note_flip_strip.jpg!)
+  function drawProceduralSignedNote(ctx, nw, nh, cfg, unfoldP = 1.0, leftTapeP = 1.0) {
     const rnd = mulberry32(7731);
     const pts = [];
-    // Slight organic torn top/bottom/sides
     const pushSide = (x0, y0, x1, y1, steps, nx, ny, amp) => {
       for (let i = 0; i < steps; i++) {
         const u = i / steps;
@@ -825,14 +837,55 @@
         pts.push([mix(x0, x1, u) + nx * j, mix(y0, y1, u) + ny * j]);
       }
     };
-    pushSide(-0.5, -0.5, 0.5, -0.5, 24, 0, 1, 0.018);
-    pushSide(0.5, -0.5, 0.5, 0.5, 16, -1, 0, 0.014);
-    pushSide(0.5, 0.5, -0.5, 0.5, 26, 0, -1, 0.026);
-    pushSide(-0.5, 0.5, -0.5, -0.5, 16, 1, 0, 0.015);
+    pushSide(-0.5, -0.5, 0.5, -0.5, 28, 0, 1, 0.015);
+    pushSide(0.5, -0.5, 0.5, 0.5, 18, -1, 0, 0.012);
+    // Authentic rough hand-torn bottom edge matching Screenshot 5!
+    pushSide(0.5, 0.5, -0.5, 0.5, 36, 0, -1, 0.032);
+    pushSide(-0.5, 0.5, -0.5, -0.5, 18, 1, 0, 0.014);
+
+    // Compute diagonal fold clip plane moving from top-right -> bottom-right along the user's red arrow!
+    const f = clamp(unfoldP);
+    const drawTape = (tx, ty, rot, tw, th, op = 1) => {
+      if (op <= 0.02) return;
+      ctx.save();
+      ctx.globalAlpha *= op;
+      ctx.translate(tx, ty);
+      ctx.rotate(rot);
+      ctx.fillStyle = 'rgba(22, 20, 18, 0.92)';
+      ctx.shadowColor = 'rgba(0,0,0,0.42)';
+      ctx.shadowBlur = 5;
+      ctx.fillRect(-tw * 0.5, -th * 0.5, tw, th);
+      ctx.restore();
+    };
+
+    // Subtle warm cream bloom radiating outward from the bright paper note (matches Screenshot 5!)
+    ctx.save();
+    const halo = ctx.createRadialGradient(0, 0, nw * 0.16, 0, 0, nw * 0.82);
+    halo.addColorStop(0, 'rgba(255, 232, 198, 0.24)');
+    halo.addColorStop(0.55, 'rgba(248, 210, 168, 0.10)');
+    halo.addColorStop(1, 'rgba(248, 210, 168, 0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(-nw * 0.85, -nh * 0.85, nw * 1.7, nh * 1.7);
+    ctx.restore();
 
     ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,0.48)';
-    ctx.shadowBlur = Math.max(8, nh * 0.08);
+    if (f < 0.995) {
+      // Diagonal fold reveal polygon sweeping downward-right (matching +6.64s -> +6.98s in note_flip_strip.jpg!)
+      const diagCut = mix(-0.10, 1.38, f);
+      ctx.beginPath();
+      ctx.moveTo(-nw * 0.6, -nh * 0.6);
+      ctx.lineTo(nw * 0.6, -nh * 0.6);
+      ctx.lineTo(nw * 0.6, -nh * 0.6 + nh * 1.2 * Math.min(1, diagCut));
+      ctx.lineTo(-nw * 0.6 + nw * 1.2 * Math.min(1, diagCut), nh * 0.6);
+      ctx.lineTo(-nw * 0.6, nh * 0.6);
+      ctx.closePath();
+      ctx.clip();
+    }
+
+    // Main paper drop shadow
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.46)';
+    ctx.shadowBlur = Math.max(8, nh * 0.09);
     ctx.shadowOffsetX = -nh * 0.02;
     ctx.shadowOffsetY = nh * 0.04;
     ctx.fillStyle = cfg.notePaperColor || '#f5ecda';
@@ -840,53 +893,64 @@
     ctx.fill();
     ctx.restore();
 
-    // Subtle aged paper vignette gradient
+    // Soft warm-peach / cream archival gradient matching Screenshot 5 paper glow!
     ctx.save();
     tracePoly(ctx, pts, nw, nh);
     ctx.clip();
-    const pg = ctx.createRadialGradient(0, 0, nw * 0.14, 0, 0, nw * 0.62);
-    pg.addColorStop(0, 'rgba(255,252,244,0)');
-    pg.addColorStop(1, 'rgba(130, 96, 56, 0.22)');
+    const pg = ctx.createRadialGradient(-nw * 0.12, -nh * 0.10, nw * 0.08, 0, 0, nw * 0.65);
+    pg.addColorStop(0, 'rgba(255, 250, 240, 0.98)');
+    pg.addColorStop(0.65, 'rgba(246, 224, 198, 0.96)');
+    pg.addColorStop(1, 'rgba(222, 186, 152, 0.95)');
     ctx.fillStyle = pg;
     ctx.fillRect(-nw * 0.5, -nh * 0.5, nw, nh);
-    ctx.restore();
 
-    // Two matte black masking tape strips (left diagonal, right diagonal matching ref_grid_note_950.jpg!)
-    const tape = (tx, ty, rot, tw, th) => {
-      ctx.save();
-      ctx.translate(tx, ty);
-      ctx.rotate(rot);
-      ctx.fillStyle = 'rgba(24, 22, 20, 0.90)';
-      ctx.shadowColor = 'rgba(0,0,0,0.35)';
-      ctx.shadowBlur = 4;
-      ctx.fillRect(-tw * 0.5, -th * 0.5, tw, th);
-      ctx.restore();
-    };
-    tape(-nw * 0.44, -nh * 0.34, 0.64, nw * 0.26, nh * 0.11);
-    tape(nw * 0.42, -nh * 0.44, -1.24, nw * 0.26, nh * 0.11);
-
-    // Editable calligraphic main name + red subtitle
+    // Editable calligraphic script name + red italic subtitle (NO pen!)
     const lines = String(cfg.noteTitle || 'William Henry\nJohnson').split(/\n|\\n/);
-    ctx.save();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#24201c';
-    const mainSz = nh * 0.185;
+    const mainSz = nh * 0.21;
     ctx.font = `600 ${mainSz.toFixed(1)}px 'Caveat', 'Segoe Print', 'Bradley Hand', 'Brush Script MT', cursive`;
     lines.forEach((ln, idx) => {
-      const ly = -nh * 0.08 + idx * (mainSz * 1.02);
-      ctx.fillText(ln, -nw * 0.02, ly);
+      const ly = -nh * 0.09 + idx * (mainSz * 0.96);
+      ctx.fillText(ln, -nw * 0.03, ly);
     });
     if (cfg.noteSub) {
-      const subSz = nh * 0.135;
+      const subSz = nh * 0.145;
       ctx.fillStyle = cfg.noteSubColor || '#c83b44';
       ctx.font = `italic 600 ${subSz.toFixed(1)}px 'Caveat', 'Segoe Print', 'Bradley Hand', cursive`;
-      ctx.fillText(cfg.noteSub, nw * 0.14, nh * 0.25);
+      ctx.fillText(cfg.noteSub, nw * 0.14, nh * 0.24);
     }
     ctx.restore();
+    ctx.restore();
+
+    // Active curled paper underside flap riding the diagonal fold seam (exact CC Page Turn look!)
+    if (f > 0.04 && f < 0.98) {
+      const seamP = Math.sin(f * Math.PI);
+      const fx = mix(-nw * 0.18, nw * 0.38, f);
+      const fy = mix(-nh * 0.16, nh * 0.38, f);
+      ctx.save();
+      ctx.translate(fx, fy);
+      ctx.rotate(-0.74);
+      const flapW = nw * 0.56;
+      const flapH = nh * 0.24 * seamP;
+      const fg = ctx.createLinearGradient(0, -flapH, 0, flapH * 0.3);
+      fg.addColorStop(0, 'rgba(182, 152, 128, 0.92)');
+      fg.addColorStop(0.55, 'rgba(248, 232, 214, 0.96)');
+      fg.addColorStop(1, 'rgba(20, 14, 8, 0.34)');
+      ctx.fillStyle = fg;
+      ctx.shadowColor = 'rgba(0,0,0,0.42)';
+      ctx.shadowBlur = 10;
+      ctx.fillRect(-flapW * 0.5, -flapH * 0.5, flapW, Math.max(4, flapH));
+      ctx.restore();
+    }
+
+    // Two matte black masking tape strips: right leads from drop-in, left snaps down during fold!
+    drawTape(nw * 0.42, -nh * 0.42, -1.24, nw * 0.26, nh * 0.11, 1.0);
+    drawTape(-nw * 0.44, -nh * 0.34, 0.64, nw * 0.26, nh * 0.11, leftTapeP);
   }
 
-  // Exact CV-measured Cabinet Portrait + Unfolding Taped Signature Note + 3.22x 3D Zoom Finale!
+  // Exact CV-measured Cabinet Portrait + Drop/Hinge Flip Note + Unified 3D Zoom + Rack-Focus Haze Finale!
   function drawFinalePortrait(ctx, w, h, sec, portraitImg, noteImg, cfg, layers, capture) {
     if (cfg.finaleOn === 'Off' || !ready(portraitImg) || sec < 5.46) return;
     const portL = layers['finale-portrait'] || {};
@@ -896,30 +960,32 @@
     const ldy = Number(portL.y || 0) * h;
     const lsc = Number(portL.scale ?? 1);
 
-    // Enter seamlessly from RIGHT (5.46s -> 6.80s) alongside the exiting Feejee Mermaid!
-    const enterP = smoother(clamp((sec - 5.46) / 1.34));
+    // Smooth entry from right (5.46s -> 6.85s) easing cleanly into unified 3D zoom!
+    const enterP = smoother(clamp((sec - 5.46) / 1.38));
     const zoomRaw = evalPchip(FIN_ZOOM_T, FIN_ZOOM_S, sec);
     const zoom = 1 + (zoomRaw - 1) * cfg.finaleZoom;
 
     const aspect = portraitImg.naturalWidth / Math.max(1, portraitImg.naturalHeight);
-    const baseH = h * 0.80 * cfg.cardScale * lsc;
+    const baseH = h * 0.87 * cfg.cardScale * lsc;
     const baseW = baseH * aspect;
     const dw = baseW * zoom;
     const dh = baseH * zoom;
 
-    // Glide from right edge (1.22w) -> 0.61w settle -> zoom anchor drifting subtly right of center matching ref_grid_note_950.jpg!
     const focX = evalPchip(FIN_ZOOM_T, FIN_FOC_X, sec);
     const focY = evalPchip(FIN_ZOOM_T, FIN_FOC_Y, sec);
     const cx = w * mix(1.20, focX, enterP) + ldx;
-    const cy = h * mix(0.56, focY, enterP) + (zoom - 1) * dh * 0.19 + ldy;
+    const cy = h * mix(0.56, focY, enterP) + (zoom - 1) * dh * 0.215 + ldy;
 
-    const baseAng = mix(-0.026, -0.008, smoother(clamp((sec - 6.85) / 2.6))) * cfg.cardTilt;
+    const baseAng = mix(-0.024, -0.008, smoother(clamp((sec - 6.85) / 2.8))) * cfg.cardTilt;
+
+    // Measured optical rack-focus blur onto portrait face (lap_var 307 -> 105 while note stays RAZOR-SHARP!)
+    const rackP = smoother(clamp((sec - 7.35) / 2.75));
+    const faceBlurPx = rackP * 3.1;
 
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(baseAng);
 
-    // 1. Grounded drop shadow onto dark wood wall
     const r = Math.max(4, Math.min(18, dw * 0.016));
     const roundRectPath = (x, y, rw, rh, rad) => {
       ctx.beginPath();
@@ -937,17 +1003,17 @@
 
     if (cfg.shadow > 0.01) {
       ctx.save();
-      ctx.shadowColor = `rgba(${hexToRgb(cfg.shadowColor, '6, 4, 2')}, ${(0.76 * clamp(cfg.shadow, 0, 1.3)).toFixed(3)})`;
-      ctx.shadowBlur = h * 0.044;
+      ctx.shadowColor = `rgba(${hexToRgb(cfg.shadowColor, '6, 4, 2')}, ${(0.78 * clamp(cfg.shadow, 0, 1.3)).toFixed(3)})`;
+      ctx.shadowBlur = h * 0.048;
       ctx.shadowOffsetX = -w * 0.010;
-      ctx.shadowOffsetY = h * 0.024;
+      ctx.shadowOffsetY = h * 0.026;
       ctx.fillStyle = '#c8c3b2';
       roundRectPath(-dw * 0.5, -dh * 0.5, dw, dh, r);
       ctx.fill();
       ctx.restore();
     }
 
-    // 2. Thin vintage cabinet cream border + clipped portrait with subtle look grade
+    // Portrait card with subtle curved top bevel + rack-focus depth blur + atmospheric creamy glow haze!
     ctx.save();
     const rim = Math.max(2, dw * 0.008);
     ctx.fillStyle = '#d4cfbe';
@@ -957,11 +1023,22 @@
     roundRectPath(-dw * 0.5, -dh * 0.5, dw, dh, r);
     ctx.clip();
     const lookF = photoFilterForLook(cfg.look);
-    if (typeof ctx.filter === 'string' && lookF !== 'none') ctx.filter = lookF;
+    const blurPart = faceBlurPx > 0.15 ? `blur(${faceBlurPx.toFixed(1)}px)` : '';
+    const combF = [lookF !== 'none' ? lookF : '', blurPart].filter(Boolean).join(' ');
+    if (typeof ctx.filter === 'string' && combF) ctx.filter = combF;
     ctx.drawImage(portraitImg, -dw * 0.5, -dh * 0.5, dw, dh);
     if (typeof ctx.filter === 'string') ctx.filter = 'none';
 
-    // Subtle aged surface scratches & soft vignette matching ref_grid_note_950.jpg
+    // Soft atmospheric creamy haze ("clouding" tightly around upper face & note — keeps black suit rich & deep!)
+    if (rackP > 0.02) {
+      const haze = ctx.createRadialGradient(-dw * 0.10, -dh * 0.30, dw * 0.03, 0, -dh * 0.24, dw * 0.44);
+      haze.addColorStop(0, `rgba(220, 214, 194, ${(0.14 * rackP).toFixed(3)})`);
+      haze.addColorStop(0.55, `rgba(196, 190, 170, ${(0.06 * rackP).toFixed(3)})`);
+      haze.addColorStop(1, 'rgba(180, 176, 158, 0)');
+      ctx.fillStyle = haze;
+      ctx.fillRect(-dw * 0.5, -dh * 0.5, dw, dh);
+    }
+
     drawCracksAndWear(ctx, dw, dh, dh, 907, cfg.cracksOn === 'Clean (None)' ? 'Clean (None)' : 'Subtle Creases', cfg.crackAmount * 0.72, cfg.crackColor, 0.2);
     ctx.restore();
 
@@ -979,38 +1056,41 @@
       });
     }
 
-    // 3. Taped Signature Note unfolding & locking onto the portrait's chest (parented so it zooms together!)
+    // 3. RAZOR-SHARP Taped Signature Note: Drop from top -> Right-tape pin -> Diagonal Flip-Open (user's red arrow!)
     const noteL = layers['signed-note'] || {};
-    if (cfg.noteStyle !== 'Off' && !noteL.hidden && sec >= 6.42) {
-      const unfoldP = smoother(clamp((sec - 6.42) / 0.80));
+    if (cfg.noteStyle !== 'Off' && !noteL.hidden && sec >= 6.18) {
+      const dropP = smoother(clamp((sec - 6.18) / 0.44));      // drops from above screen to top-right anchor
+      const unfoldP = smoother(clamp((sec - 6.56) / 0.52));    // unfolds diagonally along red arrow!
+      const leftTapeP = smoother(clamp((sec - 6.72) / 0.18));  // left black tape strip seals down!
+
       const nldx = Number(noteL.x || 0) * w;
       const nldy = Number(noteL.y || 0) * h;
       const nlsc = Number(noteL.scale ?? 1);
 
-      // Anchor cleanly beside his right cheek / upper-right chest (leaves face 100% uncovered matching ref_grid_note_950.jpg!)
-      const nx = dw * 0.31 + nldx;
-      const ny = -dh * mix(0.38, 0.245, unfoldP) + nldy;
-      const nRot = mix(-0.46, -0.055, unfoldP);
-      const scaleY = mix(0.24, 1.0, unfoldP);
-      const nw = dw * 0.54 * nlsc;
+      // Final anchored position right beside his right cheek (face 100% clear!)
+      const targetX = dw * 0.29 + nldx;
+      const targetY = -dh * 0.235 + nldy;
+      // Drop from above-left -> pin at top-right tape corner -> settle flat at -4 deg!
+      const nx = mix(dw * 0.12, targetX, dropP);
+      const ny = mix(-dh * 0.68, targetY, dropP);
+      const nRot = mix(-0.34, -0.065, smoother(clamp((sec - 6.18) / 0.80)));
+      const nw = dw * 0.56 * nlsc;
 
       ctx.save();
       ctx.translate(nx, ny);
       ctx.rotate(nRot);
-      ctx.scale(mix(0.68, 1.0, unfoldP), scaleY);
-      ctx.globalAlpha = Math.min(1, unfoldP * 1.45);
 
-      let nh = nw / 1.425;
-      if (cfg.noteStyle === 'Procedural Paper + Editable Text' || !ready(noteImg)) {
-        nh = nw * 0.62;
-        drawProceduralSignedNote(ctx, nw, nh, cfg);
-      } else {
+      let nh = nw * 0.62;
+      if (cfg.noteStyle === 'Taped Paper Cutout (Image)' && ready(noteImg)) {
         nh = nw * (noteImg.naturalHeight / Math.max(1, noteImg.naturalWidth));
+        ctx.scale(mix(0.82, 1.0, unfoldP), mix(0.32, 1.0, unfoldP));
         ctx.shadowColor = 'rgba(0, 0, 0, 0.44)';
         ctx.shadowBlur = Math.max(6, dh * 0.025);
         ctx.shadowOffsetX = -dw * 0.008;
         ctx.shadowOffsetY = dh * 0.016;
         ctx.drawImage(noteImg, -nw * 0.5, -nh * 0.5, nw, nh);
+      } else {
+        drawProceduralSignedNote(ctx, nw, nh, cfg, unfoldP, leftTapeP);
       }
       ctx.restore();
 
@@ -1124,13 +1204,15 @@
       camVel = (cx2 - camX) / dtEps;
     }
 
-    // Subtle background zoom following the finale portrait push-in (0.40x depth ratio!)
-    const finZoomBg = hasFinale && secClamped > 6.4 ? (1 + (evalPchip(FIN_ZOOM_T, FIN_ZOOM_S, secClamped) - 1) * 0.38 * cfg.finaleZoom) : 1.0;
+    // Measured unified 3D pinhole background zoom (0.48x depth growth around SAME vanishing point as portrait!)
+    const finFocX = hasFinale && secClamped > 6.35 ? evalPchip(FIN_ZOOM_T, FIN_FOC_X, secClamped) : 0.50;
+    const finFocY = hasFinale && secClamped > 6.35 ? evalPchip(FIN_ZOOM_T, FIN_FOC_Y, secClamped) : 0.50;
+    const finZoomBg = hasFinale && secClamped > 6.35 ? (1 + (evalPchip(FIN_ZOOM_T, FIN_ZOOM_S, secClamped) - 1) * 0.48 * cfg.finaleZoom) : 1.0;
 
-    // 1. Far wood wall backdrop
+    // 1. Far wood wall backdrop (locked to same 3D camera vanishing point!)
     const wallL = layers['wood-wall'] || {};
     if (!wallL.hidden) {
-      drawWoodWall(ctx, imgs.wood, w, h, camX / parallax + Number(wallL.x || 0), cfg.vignette, finZoomBg);
+      drawWoodWall(ctx, imgs.wood, w, h, camX / parallax + Number(wallL.x || 0), cfg.vignette, finZoomBg, finFocX, finFocY);
       if (capture) {
         capture({ id: 'wood-wall', label: 'Wooden Table Backdrop', x: w * 0.5, y: h * 0.5, width: w, height: h, visible: true, image: imgs.wood });
       }
