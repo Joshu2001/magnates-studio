@@ -28411,6 +28411,21 @@ const EFFECT_TEMPLATES_DATA = [
     previewGradient: 'linear-gradient(130deg, #2d1b0e, #6e4522)'
   },
   {
+    id: 'tent-crowd-parallax',
+    title: 'Tent Crowd Parallax 2.5D',
+    category: 'Cinematic',
+    origCategory: 'Cinematic',
+    badge: '2.5D Crowd',
+    difficulty: 'Editable',
+    timeToApply: '5.4 sec',
+    duration: 5.4,
+    previewDuration: 5.4,
+    description: 'Sunlit circus tent pullback behind multi-depth bowler-hat spectators with lens bokeh blur, sweeping foreground parallax wipe, and floating golden embers.',
+    tags: ['Circus', 'Crowd', '2.5D', 'Parallax', 'Pullback', 'Bokeh', 'Documentary'],
+    defaultImage: '/assets/tent-crowd-parallax/preview.webp',
+    previewGradient: 'linear-gradient(130deg, #2b1810, #b57e42)'
+  },
+  {
     id: 'sky-drop-report',
     title: 'Sky Drop Report',
     category: 'Intro',
