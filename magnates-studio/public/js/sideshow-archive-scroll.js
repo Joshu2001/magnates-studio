@@ -6,6 +6,14 @@
   const mix = (a, b, t) => a + (b - a) * t;
   const smoother = t => { const x = clamp(t); return x * x * x * (x * (x * 6 - 15) + 10); };
 
+  function hexToRgb(hex, fallback = '248, 242, 230') {
+    if (typeof hex !== 'string') return fallback;
+    const m = /^#([0-9a-f]{6})$/i.exec(hex.trim());
+    if (!m) return fallback;
+    const n = m[1];
+    return `${parseInt(n.slice(0, 2), 16)}, ${parseInt(n.slice(2, 4), 16)}, ${parseInt(n.slice(4, 6), 16)}`;
+  }
+
   // C1-continuous monotone cubic Hermite (PCHIP) spline — zero overshoot, zero kinks!
   function evalPchip(ks, vs, t) {
     const n = ks.length;
@@ -35,18 +43,16 @@
       + (s3 - s2) * h[idx] * m[idx + 1];
   }
 
-  // Exact 12fps OpenCV phaseCorrelate motion curve from "The Freak Show Billionaire" (31:34.50 -> 31:40.75):
-  //   - Far wooden wall pans smoothly RIGHT -> LEFT (1.00x)
-  //   - Foreground torn archival prints travel at EXACT measured 1.50x parallax speed!
-  //   - Accelerate smoothly into each whip transition, decelerate gracefully to breathe over each exhibit!
-  const CAM_T = [0.00, 0.50, 1.05, 1.54, 2.25, 2.85, 3.60, 4.20, 4.78, 5.26, 5.75, 6.45, 7.20];
-  const CAM_X = [-0.14, 0.16, 0.60, 0.84, 1.12, 1.58, 1.88, 2.20, 2.54, 2.71, 2.88, 3.26, 3.72];
+  // Exact 12fps OpenCV phaseCorrelate motion curve from "The Freak Show Billionaire" (31:34.50 -> 31:40.75)
+  const CAM_T_3 = [0.00, 0.50, 1.05, 1.54, 2.25, 2.85, 3.60, 4.20, 4.78, 5.26, 5.75, 6.45, 7.20];
+  const CAM_X_3 = [-0.14, 0.16, 0.60, 0.84, 1.12, 1.58, 1.88, 2.20, 2.54, 2.71, 2.88, 3.26, 3.72];
 
-  // Exact 8fps hand-tracked foreground reach curves (measured from hand_motion_strip.jpg):
-  // Hand rises smoothly from bottom-right to push each archival print right -> left,
-  // dips cleanly below frame between exhibits, and clears completely for the hero Feejee Mermaid hold!
-  const HAND_PASSES = [
-    // Pass 1: Bearded Man push (matches curve_grid_bearded.jpg: cx=0.80, topY=0.57 at center hold!)
+  // Smooth 4-card PCHIP scroll curve for Victorian Heirloom Gallery (gives all 4 prints clean hero dwell!)
+  const CAM_T_4 = [0.00, 0.45, 1.05, 1.48, 2.02, 2.65, 3.12, 3.65, 4.25, 4.72, 5.25, 5.88, 6.38, 7.20];
+  const CAM_X_4 = [-0.14, 0.18, 0.72, 0.88, 1.06, 1.66, 1.84, 2.04, 2.60, 2.78, 2.98, 3.54, 3.72, 4.18];
+
+  // Exact 8fps hand-tracked foreground reach curves (measured from hand_motion_strip.jpg)
+  const HAND_PASSES_3 = [
     {
       t:    [0.52, 0.85, 1.18, 1.54, 1.82, 2.12],
       cx:   [0.92, 0.86, 0.82, 0.79, 0.68, 0.56],
@@ -54,7 +60,6 @@
       rot:  [0.14, 0.08, 0.02, -0.02, -0.10, -0.18],
       sc:   [0.94, 0.98, 1.02, 1.04, 1.00, 0.96]
     },
-    // Pass 2: Conjoined Twins push (matches curve_grid_twins.jpg: cx=0.61, topY=0.65!)
     {
       t:    [2.78, 3.08, 3.35, 3.60, 3.84, 4.06],
       cx:   [0.84, 0.76, 0.68, 0.61, 0.52, 0.44],
@@ -62,7 +67,6 @@
       rot:  [0.10, 0.04, -0.02, -0.06, -0.12, -0.16],
       sc:   [0.92, 0.96, 1.00, 1.00, 0.96, 0.92]
     },
-    // Pass 3: Feejee Mermaid push (matches +3.92s -> +4.30s hand sweep, clears by 4.92s before hero hold!)
     {
       t:    [4.06, 4.26, 4.48, 4.68, 4.86, 5.02],
       cx:   [0.92, 0.84, 0.75, 0.67, 0.60, 0.54],
@@ -70,7 +74,6 @@
       rot:  [0.12, 0.05, -0.01, -0.08, -0.14, -0.18],
       sc:   [0.92, 0.98, 1.00, 0.96, 0.92, 0.90]
     },
-    // Optional Pass 4: only plays if user uploads Photo 4!
     {
       t:    [5.90, 6.20, 6.50, 6.80, 7.12],
       cx:   [0.90, 0.80, 0.70, 0.60, 0.52],
@@ -81,11 +84,90 @@
     }
   ];
 
+  // Synced 4-card hand reaches for Victorian Heirloom Gallery
+  const HAND_PASSES_4 = [
+    {
+      t:    [0.50, 0.82, 1.12, 1.40, 1.66, 1.92],
+      cx:   [0.90, 0.84, 0.79, 0.75, 0.65, 0.54],
+      topY: [1.08, 0.76, 0.63, 0.60, 0.68, 1.08],
+      rot:  [0.12, 0.06, 0.01, -0.03, -0.10, -0.16],
+      sc:   [0.92, 0.97, 1.00, 1.00, 0.96, 0.92]
+    },
+    {
+      t:    [2.28, 2.58, 2.86, 3.12, 3.36, 3.60],
+      cx:   [0.86, 0.78, 0.70, 0.63, 0.54, 0.46],
+      topY: [1.08, 0.76, 0.64, 0.63, 0.72, 1.08],
+      rot:  [0.10, 0.04, -0.02, -0.06, -0.12, -0.16],
+      sc:   [0.92, 0.96, 1.00, 0.98, 0.94, 0.90]
+    },
+    {
+      t:    [3.88, 4.18, 4.46, 4.72, 4.96, 5.20],
+      cx:   [0.90, 0.82, 0.74, 0.67, 0.58, 0.50],
+      topY: [1.08, 0.76, 0.64, 0.65, 0.75, 1.08],
+      rot:  [0.12, 0.05, 0.00, -0.06, -0.12, -0.16],
+      sc:   [0.92, 0.97, 1.00, 0.98, 0.94, 0.90]
+    },
+    {
+      t:    [5.48, 5.76, 6.02, 6.24, 6.46],
+      cx:   [0.90, 0.82, 0.73, 0.65, 0.56],
+      topY: [1.08, 0.74, 0.64, 0.76, 1.10],
+      rot:  [0.10, 0.03, -0.02, -0.09, -0.16],
+      sc:   [0.92, 0.97, 0.98, 0.94, 0.90]
+    }
+  ];
+
+  const PRESET_NAMES = [
+    'Freak Show Curiosities',
+    'Victorian Heirloom Gallery'
+  ];
+
+  const PRESETS = {
+    'Freak Show Curiosities': {
+      p1: root + 'photo-1.webp',
+      p2: root + 'photo-2.webp',
+      p3: root + 'photo-3.webp',
+      p4: '',
+      paperColor: '#ece5d6',
+      cracksOn: 'Subtle Creases',
+      look: 'Original Archival',
+      emberColor: '#ff9238',
+      handOn: 'On',
+      cardCount: 3
+    },
+    'Victorian Heirloom Gallery': {
+      p1: root + 'victorian-girl.webp',
+      p2: root + 'victorian-oak.webp',
+      p3: root + 'victorian-fossil.webp',
+      p4: root + 'victorian-dog.webp',
+      paperColor: '#e6dcc9',
+      cracksOn: 'Cracked Glass / Aged',
+      look: 'Warm Sepia Album',
+      emberColor: '#e8a258',
+      handOn: 'On',
+      cardCount: 4
+    }
+  };
+
   const MOTION_PRESETS = [
     'Sideshow Scroll (R→L)',
     'Smooth Museum Glide',
     'Reverse Scroll (L→R)',
     'Pause on Hero Print'
+  ];
+
+  const PHOTO_LOOKS = [
+    'Original Archival',
+    'Warm Sepia Album',
+    'High-Contrast B&W',
+    'Faded Silver Print',
+    'Dark Museum Mood'
+  ];
+
+  const ENTRANCE_STYLES = [
+    'Slide & Settle (Original)',
+    'Gentle Drop-In',
+    'Flat Horizontal Glide',
+    'Soft Fade & Slide'
   ];
 
   const TEAR_STYLES = [
@@ -94,33 +176,69 @@
     'Clean Vintage Print'
   ];
 
+  const CRACK_STYLES = [
+    'Subtle Creases',
+    'Cracked Glass / Aged',
+    'Heavy Vintage Wear',
+    'Clean (None)'
+  ];
+
+  const HAND_TINTS = [
+    'Monochrome (Original)',
+    'Warm Skin',
+    'Cool Shadow',
+    'Dark Silhouette'
+  ];
+
   const photo = (key, label) => [key, label, 'image', null, null, ''];
   const range = (key, label, min, max, value, step = 0.05) => [key, label, min, max, step, value];
 
+  // Clean Beginner -> Pro workflow grouping (no redundant clutter, plain English labels)
   const fields = [
+    // — Quick Start —
+    ['sasPreset', 'Gallery preset', PRESET_NAMES],
     ['sasMotion', 'Scroll motion', MOTION_PRESETS],
-    range('sasParallax', '2.5D parallax depth', 0.8, 2.0, 1.50, 0.05),
-    range('sasScrollSpeed', 'Scroll pace', 0.5, 1.6, 1.0, 0.05),
+    ['sasLook', 'Photo look / grade', PHOTO_LOOKS],
+    ['sasEntrance', 'How cards appear', ENTRANCE_STYLES],
+
+    // — Frame, Tear & Cracks —
     ['sasTearStyle', 'Photo frame edge', TEAR_STYLES],
     range('sasFrameCurve', 'Inward frame curve', 0, 2.0, 1.0, 0.05),
     range('sasTearAmount', 'Tear jaggedness', 0, 1.8, 1.0, 0.05),
-    ['sasPaperColor', 'Torn fiber color', '#ece5d6'],
-    range('sasShadow', 'Drop shadow depth', 0, 1.4, 0.85, 0.05),
+    range('sasBorderWidth', 'Paper rim width', 0, 2.2, 1.0, 0.05),
+    ['sasPaperColor', 'Paper / torn rim color', '#ece5d6'],
+    ['sasCracksOn', 'Surface cracks & creases', CRACK_STYLES],
+    range('sasCrackAmount', 'Crack & crease strength', 0, 1.8, 0.90, 0.05),
+    ['sasCrackColor', 'Crack & crease color', '#f8f2e6'],
+
+    // — Foreground Hand —
     ['sasHandOn', 'Foreground hand', ['On', 'Off']],
+    ['sasHandTint', 'Hand tint', HAND_TINTS],
     range('sasHandOpacity', 'Hand opacity', 0, 1, 0.96, 0.02),
     range('sasHandBlur', 'Hand depth blur', 0, 12, 3.4, 0.2),
     range('sasHandScale', 'Hand scale', 0.6, 1.6, 1.0, 0.05),
+
+    // — Motion, Depth & Atmosphere (Pro) —
+    range('sasParallax', '2.5D parallax depth', 0.8, 2.0, 1.50, 0.05),
+    range('sasScrollSpeed', 'Scroll pace', 0.5, 1.6, 1.0, 0.05),
+    range('sasCardScale', 'Photo size', 0.7, 1.25, 1.0, 0.05),
+    range('sasCardTilt', 'Card tilt amount', 0, 2.0, 1.0, 0.05),
+    range('sasShadow', 'Drop shadow depth', 0, 1.4, 0.85, 0.05),
+    ['sasShadowColor', 'Shadow tint', '#060402'],
     range('sasEmbers', 'Floating embers', 0, 1.8, 1.0, 0.05),
-    range('sasDust', 'Film crease & grain', 0, 1.6, 0.90, 0.05),
-    photo('sasHand', 'Replace hand cutout'),
+    ['sasEmberColor', 'Ember color', '#ff9238'],
+    range('sasDust', 'Film grain', 0, 1.6, 0.90, 0.05),
+    range('sasVignette', 'Edge vignette', 0, 1.5, 0.75, 0.05),
+
+    // — Replace Media —
     photo('sasWoodWall', 'Replace wood backdrop'),
-    photo('sasPhoto1', 'Replace photo 1 (Bearded Man)'),
-    photo('sasPhoto2', 'Replace photo 2 (Conjoined Twins)'),
-    photo('sasPhoto3', 'Replace photo 3 (Feejee Mermaid)'),
-    photo('sasPhoto4', 'Add optional photo 4')
+    photo('sasHand', 'Replace hand cutout'),
+    photo('sasPhoto1', 'Replace photo 1'),
+    photo('sasPhoto2', 'Replace photo 2'),
+    photo('sasPhoto3', 'Replace photo 3'),
+    photo('sasPhoto4', 'Replace photo 4 (optional)')
   ];
 
-  // Deterministic seeded PRNG for consistent torn paper edges & embers across frames
   function mulberry32(seed) {
     let a = seed >>> 0;
     return () => {
@@ -153,33 +271,24 @@
     return img && img.complete && img.naturalWidth > 0;
   }
 
-  // Exact inward-bowed pincushion warp helper (matches curve_grid_mermaid.jpg top/bottom inward bow!)
-  // Maps normalized card coords (u, v) in [-0.5, 0.5] -> bowed normalized coords (u', v')
   function applyInwardBow(u, v, bowY, bowX) {
-    const fx = 1 - Math.pow(u * 2, 2); // 1 at horizontal center, 0 at left/right corners
-    const fy = 1 - Math.pow(v * 2, 2); // 1 at vertical center, 0 at top/bottom corners
-    // Top edge (v = -0.5) bows DOWN (+bowY); bottom edge (v = +0.5) bows UP (-bowY)
+    const fx = 1 - Math.pow(u * 2, 2);
+    const fy = 1 - Math.pow(v * 2, 2);
     const vOut = v - Math.sign(v) * (Math.abs(v) * 2) * bowY * fx;
-    // Left edge (u = -0.5) bows RIGHT (+bowX); right edge (u = +0.5) bows LEFT (-bowX)
     const uOut = u - Math.sign(u) * (Math.abs(u) * 2) * bowX * fy;
     return [uOut, vOut];
   }
 
-  // Generate a cached organic torn-paper polygon warped cleanly to the inward-bowed pincushion frame!
   const tornCache = {};
   function getTornPoints(seed, style, tearAmt, notchedLeft, frameCurve) {
     const key = `${seed}|${style}|${tearAmt.toFixed(2)}|${notchedLeft ? 1 : 0}|${frameCurve.toFixed(2)}`;
     if (tornCache[key]) return tornCache[key];
     const rnd = mulberry32(seed);
     const amp = tearAmt * 0.012;
-    // Measured inward bow from curve_grid_mermaid.jpg (+2.2%h at center vs corners -> bowY=0.030, bowX=0.012)
     const bowY = 0.030 * frameCurve;
     const bowX = 0.012 * frameCurve;
     const pts = [];
-
-    const pushWarped = (u, v) => {
-      pts.push(applyInwardBow(u, v, bowY, bowX));
-    };
+    const pushWarped = (u, v) => pts.push(applyInwardBow(u, v, bowY, bowX));
 
     const jitterSide = (x0, y0, x1, y1, steps, nx, ny, scale) => {
       for (let i = 0; i < steps; i++) {
@@ -194,13 +303,10 @@
     const allTorn = style === 'Torn All Sides';
     const leftTorn = style !== 'Clean Vintage Print';
 
-    // Top edge (left -> right, gently bowed INWARD)
     jitterSide(-0.5, -0.5, 0.5, -0.5, 34, 0, 1, allTorn ? 0.52 : 0.08);
-    // Right edge (top -> bottom, gently bowed INWARD)
     jitterSide(0.5, -0.5, 0.5, 0.5, 26, -1, 0, allTorn ? 0.58 : 0.07);
-    // Bottom edge (right -> left, gently bowed INWARD)
     jitterSide(0.5, 0.5, -0.5, 0.5, 34, 0, -1, allTorn ? 0.52 : 0.08);
-    // Left edge (bottom -> top) — fine high-frequency organic ripped paper fiber edge
+
     const stepsL = 68;
     for (let i = 0; i < stepsL; i++) {
       const u = i / stepsL;
@@ -242,12 +348,33 @@
     ctx.closePath();
   }
 
-  // Render photo content with genuine subtle inward vertical pincushion bend (vertical slices!)
-  // so the photograph itself bends gracefully inward along the curved frame instead of staying flat!
-  function drawCurvedCardImage(ctx, img, dw, dh, frameCurve) {
+  function photoFilterForLook(look) {
+    switch (look) {
+      case 'Warm Sepia Album': return 'sepia(0.32) contrast(1.06) brightness(0.98) saturate(0.88)';
+      case 'High-Contrast B&W': return 'grayscale(1.0) contrast(1.24) brightness(1.02)';
+      case 'Faded Silver Print': return 'grayscale(0.82) contrast(0.90) brightness(1.08)';
+      case 'Dark Museum Mood': return 'sepia(0.18) contrast(1.18) brightness(0.82) saturate(0.75)';
+      default: return 'none';
+    }
+  }
+
+  function handFilterForTint(tint, blurPx) {
+    const b = `blur(${blurPx.toFixed(1)}px)`;
+    switch (tint) {
+      case 'Warm Skin': return `${b} saturate(0.82) sepia(0.18) contrast(1.04) brightness(0.98)`;
+      case 'Cool Shadow': return `${b} saturate(0.15) contrast(1.10) brightness(0.78) hue-rotate(18deg)`;
+      case 'Dark Silhouette': return `${b} grayscale(1.0) brightness(0.24) contrast(1.30)`;
+      default: return `${b} saturate(0.18) contrast(1.06) brightness(0.96)`;
+    }
+  }
+
+  function drawCurvedCardImage(ctx, img, dw, dh, frameCurve, lookFilter) {
     const bowY = 0.030 * frameCurve;
+    const canFilter = typeof ctx.filter === 'string';
+    if (canFilter && lookFilter && lookFilter !== 'none') ctx.filter = lookFilter;
     if (Math.abs(bowY) < 0.002) {
       ctx.drawImage(img, -dw * 0.5, -dh * 0.5, dw, dh);
+      if (canFilter) ctx.filter = 'none';
       return;
     }
     const slices = 28;
@@ -265,10 +392,103 @@
         -dw * 0.5 + i * dstW - 0.4, -colH * 0.5, dstW + 0.9, colH
       );
     }
+    if (canFilter) ctx.filter = 'none';
   }
 
-  // Draw seamless mirror-tiled wooden plank wall scrolling smoothly behind the prints
-  function drawWoodWall(ctx, img, w, h, scrollXFrac) {
+  // Procedural archival fold creases, branching hairline cracks & heavy museum patina
+  function drawCracksAndWear(ctx, dw, dh, h, seed, style, amount, crackColor, frameCurve) {
+    if (style === 'Clean (None)' || amount <= 0.02) return;
+    const rgb = hexToRgb(crackColor, '248, 242, 230');
+    const a = Math.min(1.4, amount);
+    const rnd = mulberry32(seed * 31 + 17);
+
+    ctx.save();
+    // Base horizontal & vertical fold creases (always present on Subtle / Cracked / Heavy)
+    ctx.strokeStyle = `rgba(${rgb}, ${(0.20 * a).toFixed(3)})`;
+    ctx.lineWidth = Math.max(1, h * 0.0022);
+    ctx.beginPath();
+    ctx.moveTo(-dw * 0.5, dh * 0.02);
+    ctx.quadraticCurveTo(0, dh * (0.02 - 0.006 * frameCurve), dw * 0.5, dh * 0.015);
+    ctx.stroke();
+
+    ctx.strokeStyle = `rgba(${rgb}, ${(0.11 * a).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.moveTo(-dw * 0.18, -dh * 0.5);
+    ctx.lineTo(-dw * 0.175, dh * 0.5);
+    ctx.stroke();
+
+    if (style === 'Cracked Glass / Aged' || style === 'Heavy Vintage Wear') {
+      const branches = style === 'Heavy Vintage Wear' ? 11 : 5;
+      for (let b = 0; b < branches; b++) {
+        let px = (rnd() - 0.5) * dw * 0.92;
+        let py = (rnd() - 0.5) * dh * 0.92;
+        let ang = rnd() * Math.PI * 2;
+        const segs = 5 + Math.floor(rnd() * 6);
+        // Dark shadow groove beneath crack
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        const pts = [[px, py]];
+        for (let s = 0; s < segs; s++) {
+          const stepLen = Math.min(dw, dh) * (0.045 + rnd() * 0.085);
+          ang += (rnd() - 0.5) * 1.15;
+          px += Math.cos(ang) * stepLen;
+          py += Math.sin(ang) * stepLen;
+          pts.push([px, py]);
+          ctx.lineTo(px, py);
+        }
+        ctx.strokeStyle = `rgba(12, 8, 4, ${(0.22 * a).toFixed(3)})`;
+        ctx.lineWidth = Math.max(0.8, h * (style === 'Heavy Vintage Wear' ? 0.0030 : 0.0020));
+        ctx.stroke();
+
+        // Bright fractured paper/emulsion highlight line right beside groove
+        ctx.beginPath();
+        for (let s = 0; s < pts.length; s++) {
+          if (s === 0) ctx.moveTo(pts[s][0] + 0.8, pts[s][1] + 0.8);
+          else ctx.lineTo(pts[s][0] + 0.8, pts[s][1] + 0.8);
+        }
+        ctx.strokeStyle = `rgba(${rgb}, ${(0.28 * a).toFixed(3)})`;
+        ctx.lineWidth = Math.max(0.6, h * 0.0014);
+        ctx.stroke();
+
+        // Occasional side fork
+        if (pts.length > 3 && rnd() > 0.35) {
+          const fp = pts[Math.floor(pts.length * 0.5)];
+          ctx.beginPath();
+          ctx.moveTo(fp[0], fp[1]);
+          const fa = ang + (rnd() > 0.5 ? 0.9 : -0.9);
+          ctx.lineTo(fp[0] + Math.cos(fa) * dw * 0.06, fp[1] + Math.sin(fa) * dh * 0.08);
+          ctx.strokeStyle = `rgba(${rgb}, ${(0.18 * a).toFixed(3)})`;
+          ctx.lineWidth = Math.max(0.5, h * 0.0011);
+          ctx.stroke();
+        }
+      }
+    }
+
+    if (style === 'Heavy Vintage Wear') {
+      // Aged dust specks & foxing spots
+      for (let d = 0; d < 28; d++) {
+        const dx = (rnd() - 0.5) * dw * 0.96;
+        const dy = (rnd() - 0.5) * dh * 0.96;
+        const r = Math.max(0.8, (0.0012 + rnd() * 0.0032) * dw);
+        ctx.fillStyle = d % 2 === 0
+          ? `rgba(${rgb}, ${(0.20 * a).toFixed(3)})`
+          : `rgba(28, 18, 8, ${(0.24 * a).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(dx, dy, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Subtle browned aged vignette around card edges
+      const av = ctx.createRadialGradient(0, 0, dw * 0.24, 0, 0, dw * 0.64);
+      av.addColorStop(0, 'rgba(0,0,0,0)');
+      av.addColorStop(1, `rgba(42, 26, 12, ${(0.34 * a).toFixed(3)})`);
+      ctx.fillStyle = av;
+      ctx.fillRect(-dw * 0.5, -dh * 0.5, dw, dh);
+    }
+
+    ctx.restore();
+  }
+
+  function drawWoodWall(ctx, img, w, h, scrollXFrac, vigStrength) {
     if (!ready(img)) {
       ctx.fillStyle = '#24180f';
       ctx.fillRect(0, 0, w, h);
@@ -299,15 +519,17 @@
       ctx.restore();
     }
 
-    const vg = ctx.createRadialGradient(w * 0.5, h * 0.45, w * 0.16, w * 0.5, h * 0.5, w * 0.78);
-    vg.addColorStop(0, 'rgba(255, 200, 128, 0.06)');
-    vg.addColorStop(0.65, 'rgba(18, 10, 4, 0.18)');
-    vg.addColorStop(1, 'rgba(8, 5, 2, 0.56)');
-    ctx.fillStyle = vg;
-    ctx.fillRect(0, 0, w, h);
+    const vs = clamp(vigStrength, 0, 1.5);
+    if (vs > 0.02) {
+      const vg = ctx.createRadialGradient(w * 0.5, h * 0.45, w * 0.16, w * 0.5, h * 0.5, w * 0.78);
+      vg.addColorStop(0, `rgba(255, 200, 128, ${(0.08 * vs).toFixed(3)})`);
+      vg.addColorStop(0.65, `rgba(18, 10, 4, ${(0.24 * vs).toFixed(3)})`);
+      vg.addColorStop(1, `rgba(8, 5, 2, ${(0.72 * Math.min(1.3, vs)).toFixed(3)})`);
+      ctx.fillStyle = vg;
+      ctx.fillRect(0, 0, w, h);
+    }
   }
 
-  // Draw a single archival inward-curved torn-paper photo print
   function drawTornPrint(ctx, w, h, img, spec, screenCx, camVel, cfg, layerObj, capture) {
     if (!ready(img) || layerObj?.hidden) return;
     const ldx = Number(layerObj?.x || 0) * w;
@@ -317,10 +539,29 @@
     const dist = screenCx - 0.50;
     if (dist < -0.98 || dist > 0.98) return;
 
-    const entryRise = Math.max(0, dist) * 0.16;
-    const exitDrop = Math.max(0, -dist - 0.18) * 0.06;
+    // Configurable entrance animation style ("How cards appear")
+    let entryY = 0;
+    let exitY = 0;
+    let alpha = 1.0;
+    let extraAng = 0;
+    if (cfg.entrance === 'Gentle Drop-In') {
+      entryY = -Math.max(0, dist) * 0.24;
+      exitY = Math.max(0, -dist - 0.18) * 0.08;
+      extraAng = Math.max(0, dist) * 0.045;
+    } else if (cfg.entrance === 'Flat Horizontal Glide') {
+      entryY = 0;
+      exitY = 0;
+    } else if (cfg.entrance === 'Soft Fade & Slide') {
+      entryY = Math.max(0, dist) * 0.06;
+      alpha = clamp(1 - Math.max(0, Math.abs(dist) - 0.26) / 0.62, 0.12, 1.0);
+    } else {
+      // 'Slide & Settle (Original)'
+      entryY = Math.max(0, dist) * 0.16;
+      exitY = Math.max(0, -dist - 0.18) * 0.06;
+    }
+
     const centerFocus = Math.max(0, 1 - Math.abs(dist) / 0.58);
-    const scale = mix(0.94, 1.03, smoother(centerFocus)) * lsc;
+    const scale = mix(0.94, 1.03, smoother(centerFocus)) * cfg.cardScale * lsc;
 
     const aspect = img.naturalWidth / Math.max(1, img.naturalHeight);
     const baseH = h * (spec.hFrac || 0.76);
@@ -329,39 +570,42 @@
     const dh = dw / aspect;
 
     const cx = w * screenCx + ldx;
-    const cy = h * ((spec.yFrac || 0.54) + entryRise + exitDrop) + ldy;
+    const cy = h * ((spec.yFrac || 0.54) + entryY + exitY) + ldy;
 
-    const baseAng = (spec.tiltDeg || 0) * Math.PI / 180;
-    const velTilt = clamp(camVel * 0.014, -0.055, 0.055);
-    const angle = baseAng + velTilt;
+    const baseAng = (spec.tiltDeg || 0) * Math.PI / 180 * cfg.cardTilt;
+    const velTilt = clamp(camVel * 0.014, -0.055, 0.055) * cfg.cardTilt;
+    const angle = baseAng + velTilt + extraAng;
 
     const pts = getTornPoints(spec.seed, cfg.tearStyle, cfg.tearAmount, spec.notchedLeft, cfg.frameCurve);
-    const fiberRimX = cfg.tearStyle === 'Clean Vintage Print' ? 0 : Math.max(1.8, w * 0.0050 * Math.max(0.35, cfg.tearAmount));
-    const fiberRimY = cfg.tearStyle === 'Torn All Sides' ? fiberRimX * 0.82 : Math.max(1.2, w * 0.0022);
+    const rimMul = cfg.borderWidth;
+    const fiberRimX = (cfg.tearStyle === 'Clean Vintage Print' || rimMul <= 0.02) ? 0 : Math.max(1.2, w * 0.0050 * Math.max(0.35, cfg.tearAmount) * rimMul);
+    const fiberRimY = (rimMul <= 0.02) ? 0 : (cfg.tearStyle === 'Torn All Sides' ? fiberRimX * 0.82 : Math.max(1.0, w * 0.0022 * rimMul));
 
-    // Subtle directional horizontal whip-blur ghosts at peak velocity
     const blurAmt = Math.min(1, Math.max(0, (Math.abs(camVel) - 0.95) / 1.45));
-    if (blurAmt > 0.08) {
+    const lookFilter = photoFilterForLook(cfg.look);
+    if (blurAmt > 0.08 && alpha > 0.2) {
       for (let g = -1; g <= 1; g += 2) {
         ctx.save();
         ctx.translate(cx + g * w * 0.014 * blurAmt, cy);
         ctx.rotate(angle);
-        ctx.globalAlpha = 0.14 * blurAmt;
+        ctx.globalAlpha = 0.14 * blurAmt * alpha;
         tracePoly(ctx, pts, dw, dh);
         ctx.clip();
-        drawCurvedCardImage(ctx, img, dw, dh, cfg.frameCurve);
+        drawCurvedCardImage(ctx, img, dw, dh, cfg.frameCurve, lookFilter);
         ctx.restore();
       }
     }
 
     ctx.save();
+    ctx.globalAlpha = alpha;
     ctx.translate(cx, cy);
     ctx.rotate(angle);
 
-    // 1. Deep grounded drop shadow onto wooden table
+    // 1. Grounded drop shadow with customizable tint
     if (cfg.shadow > 0.01) {
+      const sRgb = hexToRgb(cfg.shadowColor, '6, 4, 2');
       ctx.save();
-      ctx.shadowColor = `rgba(6, 4, 2, ${(0.78 * clamp(cfg.shadow, 0, 1.3)).toFixed(3)})`;
+      ctx.shadowColor = `rgba(${sRgb}, ${(0.78 * clamp(cfg.shadow, 0, 1.3)).toFixed(3)})`;
       ctx.shadowBlur = h * 0.044 * clamp(cfg.shadow, 0.3, 1.3);
       ctx.shadowOffsetX = -w * 0.010;
       ctx.shadowOffsetY = h * 0.024;
@@ -371,8 +615,8 @@
       ctx.restore();
     }
 
-    // 2. Exposed cream cellulose torn-paper fiber deckle border following the inward curve!
-    if (cfg.tearStyle !== 'Clean Vintage Print') {
+    // 2. Exposed cream cellulose torn-paper fiber deckle border
+    if (fiberRimX > 0 || fiberRimY > 0) {
       ctx.save();
       ctx.fillStyle = cfg.paperColor;
       tracePoly(ctx, pts, dw, dh, -fiberRimX * 0.42, 0, fiberRimX, fiberRimY);
@@ -387,11 +631,11 @@
       ctx.restore();
     }
 
-    // 3. Clipped & subtly inward-bent vintage photograph inside curved torn frame
+    // 3. Clipped & curved vintage photograph + procedural cracks & wear
     ctx.save();
     tracePoly(ctx, pts, dw, dh);
     ctx.clip();
-    drawCurvedCardImage(ctx, img, dw, dh, cfg.frameCurve);
+    drawCurvedCardImage(ctx, img, dw, dh, cfg.frameCurve, lookFilter);
 
     const warmGrad = ctx.createLinearGradient(-dw * 0.5, -dh * 0.5, dw * 0.5, dh * 0.5);
     warmGrad.addColorStop(0, 'rgba(255, 232, 192, 0.06)');
@@ -399,25 +643,8 @@
     ctx.fillStyle = warmGrad;
     ctx.fillRect(-dw * 0.5, -dh * 0.5, dw, dh);
 
-    // Archival horizontal fold crease following gentle inward curvature
-    if (cfg.dust > 0.08) {
-      ctx.save();
-      ctx.strokeStyle = `rgba(248, 242, 230, ${(0.20 * Math.min(1.2, cfg.dust)).toFixed(3)})`;
-      ctx.lineWidth = Math.max(1, h * 0.0022);
-      ctx.beginPath();
-      ctx.moveTo(-dw * 0.5, dh * 0.02);
-      ctx.quadraticCurveTo(0, dh * (0.02 - 0.006 * cfg.frameCurve), dw * 0.5, dh * 0.015);
-      ctx.stroke();
+    drawCracksAndWear(ctx, dw, dh, h, spec.seed, cfg.cracksOn, cfg.crackAmount, cfg.crackColor, cfg.frameCurve);
 
-      ctx.strokeStyle = `rgba(248, 242, 230, ${(0.11 * Math.min(1.2, cfg.dust)).toFixed(3)})`;
-      ctx.beginPath();
-      ctx.moveTo(-dw * 0.18, -dh * 0.5);
-      ctx.lineTo(-dw * 0.175, dh * 0.5);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // Top-edge glossy highlight curving inward smoothly
     if (cfg.frameCurve > 0.02) {
       const bowY = 0.030 * cfg.frameCurve;
       ctx.strokeStyle = 'rgba(255, 248, 232, 0.22)';
@@ -446,12 +673,12 @@
     }
   }
 
-  // Exact CV-tracked out-of-focus foreground hand sliding archival prints across the desk!
-  function drawForegroundHand(ctx, w, h, img, sec, hasP4, cfg, layerObj, capture) {
+  function drawForegroundHand(ctx, w, h, img, sec, isFourCard, hasP4, cfg, layerObj, capture) {
     if (cfg.handOn === 'Off' || !ready(img) || layerObj?.hidden) return;
+    const passes = isFourCard ? HAND_PASSES_4 : HAND_PASSES_3;
     let active = null;
-    for (let i = 0; i < HAND_PASSES.length; i++) {
-      const p = HAND_PASSES[i];
+    for (let i = 0; i < passes.length; i++) {
+      const p = passes[i];
       if (p.onlyWithP4 && !hasP4) continue;
       if (sec >= p.t[0] && sec <= p.t[p.t.length - 1]) {
         active = p;
@@ -469,7 +696,6 @@
     const rot = evalPchip(active.t, active.rot, sec);
     const sc = evalPchip(active.t, active.sc, sec) * cfg.handScale * lsc;
 
-    // Height sized to match curve_grid_bearded.jpg & curve_grid_twins.jpg (~0.62h so wrist stays cleanly offscreen below!)
     const hh = h * 0.62 * sc;
     const hw = hh * (img.naturalWidth / Math.max(1, img.naturalHeight));
 
@@ -479,15 +705,13 @@
     ctx.rotate(rot);
     ctx.globalAlpha = clamp(cfg.handOpacity, 0, 1);
 
-    // Grounded soft shadow cast onto the photograph right behind the hand
     ctx.shadowColor = 'rgba(0, 0, 0, 0.54)';
     ctx.shadowBlur = Math.max(8, h * 0.036);
     ctx.shadowOffsetX = w * 0.012;
     ctx.shadowOffsetY = h * 0.012;
 
     if (canFilter) {
-      // Shallow lens depth-of-field blur + cool monochrome tone matching original footage!
-      ctx.filter = `blur(${cfg.handBlur.toFixed(1)}px) saturate(0.18) contrast(1.06) brightness(0.96)`;
+      ctx.filter = handFilterForTint(cfg.handTint, cfg.handBlur);
     }
     ctx.drawImage(img, -hw * 0.5, -hh * 0.5, hw, hh);
     if (canFilter) ctx.filter = 'none';
@@ -508,9 +732,9 @@
     }
   }
 
-  // Warm museum fire/dust embers drifting upward & slightly leftward across the wood table & prints
-  function drawEmbers(ctx, w, h, sec, intensity, capture) {
+  function drawEmbers(ctx, w, h, sec, intensity, emberColor, capture) {
     if (intensity <= 0.02) return;
+    const rgb = hexToRgb(emberColor, '255, 146, 56');
     const rnd = mulberry32(9137);
     const count = 28;
     ctx.save();
@@ -529,13 +753,13 @@
       const gx = fx * w, gy = fy * h;
       const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, rad);
       if (i % 3 === 0) {
-        g.addColorStop(0, `rgba(255, 224, 150, ${a.toFixed(3)})`);
-        g.addColorStop(0.4, `rgba(255, 118, 38, ${(a * 0.65).toFixed(3)})`);
+        g.addColorStop(0, `rgba(255, 232, 172, ${a.toFixed(3)})`);
+        g.addColorStop(0.4, `rgba(${rgb}, ${(a * 0.72).toFixed(3)})`);
       } else {
-        g.addColorStop(0, `rgba(255, 146, 56, ${a.toFixed(3)})`);
-        g.addColorStop(0.45, `rgba(218, 56, 20, ${(a * 0.52).toFixed(3)})`);
+        g.addColorStop(0, `rgba(${rgb}, ${a.toFixed(3)})`);
+        g.addColorStop(0.45, `rgba(${rgb}, ${(a * 0.42).toFixed(3)})`);
       }
-      g.addColorStop(1, 'rgba(200, 40, 10, 0)');
+      g.addColorStop(1, `rgba(${rgb}, 0)`);
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.arc(gx, gy, rad, 0, Math.PI * 2);
@@ -565,6 +789,11 @@
 
   function draw(ctx, w, h, rawCfg, time, loadImage) {
     const c = rawCfg || {};
+    const presetName = PRESET_NAMES.includes(c.sasPreset) ? c.sasPreset : PRESET_NAMES[0];
+    const preset = PRESETS[presetName];
+    const basePreset = PRESETS[PRESET_NAMES[0]];
+    const pick = (rawVal, key) => (rawVal === undefined || rawVal === null || rawVal === '' || (presetName !== PRESET_NAMES[0] && rawVal === basePreset[key])) ? preset[key] : rawVal;
+
     const motion = MOTION_PRESETS.includes(c.sasMotion) ? c.sasMotion : MOTION_PRESETS[0];
     const parallax = clamp(Number(c.sasParallax ?? 1.50), 0.8, 2.0);
     const pace = clamp(Number(c.sasScrollSpeed ?? 1.0), 0.5, 1.6);
@@ -576,52 +805,70 @@
     const secClamped = Math.min(DURATION, effT * DURATION);
 
     const cfg = {
+      look: PHOTO_LOOKS.includes(pick(c.sasLook, 'look')) ? pick(c.sasLook, 'look') : PHOTO_LOOKS[0],
+      entrance: ENTRANCE_STYLES.includes(c.sasEntrance) ? c.sasEntrance : ENTRANCE_STYLES[0],
       tearStyle: TEAR_STYLES.includes(c.sasTearStyle) ? c.sasTearStyle : TEAR_STYLES[0],
       frameCurve: clamp(Number(c.sasFrameCurve ?? 1.0), 0, 2.0),
       tearAmount: clamp(Number(c.sasTearAmount ?? 1.0), 0, 1.8),
-      paperColor: c.sasPaperColor || '#ece5d6',
+      borderWidth: clamp(Number(c.sasBorderWidth ?? 1.0), 0, 2.2),
+      paperColor: pick(c.sasPaperColor, 'paperColor'),
+      cracksOn: CRACK_STYLES.includes(pick(c.sasCracksOn, 'cracksOn')) ? pick(c.sasCracksOn, 'cracksOn') : CRACK_STYLES[0],
+      crackAmount: clamp(Number(c.sasCrackAmount ?? 0.90), 0, 1.8),
+      crackColor: c.sasCrackColor || '#f8f2e6',
+      cardScale: clamp(Number(c.sasCardScale ?? 1.0), 0.7, 1.25),
+      cardTilt: clamp(Number(c.sasCardTilt ?? 1.0), 0, 2.0),
       shadow: clamp(Number(c.sasShadow ?? 0.85), 0, 1.4),
-      handOn: c.sasHandOn || 'On',
+      shadowColor: c.sasShadowColor || '#060402',
+      handOn: c.sasHandOn || preset.handOn || 'On',
+      handTint: HAND_TINTS.includes(c.sasHandTint) ? c.sasHandTint : HAND_TINTS[0],
       handOpacity: clamp(Number(c.sasHandOpacity ?? 0.96), 0, 1),
       handBlur: clamp(Number(c.sasHandBlur ?? 3.4), 0, 12),
       handScale: clamp(Number(c.sasHandScale ?? 1.0), 0.6, 1.6),
       embers: clamp(Number(c.sasEmbers ?? 1.0), 0, 1.8),
-      dust: clamp(Number(c.sasDust ?? 0.90), 0, 1.6)
+      emberColor: pick(c.sasEmberColor, 'emberColor'),
+      dust: clamp(Number(c.sasDust ?? 0.90), 0, 1.6),
+      vignette: clamp(Number(c.sasVignette ?? 0.75), 0, 1.5)
     };
 
+    const p4Url = c.sasPhoto4 || preset.p4 || '';
     const imgs = {
       wood: loadImage(c.sasWoodWall || root + 'wood-wall.webp'),
       hand: loadImage(c.sasHand || root + 'hand-cutout.webp'),
-      p1: loadImage(c.sasPhoto1 || root + 'photo-1.webp'),
-      p2: loadImage(c.sasPhoto2 || root + 'photo-2.webp'),
-      p3: loadImage(c.sasPhoto3 || root + 'photo-3.webp'),
-      p4: c.sasPhoto4 ? loadImage(c.sasPhoto4) : null
+      p1: loadImage(c.sasPhoto1 || preset.p1),
+      p2: loadImage(c.sasPhoto2 || preset.p2),
+      p3: loadImage(c.sasPhoto3 || preset.p3),
+      p4: p4Url ? loadImage(p4Url) : null
     };
 
     const capture = typeof c.captureImpactLayer === 'function' ? c.captureImpactLayer : null;
     const layers = c.impactLayers || {};
 
+    const hasP4 = !!(p4Url && ready(imgs.p4));
+    const isFourCard = preset.cardCount === 4 || hasP4;
+    const camTs = isFourCard ? CAM_T_4 : CAM_T_3;
+    const camXs = isFourCard ? CAM_X_4 : CAM_X_3;
+    const endX = isFourCard ? 3.72 : 2.86;
+
     let camX, camVel;
-    const hasP4 = !!(c.sasPhoto4 && ready(imgs.p4));
-    const endX = hasP4 ? 3.72 : 2.86;
     if (motion === 'Smooth Museum Glide') {
       camX = mix(-0.18, endX + 0.16, normT);
       camVel = (endX + 0.34) / DURATION;
     } else if (motion === 'Pause on Hero Print') {
+      const heroX = isFourCard ? 3.72 : 2.78;
       const p = smoother(clamp(normT / 0.72));
-      camX = mix(0.25, 2.78, p) + (normT - 0.72) * 0.04;
+      camX = mix(0.25, heroX, p) + (normT - 0.72) * 0.04;
       camVel = normT < 0.72 ? 1.1 : 0.08;
     } else {
-      camX = evalPchip(CAM_T, CAM_X, secClamped);
+      camX = evalPchip(camTs, camXs, secClamped);
       const dtEps = 0.04;
-      const cx2 = evalPchip(CAM_T, CAM_X, Math.min(DURATION, secClamped + dtEps));
+      const cx2 = evalPchip(camTs, camXs, Math.min(DURATION, secClamped + dtEps));
       camVel = (cx2 - camX) / dtEps;
     }
 
-    // 1. Far wood wall backdrop (true 2.5D parallax: 1/1.50 speed!)
+    // 1. Far wood wall backdrop
     const wallL = layers['wood-wall'] || {};
     if (!wallL.hidden) {
-      drawWoodWall(ctx, imgs.wood, w, h, camX / parallax + Number(wallL.x || 0));
+      drawWoodWall(ctx, imgs.wood, w, h, camX / parallax + Number(wallL.x || 0), cfg.vignette);
       if (capture) {
         capture({ id: 'wood-wall', label: 'Wooden Table Backdrop', x: w * 0.5, y: h * 0.5, width: w, height: h, visible: true, image: imgs.wood });
       }
@@ -646,11 +893,11 @@
       drawTornPrint(ctx, w, h, card.img, card, screenCx, camVel, cfg, layers[card.id], capture);
     }
 
-    // 3. Real CV-tracked foreground hand pushing archival prints across the table!
-    drawForegroundHand(ctx, w, h, imgs.hand, secClamped, hasP4, cfg, layers['foreground-hand'], capture);
+    // 3. Foreground hand pushing prints
+    drawForegroundHand(ctx, w, h, imgs.hand, secClamped, isFourCard, hasP4, cfg, layers['foreground-hand'], capture);
 
-    // 4. Drifting warm orange museum embers + subtle 35mm grain
-    drawEmbers(ctx, w, h, sec, cfg.embers, capture);
+    // 4. Drifting embers + 35mm grain
+    drawEmbers(ctx, w, h, sec, cfg.embers, cfg.emberColor, capture);
     applyFilmFinish(ctx, w, h, sec, cfg.dust);
   }
 
