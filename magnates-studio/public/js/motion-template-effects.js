@@ -994,11 +994,15 @@
         if (pop) pop.remove();
         return;
       }
+      const UI = window.RgInspectorUI;
+      UI?.ensureStyles?.();
       if (!pop) {
         pop = document.createElement('div');
         pop.id = 'rg-bo-quick-editor';
-        // Calm 60-30-10 neutral floating popover ABOVE Studio modal (99999-100060) & toolbar (100045)!
-        pop.style.cssText = 'position:fixed;z-index:100200;min-width:236px;max-width:280px;background:#14131c;border:1px solid #262332;border-radius:10px;padding:10px 12px;color:#eae7f2;font:12px/1.35 system-ui,-apple-system,sans-serif;box-shadow:0 12px 32px rgba(0,0,0,0.72);display:flex;flex-direction:column;gap:8px;';
+        pop.className = 'rg-custom-layer-inspector rg-inspector-shell';
+        pop.setAttribute('data-rm-preserve', 'true');
+        // Calm 60-30-10 neutral panel matching native Studio Inspector, above modal (99999-100060) & toolbar (100045)
+        pop.style.cssText = 'position:fixed;z-index:100200;width:272px;max-height:min(420px,calc(100vh - 96px));overflow-y:auto;background:#111116;border:1px solid #262332;border-radius:12px;padding:12px 14px;color:#edebf2;font:12px/1.35 system-ui,-apple-system,sans-serif;box-shadow:0 16px 40px rgba(0,0,0,0.74);display:flex;flex-direction:column;gap:12px;box-sizing:border-box;';
         for (const evName of ['pointerdown', 'mousedown', 'click']) {
           pop.addEventListener(evName, ev => ev.stopPropagation());
         }
@@ -1009,7 +1013,7 @@
           if (!el) return;
           const t = ev.target;
           if (!t || typeof t.closest !== 'function') return;
-          if (t.closest('#rg-bo-quick-editor') || t.closest('#tpl-modal-preview-canvas-box') || t.closest('.rg-ctx-toolbar')) return;
+          if (t.closest('#rg-bo-quick-editor') || t.closest('#tpl-modal-preview-canvas-box') || t.closest('.rg-ctx-toolbar') || t.closest('.rs-color-popover')) return;
           el.remove();
         });
       }
@@ -1020,160 +1024,137 @@
         window.tplSetContextualData(id, { motionEffect: { ...cur, ...patch } });
         step(host, id, Number(root.dataset.time));
       };
-      const rowStyle = 'display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:#c9c4d6;';
-      const inputStyle = 'background:#1d1b26;border:1px solid #2d2a3a;border-radius:6px;color:#eae7f2;padding:4px 7px;font-size:12px;width:100%;box-sizing:border-box;outline:none;';
 
-      pop.innerHTML = '';
-      // Header + close + On/Off toggle
-      const hdr = document.createElement('div');
-      hdr.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #22202d;padding-bottom:6px;';
-      const title = document.createElement('strong');
-      title.textContent = spec.label;
-      title.style.cssText = 'font-size:12px;font-weight:600;color:#f3effe;';
-      const right = document.createElement('div');
-      right.style.cssText = 'display:flex;align-items:center;gap:6px;';
+      const closeSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>';
+      const esc = v => (UI?.esc ? UI.esc(v) : String(v ?? '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s])));
+      const uid = 'rg-bo-qe';
+
+      const parts = [];
+      // Header (neutral 60-30-10 title + clean SVG close)
+      parts.push(`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,0.07);">` +
+        `<strong style="font-size:12.5px;font-weight:600;color:#f3effe;letter-spacing:0.01em;">${esc(spec.label)}</strong>` +
+        `<button type="button" id="${uid}-close" aria-label="Close" title="Close" style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:6px;border:none;background:transparent;color:#aeabb8;cursor:pointer;">${closeSvg}</button>` +
+        `</div>`);
+
+      // On/Off toggle using native RgInspectorUI.chk switch
       if (spec.toggle) {
         const isOn = (curCfg[spec.toggle] ?? 'On') !== 'Off';
-        const tBtn = document.createElement('button');
-        tBtn.type = 'button';
-        tBtn.textContent = isOn ? 'On' : 'Off';
-        tBtn.style.cssText = `cursor:pointer;padding:2px 8px;border-radius:6px;font-size:11px;border:1px solid ${isOn ? '#532f6d' : '#2d2a3a'};background:${isOn ? '#3c2651' : '#1d1b26'};color:${isOn ? '#f3effe' : '#9c96ad'};`;
-        tBtn.onclick = ev => {
-          ev.stopPropagation();
-          const next = (settings(id)?.[spec.toggle] ?? 'On') !== 'Off' ? 'Off' : 'On';
-          patchCfg({ [spec.toggle]: next });
-          openBethelQuickEditor(hit);
-        };
-        right.appendChild(tBtn);
+        parts.push(UI?.chk ? UI.chk(`${uid}-toggle`, 'Visible', isOn)
+          : `<label style="display:flex;justify-content:space-between;font-size:12px;"><span>Visible</span><input type="checkbox" id="${uid}-toggle" ${isOn ? 'checked' : ''}/></label>`);
       }
-      const cls = document.createElement('button');
-      cls.type = 'button';
-      cls.textContent = '×';
-      cls.title = 'Close';
-      cls.style.cssText = 'cursor:pointer;background:transparent;border:none;color:#9c96ad;font-size:15px;line-height:1;padding:0 2px;';
-      cls.onclick = ev => { ev.stopPropagation(); pop.remove(); };
-      right.appendChild(cls);
-      hdr.append(title, right);
-      pop.appendChild(hdr);
 
-      // Direct inline text editor
+      // Direct inline text input using native RgInspectorUI.field
       if (spec.text) {
-        const inp = document.createElement('input');
-        inp.type = 'text';
-        inp.value = String(curCfg[spec.text] ?? spec.textDef ?? '');
-        inp.placeholder = spec.label;
-        inp.style.cssText = inputStyle;
-        inp.addEventListener('pointerdown', ev => ev.stopPropagation());
-        inp.addEventListener('input', ev => patchCfg({ [spec.text]: ev.target.value }));
-        pop.appendChild(inp);
+        const val = String(curCfg[spec.text] ?? spec.textDef ?? '');
+        parts.push(UI?.field ? UI.field(`${uid}-text`, 'Text', val, spec.label)
+          : `<input type="text" id="${uid}-text" value="${esc(val)}"/>`);
       }
 
-      // Color picker row
+      // Native RgInspectorUI.colorTargetPicker swatch row + hex input (no raw OS color box!)
       if (spec.color) {
-        const row = document.createElement('label');
-        row.style.cssText = rowStyle;
-        const lbl = document.createElement('span'); lbl.textContent = 'Color';
-        const clr = document.createElement('input');
-        clr.type = 'color';
-        clr.value = String(curCfg[spec.color] || spec.colorDef || '#ffffff');
-        clr.style.cssText = 'width:28px;height:20px;padding:0;border:1px solid #2d2a3a;border-radius:4px;background:transparent;cursor:pointer;';
-        clr.addEventListener('pointerdown', ev => ev.stopPropagation());
-        clr.addEventListener('input', ev => patchCfg({ [spec.color]: ev.target.value }));
-        row.append(lbl, clr);
-        pop.appendChild(row);
+        const hex = String(curCfg[spec.color] || spec.colorDef || '#ffffff');
+        if (UI?.colorTargetPicker) {
+          parts.push(UI.colorTargetPicker({ idPrefix: `${uid}-clr`, targets: [{ key: spec.color, label: 'Color', color: hex }], activeTarget: spec.color }));
+        } else if (UI?.color) {
+          parts.push(UI.color(`${uid}-clr-inp`, 'Color', hex));
+        }
       }
 
-      // Helper for neutral 60-30-10 range row
-      const addRange = (key, labelTxt, min, max, stp, defVal, isPct) => {
-        const val = Number(curCfg[key] ?? defVal);
-        const wrap = document.createElement('div');
-        wrap.style.cssText = 'display:flex;flex-direction:column;gap:3px;';
-        const top = document.createElement('div');
-        top.style.cssText = rowStyle;
-        const lEl = document.createElement('span'); lEl.textContent = labelTxt;
-        const vEl = document.createElement('span');
-        vEl.textContent = isPct ? `${Math.round(val * 100)}%` : String(val);
-        vEl.style.color = '#eae7f2';
-        top.append(lEl, vEl);
-        const sl = document.createElement('input');
-        sl.type = 'range'; sl.min = String(min); sl.max = String(max); sl.step = String(stp); sl.value = String(val);
-        sl.style.cssText = 'width:100%;accent-color:#cfcad9;height:4px;cursor:pointer;';
-        sl.addEventListener('pointerdown', ev => ev.stopPropagation());
-        sl.addEventListener('input', ev => {
-          const nv = Number(ev.target.value);
-          vEl.textContent = isPct ? `${Math.round(nv * 100)}%` : String(nv);
-          patchCfg({ [key]: nv });
-        });
-        wrap.append(top, sl);
-        pop.appendChild(wrap);
-      };
+      // Native RgInspectorUI.range sliders (custom fill track + inline editable numeric readout!)
+      if (spec.opacity) {
+        const pct = Math.round(Number(curCfg[spec.opacity] ?? spec.opacityDef ?? 1) * 100);
+        parts.push(UI?.range ? UI.range(`${uid}-op`, 'Opacity', 0, 100, 1, pct, '%')
+          : `<input type="range" id="${uid}-op" min="0" max="100" value="${pct}"/>`);
+      }
+      if (spec.size) {
+        const sv = Number(curCfg[spec.size[0]] ?? spec.size[5]);
+        parts.push(UI?.range ? UI.range(`${uid}-size`, spec.size[1], spec.size[2], spec.size[3], spec.size[4], sv, '×')
+          : `<input type="range" id="${uid}-size" min="${spec.size[2]}" max="${spec.size[3]}" step="${spec.size[4]}" value="${sv}"/>`);
+      }
+      if (spec.width) {
+        const wv = Number(curCfg[spec.width[0]] ?? spec.width[5]);
+        const unit = spec.width[0] === 'boBorderWidth' ? 'px' : '×';
+        parts.push(UI?.range ? UI.range(`${uid}-width`, spec.width[1], spec.width[2], spec.width[3], spec.width[4], wv, unit)
+          : `<input type="range" id="${uid}-width" min="${spec.width[2]}" max="${spec.width[3]}" step="${spec.width[4]}" value="${wv}"/>`);
+      }
+      if (spec.blur) {
+        const bv = Number(curCfg[spec.blur[0]] ?? spec.blur[5]);
+        parts.push(UI?.range ? UI.range(`${uid}-blur`, spec.blur[1], spec.blur[2], spec.blur[3], spec.blur[4], bv, 'px')
+          : `<input type="range" id="${uid}-blur" min="${spec.blur[2]}" max="${spec.blur[3]}" step="${spec.blur[4]}" value="${bv}"/>`);
+      }
 
-      if (spec.opacity) addRange(spec.opacity, 'Opacity', 0, 1, 0.02, spec.opacityDef ?? 1, true);
-      if (spec.size) addRange(spec.size[0], spec.size[1], spec.size[2], spec.size[3], spec.size[4], spec.size[5], false);
-      if (spec.width) addRange(spec.width[0], spec.width[1], spec.width[2], spec.width[3], spec.width[4], spec.width[5], false);
-      if (spec.blur) addRange(spec.blur[0], spec.blur[1], spec.blur[2], spec.blur[3], spec.blur[4], spec.blur[5], false);
-
-      // Font picker row
+      // Styled RgInspectorUI.sel dropdowns with matching SVG chevron (no raw OS select chrome!)
       if (spec.font) {
-        const row = document.createElement('label');
-        row.style.cssText = 'display:flex;flex-direction:column;gap:4px;font-size:11px;color:#c9c4d6;';
-        const lbl = document.createElement('span'); lbl.textContent = 'Font';
-        const sel = document.createElement('select');
-        sel.style.cssText = inputStyle;
-        for (const opt of ['Bethel Glow Script', 'Bethel Caption Brush', 'Caveat', 'Playfair Display', 'Bebas Neue', 'Space Grotesk', 'Inter']) {
-          const o = document.createElement('option');
-          o.value = opt; o.textContent = opt;
-          if ((curCfg[spec.font] || spec.fontDef) === opt) o.selected = true;
-          sel.appendChild(o);
-        }
-        sel.addEventListener('pointerdown', ev => ev.stopPropagation());
-        sel.addEventListener('change', ev => patchCfg({ [spec.font]: ev.target.value }));
-        row.append(lbl, sel);
-        pop.appendChild(row);
+        const curFont = curCfg[spec.font] || spec.fontDef;
+        const fOpts = ['Bethel Glow Script', 'Bethel Caption Brush', 'Caveat', 'Playfair Display', 'Bebas Neue', 'Space Grotesk', 'Inter'];
+        parts.push(UI?.sel ? UI.sel(`${uid}-font`, 'Font', fOpts, curFont) : '');
       }
-
-      // Animation picker row
       if (spec.anim) {
-        const row = document.createElement('label');
-        row.style.cssText = 'display:flex;flex-direction:column;gap:4px;font-size:11px;color:#c9c4d6;';
-        const lbl = document.createElement('span'); lbl.textContent = 'Animation';
-        const sel = document.createElement('select');
-        sel.style.cssText = inputStyle;
-        for (const opt of ['Write-On Pen', 'Fade In', 'Scale Pop', 'Slide Up', 'Static']) {
-          const o = document.createElement('option');
-          o.value = opt; o.textContent = opt;
-          if ((curCfg[spec.anim] || spec.animDef || 'Write-On Pen') === opt) o.selected = true;
-          sel.appendChild(o);
-        }
-        sel.addEventListener('pointerdown', ev => ev.stopPropagation());
-        sel.addEventListener('change', ev => patchCfg({ [spec.anim]: ev.target.value }));
-        row.append(lbl, sel);
-        pop.appendChild(row);
+        const curAnim = curCfg[spec.anim] || spec.animDef || 'Write-On Pen';
+        const aOpts = ['Write-On Pen', 'Fade In', 'Scale Pop', 'Slide Up', 'Static'];
+        parts.push(UI?.sel ? UI.sel(`${uid}-anim`, 'Animation', aOpts, curAnim) : '');
       }
-
-      // Shape picker row
       if (spec.shape) {
-        const row = document.createElement('label');
-        row.style.cssText = 'display:flex;flex-direction:column;gap:4px;font-size:11px;color:#c9c4d6;';
-        const lbl = document.createElement('span'); lbl.textContent = 'Frame shape';
-        const sel = document.createElement('select');
-        sel.style.cssText = inputStyle;
-        for (const opt of ['Pincushion Curved', 'Subtle Curve', 'Rounded Frame', 'Clean Rectangle']) {
-          const o = document.createElement('option');
-          o.value = opt; o.textContent = opt;
-          if ((curCfg[spec.shape] || 'Pincushion Curved') === opt) o.selected = true;
-          sel.appendChild(o);
-        }
-        sel.addEventListener('pointerdown', ev => ev.stopPropagation());
-        sel.addEventListener('change', ev => patchCfg({ [spec.shape]: ev.target.value }));
-        row.append(lbl, sel);
-        pop.appendChild(row);
+        const curShape = curCfg[spec.shape] || 'Pincushion Curved';
+        const sOpts = ['Pincushion Curved', 'Subtle Curve', 'Rounded Frame', 'Clean Rectangle'];
+        parts.push(UI?.sel ? UI.sel(`${uid}-shape`, 'Frame shape', sOpts, curShape) : '');
       }
 
-      // Position cleanly next to selected layer without covering the stage
+      pop.innerHTML = parts.join('');
+
+      // Wire native event handlers cleanly
+      pop.querySelector(`#${uid}-close`)?.addEventListener('click', ev => { ev.stopPropagation(); pop.remove(); });
+      pop.querySelector(`#${uid}-toggle`)?.addEventListener('change', ev => patchCfg({ [spec.toggle]: ev.target.checked ? 'On' : 'Off' }));
+      pop.querySelector(`#${uid}-text`)?.addEventListener('input', ev => patchCfg({ [spec.text]: ev.target.value }));
+      if (spec.color) {
+        if (UI?.wireColorTargetPicker && pop.querySelector(`#${uid}-clr-wrap`)) {
+          UI.wireColorTargetPicker(pop, `${uid}-clr`, () => {}, (_k, hex) => patchCfg({ [spec.color]: hex }));
+        } else {
+          pop.querySelector(`#${uid}-clr-inp`)?.addEventListener('input', ev => patchCfg({ [spec.color]: ev.target.value }));
+        }
+      }
+      if (spec.opacity) {
+        if (UI?.bindRange) UI.bindRange(pop, `#${uid}-op`, '%', v => patchCfg({ [spec.opacity]: Math.max(0, Math.min(1, v / 100)) }));
+        else pop.querySelector(`#${uid}-op`)?.addEventListener('input', ev => patchCfg({ [spec.opacity]: Number(ev.target.value) / 100 }));
+      }
+      if (spec.size) {
+        if (UI?.bindRange) UI.bindRange(pop, `#${uid}-size`, '×', v => patchCfg({ [spec.size[0]]: v }));
+        else pop.querySelector(`#${uid}-size`)?.addEventListener('input', ev => patchCfg({ [spec.size[0]]: Number(ev.target.value) }));
+      }
+      if (spec.width) {
+        const unit = spec.width[0] === 'boBorderWidth' ? 'px' : '×';
+        if (UI?.bindRange) UI.bindRange(pop, `#${uid}-width`, unit, v => patchCfg({ [spec.width[0]]: v }));
+        else pop.querySelector(`#${uid}-width`)?.addEventListener('input', ev => patchCfg({ [spec.width[0]]: Number(ev.target.value) }));
+      }
+      if (spec.blur) {
+        if (UI?.bindRange) UI.bindRange(pop, `#${uid}-blur`, 'px', v => patchCfg({ [spec.blur[0]]: v }));
+        else pop.querySelector(`#${uid}-blur`)?.addEventListener('input', ev => patchCfg({ [spec.blur[0]]: Number(ev.target.value) }));
+      }
+      pop.querySelector(`#${uid}-font`)?.addEventListener('change', ev => patchCfg({ [spec.font]: ev.target.value }));
+      pop.querySelector(`#${uid}-anim`)?.addEventListener('change', ev => patchCfg({ [spec.anim]: ev.target.value }));
+      pop.querySelector(`#${uid}-shape`)?.addEventListener('change', ev => patchCfg({ [spec.shape]: ev.target.value }));
+
+      // Smart collision-free placement using REAL measured height (prefers beside stage so canvas + Storyboard stay clear!)
       const cRect = canvas.getBoundingClientRect();
-      const px = Math.max(12, Math.min(window.innerWidth - 260, cRect.left + (hit.x / canvas.width) * cRect.width - 114));
-      const py = Math.max(64, Math.min(window.innerHeight - 260, cRect.top + (hit.y / canvas.height) * cRect.height + (hit.height / canvas.height) * cRect.height * 0.5 + 12));
+      const pw = pop.offsetWidth || 272;
+      const ph = pop.offsetHeight || 280;
+      const rightGap = window.innerWidth - 356 - cRect.right;
+      const leftGap = cRect.left - 76;
+      let px, py;
+      if (leftGap >= pw + 18) {
+        px = cRect.left - pw - 14;
+        py = cRect.top + 8;
+      } else if (rightGap >= pw + 18) {
+        px = cRect.right + 14;
+        py = cRect.top + 8;
+      } else {
+        const selBottom = cRect.top + ((hit.y + hit.height * 0.5) / canvas.height) * cRect.height;
+        const selTop = cRect.top + ((hit.y - hit.height * 0.5) / canvas.height) * cRect.height;
+        px = cRect.left + (hit.x / canvas.width) * cRect.width - pw * 0.5;
+        py = (selBottom + 14 + ph <= window.innerHeight - 16) ? selBottom + 14 : Math.max(64, selTop - ph - 14);
+      }
+      px = Math.max(12, Math.min(window.innerWidth - pw - 12, px));
+      py = Math.max(64, Math.min(window.innerHeight - ph - 16, py));
       pop.style.left = `${px}px`;
       pop.style.top = `${py}px`;
     }
