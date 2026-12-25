@@ -4970,21 +4970,28 @@
     }
 
     const clockSection = section(panes.effects, 'Clock Overlay');
-    const overlays = disclosure(clockSection, 'Clock style, placement and timing');
-    control(overlays, 'cprClockOn');
-    attachVisualPreview(overlays, 'cprClockOn', mode => {
+    control(clockSection, 'cprClockOn');
+    attachVisualPreview(clockSection, 'cprClockOn', mode => {
       const map = {
         'Chronometer Rings': {
-          caption: 'Trim-Path Rings + Sweep Hands',
-          svg: '<circle cx="58" cy="35" r="20" fill="none" stroke="#ff4d1a" stroke-width="2.2"/><circle cx="58" cy="35" r="15" fill="none" stroke="rgba(255,77,26,0.4)" stroke-width="1"/><path d="M58,35 L58,21 M58,35 L68,40" stroke="#ff4d1a" stroke-width="2.2" stroke-linecap="round"/>'
+          caption: 'Reference Glowing Ring + Orange Hands',
+          svg: '<circle cx="58" cy="35" r="20" fill="rgba(18,10,7,0.5)" stroke="#ff3b14" stroke-width="2.2"/><path d="M58,35 L59,19 M58,35 L56,48" stroke="#ff8a24" stroke-width="2.1" stroke-linecap="round"/>'
+        },
+        'Roman Dials': {
+          caption: 'Cardinal Dial Ticks + Sweeping Hands',
+          svg: '<circle cx="58" cy="35" r="20" fill="rgba(18,10,7,0.5)" stroke="#ff3b14" stroke-width="2"/><path d="M58,17 L58,21 M58,49 L58,53 M40,35 L44,35 M72,35 L76,35" stroke="#ff8a24" stroke-width="1.8"/><path d="M58,35 L59,21 M58,35 L68,40" stroke="#ff8a24" stroke-width="2" stroke-linecap="round"/>'
         },
         'Astrolabe Compass': {
           caption: '4-Axis Astrolabe Reticle',
-          svg: '<circle cx="58" cy="35" r="20" fill="none" stroke="#ff4d1a" stroke-width="2"/><path d="M58,12 L58,24 M58,46 L58,58 M35,35 L47,35 M69,35 L81,35" stroke="#ff4d1a" stroke-width="1.8" stroke-linecap="round"/>'
+          svg: '<circle cx="58" cy="35" r="20" fill="none" stroke="#ff3b14" stroke-width="2"/><path d="M58,12 L58,24 M58,46 L58,58 M35,35 L47,35 M69,35 L81,35" stroke="#ff8a24" stroke-width="1.8" stroke-linecap="round"/>'
+        },
+        'Gearwork Escapement': {
+          caption: 'Rotating Toothed Clockwork Ring',
+          svg: '<circle cx="58" cy="35" r="20" fill="none" stroke="#ff3b14" stroke-width="1.8"/><circle cx="58" cy="35" r="13" fill="none" stroke="#ff8a24" stroke-width="1.4" stroke-dasharray="3 3"/><path d="M58,22 L58,48 M45,35 L71,35" stroke="#ff8a24" stroke-width="1.2"/>'
         },
         'Pulse Radials': {
           caption: 'Expanding Concentric Pulses',
-          svg: '<circle cx="58" cy="35" r="8" fill="none" stroke="#ff4d1a" stroke-width="2"/><circle cx="58" cy="35" r="15" fill="none" stroke="rgba(255,77,26,0.65)" stroke-width="1.5"/><circle cx="58" cy="35" r="22" fill="none" stroke="rgba(255,77,26,0.3)" stroke-width="1.2"/>'
+          svg: '<circle cx="58" cy="35" r="8" fill="none" stroke="#ff3b14" stroke-width="2"/><circle cx="58" cy="35" r="15" fill="none" stroke="rgba(255,59,20,0.65)" stroke-width="1.5"/><circle cx="58" cy="35" r="22" fill="none" stroke="rgba(255,59,20,0.3)" stroke-width="1.2"/>'
         },
         'Off': {
           caption: 'No Overlay Graphics',
@@ -4993,17 +5000,29 @@
       };
       return map[mode] || map['Chronometer Rings'];
     });
+    control(clockSection, 'cprClockMotion');
+    control(clockSection, 'cprClockColor');
+    control(clockSection, 'cprClockHandColor');
+    control(clockSection, 'cprExtraClocks', '');
+    const overlays = disclosure(clockSection, 'Main clock style, placement & timing');
+    overlays.className = 'rg-slider-stack';
     control(overlays, 'cprClockX', '%');
     control(overlays, 'cprClockY', '%');
     control(overlays, 'cprClockSize', '%');
     control(overlays, 'cprClockStart', ' s');
     control(overlays, 'cprClockSpeed', '×');
-    control(overlays, 'cprExtraClocks', '');
-    control(overlays, 'cprMainClockDepth');
-    control(overlays, 'cprMainClockBlur');
+    control(overlays, 'cprMainClockOpacity', '');
+    control(overlays, 'cprMainClockDepth', '×');
+    control(overlays, 'cprMainClockBlur', 'px');
+    control(overlays, 'cprClockRingWidth', '×');
+    control(overlays, 'cprClockGlassFill', '');
+    control(overlays, 'cprClockInnerRing');
+    control(overlays, 'cprClockGlow', '×');
+    const clockInd = disclosure(clockSection, 'Individual depth clocks (2–8)');
+    clockInd.className = 'rg-slider-stack';
     const clockSel = document.createElement('select');
     clockSel.setAttribute('aria-label', 'Editing clock');
-    for (let index = 0; index < 6; index++) clockSel.add(new Option('Clock ' + (index + 2), String(index)));
+    for (let index = 0; index < 7; index++) clockSel.add(new Option('Clock ' + (index + 2), String(index)));
     const clockRow = buildStandardizedControlDom({ el: clockSel, label: 'Editing clock', type: 'select' });
     const clockFieldsHost = document.createElement('div');
     clockFieldsHost.className = 'rg-slider-stack';
@@ -5016,8 +5035,16 @@
     };
     clockRow?.querySelector('select')?.addEventListener('change', (e) => renderClockFields(e.target.value));
     renderClockFields('0');
-    if (clockRow) overlays.append(clockRow);
-    overlays.append(clockFieldsHost);
+    if (clockRow) clockInd.append(clockRow);
+    clockInd.append(clockFieldsHost);
+
+    const dustSec = section(panes.effects, 'Ambient Particles');
+    control(dustSec, 'cprDustStyle');
+    const dustDetails = disclosure(dustSec, 'Density, color and speed');
+    dustDetails.className = 'rg-slider-stack';
+    control(dustDetails, 'cprDustAmount', '×');
+    control(dustDetails, 'cprDustColor');
+    control(dustDetails, 'cprDustSpeed', '×');
 
     const transSec = section(panes.motion, 'Transition & Mountain Scene');
     control(transSec, 'cprTransStyle');
@@ -5042,20 +5069,37 @@
         'Cinema Wipe': {
           caption: 'Soft Gradient Cinema Curtain',
           svg: '<rect x="16" y="14" width="84" height="42" rx="4" fill="rgba(130,60,240,0.22)" stroke="#9B6BFF" stroke-width="1.4"/>'
+        },
+        'Radial Portal': {
+          caption: 'Expanding Radial Iris Vignette',
+          svg: '<rect x="12" y="8" width="92" height="54" rx="4" fill="rgba(130,60,240,0.24)"/><circle cx="58" cy="35" r="16" fill="#110f1b" stroke="#9B6BFF" stroke-width="1.6"/>'
+        },
+        'Vertical Curtain': {
+          caption: 'Dual Side Curtains Closing Center',
+          svg: '<rect x="12" y="8" width="32" height="54" rx="2" fill="rgba(130,60,240,0.28)"/><rect x="72" y="8" width="32" height="54" rx="2" fill="rgba(130,60,240,0.28)"/>'
+        },
+        'Flash Dip': {
+          caption: 'Warm White Exposure Dip Cut',
+          svg: '<rect x="12" y="8" width="92" height="54" rx="4" fill="rgba(255,244,220,0.38)" stroke="#fff4dd" stroke-width="1.2"/>'
         }
       };
       return map[mode] || map['Soft Volumetric Fog'];
     });
     control(transSec, 'cprTransStart', ' s');
+    control(transSec, 'cprTransDuration', ' s');
     control(transSec, 'cprMtnParallax', '×');
+    control(transSec, 'cprCathedral');
+    control(transSec, 'cprCathedralOpacity', '');
     control(transSec, 'cprManScale', '×');
     control(transSec, 'cprManY', '%');
 
     const expSec = section(panes.effects, 'Fire Explosion');
     control(expSec, 'cprStoryFire');
+    control(expSec, 'cprExplosionStyle');
     control(expSec, 'cprLightLeak', '×');
     control(expSec, 'cprLightLeakStart', ' s');
     const fireDetails = disclosure(expSec, 'Fire shape, color and timing');
+    fireDetails.className = 'rg-slider-stack';
     control(fireDetails, 'cprExplosionDir');
     attachVisualPreview(fireDetails, 'cprExplosionDir', mode => {
       const map = {
@@ -5074,6 +5118,8 @@
       };
       return map[mode] || map['Inward Merge'];
     });
+    control(fireDetails, 'cprExplosionSideBias', '');
+    control(fireDetails, 'cprExplosionFlashColor');
     control(fireDetails, 'cprFireDuration', ' s');
     control(fireDetails, 'cprFireScale', '×');
     control(fireDetails, 'cprFireFlash', '×');
@@ -5089,7 +5135,7 @@
     const lightingSummary = document.createElement('summary');
     lightingSummary.textContent = 'Fine-tune shadows, haze and vignette';
     lightingDetails.append(lightingSummary);
-    for (const key of ['cprWorkshopGradeColor', 'cprFogColor', 'cprRightShadow', 'cprVignetteColor', 'cprVignetteSize']) {
+    for (const key of ['cprBgBrightness', 'cprBgSaturate', 'cprWorkshopGradeColor', 'cprFogColor', 'cprRightShadow', 'cprVignetteColor', 'cprVignetteSize', 'cprFilmGrain']) {
       control(lightingDetails, key);
     }
     lookDark.append(lightingDetails);
@@ -5120,15 +5166,23 @@
     control(lookTrans, 'cprMatteContrast', '×');
     control(lookTrans, 'cprMatteFeather', '');
     control(lookTrans, 'cprMtnBrightness', '×');
+    control(lookTrans, 'cprMtnSepia', '%');
+    control(lookTrans, 'cprMtnSaturate', '%');
     control(lookTrans, 'cprClockColor');
 
     const fxFlare = section(panes.effects, 'Optical Flares & Backlight');
+    control(fxFlare, 'cprFlareStyle');
     control(fxFlare, 'cprBgBlur', 'px');
     control(fxFlare, 'cprBacklight', '');
     control(fxFlare, 'cprFlareIntensity', '');
     control(fxFlare, 'cprFlareColor');
     control(fxFlare, 'cprFlareGhostColor');
-    control(fxFlare, 'cprChromatic', '');
+    const flarePos = disclosure(fxFlare, 'Flare placement & aberration');
+    flarePos.className = 'rg-slider-stack';
+    control(flarePos, 'cprFlareNeckY', '%');
+    control(flarePos, 'cprFlareGhostY', '%');
+    control(flarePos, 'cprFlareStreakY', '%');
+    control(flarePos, 'cprChromatic', '');
 
     control(fireDetails, 'cpr-fire');
     control(fireDetails, 'cprLeakColor');

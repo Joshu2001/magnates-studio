@@ -88,13 +88,15 @@
     { key: 'inventor', label: 'Inventor', x: 40, y: 56, height: 81, depth: 1, order: 30 },
     { key: 'chair', label: 'Chair', x: 39, y: 94, height: 42, depth: 1, order: 40 }
   ];
+  // Exact 7 edge/depth clocks measured from Freak Show Billionaire (33.40s / c=4.90s), 8 total with main Clock 1
   const edgeClocks = [
-    { x: 26, y: 10, radius: 23, delay: 1.55, blur: 2, depth: .95, order: 35 },
-    { x: 11, y: 29, radius: 7, delay: .65, blur: 2, depth: .44, order: 5 },
-    { x: 6, y: 96, radius: 13, delay: .35, blur: 2, depth: 1.4, order: 50 },
-    { x: 95, y: 101, radius: 23, delay: 1.1, blur: 3, depth: 1.55, order: 50 },
-    { x: 96, y: 31, radius: 12, delay: .95, blur: 3, depth: .56, order: 5 },
-    { x: 81, y: 13, radius: 5, delay: .75, blur: 3, depth: .4, order: 5 }
+    { x: 25.5, y: -2.0, radius: 23.0, delay: 2.02, blur: 1.5, depth: 1.15, order: 35, opacity: 1.0, handSpeed: 1.25 },
+    { x: 11.0, y: 29.0, radius: 6.5, delay: 0.70, blur: 1.5, depth: 0.44, order: 5, opacity: 0.62, handSpeed: 0.95 },
+    { x: 6.5, y: 8.5, radius: 6.8, delay: 1.00, blur: 3.0, depth: 0.36, order: 5, opacity: 0.34, handSpeed: 0.85 },
+    { x: 8.5, y: 98.5, radius: 12.8, delay: 1.35, blur: 1.5, depth: 1.38, order: 50, opacity: 0.96, handSpeed: 1.05 },
+    { x: 91.5, y: 100.5, radius: 21.0, delay: 1.25, blur: 1.1, depth: 1.55, order: 50, opacity: 1.0, handSpeed: 1.35 },
+    { x: 98.0, y: 32.5, radius: 12.2, delay: 1.55, blur: 1.8, depth: 0.56, order: 5, opacity: 0.66, handSpeed: 1.0 },
+    { x: 81.2, y: 8.5, radius: 6.8, delay: 1.25, blur: 3.0, depth: 0.40, order: 5, opacity: 0.34, handSpeed: 0.9 }
   ];
   const connectedLayers = [
     { key: 'inventor-belljar', label: 'Bell jar & rods', x: 50, y: 50, height: 105, depth: 1, order: 30, brightness: 108 },
@@ -122,6 +124,7 @@
     ['x', 'X', -25, 125, .5], ['y', 'Y', -25, 125, .5],
     ['radius', 'radius', 1, 40, .5], ['delay', 'delay (s)', 0, 4, .05],
     ['blur', 'blur', 0, 12, .25], ['depth', 'depth', 0, 2, .05],
+    ['opacity', 'opacity', 0, 1, .02], ['handSpeed', 'hand speed', 0, 3, .05],
     ['order', 'stacking order', 0, 60, 1]
   ].map(([key, label, ...range]) => ['cprRing-'+index+'-'+key,
     'Clock '+(index+2)+' '+label, ...range, clock[key]]));
@@ -135,9 +138,11 @@
     ...clockFields,
     ['cprWhipTravel', 'Whip travel (% of frame)', 0, 180, 1, 108],
     ['cprWhipDuration', 'Whip duration (s)', .15, .85, .02, .52],
-    ['cprFogDelay', 'Fog delay after whip starts (s)', 0, .55, .02, .24],
+    ['cprFogDelay', 'Fog delay after whip starts (s)', 0, .55, .02, .22],
+    ['cprTransDuration', 'Transition duration (s)', .3, 2.0, .02, .92],
     ['cprMainClockDepth', 'Main clock depth', .2, 1.5, .05, .88],
     ['cprMainClockBlur', 'Main clock blur', 0, 12, .25, .6],
+    ['cprMainClockOpacity', 'Main clock opacity', 0, 1, .02, 1.0],
     // Camera Movement Preset (with visual preview in Inspector)
     ['cprCameraMotion', 'Camera movement', [
       'Story default',
@@ -157,6 +162,8 @@
     ['cprBgStartZoom', 'Workshop start zoom', 1.0, 2.0, .02, 1.44],
     ['cprBgEndZoom', 'Workshop end zoom', .9, 1.5, .02, 1.04],
     ['cprBgBlur', 'Workshop depth blur', 0, 10, .25, 3.25],
+    ['cprBgBrightness', 'Workshop brightness (%)', 40, 140, 1, 90],
+    ['cprBgSaturate', 'Workshop saturation (%)', 0, 180, 1, 92],
     ['cprFogColor', 'Workshop fog color', '#d89e5c'],
     ['cprFog', 'Workshop fog intensity', 0, 1.5, .02, .72],
     ['cprWorkshopGrade', 'Workshop shadow grade', 0, 1, .02, .30],
@@ -199,41 +206,64 @@
     ['cprLiftLightColor', 'Summit light color', '#ff9e34'],
     ['cprLiftLightStart', 'Summit light start', 5, 9, .05, 6.5],
     ['cprLiftLightY', 'Summit light height', 0, 100, 1, 42],
-    ['cprClockOn', 'Overlay graphic style', ['Story default', 'Chronometer Rings', 'Astrolabe Compass', 'Pulse Radials', 'Off']],
-    ['cprClockColor', 'Overlay glow color', '#ff3b14'],
-    ['cprClockX', 'Main overlay X', 15, 85, 1, 50],
-    ['cprClockY', 'Main overlay Y', 10, 75, 1, 22.5],
+    ['cprClockOn', 'Overlay graphic style', ['Story default', 'Chronometer Rings', 'Roman Dials', 'Astrolabe Compass', 'Gearwork Escapement', 'Pulse Radials', 'Off']],
+    ['cprClockMotion', 'Clock motion mode', ['Sweep & Whip-Drop', 'Drift & Rotate', 'Pulse & Tick', 'Static Hold']],
+    ['cprClockColor', 'Ring glow color', '#ff3b14'],
+    ['cprClockHandColor', 'Hand glow color', '#ff8a24'],
+    ['cprClockRingWidth', 'Ring thickness', .4, 2.2, .05, 1.0],
+    ['cprClockGlassFill', 'Dial glass tint', 0, .6, .02, .18],
+    ['cprClockInnerRing', 'Inner hairline ring', ['Off', 'On']],
+    ['cprClockGlow', 'Clock glow bloom', 0, 2.0, .05, 1.0],
+    ['cprClockX', 'Main overlay X', 15, 85, .5, 50],
+    ['cprClockY', 'Main overlay Y', 5, 75, .5, 23.0],
     ['cprClockSize', 'Main overlay radius', 5, 28, .5, 19.0],
     ['cprClockStart', 'Overlay start time', 1.2, 4.5, .05, 2.25],
     ['cprClockSpeed', 'Overlay animation speed', .2, 3, .05, 1.15],
-    ['cprExtraClocks', 'Depth-blurred edge overlays', 0, 6, 1, 6],
+    ['cprExtraClocks', 'Depth-blurred edge overlays', 0, 7, 1, 7],
+    // Procedural Ambient Particles
+    ['cprDustStyle', 'Ambient particles', ['Off', 'Warm Dust Motes', 'Floating Embers', 'Golden Sparks', 'Bokeh Orbs']],
+    ['cprDustAmount', 'Particle density', 0, 2.0, .05, .7],
+    ['cprDustColor', 'Particle color', '#ffcb7a'],
+    ['cprDustSpeed', 'Particle speed', .2, 3.0, .05, 1.0],
     // Transition Layer & Scene 2: Mountain Parallax
-    ['cprTransStyle', 'Transition layer style', ['Story default', 'Soft Volumetric Fog', 'Billowing Clouds', 'Atmospheric Smoke', 'Cinema Wipe', 'Fire']],
-    ['cprTransStart', 'Transition start time', 4.2, 6.8, .05, 5.15],
-    ['cprMatteColor', 'Transition fog color', '#16120d'],
+    ['cprTransStyle', 'Transition layer style', ['Story default', 'Soft Volumetric Fog', 'Billowing Clouds', 'Atmospheric Smoke', 'Cinema Wipe', 'Radial Portal', 'Vertical Curtain', 'Flash Dip', 'Fire']],
+    ['cprTransStart', 'Transition start time', 4.2, 6.8, .05, 4.98],
+    ['cprMatteColor', 'Transition fog color', '#13100d'],
     ['cprMatteIntensity', 'Transition fog density', .2, 1.5, .02, 1.0],
     ['cprMatteContrast', 'Transition contrast', .6, 1.8, .02, 1.08],
     ['cprMatteFeather', 'Transition softness', .2, 1.8, .05, 1.25],
     ['cprMtnParallax', '2.5D mountain parallax', 0, 2, .05, 1.0],
     ['cprMtnBrightness', 'Mountain brightness', .7, 2.0, .02, 1.38],
+    ['cprMtnSepia', 'Mountain sepia (%)', 0, 100, 1, 34],
+    ['cprMtnSaturate', 'Mountain saturation (%)', 0, 200, 1, 112],
+    ['cprCathedral', 'Cathedral silhouette', ['Off', 'Behind mountain', 'In front (subtle)']],
+    ['cprCathedralOpacity', 'Cathedral opacity', 0, 1, .02, .42],
     ['cprManScale', 'Summit man scale', .7, 1.5, .02, .86],
     ['cprManY', 'Summit man Y offset', -25, 25, 1, -1],
     // Optical Flares & Real Fire Explosion
+    ['cprFlareStyle', 'Flare style', ['Anamorphic Classic', 'Twin Laser Streaks', 'Soft Halo Bloom', 'Off']],
     ['cprBacklight', 'Backlight sun bloom', 0, 1.5, .02, 1.15],
     ['cprFlareIntensity', 'Optical flare intensity', 0, 1.5, .02, .88],
     ['cprFlareColor', 'Anamorphic streak color', '#38e8ff'],
-    ['cprFlareGhostColor', 'Lens ghost U-tint', '#36eb96'],
+    ['cprFlareGhostColor', 'Coat ghost tint', '#36eb96'],
+    ['cprFlareNeckY', 'Collar flare height (%)', 15, 55, .5, 31.5],
+    ['cprFlareGhostY', 'Coat ghost height (%)', 30, 70, .5, 49.0],
+    ['cprFlareStreakY', 'Lower streak height (%)', 35, 90, .5, 66.5],
     ['cprChromatic', 'Chromatic aberration', 0, 1.5, .02, .45],
     ['cprStoryFire', 'Fire cue', ['Story default', 'On', 'Off']],
-    ['cprLightLeak', 'Fire explosion intensity', 0, 1.5, .02, 1.12],
+    ['cprExplosionStyle', 'Explosion style', ['Dual Fireball Merge', 'Shockwave Rings', 'Amber Inferno Wash', 'Sparks & Flash']],
+    ['cprLightLeak', 'Fire explosion intensity', 0, 1.5, .02, 1.18],
     ['cprExplosionDir', 'Explosion direction', ['Inward Merge', 'Outward Burst', 'Upward Rise']],
+    ['cprExplosionSideBias', 'Side blow-out timing', .2, 1.0, .02, .62],
+    ['cprExplosionFlashColor', 'Collision flash color', '#fffdf4'],
     ['cprLeakColor', 'Explosion core color', '#ffdf1a'],
     ['cprLeakGlowColor', 'Explosion flame color', '#ff7b00'],
     ['cprLeakContrast', 'Explosion contrast', .6, 2.2, .05, 1.38],
     ['cprLightLeakStart', 'Explosion start time', 0, 8.95, .05, 7.38],
     ['cprFireDuration', 'Explosion duration', .2, 9, .05, 1.62],
     ['cprFireScale', 'Fire size', .25, 2, .05, 1],
-    ['cprFireFlash', 'Collision flash', 0, 1.5, .05, 1],
+    ['cprFireFlash', 'Collision flash', 0, 1.5, .05, 1.15],
+    ['cprFilmGrain', 'Film grain', 0, .4, .01, 0],
     ['cprVignette', 'Vignette strength', 0, 1, .02, .60]
   ];
 
@@ -310,16 +340,22 @@
     ctx.drawImage(img, px, py, dw, dh);
   }
 
-  function drawOverlayGraphic(ctx, style, cx, cy, r, drawProg, angleNorm, color, blurPx, alphaVal) {
+  function drawOverlayGraphic(ctx, style, cx, cy, r, drawProg, angleNorm, color, blurPx, alphaVal, opts = {}) {
     if (drawProg <= 0.01 || alphaVal <= 0.01 || style === 'Off') return;
     const mode = style === 'On' ? 'Chronometer Rings' : style;
+    const handColor = opts.handColor || '#ff8a24';
+    const rw = opts.ringWidth ?? 1.0;
+    const glass = clamp(opts.glassFill ?? 0.18);
+    const showInner = opts.innerRing === 'On';
+    const glow = Math.max(0, opts.glow ?? 1.0);
+    const baseAlpha = clamp(alphaVal);
     ctx.save();
-    ctx.globalAlpha *= clamp(alphaVal);
+    ctx.globalAlpha *= baseAlpha;
     if (blurPx > 0.3) ctx.filter = `blur(${blurPx.toFixed(1)}px)`;
     ctx.strokeStyle = color;
     ctx.lineCap = 'round';
     ctx.shadowColor = color;
-    ctx.shadowBlur = r * 0.28;
+    ctx.shadowBlur = r * 0.28 * glow;
 
     const startA = -Math.PI / 2;
     const sweep = Math.PI * 2 * ease(drawProg);
@@ -327,8 +363,8 @@
     if (mode === 'Pulse Radials') {
       for (let k = 0; k < 3; k++) {
         const pulse = ((angleNorm * 0.6 + k / 3) % 1);
-        ctx.globalAlpha = clamp(alphaVal * (1 - pulse) * ease(drawProg));
-        ctx.lineWidth = Math.max(1.5, r * 0.075 * (1 - pulse * 0.4));
+        ctx.globalAlpha = baseAlpha * (1 - pulse) * ease(drawProg);
+        ctx.lineWidth = Math.max(1.5, r * 0.07 * rw * (1 - pulse * 0.4));
         ctx.beginPath();
         ctx.arc(cx, cy, r * (0.35 + pulse * 0.85), 0, Math.PI * 2);
         ctx.stroke();
@@ -337,24 +373,85 @@
       return;
     }
 
-    // Outer ring (Trim Paths)
-    ctx.lineWidth = Math.max(2, r * 0.095);
+    // Subtle dark tinted dial face (matches Freak Show Billionaire clock interior)
+    if (glass > 0.005) {
+      ctx.save();
+      ctx.shadowBlur = 0;
+      ctx.globalAlpha = baseAlpha * glass * ease(drawProg);
+      ctx.fillStyle = '#120a07';
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Outer ring (Trim Paths — single clean glowing ring by default)
+    ctx.lineWidth = Math.max(1.8, r * 0.078 * rw);
     ctx.beginPath();
     ctx.arc(cx, cy, r, startA, startA + sweep);
     ctx.stroke();
 
-    // Inner faint rim
-    ctx.lineWidth = Math.max(1, r * 0.035);
-    ctx.globalAlpha *= 0.45;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r * 0.85, startA, startA + sweep);
-    ctx.stroke();
+    // Optional inner faint hairline ring (Off by default to match reference)
+    if (showInner) {
+      ctx.save();
+      ctx.lineWidth = Math.max(1, r * 0.028 * rw);
+      ctx.globalAlpha = baseAlpha * 0.38;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 0.85, startA, startA + sweep);
+      ctx.stroke();
+      ctx.restore();
+    }
 
-    const handProg = clamp((drawProg - 0.22) / 0.78);
+    if (mode === 'Roman Dials') {
+      ctx.save();
+      ctx.strokeStyle = handColor;
+      ctx.globalAlpha = baseAlpha * 0.72 * ease(drawProg);
+      for (let i = 0; i < 12; i++) {
+        const a = startA + (i * Math.PI * 2) / 12;
+        const cardinal = i % 3 === 0;
+        ctx.lineWidth = Math.max(1.2, r * (cardinal ? 0.045 : 0.022) * rw);
+        const rIn = r * (cardinal ? 0.76 : 0.84);
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * rIn, cy + Math.sin(a) * rIn);
+        ctx.lineTo(cx + Math.cos(a) * r * 0.92, cy + Math.sin(a) * r * 0.92);
+        ctx.stroke();
+      }
+      ctx.restore();
+    } else if (mode === 'Gearwork Escapement') {
+      ctx.save();
+      ctx.strokeStyle = handColor;
+      ctx.globalAlpha = baseAlpha * 0.78 * ease(drawProg);
+      const teeth = 16;
+      const rot = angleNorm * 0.9;
+      ctx.lineWidth = Math.max(1.4, r * 0.036 * rw);
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 0.72, 0, Math.PI * 2 * ease(drawProg));
+      ctx.stroke();
+      for (let i = 0; i < teeth; i++) {
+        const a = rot + (i * Math.PI * 2) / teeth;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * r * 0.72, cy + Math.sin(a) * r * 0.72);
+        ctx.lineTo(cx + Math.cos(a) * r * 0.86, cy + Math.sin(a) * r * 0.86);
+        ctx.stroke();
+      }
+      for (let s = 0; s < 4; s++) {
+        const a = rot + (s * Math.PI) / 2;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(a) * r * 0.72, cy + Math.sin(a) * r * 0.72);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    const handProg = clamp((drawProg - 0.18) / 0.82);
     if (handProg > 0.01) {
-      ctx.globalAlpha /= 0.45;
+      ctx.strokeStyle = handColor;
+      ctx.shadowColor = handColor;
+      ctx.shadowBlur = r * 0.24 * glow;
+      ctx.globalAlpha = baseAlpha;
       if (mode === 'Astrolabe Compass') {
-        ctx.lineWidth = Math.max(1.5, r * 0.055);
+        ctx.lineWidth = Math.max(1.5, r * 0.048 * rw);
         for (let a = 0; a < 4; a++) {
           const ang = startA + angleNorm * 1.4 + (a * Math.PI) / 2;
           ctx.beginPath();
@@ -363,10 +460,10 @@
           ctx.stroke();
         }
       } else {
-        // Chronometer Rings (reference video default)
-        ctx.lineWidth = Math.max(2, r * 0.085);
-        const minAng = startA + angleNorm * Math.PI * 2 * 1.65;
-        const hrAng = startA + angleNorm * Math.PI * 0.6 + 0.85;
+        // Chronometer Rings / Roman Dials / Gearwork hands (warm orange sweep matching reference)
+        ctx.lineWidth = Math.max(1.8, r * 0.068 * rw);
+        const minAng = startA + angleNorm * Math.PI * 2 * 1.85 + 0.12;
+        const hrAng = startA + angleNorm * Math.PI * 0.55 + Math.PI * 0.92;
         ctx.beginPath();
         ctx.moveTo(cx, cy);
         ctx.lineTo(cx + Math.cos(minAng) * r * 0.64 * handProg, cy + Math.sin(minAng) * r * 0.64 * handProg);
@@ -374,6 +471,42 @@
         ctx.lineTo(cx + Math.cos(hrAng) * r * 0.44 * handProg, cy + Math.sin(hrAng) * r * 0.44 * handProg);
         ctx.stroke();
       }
+    }
+    ctx.restore();
+  }
+
+  function drawAmbientParticles(ctx, w, h, t, style, density, hexColor, speed) {
+    if (!style || style === 'Off' || density <= 0.01) return;
+    const [r, g, b] = parseHex(hexColor, [255, 203, 122]);
+    const count = Math.round(36 * density);
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    for (let i = 0; i < count; i++) {
+      const s1 = Math.sin(i * 127.1 + 311.7) * 43758.5453;
+      const s2 = Math.sin(i * 269.5 + 183.3) * 43758.5453;
+      const s3 = Math.sin(i * 419.2 + 74.7) * 43758.5453;
+      const u = s1 - Math.floor(s1);
+      const v = s2 - Math.floor(s2);
+      const z = s3 - Math.floor(s3);
+      const sp = speed * (0.4 + z * 0.9);
+      let px = (u + Math.sin(t * 0.35 * sp + i) * 0.04) * w;
+      let py = style === 'Floating Embers' || style === 'Golden Sparks'
+        ? ((v - t * 0.08 * sp) % 1 + 1) % 1 * h
+        : ((v + Math.cos(t * 0.28 * sp + i * 1.7) * 0.05) % 1 + 1) % 1 * h;
+      const rad = style === 'Bokeh Orbs'
+        ? h * (0.016 + z * 0.045)
+        : style === 'Golden Sparks'
+          ? Math.max(1.2, h * (0.0022 + z * 0.0038))
+          : Math.max(1.0, h * (0.003 + z * 0.006));
+      const twinkle = 0.55 + 0.45 * Math.sin(t * (1.8 + z * 2.5) + i * 2.1);
+      const alpha = clamp((style === 'Bokeh Orbs' ? 0.14 : 0.46) * density * twinkle * (0.45 + 0.55 * z));
+      const grad = ctx.createRadialGradient(px, py, 0, px, py, rad * (style === 'Bokeh Orbs' ? 1.0 : 2.2));
+      grad.addColorStop(0, `rgba(255,248,225,${alpha.toFixed(3)})`);
+      grad.addColorStop(0.45, `rgba(${r},${g},${b},${(alpha * 0.72).toFixed(3)})`);
+      grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
+      ctx.fillStyle = grad;
+      const rr = rad * (style === 'Bokeh Orbs' ? 1.0 : 2.2);
+      ctx.fillRect(px - rr, py - rr, rr * 2, rr * 2);
     }
     ctx.restore();
   }
@@ -431,8 +564,9 @@
     const camMode = choice(c.cprCameraMotion, story?.camera || 'Pullback + Subject Rise');
     const transitionStyle = choice(c.cprTransStyle, story?.transition || 'Soft Volumetric Fog');
     const spd = c.cprMotionSpeed ?? 1.0;
-    const transStart = c.cprTransStart ?? 5.15;
-    const transProg = phase(transStart, transStart + 0.92);
+    const transStart = c.cprTransStart ?? 4.98;
+    const transDur = c.cprTransDuration ?? 0.92;
+    const transProg = phase(transStart, transStart + transDur);
     const objectPhase = (t - (c.cprObjectStart ?? 0)) / (c.cprObjectDuration ?? 5);
     const drawObjects = () => {
       const kind = c.cprObject;
@@ -525,9 +659,11 @@
 
       // 1. Background workshop (drawCover auto-prevents any hard top/side border during pan!)
       const bgBlur = (c.cprBgBlur ?? 3.25) * (h / 720);
+      const bgBri = Math.round(c.cprBgBrightness ?? 90);
+      const bgSat = Math.round(c.cprBgSaturate ?? 92);
       ctx.save();
       ctx.globalAlpha = reveal;
-      ctx.filter = `blur(${bgBlur.toFixed(2)}px) brightness(90%) contrast(${sceneCon}%) saturate(92%)`;
+      ctx.filter = `blur(${bgBlur.toFixed(2)}px) brightness(${bgBri}%) contrast(${sceneCon}%) saturate(${bgSat}%)`;
       drawCover(ctx, images[story?.background || 'workshop'], w, h, bgZoom, bgDx, bgDy);
       ctx.restore();
 
@@ -574,25 +710,43 @@
         travel * depth * phase(transStart + delay, transStart + delay + whipDuration);
       const stack = [{ order: c.cprObjectPlane === 'Behind subject' ? 8 : 55, draw: drawObjects }];
       const style = choice(c.cprClockOn, story ? 'Off' : 'Chronometer Rings');
+      const clockMotion = c.cprClockMotion || 'Sweep & Whip-Drop';
       const color = c.cprClockColor || '#ff3b14';
+      const clockOpts = {
+        handColor: c.cprClockHandColor || '#ff8a24',
+        ringWidth: c.cprClockRingWidth ?? 1.0,
+        glassFill: c.cprClockGlassFill ?? 0.18,
+        innerRing: c.cprClockInnerRing || 'Off',
+        glow: c.cprClockGlow ?? 1.0
+      };
       const clockStart = c.cprClockStart ?? 2.25;
-      const angle = Math.max(0, t - clockStart) * .28 * (c.cprClockSpeed ?? 1.15);
+      const clockBaseAngle = Math.max(0, t - clockStart) * .28 * (c.cprClockSpeed ?? 1.15);
+      const clockAngle = clockMotion === 'Pulse & Tick'
+        ? Math.floor(clockBaseAngle * 8) / 8
+        : clockMotion === 'Static Hold' ? 0.35 : clockBaseAngle;
+      const clockFall = (depth, delay) => clockMotion === 'Static Hold' ? 0 : fall(depth, delay);
       if (style !== 'Off') {
         stack.push({ order: 10, draw: () => {
+          const pulse = clockMotion === 'Pulse & Tick' ? 1 + Math.sin(t * 5) * 0.035 : 1;
           drawOverlayGraphic(ctx, style, w*(c.cprClockX ?? 50)/100,
-            h*(c.cprClockY ?? 22.5)/100 + fall(c.cprMainClockDepth ?? .88, .07),
-            h*(c.cprClockSize ?? 19)/100, clamp((t-clockStart)/.72), angle,
-            color, c.cprMainClockBlur ?? .6, reveal);
+            h*(c.cprClockY ?? 23.0)/100 + clockFall(c.cprMainClockDepth ?? .88, .07),
+            h*(c.cprClockSize ?? 19)/100 * pulse, clamp((t-clockStart)/.72), clockAngle,
+            color, c.cprMainClockBlur ?? .6, reveal * (c.cprMainClockOpacity ?? 1.0), clockOpts);
         }});
-        edgeClocks.slice(0, Math.round(c.cprExtraClocks ?? 6)).forEach((defaults, index) => {
+        edgeClocks.slice(0, Math.round(c.cprExtraClocks ?? 7)).forEach((defaults, index) => {
           const value = key => c['cprRing-'+index+'-'+key] ?? defaults[key];
           stack.push({ order: value('order'), draw: () => {
-            const progress = clamp((t-clockStart-value('delay'))/.65);
-            const smallDrift = (1 - pullProg) * (value('x') - 50) * .18 * value('depth');
+            const progress = clamp((t-clockStart-value('delay'))/.60);
+            if (progress <= 0.01) return;
+            const driftMode = clockMotion === 'Drift & Rotate' ? Math.sin(t * 0.8 + index) * 2.2 : 0;
+            const smallDrift = (1 - pullProg) * (value('x') - 50) * .16 * value('depth') + driftMode;
+            const topSlide = value('y') < 5 ? -(1 - ease(progress)) * h * 0.09 : 0;
+            const botSlide = value('y') > 90 ? (1 - ease(progress)) * h * 0.10 : 0;
+            const pulse = clockMotion === 'Pulse & Tick' ? 1 + Math.sin(t * 5 + index) * 0.04 : 1;
             drawOverlayGraphic(ctx, style, w*(value('x')+smallDrift)/100,
-              h*value('y')/100 + fall(.99 + .24 * value('depth'), -.06),
-              h*value('radius')/100, progress, angle*(1.1+index*.15),
-              color, value('blur'), reveal*.90);
+              h*value('y')/100 + topSlide + botSlide + clockFall(.99 + .24 * value('depth'), -.06),
+              h*value('radius')/100 * pulse, progress, clockAngle*(value('handSpeed') ?? 1.0),
+              color, value('blur'), reveal * value('opacity'), clockOpts);
           }});
         });
       }
@@ -672,11 +826,22 @@
 
       // 1. Mountain Sky & Valley Background
       const mBri = Math.round((c.cprMtnBrightness ?? 1.38) * 100);
+      const mSep = Math.round(c.cprMtnSepia ?? 34);
+      const mSat = Math.round(c.cprMtnSaturate ?? 112);
       ctx.save();
       ctx.globalAlpha = phase(transStart + 0.62, transStart + 0.95);
-      ctx.filter = `sepia(34%) saturate(112%) brightness(${mBri}%) contrast(${sceneCon}%)`;
+      ctx.filter = `sepia(${mSep}%) saturate(${mSat}%) brightness(${mBri}%) contrast(${sceneCon}%)`;
       drawCover(ctx, images['mountain-background'], w, h, mix(1.00, 1.08 + 0.04 * mPar, mProg), 0, scene2PanY * 0.55 + mix(-h * 0.02, h * 0.02, mProg));
       ctx.restore();
+
+      const catMode = c.cprCathedral || 'Off';
+      const catAlpha = clamp(c.cprCathedralOpacity ?? 0.42) * enterProg;
+      if (catMode === 'Behind mountain' && images.cathedral?.naturalWidth && catAlpha > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = catAlpha;
+        drawCover(ctx, images.cathedral, w, h, mix(1.02, 1.12, mProg), 0, scene2PanY * 0.65);
+        ctx.restore();
+      }
 
       drawBackdrop();
       const lift = phase(c.cprLiftLightStart ?? 6.5, (c.cprLiftLightStart ?? 6.5) + .28) * (c.cprLiftLight ?? .85);
@@ -730,37 +895,46 @@
       drawCover(ctx, images['summit-man'], w, h, manScale, 0, manDy);
       ctx.restore();
 
-      // 4. Realistic Optical Anamorphic Lens Flare & Soft Green-Cyan Lens Ghosts (ZERO hard rectangular bars!)
-      const flareAmt = (c.cprFlareIntensity ?? 0.88) * phase(transStart + 0.78, transStart + 1.18);
+      // 4. Realistic Optical Anamorphic Lens Flare & Soft Emerald-Green Coat Doublet (measured directly from Freak Show Billionaire 35.50s)
+      const flareStyle = c.cprFlareStyle || 'Anamorphic Classic';
+      const flareAmt = flareStyle === 'Off' ? 0 : (c.cprFlareIntensity ?? 0.88) * phase(transStart + 0.78, transStart + 1.18);
       if (flareAmt > 0.01) {
         const streakHex = c.cprFlareColor || '#38e8ff';
         const ghostHex = c.cprFlareGhostColor || '#36eb96';
         const fyOff = scene2PanY;
+        const neckY = (c.cprFlareNeckY ?? 31.5) / 100;
+        const ghostY = (c.cprFlareGhostY ?? 49.0) / 100;
+        const streakY = (c.cprFlareStreakY ?? 66.5) / 100;
 
-        // Ground horizontal anamorphic laser-tapered optical streak at ankles (y = 0.79)
-        drawOpticalEllipse(ctx, w * 0.50, h * 0.79 + fyOff, w * 0.34, h * 0.011, streakHex, flareAmt * 0.92, 0.72);
-        drawOpticalEllipse(ctx, w * 0.50, h * 0.79 + fyOff, w * 0.22, h * 0.042, streakHex, flareAmt * 0.34, 0.25);
+        if (flareStyle === 'Soft Halo Bloom') {
+          drawOpticalEllipse(ctx, w * 0.50, h * neckY + fyOff, w * 0.14, h * 0.08, streakHex, flareAmt * 0.58, 0.55);
+          drawOpticalEllipse(ctx, w * 0.50, h * ghostY + fyOff, w * 0.18, h * 0.06, ghostHex, flareAmt * 0.36, 0.35);
+          drawOpticalEllipse(ctx, w * 0.50, h * streakY + fyOff, w * 0.30, h * 0.035, streakHex, flareAmt * 0.62, 0.45);
+        } else {
+          // Lower horizontal bright cyan-blue anamorphic streak across coat/calves (reference y = 66.5%)
+          const laser = flareStyle === 'Twin Laser Streaks';
+          drawOpticalEllipse(ctx, w * 0.50, h * streakY + fyOff, w * (laser ? 0.46 : 0.34), h * (laser ? 0.008 : 0.016), streakHex, flareAmt * 0.96, 0.75);
+          drawOpticalEllipse(ctx, w * 0.50, h * streakY + fyOff, w * 0.22, h * 0.044, streakHex, flareAmt * 0.36, 0.28);
 
-        // Neck/collar optical backlight flare (y = 0.35)
-        drawOpticalEllipse(ctx, w * 0.50, h * 0.355 + fyOff, w * 0.16, h * 0.008, streakHex, flareAmt * 0.62, 0.75);
-        drawOpticalEllipse(ctx, w * 0.50, h * 0.355 + fyOff, w * 0.055, h * 0.032, streakHex, flareAmt * 0.45, 0.45);
+          // Collar/neck optical backlight bloom flare (reference y = 31.5%)
+          drawOpticalEllipse(ctx, w * 0.50, h * neckY + fyOff, w * (laser ? 0.30 : 0.16), h * 0.011, streakHex, flareAmt * 0.72, 0.78);
+          drawOpticalEllipse(ctx, w * 0.50, h * neckY + fyOff, w * 0.060, h * 0.038, streakHex, flareAmt * 0.56, 0.52);
 
-        // Soft emerald-green / cyan U-shaped optical ghost reflection on coat (organic curved lens reflection, not stripes!)
-        const [gR, gG, gB] = parseHex(ghostHex, [54, 235, 150]);
+          // Straight horizontal emerald-green coat doublet reflection (reference y = 47%..51%)
+          drawOpticalEllipse(ctx, w * 0.50, h * (ghostY - 0.014) + fyOff, w * 0.088, h * 0.012, ghostHex, flareAmt * 0.50, 0.35);
+          drawOpticalEllipse(ctx, w * 0.50, h * (ghostY + 0.016) + fyOff, w * 0.095, h * 0.014, ghostHex, flareAmt * 0.44, 0.30);
+          if (laser) {
+            drawOpticalEllipse(ctx, w * 0.50, h * ghostY + fyOff, w * 0.38, h * 0.006, ghostHex, flareAmt * 0.65, 0.60);
+          }
+        }
+      }
+
+      if (catMode === 'In front (subtle)' && images.cathedral?.naturalWidth && catAlpha > 0.01) {
         ctx.save();
         ctx.globalCompositeOperation = 'screen';
-        ctx.globalAlpha = clamp(flareAmt * 0.44);
-        ctx.filter = `blur(${Math.max(2, h * 0.008).toFixed(1)}px)`;
-        ctx.strokeStyle = `rgba(${gR},${gG},${gB},0.85)`;
-        ctx.lineWidth = Math.max(2, h * 0.012);
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.arc(w * 0.50, h * 0.48 + fyOff, w * 0.042, 0.15 * Math.PI, 0.85 * Math.PI);
-        ctx.stroke();
+        ctx.globalAlpha = catAlpha * 0.48;
+        drawCover(ctx, images.cathedral, w, h, mix(1.04, 1.15, mProg), 0, scene2PanY * 0.8);
         ctx.restore();
-
-        drawOpticalEllipse(ctx, w * 0.50, h * 0.525 + fyOff, w * 0.075, h * 0.016, ghostHex, flareAmt * 0.42, 0.30);
-        drawOpticalEllipse(ctx, w * 0.50, h * 0.625 + fyOff, w * 0.125, h * 0.009, streakHex, flareAmt * 0.38, 0.45);
       }
 
       ctx.restore();
@@ -774,7 +948,7 @@
     const mattePeak = clamp(matteIn * 1.12) * matteOut;
     const matteDensity = c.cprMatteIntensity ?? 1.0;
     if (mattePeak > 0.005 && matteDensity > 0.01) {
-      const [mR, mG, mB] = parseHex(c.cprMatteColor || '#16120d', [22, 18, 13]);
+      const [mR, mG, mB] = parseHex(c.cprMatteColor || '#13100d', [19, 16, 13]);
       const transStyle = transitionStyle;
       const softness = c.cprMatteFeather ?? 1.25;
       const mCon = c.cprMatteContrast ?? 1.08;
@@ -782,59 +956,88 @@
       ctx.save();
       if (mCon !== 1) ctx.filter = `contrast(${Math.round(mCon * 100)}%)`;
 
-      // Top-down billowing radial fog bank: covers upper edge at 5.5s-5.6s while glowing workshop & dropping clock stay visible below, full cover at 5.95s!
-      const frontY = mix(-h * .15, h * 1.1, matteIn);
-      const edge = ctx.createLinearGradient(0, frontY - h*.24*softness, 0, frontY + h*.12*softness);
-      edge.addColorStop(0, `rgba(${mR},${mG},${mB},${clamp(matteDensity*matteOut)})`);
-      edge.addColorStop(1, `rgba(${mR},${mG},${mB},0)`);
-      ctx.fillStyle = edge;
-      ctx.fillRect(0, 0, w, h);
-      const veil = ctx.createRadialGradient(w * 0.5, frontY - h * 0.18, h * 0.05, w * 0.5, frontY - h * 0.10, w * (0.48 + 0.20 * softness));
-      const coreOp = clamp(matteOut * matteDensity * mix(0.75, 1.02, matteIn));
-      veil.addColorStop(0, `rgba(${mR},${mG},${mB},${coreOp.toFixed(3)})`);
-      veil.addColorStop(0.52, `rgba(${mR},${mG},${mB},${clamp(coreOp * 0.85).toFixed(3)})`);
-      veil.addColorStop(0.82, `rgba(${mR},${mG},${mB},${clamp(coreOp * 0.36).toFixed(3)})`);
-      veil.addColorStop(1, `rgba(${mR},${mG},${mB},0)`);
-      ctx.fillStyle = veil;
-      ctx.fillRect(0, 0, w, h);
-
-      // Full-frame deep settle right at the transition midpoint (5.83s..6.05s)
-      const fullCover = phase(transStart + 0.68, transStart + 0.90) * matteOut;
-      if (fullCover > 0.01) {
-        ctx.fillStyle = `rgba(${mR},${mG},${mB},${clamp(fullCover * matteDensity).toFixed(3)})`;
-        ctx.fillRect(0, 0, w, h);
-      }
-
-      // Organic billowing fog/smoke puffs along the descending cloud front so the leading edge is curved & foggy!
-      const puffs = [
-        [0.12, -0.10, 0.36], [0.34, 0.02, 0.40], [0.56, -0.06, 0.38],
-        [0.82, 0.00, 0.38], [0.22, 0.14, 0.34], [0.74, 0.12, 0.36], [0.48, 0.16, 0.38]
-      ];
-      for (let i = 0; i < puffs.length; i++) {
-        const [px, pyOff, pr] = puffs[i];
-        const drift = (t - transStart) * (i % 2 ? 0.04 : -0.04);
-        const cx = w * (px + drift);
-        const cy = frontY + h * pyOff;
-        const rad = w * pr * (0.58 + 0.16 * softness);
-        const pg = ctx.createRadialGradient(cx, cy, 0, cx, cy, rad);
-        const pOp = clamp(coreOp * (transStyle === 'Atmospheric Smoke' ? 0.34 : 0.42));
-        pg.addColorStop(0, `rgba(${mR},${mG},${mB},${pOp.toFixed(3)})`);
-        pg.addColorStop(0.50, `rgba(${mR},${mG},${mB},${(pOp * 0.52).toFixed(3)})`);
-        pg.addColorStop(1, `rgba(${mR},${mG},${mB},0)`);
+      if (transStyle === 'Radial Portal') {
+        const radMax = Math.hypot(w, h) * 0.62;
+        const innerR = radMax * (1 - clamp(matteIn * 1.15));
+        const pg = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.max(0, innerR - h * 0.15 * softness), w * 0.5, h * 0.5, innerR + h * 0.25 * softness);
+        pg.addColorStop(0, `rgba(${mR},${mG},${mB},0)`);
+        pg.addColorStop(1, `rgba(${mR},${mG},${mB},${clamp(mattePeak * matteDensity * 1.15).toFixed(3)})`);
         ctx.fillStyle = pg;
         ctx.fillRect(0, 0, w, h);
-      }
+      } else if (transStyle === 'Vertical Curtain') {
+        const cov = clamp(matteIn * 1.12);
+        const halfW = w * 0.5 * cov;
+        const feather = Math.max(12, w * 0.09 * softness);
+        const lg = ctx.createLinearGradient(0, 0, halfW + feather, 0);
+        lg.addColorStop(0, `rgba(${mR},${mG},${mB},${clamp(matteOut * matteDensity).toFixed(3)})`);
+        lg.addColorStop(1, `rgba(${mR},${mG},${mB},0)`);
+        ctx.fillStyle = lg;
+        ctx.fillRect(0, 0, halfW + feather, h);
+        const rg = ctx.createLinearGradient(w, 0, w - halfW - feather, 0);
+        rg.addColorStop(0, `rgba(${mR},${mG},${mB},${clamp(matteOut * matteDensity).toFixed(3)})`);
+        rg.addColorStop(1, `rgba(${mR},${mG},${mB},0)`);
+        ctx.fillStyle = rg;
+        ctx.fillRect(w - halfW - feather, 0, halfW + feather, h);
+      } else if (transStyle === 'Flash Dip') {
+        const dip = Math.sin(clamp(matteIn) * Math.PI) * matteOut * matteDensity;
+        ctx.fillStyle = `rgba(255,244,220,${clamp(dip * 0.92).toFixed(3)})`;
+        ctx.fillRect(0, 0, w, h);
+      } else {
+        // Top-down billowing radial fog bank: covers upper edge first while glowing workshop & dropping clock stay visible below!
+        const frontY = mix(-h * .15, h * 1.1, matteIn);
+        const edge = ctx.createLinearGradient(0, frontY - h*.24*softness, 0, frontY + h*.12*softness);
+        edge.addColorStop(0, `rgba(${mR},${mG},${mB},${clamp(matteDensity*matteOut)})`);
+        edge.addColorStop(1, `rgba(${mR},${mG},${mB},0)`);
+        ctx.fillStyle = edge;
+        ctx.fillRect(0, 0, w, h);
+        const veil = ctx.createRadialGradient(w * 0.5, frontY - h * 0.18, h * 0.05, w * 0.5, frontY - h * 0.10, w * (0.48 + 0.20 * softness));
+        const coreOp = clamp(matteOut * matteDensity * mix(0.75, 1.02, matteIn));
+        veil.addColorStop(0, `rgba(${mR},${mG},${mB},${coreOp.toFixed(3)})`);
+        veil.addColorStop(0.52, `rgba(${mR},${mG},${mB},${clamp(coreOp * 0.85).toFixed(3)})`);
+        veil.addColorStop(0.82, `rgba(${mR},${mG},${mB},${clamp(coreOp * 0.36).toFixed(3)})`);
+        veil.addColorStop(1, `rgba(${mR},${mG},${mB},0)`);
+        ctx.fillStyle = veil;
+        ctx.fillRect(0, 0, w, h);
 
-      if (transStyle === 'Billowing Clouds' && images.clouds?.naturalWidth) {
-        ctx.save();
-        ctx.globalAlpha = clamp(mattePeak * matteDensity * 0.85);
-        drawCover(ctx, images.clouds, w, h, mix(1.08, 1.24, matteIn), (t - transStart) * w * 0.03, mix(-h * 0.18, h * 0.12, matteIn));
+        // Full-frame deep settle right at the transition midpoint
+        const fullCover = phase(transStart + 0.68, transStart + 0.90) * matteOut;
+        if (fullCover > 0.01) {
+          ctx.fillStyle = `rgba(${mR},${mG},${mB},${clamp(fullCover * matteDensity).toFixed(3)})`;
+          ctx.fillRect(0, 0, w, h);
+        }
 
-        ctx.restore();
+        // Organic billowing fog/smoke puffs along the descending cloud front
+        const puffs = [
+          [0.12, -0.10, 0.36], [0.34, 0.02, 0.40], [0.56, -0.06, 0.38],
+          [0.82, 0.00, 0.38], [0.22, 0.14, 0.34], [0.74, 0.12, 0.36], [0.48, 0.16, 0.38]
+        ];
+        for (let i = 0; i < puffs.length; i++) {
+          const [px, pyOff, pr] = puffs[i];
+          const drift = (t - transStart) * (i % 2 ? 0.04 : -0.04);
+          const cx = w * (px + drift);
+          const cy = frontY + h * pyOff;
+          const rad = w * pr * (0.58 + 0.16 * softness);
+          const pg = ctx.createRadialGradient(cx, cy, 0, cx, cy, rad);
+          const pOp = clamp(coreOp * (transStyle === 'Atmospheric Smoke' ? 0.34 : 0.42));
+          pg.addColorStop(0, `rgba(${mR},${mG},${mB},${pOp.toFixed(3)})`);
+          pg.addColorStop(0.50, `rgba(${mR},${mG},${mB},${(pOp * 0.52).toFixed(3)})`);
+          pg.addColorStop(1, `rgba(${mR},${mG},${mB},0)`);
+          ctx.fillStyle = pg;
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        if (transStyle === 'Billowing Clouds' && images.clouds?.naturalWidth) {
+          ctx.save();
+          ctx.globalAlpha = clamp(mattePeak * matteDensity * 0.85);
+          drawCover(ctx, images.clouds, w, h, mix(1.08, 1.24, matteIn), (t - transStart) * w * 0.03, mix(-h * 0.18, h * 0.12, matteIn));
+          ctx.restore();
+        }
       }
 
       ctx.restore();
     }
+
+    drawAmbientParticles(ctx, w, h, t, c.cprDustStyle || 'Off', c.cprDustAmount ?? 0.7, c.cprDustColor || '#ffcb7a', c.cprDustSpeed ?? 1.0);
 
     // =========================================================
     // OPENING DARKNESS & VIGNETTE (tinted by Darkness & shadow color!)
@@ -869,14 +1072,17 @@
     if (leakAmt > 0.01) {
       const fCol = c.cprLeakColor || '#ffdf1a';
       const gCol = c.cprLeakGlowColor || '#ff7b00';
+      const expStyle = c.cprExplosionStyle || 'Dual Fireball Merge';
+      const sideBias = clamp(c.cprExplosionSideBias ?? 0.62);
+      const [flR, flG, flB] = parseHex(c.cprExplosionFlashColor || '#fffdf4', [255, 253, 244]);
       const fCon = c.cprLeakContrast ?? 1.38;
       const dirMode = c.cprExplosionDir || 'Inward Merge';
       const [fr, fg, fb] = parseHex(fCol, [255, 223, 26]);
       const [gr, gg, gb] = parseHex(gCol, [255, 123, 0]);
 
-      const mergeProg = firePhase(0, 0.60);
-      const flashPeak = firePhase(0.36, 0.60) * (1 - firePhase(0.72, 1.05));
-      const billowProg = firePhase(.64, 1.62);
+      const mergeProg = firePhase(0, sideBias);
+      const flashPeak = firePhase(0.42, 0.64) * (1 - firePhase(0.76, 1.08));
+      const billowProg = firePhase(0.62, 1.62);
 
       const fireSprite = getFeatheredFire(images.fire, gr, gg, gb);
 
@@ -891,19 +1097,19 @@
         ctx.scale(sx * size, sy * size);
 
         // Soft outer radial heat bloom (fillRect generously exceeds gradient radius so NEVER clips!)
-        const rOuter = w * 0.38;
+        const rOuter = w * 0.42;
         const heat = ctx.createRadialGradient(0, 0, h * 0.02, 0, 0, rOuter);
-        heat.addColorStop(0, `rgba(255, 255, 225, 0.92)`);
-        heat.addColorStop(0.32, `rgba(${fr}, ${fg}, ${fb}, 0.78)`);
-        heat.addColorStop(0.68, `rgba(${gr}, ${gg}, ${gb}, 0.42)`);
+        heat.addColorStop(0, `rgba(255, 255, 225, 0.96)`);
+        heat.addColorStop(0.34, `rgba(${fr}, ${fg}, ${fb}, 0.82)`);
+        heat.addColorStop(0.70, `rgba(${gr}, ${gg}, ${gb}, 0.44)`);
         heat.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = heat;
         ctx.fillRect(-rOuter * 1.25, -rOuter * 1.25, rOuter * 2.5, rOuter * 2.5);
 
         // Real photographic volumetric fireball texture (radially feathered!)
-        if (fireSprite) {
-          ctx.filter = `contrast(${Math.round(fCon * 105)}%) saturate(130%) brightness(122%)`;
-          ctx.drawImage(fireSprite, -w * 0.46, -h * 0.46, w * 0.92, h * 0.92);
+        if (fireSprite && expStyle !== 'Shockwave Rings') {
+          ctx.filter = `contrast(${Math.round(fCon * 105)}%) saturate(130%) brightness(126%)`;
+          ctx.drawImage(fireSprite, -w * 0.48, -h * 0.48, w * 0.96, h * 0.96);
           ctx.filter = 'none';
         }
         ctx.restore();
@@ -912,26 +1118,49 @@
       const offsetNorm = dirMode === 'Outward Burst'
         ? mix(0.04, 0.42, mergeProg)
         : dirMode === 'Upward Rise'
-          ? 0.20
-          : mix(0.48, 0.06, mergeProg); // Inward Merge: left & right fireballs rush together & collide!
-      const riseY = dirMode === 'Upward Rise' ? mix(0.88, 0.30, mergeProg) : mix(0.60, 0.46, billowProg);
-      const pScale = mix(0.88, 1.48, mergeProg) * mix(1.0, 1.28, billowProg);
+          ? 0.22
+          : mix(0.56, 0.10, mergeProg * mergeProg); // Inward Merge: blow out sides first keeping dark center silhouette readable until flash!
+      const riseY = dirMode === 'Upward Rise' ? mix(0.88, 0.30, mergeProg) : mix(0.58, 0.46, billowProg);
+      const pScale = mix(0.95, 1.55, mergeProg) * mix(1.0, 1.32, billowProg);
 
-      paintFireball(w * (0.5 - offsetNorm), h * riseY, pScale, pScale, -0.22 * (1 - mergeProg), leakAmt * 0.96);
-      paintFireball(w * (0.5 + offsetNorm), h * riseY, -pScale, pScale, 0.22 * (1 - mergeProg), leakAmt * 0.96);
-
-      // Brief optical prismatic shockwave right as fireballs enter (t = 7.45s..7.75s)
-      const multi = firePhase(0, 0.28) * (1 - firePhase(0.32, 0.58));
-      if (multi > 0.01) {
-        drawOpticalEllipse(ctx, w * 0.22, h * 0.72, w * 0.35, h * 0.28, '#ff78a8', multi * 0.52 * leakAmt, 0.3);
-        drawOpticalEllipse(ctx, w * 0.78, h * 0.72, w * 0.35, h * 0.28, '#48f0c8', multi * 0.52 * leakAmt, 0.3);
-      }
-
-      // Blinding white-hot collision flash (t = 7.85s..8.20s)
-      if (flashPeak > 0.01) {
+      if (expStyle === 'Shockwave Rings') {
         ctx.save();
         ctx.globalCompositeOperation = 'screen';
-        ctx.fillStyle = `rgba(255, 253, 244, ${clamp(flashPeak * 1.15 * leakAmt * (c.cprFireFlash ?? 1)).toFixed(3)})`;
+        for (let k = 0; k < 3; k++) {
+          const rp = firePhase(k * 0.14, k * 0.14 + 0.9);
+          if (rp <= 0.01) continue;
+          ctx.strokeStyle = k === 0 ? `rgba(${flR},${flG},${flB},${clamp((1-rp)*leakAmt).toFixed(3)})` : `rgba(${fr},${fg},${fb},${clamp((1-rp)*leakAmt*0.85).toFixed(3)})`;
+          ctx.lineWidth = Math.max(4, h * (0.045 * (1 - rp * 0.6)));
+          ctx.beginPath();
+          ctx.arc(w * 0.5, h * 0.5, w * 0.08 + rp * w * 0.65 * (c.cprFireScale ?? 1), 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      } else if (expStyle === 'Amber Inferno Wash') {
+        paintFireball(w * 0.22, h * 0.52, 1.35, 1.35, -0.15, leakAmt * 0.92);
+        paintFireball(w * 0.78, h * 0.52, -1.35, 1.35, 0.15, leakAmt * 0.92);
+      } else {
+        paintFireball(w * (0.5 - offsetNorm), h * riseY, pScale, pScale, -0.22 * (1 - mergeProg), leakAmt * 0.98);
+        paintFireball(w * (0.5 + offsetNorm), h * riseY, -pScale, pScale, 0.22 * (1 - mergeProg), leakAmt * 0.98);
+      }
+
+      if (expStyle === 'Sparks & Flash') {
+        drawAmbientParticles(ctx, w, h, t * 2.2, 'Golden Sparks', 1.8 * leakAmt, fCol, 2.4);
+      }
+
+      // Brief optical prismatic shockwave right as fireballs enter (side blow-out matching reference!)
+      const multi = firePhase(0, 0.30) * (1 - firePhase(0.32, 0.58));
+      if (multi > 0.01) {
+        drawOpticalEllipse(ctx, w * 0.18, h * 0.66, w * 0.38, h * 0.36, '#fff0b8', multi * 0.72 * leakAmt, 0.65);
+        drawOpticalEllipse(ctx, w * 0.82, h * 0.66, w * 0.38, h * 0.36, '#fff0b8', multi * 0.72 * leakAmt, 0.65);
+      }
+
+      // Blinding white-hot collision flash (reference peak at c=8.00s)
+      if (flashPeak > 0.01) {
+        const ringDim = expStyle === 'Shockwave Rings' ? 0.42 : 1.0;
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        ctx.fillStyle = `rgba(${flR}, ${flG}, ${flB}, ${clamp(flashPeak * 1.25 * ringDim * leakAmt * (c.cprFireFlash ?? 1.15)).toFixed(3)})`;
         ctx.fillRect(0, 0, w, h);
         ctx.restore();
       }
@@ -952,6 +1181,22 @@
         ctx.restore();
       }
     }
+    const grain = clamp(c.cprFilmGrain ?? 0);
+    if (grain > 0.005) {
+      ctx.save();
+      ctx.globalAlpha = grain * 0.35;
+      const dots = 420;
+      const seed = Math.floor(t * 18);
+      for (let i = 0; i < dots; i++) {
+        const a = Math.sin((i + seed * 31.7) * 12.9898) * 43758.5453;
+        const b = Math.sin((i + seed * 17.3) * 78.233) * 43758.5453;
+        const gx = (a - Math.floor(a)) * w;
+        const gy = (b - Math.floor(b)) * h;
+        ctx.fillStyle = i % 2 ? '#fff' : '#000';
+        ctx.fillRect(gx, gy, 2, 2);
+      }
+      ctx.restore();
+    }
     if (transProg >= .995) drawObjects();
     const text = String(c.cprText || '').trim();
     const textPhase = (t - (c.cprTextStart ?? 0)) / (c.cprTextDuration ?? 5);
@@ -971,10 +1216,10 @@
 
   function hitTest(c, progress, nx, ny) {
     const t = clamp(progress) * 9.0;
-    const transStart = c.cprTransStart ?? 5.15;
+    const transStart = c.cprTransStart ?? 4.98;
     if (t < transStart) {
-      const cx = (c.cprClockX ?? 53) / 100;
-      const cy = (c.cprClockY ?? 25) / 100;
+      const cx = (c.cprClockX ?? 50) / 100;
+      const cy = (c.cprClockY ?? 23) / 100;
       if (Math.hypot(nx - cx, ny - cy) < 0.16) return { kind: 'clock' };
       return { kind: 'subject' };
     }
