@@ -443,39 +443,40 @@
   transform: translateY(-50%) scaleX(1);
 }
 
-/* Central front-facing hero subject (soft bottom fade blends coat seamlessly behind the crowd) */
+/* Central front-facing hero subject (King framed cleanly — full head & crown inside viewport!) */
 .rg-lp-arch-subject {
   position: absolute;
   left: 50%;
-  top: 11%;
-  height: 84%;
+  top: 15%;
+  height: 79%;
   width: auto;
   z-index: 4;
   object-fit: contain;
-  transform: translateX(-50%) scale(0.96);
-  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.82)) contrast(1.04);
-
+  transform: translate3d(-50%, 0%, 0) scale(0.95);
+  filter: drop-shadow(0 12px 26px rgba(0, 0, 0, 0.84)) contrast(1.04);
   transform-origin: center top;
+  will-change: transform;
 }
 
-/* Exact 8 back-facing spectators mirrored from carnival-archive.js (left/top/height/mirror/zIndex) */
+/* Exact 8 back-facing spectators driven live by 3D pinhole corridor projection in regaarder-landing.js */
 .rg-lp-arch-crowd {
   position: absolute;
   width: auto;
   object-fit: contain;
   transform-origin: center top;
   pointer-events: none;
+  will-change: transform, opacity, filter;
   filter: brightness(0.86) contrast(1.06) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.72));
 }
 
-.rg-lp-arch-crowd.is-sp-1 { left: 30.0%; top: 44.0%; height: 51%;  z-index: 10; --sp-mx: 1;  --sp-sx: -115%; --sp-sy: -12%; --sp-sc: 2.0; }
-.rg-lp-arch-crowd.is-sp-2 { left: 69.5%; top: 44.5%; height: 50%;  z-index: 12; --sp-mx: -1; --sp-sx: 115%;  --sp-sy: -12%; --sp-sc: 2.0; }
-.rg-lp-arch-crowd.is-sp-3 { left: 38.5%; top: 49.0%; height: 56%;  z-index: 14; --sp-mx: 1;  --sp-sx: -95%;  --sp-sy: -10%; --sp-sc: 2.1; }
-.rg-lp-arch-crowd.is-sp-4 { left: 19.5%; top: 36.5%; height: 76%;  z-index: 16; --sp-mx: 1;  --sp-sx: -120%; --sp-sy: -8%;  --sp-sc: 1.8; }
-.rg-lp-arch-crowd.is-sp-5 { left: 82.5%; top: 39.5%; height: 67%;  z-index: 18; --sp-mx: -1; --sp-sx: 120%;  --sp-sy: -8%;  --sp-sc: 1.8; }
-.rg-lp-arch-crowd.is-sp-6 { left: 60.5%; top: 38.5%; height: 76%;  z-index: 20; --sp-mx: 1;  --sp-sx: 105%;  --sp-sy: -18%; --sp-sc: 2.0; filter: brightness(0.94) contrast(1.06) drop-shadow(0 8px 16px rgba(0, 0, 0, 0.78)); }
-.rg-lp-arch-crowd.is-sp-7 { left: 6.5%;  top: 23.5%; height: 102%; z-index: 22; --sp-mx: -1; --sp-sx: -125%; --sp-sy: -4%;  --sp-sc: 1.55; filter: brightness(0.8) contrast(1.08) drop-shadow(0 10px 20px rgba(0, 0, 0, 0.85)); }
-.rg-lp-arch-crowd.is-sp-8 { left: 93.5%; top: 21.5%; height: 114%; z-index: 24; --sp-mx: 1;  --sp-sx: 125%;  --sp-sy: -4%;  --sp-sc: 1.65; filter: brightness(0.92) contrast(1.08) drop-shadow(0 10px 20px rgba(0, 0, 0, 0.85)); }
+.rg-lp-arch-crowd.is-sp-1 { left: 30.0%; top: 45.5%; height: 50%;  z-index: 10; }
+.rg-lp-arch-crowd.is-sp-2 { left: 69.5%; top: 45.8%; height: 49%;  z-index: 12; }
+.rg-lp-arch-crowd.is-sp-3 { left: 38.8%; top: 49.5%; height: 54%;  z-index: 14; }
+.rg-lp-arch-crowd.is-sp-4 { left: 19.5%; top: 38.0%; height: 74%;  z-index: 16; }
+.rg-lp-arch-crowd.is-sp-5 { left: 82.2%; top: 39.8%; height: 67%;  z-index: 18; }
+.rg-lp-arch-crowd.is-sp-6 { left: 60.2%; top: 39.5%; height: 74%;  z-index: 20; }
+.rg-lp-arch-crowd.is-sp-7 { left: 6.8%;  top: 26.5%; height: 98%;  z-index: 22; }
+.rg-lp-arch-crowd.is-sp-8 { left: 93.2%; top: 24.5%; height: 108%; z-index: 24; }
 
 /* Back card: Canyon citadel (tucked behind front card at start, fans out upper-right) */
 .rg-lp-archive-card.is-card-1 {
@@ -495,7 +496,7 @@
   transform: translate3d(0, 0, 0) rotate(3.2deg);
 }
 
-/* Front hero card: BORDERLESS during Acts 1-2; cream print frame fades in ONLY on pull-back via ::before */
+/* Front hero card: zoomed cleanly during Acts 1-2 with ZERO top margin & King's full crown visible! */
 .rg-lp-archive-card.is-card-3 {
   width: 68%;
   bottom: 0;
@@ -504,7 +505,7 @@
   padding: 0;
   background: transparent;
   box-shadow: none;
-  transform: translate3d(-12%, -52%, 0) scale(3.08) rotate(0deg);
+  transform: translate3d(-10%, -39%, 0) scale(2.74) rotate(0deg);
 }
 
 .rg-lp-archive-card.is-card-3::before {
@@ -536,9 +537,6 @@
 .rg-lp-scene.is-playing .rg-lp-archive-card.is-card-3::before {
   animation: rgLpArchFrameReveal 16.5s ease forwards;
 }
-.rg-lp-scene.is-playing .rg-lp-arch-subject {
-  animation: rgLpArchSubject 16.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
 .rg-lp-scene.is-playing .rg-lp-arch-title {
   animation: rgLpArchTitle 16.5s ease forwards;
 }
@@ -546,35 +544,10 @@
   animation: rgLpArchStreak 16.5s ease forwards;
 }
 
-/* Staggered edge-to-seat entrances matching carnival-archive.js start timings */
-.rg-lp-scene.is-playing .rg-lp-arch-crowd { animation-fill-mode: both; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); animation-name: rgLpSpectatorIn; }
-.rg-lp-scene.is-playing .rg-lp-arch-crowd.is-sp-1 { animation-duration: 1.5s; animation-delay: 1.15s; }
-.rg-lp-scene.is-playing .rg-lp-arch-crowd.is-sp-2 { animation-duration: 1.5s; animation-delay: 1.25s; }
-.rg-lp-scene.is-playing .rg-lp-arch-crowd.is-sp-3 { animation-duration: 1.6s; animation-delay: 1.45s; }
-.rg-lp-scene.is-playing .rg-lp-arch-crowd.is-sp-4 { animation-duration: 1.35s; animation-delay: 2.15s; }
-.rg-lp-scene.is-playing .rg-lp-arch-crowd.is-sp-6 { animation-duration: 1.45s; animation-delay: 2.25s; }
-.rg-lp-scene.is-playing .rg-lp-arch-crowd.is-sp-5 { animation-duration: 1.35s; animation-delay: 2.45s; }
-.rg-lp-scene.is-playing .rg-lp-arch-crowd.is-sp-7 { animation-duration: 1.15s; animation-delay: 2.95s; }
-.rg-lp-scene.is-playing .rg-lp-arch-crowd.is-sp-8 { animation-duration: 1.15s; animation-delay: 3.15s; }
-
-@keyframes rgLpSpectatorIn {
-  0% {
-    opacity: 0;
-    transform: translate(-50%, 0%) translate3d(var(--sp-sx), var(--sp-sy), 0) scale(var(--sp-sc)) scaleX(var(--sp-mx));
-  }
-  18% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 1;
-    transform: translate(-50%, 0%) translate3d(0, 0, 0) scale(1) scaleX(var(--sp-mx));
-  }
-}
-
-/* Pure GPU-composited camera dolly pull-back (NO multi-axis rotateX/Y churn or stutter) */
+/* Pure GPU-composited camera dolly pull-back keeping King's full head & crown framed cleanly */
 @keyframes rgLpArchPullBack {
   0%, 54% {
-    transform: translate3d(-12%, -52%, 0) scale(3.08) rotate(0deg);
+    transform: translate3d(-10%, -39%, 0) scale(2.74) rotate(0deg);
   }
   76% {
     transform: translate3d(0, 0, 0) scale(1) rotate(-1.5deg);

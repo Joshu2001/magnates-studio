@@ -142,7 +142,7 @@
     ['cprWhipDuration', 'Whip duration (s)', .15, .85, .02, .64],
     ['cprFogDelay', 'Fog delay after whip starts (s)', 0, .55, .02, .22],
     ['cprTransDuration', 'Transition duration (s)', .3, 2.0, .02, .92],
-    ['cprMainClockDepth', 'Main clock depth', .2, 1.5, .05, .88],
+    ['cprMainClockDepth', 'Main clock depth', .2, 1.5, .05, .64],
     ['cprMainClockBlur', 'Main clock blur', 0, 12, .25, .6],
     ['cprMainClockOpacity', 'Main clock opacity', 0, 1, .02, 1.0],
     // Camera Movement Preset (with visual preview in Inspector)
@@ -294,13 +294,14 @@
   }
   // OpenCV-measured keyframes from Freak Show Billionaire (28.50s..37.50s)
   const BG_PULLBACK_KEYS = [[0.0, 1.74], [0.5, 1.74], [0.8, 1.62], [1.0, 1.49], [1.2, 1.36], [1.5, 1.24], [2.1, 1.18], [2.5, 1.14], [3.0, 1.07], [3.5, 1.03], [4.0, 1.00], [5.0, 1.00]];
-  const FG_SCALE_KEYS = [[0.7, 1.88], [0.95, 1.76], [1.2, 1.56], [1.5, 1.38], [1.8, 1.24], [2.2, 1.12], [2.8, 1.05], [3.5, 1.015], [4.0, 1.00], [5.0, 1.00]];
-  const OUT_OCCL_KEYS = [[5.00, 0.00], [5.16, 0.03], [5.24, 0.06], [5.32, 0.12], [5.40, 0.20], [5.48, 0.31], [5.56, 0.52], [5.64, 0.70], [5.72, 0.93], [5.80, 1.00]];
+  const FG_SCALE_KEYS = [[0.7, 1.72], [0.95, 1.68], [1.2, 1.54], [1.5, 1.38], [1.8, 1.24], [2.2, 1.12], [2.8, 1.05], [3.5, 1.015], [4.0, 1.00], [5.0, 1.00]];
+  const OUT_OCCL_KEYS = [[5.00, 0.00], [5.16, 0.02], [5.24, 0.05], [5.32, 0.10], [5.40, 0.17], [5.48, 0.27], [5.56, 0.44], [5.64, 0.68], [5.72, 0.92], [5.80, 1.00]];
   const IN_LIT_KEYS = [[5.98, 0.00], [6.08, 0.11], [6.16, 0.32], [6.24, 0.44], [6.32, 0.72], [6.48, 0.72], [6.56, 0.79], [6.72, 0.88], [6.88, 0.93], [7.12, 0.975], [7.28, 1.00]];
   // Independent 2-layer elevation curves measured from Freak Show Billionaire (34.45s..36.25s)
-  const MTN_FG_DY_KEYS = [[5.98, -0.92], [6.15, -0.56], [6.25, -0.44], [6.35, -0.31], [6.45, -0.22], [6.56, -0.13], [6.72, -0.05], [6.88, -0.02], [7.04, 0.00], [7.44, 0.028], [7.72, 0.058]];
+  // Foreground matched to REF head/arms/coat/rock crest (1.015x keeps left/right rock edges off-frame!)
+  const MTN_FG_DY_KEYS = [[5.98, -0.88], [6.15, -0.54], [6.24, -0.43], [6.35, -0.29], [6.45, -0.18], [6.56, -0.10], [6.72, -0.04], [6.88, -0.015], [7.04, 0.00], [7.44, 0.022], [7.72, 0.048]];
   const MTN_SKY_DY_KEYS = [[5.98, -0.26], [6.25, -0.12], [6.50, -0.03], [6.72, 0.00], [7.20, -0.018], [7.72, -0.042]];
-  const MTN_FG_SCALE_KEYS = [[5.98, 1.02], [6.45, 1.04], [6.72, 1.07], [7.04, 1.11], [7.44, 1.17], [7.72, 1.25]];
+  const MTN_FG_SCALE_KEYS = [[5.98, 1.015], [6.45, 1.02], [6.72, 1.035], [7.04, 1.055], [7.44, 1.095], [7.72, 1.15]];
   const MTN_SKY_SCALE_KEYS = [[5.98, 1.14], [6.55, 1.11], [7.04, 1.08], [7.72, 1.02]];
   const parseHex = (hex, fb = [22, 18, 13]) => {
     if (typeof hex !== 'string' || !/^#[0-9a-f]{6}$/i.test(hex)) return fb;
@@ -758,9 +759,9 @@
       }
 
       const travel = (c.cprWhipTravel ?? 108) * h / 100;
-      const whipDuration = c.cprWhipDuration ?? .64;
+      const whipDuration = c.cprWhipDuration ?? .58;
       const fall = (depth, delay = 0) =>
-        travel * depth * phase(transStart + .10 + delay, transStart + .10 + delay + whipDuration);
+        travel * depth * phase(transStart + .04 + delay, transStart + .04 + delay + whipDuration);
       const stack = [{ order: c.cprObjectPlane === 'Behind subject' ? 8 : 55, draw: drawObjects }];
       const style = choice(c.cprClockOn, story ? 'Off' : 'Chronometer Rings');
       const clockMotion = c.cprClockMotion || 'Sweep & Whip-Drop';
@@ -782,7 +783,7 @@
         stack.push({ order: 10, draw: () => {
           const pulse = clockMotion === 'Pulse & Tick' ? 1 + Math.sin(t * 5) * 0.035 : 1;
           drawOverlayGraphic(ctx, style, w*(c.cprClockX ?? 50)/100,
-            h*(c.cprClockY ?? 23.0)/100 + clockFall(c.cprMainClockDepth ?? .88, .07),
+            h*(c.cprClockY ?? 23.0)/100 + clockFall(c.cprMainClockDepth ?? .64, .00),
             h*(c.cprClockSize ?? 19)/100 * pulse, clamp((t-clockStart)/.72), clockAngle,
             color, c.cprMainClockBlur ?? .6, reveal * (c.cprMainClockOpacity ?? 1.0), clockOpts);
         }});
@@ -806,14 +807,14 @@
 
       const pullingBack = camMode === 'Pullback + Subject Rise';
       // OpenCV PCHIP pullback curve anchored near the character's head — smooth zoom reveal, no elevator jump!
-      const fgCurveNorm = clamp((evalPchip(FG_SCALE_KEYS, t * spd) - 1.0) / 0.88);
+      const fgCurveNorm = clamp((evalPchip(FG_SCALE_KEYS, t * spd) - 1.0) / 0.72);
       const settle = 1 - fgCurveNorm;
-      const rise = pullingBack ? ease(clamp((t * spd - 0.82) / 1.48)) : 1;
-      const zoom = pullingBack ? mix(1.0, c.cprSubjectEntryScale ?? 2.08, fgCurveNorm)
+      const rise = pullingBack ? ease(clamp((t * spd - 0.84) / 1.15)) : 1;
+      const zoom = pullingBack ? mix(1.0, c.cprSubjectEntryScale ?? 1.82, fgCurveNorm)
         : camMode === 'Direct Optical Push-In' ? mix(.8, 1.34, pullProg)
         : camMode === 'Zoom Punch + Settle' ? mix(1, 1.48, phase(.55, .82)) - .48 * phase(.82, 1.67)
         : camMode === 'Vertical Crane Reveal' ? mix(1.12, 1, pullProg) : 1;
-      const alpha = pullingBack ? phase(.70, 1.02) : reveal;
+      const alpha = pullingBack ? phase(.82, 1.08) : reveal;
       const framing = (c.cprSubjectScale ?? .78) / .78;
 
       const mode = foregroundMode(c);
@@ -831,14 +832,14 @@
             ? Math.max(h, w * image.naturalHeight / image.naturalWidth) * value('height') / 100 * framing * approach
             : height;
           const width = fit * image.naturalWidth / image.naturalHeight * (value('width') ?? 100) / 100;
-          // Pivot close to the character's head (no big horizontal sweep or vertical bounce)
-          const enterX = camMode === 'Cinematic Lateral Drift' ? mix(.24, -.24, pullProg) : pullingBack ? -.15 * fgCurveNorm : 0;
+          // At c=1.00s ONLY top of head peeks in lower-left (no bell jar visible yet!), then pulls back cleanly to center
+          const enterX = camMode === 'Cinematic Lateral Drift' ? mix(.24, -.24, pullProg) : pullingBack ? -.22 * (1 - rise) : 0;
           const x = w * (value('x')/100 + enterX*depth);
           const craneY = camMode === 'Vertical Crane Reveal' ? mix(.29, -.09, pullProg) : 0;
           const yOffset = pullingBack
-            ? mix((c.cprSubjectStartY ?? 54)/100, (c.cprSubjectEndY ?? 0)/100, rise) + craneY
+            ? mix(Math.max((c.cprSubjectStartY ?? 54)/100, 0.72), (c.cprSubjectEndY ?? 0)/100, rise) + craneY
             : craneY;
-          const y = h * (value('y')/100 + yOffset*depth) + fall(mix(.82, 1, depth), -.04);
+          const y = h * (value('y')/100 + yOffset*depth) + fall(mix(.86, 1.02, depth), -.02);
           ctx.save();
           ctx.globalAlpha = alpha * value('opacity');
           ctx.filter = `brightness(${value('brightness')}%) contrast(${sceneCon}%) blur(${value('blur')*h/720}px)`;
@@ -972,7 +973,7 @@
       if (useConnectedRig && images['summit-man-rocks']?.naturalWidth) {
         const fgBaseScale = (c.cprManScale ?? 0.86) / 0.86;
         const fgCurveScale = evalPchip(MTN_FG_SCALE_KEYS, tOut);
-        const fgScale = Math.max(1.04, fgBaseScale * mix(1.04, fgCurveScale, clamp(0.45 + 0.55 * mPar)));
+        const fgScale = Math.max(1.015, fgBaseScale * mix(1.015, fgCurveScale, clamp(0.45 + 0.55 * mPar)));
         // Anchor foreground horizontally centered, descending cleanly with rockDyBase (zero clipping!)
         const imgFg = images['summit-man-rocks'];
         const fitFg = Math.max(w / imgFg.naturalWidth, h / imgFg.naturalHeight) * fgScale;
@@ -1278,10 +1279,13 @@
       }
 
       // Brief optical prismatic shockwave right as fireballs enter (side blow-out matching reference!)
-      const multi = firePhase(0, 0.34) * (1 - firePhase(0.36, 0.62));
+      const multi = firePhase(0, 0.36) * (1 - firePhase(0.38, 0.64));
       if (multi > 0.01) {
-        drawOpticalEllipse(ctx, w * 0.16, h * 0.60, w * 0.42, h * 0.42, '#fffcf2', multi * 0.92 * leakAmt, 0.82);
-        drawOpticalEllipse(ctx, w * 0.84, h * 0.60, w * 0.42, h * 0.42, '#fffcf2', multi * 0.92 * leakAmt, 0.82);
+        drawOpticalEllipse(ctx, w * 0.16, h * 0.60, w * 0.44, h * 0.44, '#fffcf2', multi * 0.96 * leakAmt, 0.86);
+        drawOpticalEllipse(ctx, w * 0.84, h * 0.60, w * 0.44, h * 0.44, '#fffcf2', multi * 0.96 * leakAmt, 0.86);
+        // Subtle cyan/magenta edge aberration matching REF c=7.60s..7.75s
+        drawOpticalEllipse(ctx, w * 0.12, h * 0.78, w * 0.24, h * 0.16, '#40e8ff', multi * 0.34 * leakAmt, 0.25);
+        drawOpticalEllipse(ctx, w * 0.88, h * 0.78, w * 0.24, h * 0.16, '#ff6ec7', multi * 0.30 * leakAmt, 0.25);
       }
 
       // Blinding white-hot collision flash (reference peak at c=8.00s)

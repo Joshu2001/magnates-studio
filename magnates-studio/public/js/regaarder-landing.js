@@ -216,6 +216,131 @@
   let playToken = 0;
   let isPausedByHover = false;
   let billingCycle = 'month'; // 'month' | 'year'
+  let archiveRafId = null;
+
+  // True 3D pinhole corridor rig mirrored from carnival-archive.js for the King & 8 spectators
+  const LP_ARCH_ZOOM_KEYS = [
+    [0.00, 1.00], [1.60, 1.06], [3.20, 1.15], [4.65, 1.18],
+    [5.85, 1.09], [7.35, 1.03], [8.90, 1.00], [10.0, 0.98],
+  ];
+  const LP_CAM_Z_KEYS = [
+    [0.00, 0.50], [2.40, 0.56], [4.65, 0.58],
+    [5.60, 0.44], [6.60, 0.28], [7.70, 0.12], [8.90, 0.00], [10.0, -0.02],
+  ];
+  const LP_CROWD_RIG = [
+    { cls: 'is-sp-1', ex: 0.300, ey: 0.455, h: 0.50, z: 0.695, mx: 1,  maxMag: 2.8, delay: 0.05 },
+    { cls: 'is-sp-2', ex: 0.695, ey: 0.458, h: 0.49, z: 0.705, mx: -1, maxMag: 2.8, delay: 0.10 },
+    { cls: 'is-sp-3', ex: 0.388, ey: 0.495, h: 0.54, z: 0.675, mx: 1,  maxMag: 3.1, delay: 0.22 },
+    { cls: 'is-sp-4', ex: 0.195, ey: 0.380, h: 0.74, z: 0.485, mx: 1,  maxMag: 2.5, delay: 0.65 },
+    { cls: 'is-sp-5', ex: 0.822, ey: 0.398, h: 0.67, z: 0.450, mx: -1, maxMag: 2.4, delay: 0.80 },
+    { cls: 'is-sp-6', ex: 0.602, ey: 0.395, h: 0.74, z: 0.585, mx: 1,  maxMag: 2.7, delay: 0.70 },
+    { cls: 'is-sp-7', ex: 0.068, ey: 0.265, h: 0.98, z: 0.340, mx: -1, maxMag: 2.1, delay: 1.05 },
+    { cls: 'is-sp-8', ex: 0.932, ey: 0.245, h: 1.08, z: 0.305, mx: 1,  maxMag: 2.1, delay: 1.15 },
+  ];
+
+  function lpClamp(x) { return Math.max(0, Math.min(1, x)); }
+  function lpEase(x) { const p = lpClamp(x); return p * p * (3 - 2 * p); }
+  function lpMix(a, b, p) { return a + (b - a) * p; }
+  function lpPchip(keys, t) {
+    const n = keys.length;
+    if (t <= keys[0][0]) return keys[0][1];
+    if (t >= keys[n - 1][0]) return keys[n - 1][1];
+    let i = 0;
+    while (i < n - 2 && t > keys[i + 1][0]) i++;
+    const [t0, y0] = keys[i], [t1, y1] = keys[i + 1];
+    const h = Math.max(1e-5, t1 - t0);
+    const u = (t - t0) / h;
+    const sl = (k) => (keys[k + 1][1] - keys[k][1]) / Math.max(1e-5, keys[k + 1][0] - keys[k][0]);
+    const d0 = i === 0 ? sl(0) : (sl(i - 1) * sl(i) <= 0 ? 0 : (sl(i - 1) + sl(i)) * 0.5);
+    const d1 = i === n - 2 ? sl(n - 2) : (sl(i) * sl(i + 1) <= 0 ? 0 : (sl(i) + sl(i + 1)) * 0.5);
+    const u2 = u * u, u3 = u2 * u;
+    return (2 * u3 - 3 * u2 + 1) * y0 + (u3 - 2 * u2 + u) * h * d0 + (-2 * u3 + 3 * u2) * y1 + (u3 - u2) * h * d1;
+  }
+
+  function stopArchiveRig() {
+    if (archiveRafId) {
+      cancelAnimationFrame(archiveRafId);
+      archiveRafId = null;
+    }
+  }
+
+  function applyArchiveRigAt(sceneEl, elapsedSec) {
+    if (!sceneEl) return;
+    // Map 16.5s landing duration cleanly into the 9.6s Act 1..pull-back corridor + relaxed settled hold
+    const pNorm = lpClamp(elapsedSec / 16.5);
+    const at = pNorm <= 0.78 ? lpMix(0, 9.2, pNorm / 0.78) : lpMix(9.2, 10.0, (pNorm - 0.78) / 0.22);
+    const zCam = lpPchip(LP_CAM_Z_KEYS, at);
+    const stageZoom = lpPchip(LP_ARCH_ZOOM_KEYS, at);
+    const vanishY = 0.44;
+
+    // 1. Background viewport counter-parallax (never static!)
+    const bgEl = sceneEl.querySelector('.rg-lp-archive-card.is-card-3 .rg-lp-arch-bg');
+    if (bgEl) {
+      const bgScale = lpMix(1.03, 1.11, lpClamp((stageZoom - 1) / 0.18));
+      const bgY = lpMix(0.6, -1.2, lpEase(pNorm));
+      bgEl.style.transform = `translate3d(0, ${bgY.toFixed(2)}%, 0) scale(${bgScale.toFixed(3)})`;
+    }
+
+    // 2. King subject — gently pushes in during Act 1 with crown/head kept cleanly inside viewport!
+    const subjEl = sceneEl.querySelector('.rg-lp-arch-subject');
+    if (subjEl) {
+      const subScale = lpMix(0.95, 1.07, lpClamp((stageZoom - 1) / 0.18)) * lpMix(1.0, 1.02, lpEase(at / 9.0));
+      const subY = lpMix(2.2, 0.0, lpEase(lpClamp(at / 7.5)));
+      subjEl.style.transform = `translate3d(-50%, ${subY.toFixed(2)}%, 0) scale(${subScale.toFixed(3)})`;
+    }
+
+    // 3. All 8 spectators — true shared pinhole corridor projection + depth-of-field bokeh
+    for (const sp of LP_CROWD_RIG) {
+      const el = sceneEl.querySelector(`.rg-lp-arch-crowd.${sp.cls}`);
+      if (!el) continue;
+      const zWorld = lpClamp(sp.z - sp.delay * 0.06);
+      const dist = zWorld - zCam;
+      if (dist <= 0.045) {
+        el.style.opacity = '0';
+        continue;
+      }
+      const rawMag = zWorld / dist;
+      if (rawMag > sp.maxMag * 1.48) {
+        el.style.opacity = '0';
+        continue;
+      }
+      const mag = Math.min(sp.maxMag, rawMag);
+      const xPct = (0.5 + (sp.ex - 0.5) * mag) * 100;
+      const yPct = (vanishY + (sp.ey - vanishY) * mag) * 100;
+      const opacity = lpEase((sp.maxMag * 1.42 - rawMag) / Math.max(0.38, sp.maxMag * 0.45)) * lpEase((at - 0.6 - sp.delay * 1.4) / 0.45);
+      const blurPx = 4.2 * lpClamp((mag - 1.32) / 1.6);
+
+      el.style.left = `${xPct.toFixed(2)}%`;
+      el.style.top = `${yPct.toFixed(2)}%`;
+      el.style.height = `${(sp.h * 100).toFixed(2)}%`;
+      el.style.opacity = opacity.toFixed(3);
+      el.style.transform = `translate(-50%, 0%) scale(${mag.toFixed(3)}) scaleX(${sp.mx})`;
+      el.style.filter = blurPx > 0.15
+        ? `blur(${blurPx.toFixed(2)}px) brightness(0.86) contrast(1.06) drop-shadow(0 8px 16px rgba(0,0,0,0.72))`
+        : 'brightness(0.86) contrast(1.06) drop-shadow(0 8px 16px rgba(0,0,0,0.72))';
+    }
+  }
+
+  function startArchiveRig(sceneEl, token) {
+    stopArchiveRig();
+    if (!sceneEl || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      applyArchiveRigAt(sceneEl, 12.0);
+      return;
+    }
+    const t0 = performance.now();
+    const tick = (now) => {
+      if (token !== playToken || !sceneEl.classList.contains('is-active')) {
+        stopArchiveRig();
+        return;
+      }
+      if (!isPausedByHover && !document.hidden) {
+        applyArchiveRigAt(sceneEl, (now - t0) / 1000);
+      }
+      archiveRafId = requestAnimationFrame(tick);
+    };
+    applyArchiveRigAt(sceneEl, 0);
+    archiveRafId = requestAnimationFrame(tick);
+  }
 
   function fmtUsd(cents) {
     const d = (Number(cents) || 0) / 100;
@@ -268,6 +393,7 @@
     const el = document.getElementById('rg-landing-overlay');
     if (!el) return;
     if (cycleTimer) { clearTimeout(cycleTimer); cycleTimer = null; }
+    stopArchiveRig();
     playToken++;
     el.classList.add('is-leaving');
     document.body.classList.remove('rg-has-landing');
@@ -363,6 +489,11 @@
         void dotsWrap.offsetWidth;
         dotsWrap.classList.add('is-progress-running');
         dotsWrap.classList.toggle('is-paused', isPausedByHover);
+      }
+      if (scMeta.id === 'dossier') {
+        startArchiveRig(activeEl, token);
+      } else {
+        stopArchiveRig();
       }
       scheduleNext(overlay, duration);
     });
@@ -1314,6 +1445,10 @@
     setScene: (i) => {
       const ov = document.getElementById('rg-landing-overlay');
       if (ov) setActiveScene(ov, i);
+    },
+    setArchiveTime: (sec) => {
+      const sc = document.querySelector('#rg-landing-overlay .rg-lp-scene[data-scene="dossier"]');
+      if (sc) applyArchiveRigAt(sc, sec);
     },
   };
 
