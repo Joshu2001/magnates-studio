@@ -35,30 +35,53 @@
       + (s3 - s2) * h[idx] * m[idx + 1];
   }
 
-  // SINGLE UNIFIED 3D PINHOLE CAMERA RIG (OpenCV-measured from "The Freak Show Billionaire" 31:51.90 -> 32:03.30)
-  // Every spectator stands at fixed world (wx, wz) while ONE camera pulls back & tracks right continuously!
-  const CAM_T = [0.00, 0.30, 1.30, 2.00, 2.60, 3.60, 4.30, 4.90, 5.30, 5.90, 6.30, 6.90, 7.70, 8.70, 9.50, 11.40];
-  const CAM_Z = [0.00,-0.02,-0.16,-0.34,-0.50,-0.70,-0.80,-0.88,-0.92,-0.96,-0.98,-1.00,-1.03,-1.06,-1.08,-1.12];
-  const CAM_X = [0.00, 0.01, 0.06, 0.14, 0.22, 0.34, 0.44, 0.58, 0.68, 0.80, 0.88, 0.94, 1.00, 1.07, 1.13, 1.20];
-  const FOCAL = 0.92;
+  // =========================================================================
+  // INDIVIDUALLY TRACKED ENTRANCE -> TRAVEL -> SETTLE CURVES (v12)
+  // Measured directly on 12x8 fine quadrant grid from "The Freak Show Billionaire"
+  // (31:51.90 -> 31:55.35, opening_015s_quadrant_track.jpg).
+  // =========================================================================
+  const TENT_T  = [0.00, 0.30, 0.90, 1.35, 1.80, 2.25, 2.70, 3.15, 3.60, 4.30, 5.30, 6.30, 8.30, 11.40];
+  const TENT_SC = [1.76, 1.72, 1.62, 1.50, 1.38, 1.24, 1.14, 1.08, 1.06, 1.06, 1.08, 1.12, 1.18, 1.24];
+  const TENT_AX = [0.04, 0.05, 0.08, 0.14, 0.24, 0.38, 0.54, 0.66, 0.74, 0.82, 0.92, 0.96, 1.00, 1.00];
+  const TENT_AY = [0.28, 0.29, 0.32, 0.36, 0.40, 0.43, 0.45, 0.45, 0.44, 0.40, 0.32, 0.26, 0.22, 0.20];
 
-  // Tent fairground backdrop rides the SAME smooth pullback & rightward pan into the sunlit blue-and-white tents!
-  const TENT_T  = [0.00, 0.30, 1.30, 2.00, 2.60, 3.60, 4.30, 5.30, 6.30, 8.30, 11.40];
-  const TENT_SC = [1.68, 1.64, 1.46, 1.28, 1.16, 1.08, 1.06, 1.08, 1.12, 1.18, 1.24];
-  const TENT_AX = [0.04, 0.06, 0.16, 0.34, 0.54, 0.72, 0.82, 0.92, 0.96, 1.00, 1.00];
-  const TENT_AY = [0.28, 0.30, 0.36, 0.42, 0.44, 0.44, 0.40, 0.32, 0.26, 0.22, 0.20];
+  // Person A: Opening LEFT tan-jacket rounded bowler (Image 3 left / full-body Image 7 left!)
+  // Wide adult shoulders, stays near left-center 0.00s->1.80s, then accelerates off left edge.
+  const A_T  = [0.00, 0.30, 0.60, 0.90, 1.20, 1.50, 1.80, 2.10, 2.40, 2.70, 3.00, 3.30, 3.60];
+  const A_X  = [0.28, 0.28, 0.275,0.28, 0.283,0.283,0.275,0.258,0.22, 0.175,0.115,0.05, -0.06];
+  const A_Y  = [0.43, 0.43, 0.44, 0.45, 0.46, 0.46, 0.47, 0.48, 0.50, 0.52, 0.54, 0.55, 0.56];
+  const A_H  = [0.72, 0.72, 0.70, 0.68, 0.66, 0.65, 0.63, 0.61, 0.59, 0.56, 0.53, 0.51, 0.50];
 
-  // World-space crowd (ALL move simultaneously via ONE unified pinhole projection!):
-  // Key fix: the hero grey-haired dark bowler (`solo-brown`) glides continuously R->L right beside Lavinia's board (+3.6s -> +9.2s)!
-  const WORLD_CROWD = [
-    { id: 'solo-grey',     label: 'Distant Bowler (Grey Hair)',       field: 'tcpSoloGrey',    file: 'solo-grey.webp',    wx:  0.68, wz: 1.98, baseH: 0.44, refZ: 2.68, by: 1.04, blur: 1.2, bri: 0.68, op: 1.0 },
-    { id: 'solo-tan',      label: 'Opening Left Bowler (Shadowed)',   field: 'tcpSoloTan',     file: 'solo-tan.webp',     wx: -0.26, wz: 1.30, baseH: 0.56, refZ: 1.80, by: 1.07, blur: 2.6, bri: 0.56, op: 1.0 },
-    { id: 'solo-scarf',    label: 'Mid-Left Bowler (Scarf)',          field: 'tcpSoloScarf',   file: 'solo-scarf.webp',   wx:  0.04, wz: 1.62, baseH: 0.48, refZ: 2.12, by: 1.06, blur: 2.2, bri: 0.58, op: 1.0 },
-    { id: 'fg-center-man', label: 'Bokeh Wipe Bowler (Right-Center)', field: 'tcpFgCenterMan', file: 'fg-center-man.webp',wx:  0.34, wz: 0.96, baseH: 0.68, refZ: 1.26, by: 1.12, blur: 4.0, bri: 0.48, op: 1.0 },
-    { id: 'fg-left-man',   label: 'Far-Left Silhouette',              field: 'tcpFgLeftMan',   file: 'fg-left-man.webp',  wx: -0.56, wz: 0.94, baseH: 0.64, refZ: 1.44, by: 1.10, blur: 4.6, bri: 0.42, op: 1.0 },
-    // Persistent foreground observer beside Lavinia's board (matches REF 31:55.50 -> 32:00.60!)
-    { id: 'hero-observer', label: 'Hero Observer Bowler (Left Board)',field: 'tcpSoloBrown',   file: 'solo-brown.webp',   wx:  0.36, wz: 0.60, baseH: 0.84, refZ: 1.56, by: 1.08, blur: 1.6, bri: 0.72, op: 1.0, isObserver: true }
-  ];
+  // Person B: Opening RIGHT wide-brim grey-hair dark coat (Image 3 right!)
+  // Starts wide & blurred at right edge, glides steadily LEFT behind Person C!
+  const B_T  = [0.00, 0.30, 0.60, 0.90, 1.20, 1.50, 1.80, 2.10, 2.40, 2.70, 3.00, 3.30, 3.60];
+  const B_X  = [0.89, 0.87, 0.854,0.83, 0.796,0.754,0.70, 0.64, 0.575,0.517,0.45, 0.39, 0.33];
+  const B_Y  = [0.475,0.49, 0.50, 0.51, 0.51, 0.51, 0.52, 0.53, 0.54, 0.56, 0.57, 0.58, 0.59];
+  const B_H  = [0.66, 0.65, 0.64, 0.62, 0.60, 0.59, 0.57, 0.55, 0.53, 0.51, 0.49, 0.48, 0.47];
+
+  // Person C: BIG dark foreground bowler sweeping IN from RIGHT edge at +1.35s (Image 4 & Image 5 red arrow RIGHT!)
+  const C_T  = [1.10, 1.35, 1.50, 1.65, 1.80, 1.95, 2.10, 2.25, 2.40, 2.55, 2.70, 2.85, 3.00, 3.15, 3.30, 3.60, 4.10];
+  const C_X  = [1.28, 1.05, 0.98, 0.94, 0.88, 0.825,0.767,0.717,0.658,0.608,0.558,0.50, 0.433,0.367,0.30, 0.19, -0.06];
+  const C_Y  = [0.33, 0.305,0.27, 0.24, 0.27, 0.30, 0.335,0.37, 0.395,0.42, 0.435,0.445,0.455,0.46, 0.46, 0.47, 0.48];
+  const C_H  = [1.78, 1.84, 1.92, 1.98, 1.92, 1.84, 1.76, 1.68, 1.60, 1.54, 1.48, 1.44, 1.42, 1.40, 1.38, 1.36, 1.34];
+
+  // Person D: Concurrent LEFT-edge dark foreground bowler (Image 5 red arrow LEFT!)
+  const D_T  = [1.30, 1.55, 1.80, 2.10, 2.40, 2.70, 3.00, 3.30, 3.60, 4.10];
+  const D_X  = [-0.22,-0.12,-0.04, 0.01, 0.04, 0.055,0.065,0.075,0.08, -0.08];
+  const D_Y  = [0.36, 0.36, 0.36, 0.38, 0.40, 0.41, 0.42, 0.42, 0.43, 0.44];
+  const D_H  = [1.56, 1.56, 1.56, 1.50, 1.46, 1.42, 1.40, 1.40, 1.38, 1.36];
+
+  // Person E: Smaller distant grey bowler peeking behind Person C (+2.25s -> +3.60s)
+  const E_T  = [2.05, 2.25, 2.55, 2.85, 3.15, 3.45, 3.90];
+  const E_X  = [1.06, 0.88, 0.825,0.767,0.70, 0.65, 0.56];
+  const E_Y  = [0.54, 0.54, 0.55, 0.56, 0.575,0.59, 0.60];
+  const E_H  = [0.46, 0.46, 0.45, 0.44, 0.43, 0.42, 0.41];
+
+  // Person F: Far-right sharp bowler entering at +2.70s (becomes Hero Observer beside Lavinia's board!)
+  const F_T  = [2.55, 2.85, 3.15, 3.45, 3.60, 4.30, 4.90, 5.30, 5.90, 6.30, 6.90, 7.70, 8.30, 8.70, 9.30, 11.40];
+  const F_X  = [1.14, 0.96, 0.92, 0.90, 0.78, 0.56, 0.37, 0.29, 0.18, 0.13, 0.09, 0.04, 0.01,-0.02,-0.10,-0.28];
+  const F_Y  = [0.47, 0.465,0.46, 0.45, 0.42, 0.34, 0.28, 0.25, 0.24, 0.23, 0.22, 0.21, 0.20, 0.20, 0.19, 0.18];
+  const F_H  = [1.42, 1.44, 1.45, 1.46, 1.50, 1.56, 1.66, 1.72, 1.74, 1.76, 1.78, 1.80, 1.82, 1.82, 1.84, 1.86];
 
   // OpenCV-measured distressed archive board bounds (v11: locked to exact 50/50 overlap across all 8 beats!):
   const BOARD_T     = [4.30, 4.90, 5.30, 5.90, 6.30, 6.90, 7.70, 8.30, 8.70, 9.30, 10.30, 11.40];
@@ -81,9 +104,14 @@
   ];
 
   const BACKDROP_PRESETS = [
-    'Wide Fairground (Bright Sunlit)',
     'Moody Backlit Fairground',
+    'Wide Fairground (Bright Sunlit)',
     'Red Big-Top Close'
+  ];
+
+  const LEFT_STYLES = [
+    'Bust (Wide Shoulders)',
+    'Full Body (Total View)'
   ];
 
   const photo = (key, label) => [key, label, 'image', null, null, ''];
@@ -91,8 +119,9 @@
 
   const fields = [
     ['tcpBackdrop', 'Backdrop scene', BACKDROP_PRESETS],
+    ['tcpLeftStyle', 'Opening left figure', LEFT_STYLES],
     ['tcpMotion', 'Sequence motion', MOTION_PRESETS],
-    range('tcpParallax', '3D camera pullback strength', 0.3, 1.8, 1.0, 0.05),
+    range('tcpParallax', 'Entrance drift strength', 0.3, 1.8, 1.0, 0.05),
     range('tcpBoardCurve', 'Inward board curve', 0, 2.0, 1.0, 0.05),
     range('tcpSmoke', 'Rising smoke behind board', 0, 1.8, 1.05, 0.05),
     range('tcpBlurScale', 'Depth bokeh blur', 0, 2.0, 1.0, 0.05),
@@ -103,11 +132,11 @@
     range('tcpEmbers', 'Floating dust & embers', 0, 1.6, 0.90, 0.05),
     range('tcpGrain', '35mm film grain', 0, 1.5, 0.80, 0.05),
     photo('tcpTentBg', 'Replace circus tent backdrop'),
-    photo('tcpSoloBrown', 'Replace left observer bowler'),
-    photo('tcpFgCenterMan', 'Replace center wipe bowler'),
-    photo('tcpFgLeftMan', 'Replace far-left silhouette'),
-    photo('tcpSoloScarf', 'Replace scarf bowler'),
-    photo('tcpSoloTan', 'Replace mid-left bowler'),
+    photo('tcpOpenLeft', 'Replace opening left bowler'),
+    photo('tcpOpenRight', 'Replace opening right bowler'),
+    photo('tcpSweepRight', 'Replace right sweep bowler'),
+    photo('tcpSweepLeft', 'Replace left entrance bowler'),
+    photo('tcpFullBrown', 'Replace right observer bowler'),
     photo('tcpSoloGrey', 'Replace distant grey bowler'),
     photo('tcpVintageFrame', 'Replace distressed frame'),
     photo('tcpCoupleCutout', 'Replace couple cutout')
@@ -313,31 +342,33 @@
     return img && img.complete && img.naturalWidth > 0;
   }
 
-  function drawSpectator(ctx, w, h, img, cxFrac, bottomYFrac, heightFrac, blurPx, bri, layerObj, capture, id, label) {
+  // Crown-anchored drawing helper: guarantees exact hat-crown Y & wide adult shoulder proportions!
+  function drawByCrown(ctx, w, h, img, cxFrac, crownYFrac, drawHFrac, hatTopFrac, blurPx, bri, layerObj, capture, id, label) {
     if (!ready(img) || layerObj?.hidden) return;
     const ldx = Number(layerObj?.x || 0) * w;
     const ldy = Number(layerObj?.y || 0) * h;
     const lsc = Number(layerObj?.scale ?? 1);
 
-    const dh = h * heightFrac * lsc;
+    const dh = h * drawHFrac * lsc;
     const dw = dh * (img.naturalWidth / Math.max(1, img.naturalHeight));
     const cx = w * cxFrac + ldx;
-    const by = h * bottomYFrac + ldy;
     const dx = cx - dw * 0.5;
-    const dy = by - dh;
-    if (dx + dw < -w * 0.22 || dx > w * 1.22) return;
+    const dy = h * crownYFrac - dh * hatTopFrac + ldy;
+    if (dx + dw < -w * 0.25 || dx > w * 1.25) return;
 
     const canFilter = typeof ctx.filter === 'string';
     ctx.save();
     if (canFilter) {
-      ctx.filter = `blur(${blurPx.toFixed(1)}px) brightness(${bri.toFixed(2)}) contrast(1.12) saturate(0.82)`;
+      ctx.filter = `blur(${blurPx.toFixed(1)}px) brightness(${bri.toFixed(2)}) contrast(1.16) saturate(0.76)`;
     }
     ctx.drawImage(img, dx, dy, dw, dh);
     if (canFilter) ctx.filter = 'none';
     ctx.restore();
 
     if (capture) {
-      capture({ id, label, x: cx, y: by - dh * 0.5, width: dw * 0.86, height: dh * 0.92, visible: true, image: img });
+      const visTop = Math.max(0, dy);
+      const visBot = Math.min(h, dy + dh);
+      capture({ id, label, x: cx, y: (visTop + visBot) * 0.5, width: dw * 0.88, height: Math.max(24, visBot - visTop), visible: true, image: img });
     }
   }
 
@@ -634,11 +665,7 @@
     ctx.fillStyle = '#0e0a09';
     ctx.fillRect(0, 0, w, h);
 
-    // 1. Evaluate unified 3D camera position (camX, camZ)
-    const camZ = evalPchip(CAM_T, CAM_Z, sec) * pDepth;
-    const camX = evalPchip(CAM_T, CAM_X, sec) * pDepth;
-
-    // 2. Fairground backdrop pulling back & panning right into the bright sunlit blue-and-white tents!
+    // 1. Fairground backdrop pulling back & panning right from red big-top into sunlit blue-and-white tents!
     const tentL = layers['tent-bg'] || {};
     if (ready(tentImg) && !tentL.hidden) {
       let sc = evalPchip(TENT_T, TENT_SC, sec);
@@ -658,9 +685,9 @@
 
       ctx.save();
       const bgDefocus = revealOn ? smoother(span(sec, 4.4, 6.8)) * 2.8 : 0;
-      const brightBoost = mix(0.92, 1.12, smoother(span(sec, 2.2, 6.0)));
+      const brightBoost = mix(0.86, 1.08, smoother(span(sec, 1.8, 6.0)));
       if (typeof ctx.filter === 'string') {
-        ctx.filter = `blur(${bgDefocus.toFixed(1)}px) brightness(${brightBoost.toFixed(2)}) contrast(1.04) saturate(0.92)`;
+        ctx.filter = `blur(${bgDefocus.toFixed(1)}px) brightness(${brightBoost.toFixed(2)}) contrast(1.06) saturate(0.92)`;
       }
       ctx.drawImage(tentImg, dx, dy, dw, dh);
       if (typeof ctx.filter === 'string') ctx.filter = 'none';
@@ -671,18 +698,18 @@
       }
     }
 
-    // Dusty shadow left + golden backlit sunlit sky wash right (matches REF skyR 184–201!)
+    // Dusty shadow left + golden backlit sunlit sky wash right
     if (hazeAmt > 0.02) {
       const pullP = smoother(clamp(sec / 4.2));
       const lv = ctx.createLinearGradient(0, 0, w * 0.62, h * 0.55);
-      lv.addColorStop(0, `rgba(26, 20, 32, ${(0.34 * (1 - pullP * 0.72) * hazeAmt).toFixed(3)})`);
+      lv.addColorStop(0, `rgba(26, 20, 32, ${(0.36 * (1 - pullP * 0.72) * hazeAmt).toFixed(3)})`);
       lv.addColorStop(1, 'rgba(26, 20, 32, 0)');
       ctx.fillStyle = lv;
       ctx.fillRect(0, 0, w, h);
 
       const sg = ctx.createRadialGradient(w * 0.68, h * 0.16, w * 0.04, w * 0.58, h * 0.24, w * 0.72);
-      sg.addColorStop(0, `rgba(255, 246, 212, ${(mix(0.20, 0.44, pullP) * hazeAmt).toFixed(3)})`);
-      sg.addColorStop(0.5, `rgba(232, 208, 152, ${(mix(0.08, 0.18, pullP) * hazeAmt).toFixed(3)})`);
+      sg.addColorStop(0, `rgba(255, 246, 212, ${(mix(0.18, 0.42, pullP) * hazeAmt).toFixed(3)})`);
+      sg.addColorStop(0.5, `rgba(232, 208, 152, ${(mix(0.06, 0.16, pullP) * hazeAmt).toFixed(3)})`);
       sg.addColorStop(1, 'rgba(220, 180, 120, 0)');
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
@@ -691,38 +718,74 @@
       ctx.restore();
     }
 
-    // 3. RISING SMOKE PLUME behind the sliding archive board (between tents & board!)
+    // 2. RISING SMOKE PLUME behind the sliding archive board
     drawRisingSmoke(ctx, w, h, sec, smokeAmt, capture);
 
-    // 4. Midground & Foreground Crowd — ALL moving simultaneously through unified pinhole projection!
-    for (let i = 0; i < WORLD_CROWD.length; i++) {
-      const sp = WORLD_CROWD[i];
-      if (sp.isObserver) continue; // drawn right after board-back layer so he stands cleanly beside/in front!
-      if (motion === 'Slow Wide Pullback' && sp.id === 'fg-left-man') continue;
-      const dz = sp.wz - camZ;
-      if (dz < 0.30) continue;
-      const projScale = sp.refZ / dz;
-      const screenX = 0.50 + (sp.wx - camX) * (FOCAL / dz);
-      const heightFrac = sp.baseH * projScale;
-      const blurPx = sp.blur * Math.min(1.6, Math.max(0.75, projScale)) * blurScale;
-      const bri = clamp(sp.bri / Math.max(0.5, silMul), 0.18, 1.0);
-      const img = loadImage(c[sp.field] || (root + sp.file));
-      drawSpectator(ctx, w, h, img, screenX, sp.by, heightFrac, blurPx, bri, layers[sp.id], capture, sp.id, sp.label);
+    // 3. INDIVIDUALLY TRACKED ENTRANCES (0.00s -> 3.60s, back-to-front depth order!)
+    const useFullLeft = c.tcpLeftStyle === 'Full Body (Total View)';
+    const imgA = loadImage(c.tcpOpenLeft || (root + (useFullLeft ? 'cut-full-tan.webp' : 'cut-open-left.webp')));
+    const imgB = loadImage(c.tcpOpenRight || (root + 'cut-open-right.webp'));
+    const imgC = loadImage(c.tcpSweepRight || (root + 'cut-sweep-right.webp'));
+    const imgD = loadImage(c.tcpSweepLeft || (root + 'cut-sweep-left.webp'));
+    const imgE = loadImage(c.tcpSoloGrey || (root + 'solo-grey.webp'));
+    const imgF = loadImage(c.tcpFullBrown || (root + 'cut-full-brown.webp'));
+
+    const driftMul = pDepth; // subtle user slider scales drift around midpoint
+    const silBri = (base) => clamp(base / Math.max(0.5, silMul), 0.16, 1.0);
+
+    // Distant grey bowler E peeking in behind C (+2.05s -> +3.90s)
+    if (sec >= 2.00 && sec <= 4.30) {
+      const ex = evalPchip(E_T, E_X, sec);
+      const ey = evalPchip(E_T, E_Y, sec);
+      const eh = evalPchip(E_T, E_H, sec);
+      drawByCrown(ctx, w, h, imgE, ex, ey, eh, 0.02, 1.4 * blurScale, silBri(0.68), layers['solo-grey'], capture, 'solo-grey', 'Distant Grey Bowler');
     }
 
-    // 5. Curved Inward-Bowed Distressed Archive Board + Lavinia Warren -> L->R Tom Thumb reveal!
+    // Opening Pair B (right wide-brim grey-hair bowler — Image 3 right!)
+    if (sec <= 3.85) {
+      const bx = 0.50 + (evalPchip(B_T, B_X, sec) - 0.50) * mix(1, driftMul, 0.35);
+      const by = evalPchip(B_T, B_Y, sec);
+      const bh = evalPchip(B_T, B_H, sec);
+      drawByCrown(ctx, w, h, imgB, bx, by, bh, 0.009, 3.2 * blurScale, silBri(0.46), layers['open-right'], capture, 'open-right', 'Opening Right Bowler');
+    }
+
+    // Opening Pair A (left tan-jacket rounded bowler — Image 3 left OR full-body Image 7 left!)
+    if (sec <= 3.85) {
+      const ax = 0.50 + (evalPchip(A_T, A_X, sec) - 0.50) * mix(1, driftMul, 0.35);
+      const ay = evalPchip(A_T, A_Y, sec);
+      const ah = evalPchip(A_T, A_H, sec) * (useFullLeft ? 2.25 : 1.0);
+      drawByCrown(ctx, w, h, imgA, ax, ay, ah, useFullLeft ? 0.012 : 0.020, 2.2 * blurScale, silBri(0.56), layers['open-left'], capture, 'open-left', 'Opening Left Bowler');
+    }
+
+    // Concurrent LEFT entrance D (curly-hair dark overcoat from Image 6 right!)
+    if (sec >= 1.28 && sec <= 4.30) {
+      const dx = evalPchip(D_T, D_X, sec);
+      const dy = evalPchip(D_T, D_Y, sec);
+      const dh = evalPchip(D_T, D_H, sec);
+      drawByCrown(ctx, w, h, imgD, dx, dy, dh, 0.012, 3.6 * blurScale, silBri(0.40), layers['sweep-left'], capture, 'sweep-left', 'Left Entrance Bowler');
+    }
+
+    // BIG RIGHT sweeping foreground bowler C (enters RIGHT at +1.35s — Image 4 & Image 5 red arrow RIGHT!)
+    if (sec >= 1.08 && sec <= 4.30) {
+      const cxp = evalPchip(C_T, C_X, sec);
+      const cyp = evalPchip(C_T, C_Y, sec);
+      const chp = evalPchip(C_T, C_H, sec);
+      drawByCrown(ctx, w, h, imgC, cxp, cyp, chp, 0.012, 4.2 * blurScale, silBri(0.36), layers['sweep-right'], capture, 'sweep-right', 'Right Sweep Bowler');
+    }
+
+    // 4. Curved Inward-Bowed Distressed Archive Board + Lavinia Warren -> L->R Tom Thumb reveal!
     if (revealOn) {
       drawCurvedBoard(ctx, w, h, sec, frameImg, coupleImg, cScale, boardCurve, layers, capture);
     }
 
-    // 6. Hero Observer Bowler (grey-haired dark bowler `solo-brown.webp` gliding continuously R->L beside the board!)
-    const obsSpec = WORLD_CROWD[WORLD_CROWD.length - 1];
-    const obsImg = loadImage(c[obsSpec.field] || (root + obsSpec.file));
-    const obsX = evalPchip(OBS_T, OBS_X, sec);
-    const obsH = evalPchip(OBS_T, OBS_H, sec);
-    const obsBlur = mix(1.4, 2.2, smoother(span(sec, 3.6, 8.0))) * blurScale;
-    const obsBri = clamp(0.78 / Math.max(0.5, silMul), 0.32, 1.0);
-    drawSpectator(ctx, w, h, obsImg, obsX, 1.05, obsH, obsBlur, obsBri, layers[obsSpec.id], capture, obsSpec.id, obsSpec.label);
+    // 5. Far-right bowler F entering at +2.55s -> becomes Hero Observer beside Lavinia's board!
+    if (sec >= 2.52 && sec <= 10.20) {
+      const fxp = evalPchip(F_T, F_X, sec);
+      const fyp = evalPchip(F_T, F_Y, sec);
+      const fhp = evalPchip(F_T, F_H, sec);
+      const fBlur = mix(1.6, 2.2, smoother(span(sec, 3.6, 8.0))) * blurScale;
+      drawByCrown(ctx, w, h, imgF, fxp, fyp, fhp, 0.012, fBlur, silBri(0.74), layers['hero-observer'], capture, 'hero-observer', 'Hero Observer Bowler');
+    }
 
     // Subtle grounding vignette
     const vg = ctx.createRadialGradient(w * 0.5, h * 0.44, w * 0.28, w * 0.5, h * 0.50, w * 0.88);
@@ -731,9 +794,9 @@
     ctx.fillStyle = vg;
     ctx.fillRect(0, 0, w, h);
 
-    // 7. Opening crimson-gold optical film-burn flash (REF 31:51.90 +0.00s -> +0.42s)
-    if (sec < 0.45) {
-      const fp = 1 - smoother(span(sec, 0.0, 0.42));
+    // 7. Opening crimson-gold optical film-burn flash (REF 31:51.90: clears cleanly by +0.16s!)
+    if (sec < 0.18) {
+      const fp = 1 - smoother(span(sec, 0.0, 0.16));
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
       const fg = ctx.createRadialGradient(w * 0.28, h * 0.72, w * 0.02, w * 0.42, h * 0.62, w * 0.82);
