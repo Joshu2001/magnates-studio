@@ -20,18 +20,29 @@
     'iris-left': 'Left iris cutout',
     'iris-right': 'Right iris cutout'
   };
-  // [id, label, assetKey, endX, endTopY, endHeight, start, duration, startX, startTopY, mirror, entryScale, depth, zIndex, exitStart, exitDuration]
-  // Coupled 3D perspective projection: startTopY & entryScale place only the close-up shoulder/head at the extreme camera edge on entry!
+  // Coupled 3D perspective projection for a spectator at time `at`
+  // Measured world-space pinhole Z positions (Stage plane Z = 1.0, settled wide camera z_cam = 0.0)
   const spectators = [
-    ['left-hat',     'Left hat',      'spectator-hat',   .300, .440, .51, 4.68, 2.20, -.04, .27, false, 3.15, .45, 10, 18.0, .60],
-    ['right-hat',    'Right hat',     'spectator-hat',   .695, .445, .50, 4.74, 2.20,  .99, .26, true,  3.20, .45, 20, 18.0, .60],
-    ['distant',      'Distant woman', 'spectator-small', .385, .490, .56, 4.90, 2.65, -.02, .30, false, 8.40, .38, 30, 18.0, .60],
-    ['left-middle',  'Left middle',   'spectator-1',     .195, .365, .76, 6.38, 1.45, -.08, .26, false, 2.35, .55, 40, 18.0, .60],
-    ['right-middle', 'Right middle',  'spectator-3',     .825, .395, .67, 6.78, 1.38,  .96, .27, true,  1.85, .60, 50, 18.0, .60],
-    ['near-woman',   'Near woman',    'spectator-2',     .605, .385, .76, 6.46, 1.88,  .87, .01, false, 3.45, .38, 60, 18.0, .60],
-    ['left-edge',    'Left edge',     'spectator-1',     .065, .235, 1.02, 7.28, 1.12, -.10, .14, true,  1.75, .80, 70, 18.0, .60],
-    ['right-edge',   'Right edge',    'spectator-3',     .935, .215, 1.14, 7.56, 1.05, 1.12, .12, false, 1.95, .80, 80, 18.0, .60]
+    ['left-hat',     'Left hat',      'spectator-hat',   .292, .425, .48, 4.95, 2.20, -.04, .27, false, 3.15, .45, 10, 18.0, .60],
+    ['right-hat',    'Right hat',     'spectator-hat',   .708, .425, .48, 4.90, 2.20,  .99, .26, true,  3.20, .45, 20, 18.0, .60],
+    ['distant',      'Distant woman', 'spectator-small', .395, .465, .54, 5.20, 2.40, -.02, .30, false, 6.20, .38, 30, 18.0, .60],
+    ['left-middle',  'Left middle',   'spectator-1',     .192, .350, .74, 6.60, 1.45, -.08, .26, false, 2.35, .55, 40, 18.0, .60],
+    ['right-middle', 'Right middle',  'spectator-3',     .815, .360, .68, 6.95, 1.38,  .96, .27, true,  1.85, .60, 50, 18.0, .60],
+    ['near-woman',   'Near woman',    'spectator-2',     .600, .375, .74, 6.60, 1.88,  .87, .01, false, 3.45, .38, 60, 18.0, .60],
+    ['left-edge',    'Left edge',     'spectator-1',     .060, .235, 1.00, 7.50, 1.12, -.10, .14, true,  1.75, .80, 70, 18.0, .60],
+    ['right-edge',   'Right edge',    'spectator-3',     .940, .215, 1.10, 7.75, 1.05, 1.12, .12, false, 1.95, .80, 80, 18.0, .60]
   ];
+  // Fixed world Z planes inside the 3D crowd corridor (0 < zWorld < 0.72; camera zCam pulls 0.61 -> -0.14)
+  const spWorldZ = {
+    'left-hat': 0.695,
+    'right-hat': 0.705,
+    'distant': 0.675,
+    'left-middle': 0.485,
+    'right-middle': 0.450,
+    'near-woman': 0.585,
+    'left-edge': 0.340,
+    'right-edge': 0.305
+  };
   const layerKey = (id, property) => `archive-layer-${id}-${property}`;
   const layerFields = ([id, , , endX, endTopY, size, start, duration, startX, startTopY, , entry, depth, zIndex, exitStart, exitDuration]) => [
     [layerKey(id,'z'),'Z-index',-20,200,1,zIndex],
@@ -51,9 +62,107 @@
   const mediaSource = (key, c) => c['archive-' + key] || (key === 'crowd' ? '' : root + key + '.webp');
   const matches = (id, settings) => id === 'carnival-archive-reveal'
     || (id === 'freak-show-circus-25d' && settings?.freakScene === scene);
-  const paperReveal = 8.62;
-  const settledAudience = 8.62;
+  // Reference 18.60s..18.90s = tpl 9.00s..9.30s (print border fades onto live pulling-back crowd!)
+  const paperReveal = 8.95;
+  const settledAudience = 9.00;
   const coolLayers = new WeakMap();
+
+  // Monotone cubic Hermite (PCHIP) interpolation for zero-overshoot, continuous-velocity camera curves
+  function evalPchip(keys, t) {
+    const n = keys.length;
+    if (n === 0) return 0;
+    if (t <= keys[0][0]) return keys[0][1];
+    if (t >= keys[n - 1][0]) return keys[n - 1][1];
+    const h = [], d = [];
+    for (let i = 0; i < n - 1; i++) {
+      const hi = Math.max(1e-6, keys[i + 1][0] - keys[i][0]);
+      h.push(hi);
+      d.push((keys[i + 1][1] - keys[i][1]) / hi);
+    }
+    const m = new Array(n).fill(0);
+    m[0] = d[0];
+    m[n - 1] = d[n - 2];
+    for (let i = 1; i < n - 1; i++) {
+      if (d[i - 1] * d[i] > 0) {
+        const w1 = 2 * h[i] + h[i - 1];
+        const w2 = h[i] + 2 * h[i - 1];
+        m[i] = (w1 + w2) / (w1 / d[i - 1] + w2 / d[i]);
+      } else {
+        m[i] = 0;
+      }
+    }
+    let idx = 0;
+    for (let i = 0; i < n - 1; i++) {
+      if (t >= keys[i][0] && t <= keys[i + 1][0]) { idx = i; break; }
+    }
+    const u = (t - keys[idx][0]) / h[idx];
+    const u2 = u * u, u3 = u2 * u;
+    return (2 * u3 - 3 * u2 + 1) * keys[idx][1]
+      + (u3 - 2 * u2 + u) * h[idx] * m[idx]
+      + (-2 * u3 + 3 * u2) * keys[idx + 1][1]
+      + (u3 - u2) * h[idx] * m[idx + 1];
+  }
+
+  // OpenCV-measured Act 1 camera zoom (calibrated to REF 10.0s..18.5s framing; 1.00 at tpl 8.9s)
+  const STAGE_ZOOM_KEYS = [
+    [0.00, 2.02], [0.40, 2.06], [1.00, 2.18], [2.00, 2.38], [3.00, 2.52],
+    [4.00, 2.58], [4.65, 2.59], [5.35, 2.36], [5.85, 2.08], [6.35, 1.82],
+    [6.85, 1.56], [7.35, 1.32], [7.85, 1.18], [8.35, 1.09], [8.90, 1.00], [9.45, 0.89]
+  ];
+  const STAGE_SY_KEYS = [
+    [0.00, 0.562], [1.00, 0.566], [3.00, 0.572], [4.65, 0.575],
+    [5.85, 0.556], [6.85, 0.536], [7.85, 0.514], [8.90, 0.502], [9.45, 0.498]
+  ];
+  const STAGE_SX_KEYS = [
+    [0.00, 0.495], [0.45, 0.500], [8.90, 0.500], [9.45, 0.500]
+  ];
+
+  // OpenCV-measured Act 2 rigged tabletop camera (normalized to 1.00, ctrY=0.50 at ref 24.5s = tpl 14.9s)
+  const TABLE_ZOOM_KEYS = [
+    [9.40, 1.00], [10.00, 1.00], [11.00, 1.00], [12.10, 1.00],
+    [12.60, 1.62], [12.80, 1.34], [13.00, 1.20], [13.20, 1.10],
+    [13.40, 1.06], [13.60, 1.03], [13.80, 1.015], [14.00, 1.002],
+    [14.20, 0.996], [14.40, 0.992], [14.60, 0.993], [14.80, 0.999],
+    [15.00, 1.001], [15.20, 1.015], [15.40, 1.039], [15.60, 1.083], [16.05, 1.150]
+  ];
+  const TABLE_CY_KEYS = [
+    [9.40, 0.500], [12.10, 0.500],
+    [12.60, 0.900], [12.80, 0.755], [13.00, 0.692], [13.20, 0.665],
+    [13.40, 0.625], [13.60, 0.592], [13.80, 0.570], [14.00, 0.552],
+    [14.20, 0.540], [14.40, 0.528], [14.60, 0.514], [14.80, 0.502],
+    [15.00, 0.456], [15.20, 0.388], [15.40, 0.280], [15.60, 0.113], [16.10, -0.620]
+  ];
+
+  // OpenCV-measured Act 3 continuous eyes portrait camera (ref 25.90s..28.00s = tpl 16.30s..18.40s)
+  const EYE_SCALE_KEYS = [
+    [15.50, 0.800], [16.30, 0.885], [16.45, 0.914], [16.60, 0.934], [16.75, 0.946],
+    [16.90, 0.958], [17.05, 0.968], [17.20, 0.977], [17.35, 0.982], [17.50, 0.987],
+    [17.65, 0.993], [17.80, 0.996], [17.95, 0.999], [18.00, 1.000]
+  ];
+  const EYE_CY_KEYS = [
+    [15.50, 1.280], [16.30, 1.020], [16.45, 0.918], [16.60, 0.848], [16.80, 0.788],
+    [16.95, 0.722], [17.10, 0.668], [17.25, 0.625], [17.40, 0.588], [17.55, 0.558],
+    [17.70, 0.534], [17.85, 0.514], [18.00, 0.498]
+  ];
+
+  function stageCamera(c, at) {
+    const baseOpen = evalPchip(STAGE_ZOOM_KEYS, 0);
+    const basePeak = evalPchip(STAGE_ZOOM_KEYS, 4.65);
+    const openScale = (c.archiveOpenZoom ?? 2.02) / baseOpen;
+    const peakDelta = ((c.archivePeakZoom ?? 2.56) + (c.archivePush ?? .23) - .23) / basePeak;
+    const zoomRaw = evalPchip(STAGE_ZOOM_KEYS, at);
+    // Keep exact measured curve shape while still honoring user Opening/Peak Zoom inspector controls
+    const blend = at <= 4.65 ? ease(at / 4.65) : 1 - ease((at - 4.65) / 4.25);
+    const mult = mix(1.0, at <= 4.65 ? mix(openScale, peakDelta, blend) : mix(1.0, peakDelta, blend), clamp(Math.abs(zoomRaw - 1.0) / 1.56));
+    const zoom = Math.max(0.6, zoomRaw * mult);
+    const fxOff = ((c.archiveFocusX ?? 50) - 50) / 100;
+    const fyOff = ((c.archiveFocusY ?? 34) - 34) / 100;
+    const screenX = evalPchip(STAGE_SX_KEYS, at) + fxOff * clamp((zoom - 1) / 1.56);
+    const screenY = evalPchip(STAGE_SY_KEYS, at) + fyOff * clamp((zoom - 1) / 1.56)
+      + Math.sin(clamp((at - 4.65) / 4.25) * Math.PI) * ((c.archiveLift ?? 0) / 100);
+    const zCam = 1.0 - 1.0 / zoom; // exact pinhole camera Z along corridor (Stage = 1.0, settled = 0.0)
+    return { zoom, screenX, screenY, zCam };
+  }
 
   function coolArtwork(image, amount) {
     if (!image?.complete || !image.naturalWidth || amount === 0) return image;
@@ -93,16 +202,16 @@
     ...spectators.flatMap(layerFields),
     ...Object.entries(media).map(([key, label]) => ['archive-' + key, 'Replace ' + label, 'image', null, null, '']),
     ['archivePush', 'Push strength', 0, 1.4, .01, .23],
-    ['archiveOpenZoom', 'Opening zoom', 1.65, 3.10, .01, 2.46],
-    ['archivePeakZoom', 'Peak zoom', 2.22, 4.10, .01, 3.32],
+    ['archiveOpenZoom', 'Opening zoom', 1.25, 2.80, .01, 2.02],
+    ['archivePeakZoom', 'Peak zoom', 1.65, 3.60, .01, 2.56],
     ['archiveFocusX', 'Peak focus X', 38, 62, 1, 50],
     ['archiveFocusY', 'Peak focus Y', 26, 48, 1, 34],
-    ['archivePushEnd', 'Push duration', 1.5, 6.2, .01, 4.45],
-    ['archivePullStart', 'Pullback start', 4.0, 7.0, .01, 4.45],
-    ['archiveHeroEndScale', 'Ringmaster height', 25, 80, 1, 49],
-    ['archiveHeroEndY', 'Ringmaster top Y', 10, 55, 1, 25],
-    ['archiveTitleStartY', 'Headline start Y', 30, 80, 1, 54],
-    ['archiveTitleEndY', 'Headline end Y', 35, 85, 1, 60],
+    ['archivePushEnd', 'Push duration', 1.5, 6.2, .01, 4.65],
+    ['archivePullStart', 'Pullback start', 4.0, 7.0, .01, 4.65],
+    ['archiveHeroEndScale', 'Ringmaster height', 25, 80, 1, 50],
+    ['archiveHeroEndY', 'Ringmaster top Y', 10, 55, 1, 28],
+    ['archiveTitleStartY', 'Headline start Y', 30, 80, 1, 57],
+    ['archiveTitleEndY', 'Headline end Y', 35, 85, 1, 57],
     ['archiveDepth', 'Audience parallax', 0, 2, .05, 1],
     ['archiveStagger', 'Audience arrival spacing', .15, 1.2, .05, .6],
     ['archiveLensBlur', 'Foreground lens defocus', 0, 16, .5, 4.0],
@@ -119,7 +228,7 @@
     ['archiveStreakWidth', 'Streak thickness', .25,3,.05,1.35],
     ['archiveStreakBloom', 'Streak glow', 0,1,.02,.76],
     ['archiveStreakHeight', 'Streak offset Y', -26,26,1,0],
-    ['archiveLift', 'Pullback lift', -15,15,1,2],
+    ['archiveLift', 'Pullback lift', -15,15,1,0],
     ['archiveVignette', 'Vignette strength', 0, 1, .02, .44],
     ['archiveBottomShadow', 'Bottom shadow darkness', 0, 1, .02, .54],
     ['archiveSceneryPale', 'Scenery paleness (desaturate)', 0, 1, .02, .46],
@@ -134,7 +243,7 @@
     ['archiveTilt', 'First print tilt', -20, 20, 1, -2],
     ['archiveSpacing', 'Photo spread', .14, .4, .01, .28],
     ['archiveWipe', 'Table wipe duration', .3, 2, .05, 1.05],
-    ['archiveEyeTime', 'Eye color change starts (seconds)', 15.5, 17.7, .05, 16.55],
+    ['archiveEyeTime', 'Eye color change starts (seconds)', 15.5, 17.8, .05, 16.95],
     ['archiveEyeTint', 'Iris color treatment', ['Source colors', 'Custom tint']],
     ['archiveEyeColor', 'Custom iris tint', '#df291a']
   ];
@@ -147,67 +256,67 @@
   const noise = i => (Math.sin(i * 96.82) * 1983.14) % 1 + 1;
   let eyes;
 
-  // Coupled 3D perspective projection for a spectator at time `at`
-  function projectSpectator(spec, c, at) {
+  // TRUE rigged 3D pinhole projection: every spectator stands at a fixed world plane Z = spWorldZ[id]
+  // inside the SAME corridor as the Ringmaster & stage! Camera pullback zCam(t) drives ALL of them together.
+  function projectSpectator(spec, c, at, cam) {
     const [id, , key, endX, endTopY, size, start, duration, startX, startTopY, mirror, entry, plane, zIdx, exitStart, exitDur] = spec;
     const val = (prop, fb) => c[layerKey(id, prop)] ?? fb;
-    const spacing = c.archiveStagger ?? .6;
     const globalDepth = c.archiveDepth ?? 1;
-
-    const sTime = val('start', start) + val('delay', 0) + (spacing - .6);
-    const dur = Math.max(.1, val('duration', duration));
+    const delayOff = val('delay', 0) + ((c.archiveStagger ?? .6) - .6);
     const eStart = val('exit', exitStart);
     const eDur = Math.max(.08, val('exitDuration', exitDur));
-
-    if (at < sTime) return null;
     if (eStart < 17.95 && at > eStart + eDur) return null;
 
-    const rawIn = clamp((at - sTime) / dur);
-    const pIn = ease(rawIn);
-    const proximity = Math.max(.05, val('depth', plane) * globalDepth);
-
-    // Controlled 3D depth recess: holds close-up shoulder presence at camera edge on entry, then smoothly recedes into depth!
-    const entryScale = Math.max(.5, val('entry', entry));
-    const zNear = 1 / Math.pow(entryScale, 0.36 + 0.14 * proximity);
-    const pDepth = Math.pow(pIn, 1.18);
-    const invZ = 1 / mix(zNear, 1.0, pDepth);
-    const perspective = 1 + (entryScale - 1) * clamp((invZ - 1) / Math.max(.001, (1 / zNear) - 1));
-
-    // Coupled screen X/Y progression synchronized with perspective scale-down so waist/skirt never rides up prematurely!
-    const scaleProg = (entryScale > 1.02) ? clamp(1 - (perspective - 1) / (entryScale - 1)) : pIn;
-    const pScreenX = clamp(0.65 * scaleProg + 0.35 * pIn);
-    const pScreenY = clamp(0.80 * scaleProg + 0.20 * pIn);
-
-    const sx = val('dx', startX * 100) / 100;
-    const sy = val('dy', startTopY * 100) / 100;
     const ex = val('x', endX * 100) / 100;
     const ey = val('y', endTopY * 100) / 100;
     const settledH = val('size', size * 100) / 100;
 
-    let xNorm = mix(sx, ex, pScreenX);
-    let yTopNorm = mix(sy, ey, pScreenY);
-    let hNorm = settledH * perspective;
-    let opacity = ease((at - sTime) / .18);
+    // Coupled pinhole perspective driven by the shared Act 1 camera!
+    const zBase = spWorldZ[id] ?? mix(0.22, 0.54, clamp(plane));
+    const zWorld = clamp(zBase - delayOff * 0.08 + (1 - globalDepth) * (0.20 - zBase * 0.35));
+    const cState = cam || stageCamera(c, at);
+    // Distance from camera to spectator plane (positive when spectator is in front of camera)
+    const dist = zWorld - cState.zCam;
+    if (dist <= 0.045) return null;
 
-    // Optional procedural exit (if user sets Exit Time < 18s): steps back out toward outer edge & fades
+    // Pinhole magnification relative to settled camera (zCam = 0 -> dist = zWorld -> mag = 1.00)
+    const rawMag = zWorld / dist;
+    const maxMag = Math.max(2.6, val('entry', entry));
+    if (rawMag > maxMag * 1.45) return null;
+    const mag = Math.min(maxMag, rawMag);
+
+    // Horizon-coupled screen projection so every spectator pulls back cleanly in lockstep with the stage
+    const vanishY = 0.445;
+    let xNorm = 0.5 + (ex - 0.5) * mag;
+    let yTopNorm = vanishY + (ey - vanishY) * mag;
+    let hNorm = settledH * mag;
+    let opacity = ease((maxMag * 1.40 - rawMag) / Math.max(0.40, maxMag * 0.45)) * ease((at - 4.70 - delayOff) / 0.30);
+
+    // Honor manual start-position tweaks if user explicitly moved Start X/Y off default
+    if (Math.abs(val('dx', startX * 100) - Math.round(startX * 100)) > 1 || Math.abs(val('dy', startTopY * 100) - Math.round(startTopY * 100)) > 1) {
+      const pMan = clamp((mag - 1) / Math.max(0.2, maxMag - 1));
+      xNorm = mix(xNorm, val('dx', startX * 100) / 100, pMan * 0.65);
+      yTopNorm = mix(yTopNorm, val('dy', startTopY * 100) / 100, pMan * 0.65);
+    }
+
     if (eStart < 17.95 && at > eStart) {
       const pOut = ease((at - eStart) / eDur);
-      xNorm = mix(xNorm, sx + (sx < .5 ? -.12 : .12), pOut);
-      yTopNorm = mix(yTopNorm, sy + .15, pOut);
+      xNorm = mix(xNorm, ex + (ex < .5 ? -.22 : .22), pOut);
+      yTopNorm = mix(yTopNorm, ey + .15, pOut);
       hNorm *= (1 + .35 * pOut);
       opacity *= (1 - pOut);
     }
 
-    // Shallow depth-of-field camera defocus when character is right next to the lens (perspective > 1.85)
-    const maxBlur = c.archiveLensBlur ?? 4.5;
-    const blurPx = maxBlur * clamp((perspective - 1.85) / 2.25);
+    // Natural shallow depth-of-field bokeh when a spectator sweeps right beside the camera lens
+    const maxBlur = c.archiveLensBlur ?? 4.0;
+    const blurPx = maxBlur * clamp((mag - 1.35) / 1.85);
+    const pScreen = clamp(1 - (mag - 1) / Math.max(0.5, maxMag - 1));
 
     return {
       id, key, mirror,
       z: val('z', zIdx),
       xNorm, yTopNorm, hNorm,
-      opacity, blurPx,
-      pScreen: pScreenX
+      opacity, blurPx, pScreen
     };
   }
 
@@ -234,37 +343,29 @@
 
     function audience(at) {
       const shot = (start,end) => ease((at-start)/(end-start));
-      const pullStart = c.archivePullStart ?? 4.45;
-      const travel = clamp((at - pullStart) / Math.max(.4, 7.75 - pullStart));
-      const eased = ease(travel);
-      const pull = Math.pow(eased, 0.58);
+      const cam = stageCamera(c, at);
+      const { zoom, screenX, screenY } = cam;
+      const pull = clamp((at - 4.65) / 4.25);
       const cooling = c.archiveAudienceCool ?? .80;
       const pale = c.archiveSceneryPale ?? .46;
-      const push = shot(0, c.archivePushEnd ?? 4.45);
-      const openingZoom = c.archiveOpenZoom ?? 2.46;
-      const peakZoom = (c.archivePeakZoom ?? 3.32) + (c.archivePush ?? .23) - .23;
-      const zoom = mix(mix(openingZoom, peakZoom, push), 1, pull);
-      const screenX = mix(mix(.50, (c.archiveFocusX ?? 50) / 100, push), .5, pull);
-      const screenY = mix(mix(.34, (c.archiveFocusY ?? 34) / 100, push), .5, pull)
-        + Math.sin(pull * Math.PI) * (c.archiveLift ?? 2) / 100;
 
-      // Helper to draw stage world layers with controllable paleness/desaturation & contrast
+      // Single rigged stage world transform driven by PCHIP camera curve
       ctx.save();
-      const stageSat = Math.round((1 - pale * 0.62) * 100);
-      const stageCon = Math.round((c.archiveStageContrast ?? 1.08) * 100);
-      const stageBri = Math.round((1.18 - pale * 0.04) * 100);
+      const stageSat = Math.round((1 - pale * 0.56) * 100);
+      const stageCon = Math.round((c.archiveStageContrast ?? 1.12) * 100);
+      const stageBri = Math.round((1.03 - pale * 0.04) * 100);
       ctx.filter = `saturate(${stageSat}%) contrast(${stageCon}%) brightness(${stageBri}%)`;
       ctx.translate(w * screenX, h * screenY);
       ctx.scale(zoom, zoom);
-      ctx.translate(-w * .5, -h * mix(.395, .5, pull));
+      ctx.translate(-w * .5, -h * .5);
       place('crowd-depth', 0, 0, w, h, cooling);
-      place('facade', w * .245, h * .255, w * .51, h * .49, pale * .28);
-      alpha(c.archiveGrade ?? .08, () => fill('#8c521b', w * .245, h * .255, w * .51, h * .49));
+      place('facade', w * .22, h * .215, w * .56, h * .54, pale * .24);
+      alpha(c.archiveGrade ?? .08, () => fill('#8c521b', w * .22, h * .215, w * .56, h * .54));
       const hero = images.ringmaster;
       if (hero?.naturalWidth) {
-        const height = h * ((c.archiveHeroEndScale ?? 49) / 100);
+        const height = h * ((c.archiveHeroEndScale ?? 50) / 100);
         const width = height * hero.naturalWidth / hero.naturalHeight;
-        place('ringmaster', w * .5 - width / 2, h * ((c.archiveHeroEndY ?? 25) / 100), width, height, pale * .48);
+        place('ringmaster', w * .5 - width / 2, h * ((c.archiveHeroEndY ?? 28) / 100), width, height, pale * .42);
       }
       ctx.filter = 'none';
       for (let i = 0; i < 4; i++) {
@@ -282,22 +383,22 @@
       }
       ctx.restore();
 
-      // Mood & bottom-shadow darkness gradient concentrated at the lower edge during opening close-up
-      const botDark = (c.archiveBottomShadow ?? .54) * mix(1.0, .25, pull);
+      // Mood & bottom-shadow darkness gradient concentrated at lower edge during opening close-up
+      const botDark = (c.archiveBottomShadow ?? .50) * mix(1.0, .20, pull);
       if (botDark > 0.01) {
         alpha(botDark, () => {
           const bGrad = ctx.createLinearGradient(0, h * .64, 0, h);
           bGrad.addColorStop(0, 'rgba(6,5,5,0)');
           bGrad.addColorStop(.55, 'rgba(6,5,5,.48)');
-          bGrad.addColorStop(1, 'rgba(4,3,3,.95)');
+          bGrad.addColorStop(1, 'rgba(4,3,3,.92)');
           fill(bGrad, 0, h * .64, w, h * .36);
         });
       }
 
-      // Build Z-sorted render queue of Headline + Active Spectators so Z-index controls real occlusion order!
+      // Z-sorted render queue: Headline (locked on stage plane Z=1.0) + Spectators (locked at fixed world Z planes!)
       const renderQueue = [];
       const titleZ = c.archiveTitleZ ?? 5;
-      const titleAlpha = shot(1.45, 1.95) * (1 - shot(7.55, 8.55));
+      const titleAlpha = shot(1.65, 2.15) * (1 - shot(8.45, 9.10));
       if (titleAlpha > 0.002) {
         renderQueue.push({
           z: titleZ,
@@ -306,20 +407,20 @@
             ctx.save();
             ctx.translate(w * screenX, h * screenY);
             ctx.scale(zoom, zoom);
-            ctx.translate(-w * .5, -h * mix(.395, .5, pull));
+            ctx.translate(-w * .5, -h * .5);
             const title = (c.archiveTitle ?? 'LIES AND EXPLOITATION').trim();
             const words = title.split(/\s+/u);
-            const visible = at < 2.20 ? 1 : at < 2.62 ? 2 : words.length;
+            const visible = at < 2.55 ? 1 : at < 3.05 ? 2 : words.length;
             const condense = c.archiveTitleCondense ?? .86;
-            const ty = h * mix((c.archiveTitleStartY ?? 54) / 100, (c.archiveTitleEndY ?? 60) / 100, pull);
+            const ty = h * mix((c.archiveTitleStartY ?? 57) / 100, (c.archiveTitleEndY ?? 57) / 100, pull);
             alpha(titleAlpha, () => {
               ctx.save();
               ctx.translate(w * .5, ty);
-              ctx.scale(condense, 1.08);
-              ctx.font = `900 ${h * .040}px "Times New Roman", Georgia, serif`;
+              ctx.scale(condense, 1.18);
+              ctx.font = `900 ${h * .050}px "Times New Roman", Georgia, serif`;
               ctx.textBaseline = 'middle';
               ctx.textAlign = 'left';
-              const maxWidth = w * .42;
+              const maxWidth = w * .52;
               const fullWidth = Math.min(maxWidth, ctx.measureText(title).width);
               const shown = words.slice(0, visible).join(' ');
               ctx.shadowColor = 'rgba(18, 4, 4, 0.85)';
@@ -336,11 +437,11 @@
               ctx.shadowColor = 'transparent';
               ctx.restore();
 
-              // Anamorphic light streak positioned along the TOP edge of the headline + brow streak above eyes
-              const flareStrength = (c.archiveTitleFlare ?? .95) * shot(2.15, 2.85) * (1 - shot(6.4, 7.6));
+              // Anamorphic light streak locked to headline center + brow level inside the SAME world rig
+              const flareStrength = (c.archiveTitleFlare ?? .95) * shot(2.35, 3.15) * (1 - shot(7.2, 8.6));
               if (flareStrength > 0.01) {
                 const flareColor = c.archiveStreakColor || '#41aaff';
-                const topFlareY = ty - h * .018;
+                const topFlareY = ty - h * .002;
                 alpha(flareStrength, () => {
                   const glow = ctx.createRadialGradient(w * .5, topFlareY, 0, w * .5, topFlareY, w * .28);
                   glow.addColorStop(0, '#ffffffdd');
@@ -353,26 +454,38 @@
                   fill(glow, -w * .28, -w * .28, w * .56, w * .56);
                   ctx.restore();
 
-                  const beam = ctx.createLinearGradient(w * .10, 0, w * .90, 0);
+                  const beam = ctx.createLinearGradient(w * .08, 0, w * .92, 0);
                   beam.addColorStop(0, flareColor + '00');
                   beam.addColorStop(.25, flareColor + 'bb');
                   beam.addColorStop(.5, '#ffffff');
                   beam.addColorStop(.75, flareColor + 'bb');
                   beam.addColorStop(1, flareColor + '00');
-                  fill(beam, w * .10, topFlareY - h * .0024, w * .80, h * .0048);
-
-                  // Brow-level anamorphic streak above eyes
-                  alpha(.58, () => fill(beam, w * .15, h * .285, w * .70, h * .0030));
+                  fill(beam, w * .08, topFlareY - h * .0022, w * .84, h * .0044);
                 });
               }
             });
             ctx.restore();
+            // Brow-level crisp cyan anamorphic streak above eyes (tracks ringmaster head scale)
+            const browFlare = (c.archiveTitleFlare ?? .95) * shot(2.55, 3.35) * (1 - shot(6.8, 8.2));
+            if (browFlare > 0.01) {
+              const flareColor = c.archiveStreakColor || '#41aaff';
+              const browY = h * screenY + (h * 0.44 - h * 0.5) * zoom;
+              alpha(browFlare * 0.62, () => {
+                const beam = ctx.createLinearGradient(0, 0, w, 0);
+                beam.addColorStop(0, flareColor + '00');
+                beam.addColorStop(.22, flareColor + 'bb');
+                beam.addColorStop(.5, '#e8f6ff');
+                beam.addColorStop(.78, flareColor + 'bb');
+                beam.addColorStop(1, flareColor + '00');
+                fill(beam, 0, browY - h * .0022, w, h * .0044);
+              });
+            }
           }
         });
       }
 
       spectators.forEach((spec, idx) => {
-        const proj = projectSpectator(spec, c, at);
+        const proj = projectSpectator(spec, c, at, cam);
         if (!proj || proj.opacity <= 0.002) return;
         const person = images[proj.key];
         if (!person?.naturalWidth) return;
@@ -441,7 +554,7 @@
       };
 
       if (effEdge > 0 && style !== 'Custom Frame Image') {
-        const chromAmt = Math.max(chromatic, style === 'Curved Archive Frame' ? .55 : 0);
+        const chromAmt = Math.max(0, chromatic);
         if (chromAmt > 0.02) {
           ctx.strokeStyle = `rgba(60, 225, 235, ${chromAmt * 0.72})`;
           ctx.lineWidth = Math.max(2, h * .007);
@@ -478,14 +591,15 @@
     }
 
     function portrait() {
-      const rise = phase(15.62, 16.72);
-      const irisStart = c.archiveEyeTime ?? 16.55;
-      const red = phase(irisStart, Math.max(irisStart + .15, 17.85));
-      const y = h * .65 * (1 - rise);
-      const zoom = mix(.95, 1, phase(16.0, 17.7));
+      // Continuous OpenCV-measured whip-pan settle & creeping zoom (zero dead stop!)
+      const irisStart = c.archiveEyeTime ?? 16.95;
+      const red = phase(irisStart, Math.max(irisStart + .15, 17.95));
+      const zoom = evalPchip(EYE_SCALE_KEYS, t);
+      const ctrY = evalPchip(EYE_CY_KEYS, t);
       ctx.save();
-      ctx.translate(w * (1 - zoom) / 2, y);
+      ctx.translate(w * 0.5, h * ctrY);
       ctx.scale(zoom, zoom);
+      ctx.translate(-w * 0.5, -h * 0.5);
       place('face-cool', 0, 0, w, h);
       if (c.archiveEyeTint !== 'Custom tint') {
         alpha(red, () => {
@@ -548,54 +662,66 @@
         }
       });
     } else {
-      const wipeDur = (c.archiveWipe ?? 1.05);
-      const wipe = phase(15.05, 15.05 + wipeDur);
-      if (t >= 15.0) portrait();
-      if (wipe < 1) {
+      // Portrait sits beneath the rising rigged tabletop so the whip-pan upward reveals it seamlessly!
+      if (t >= 15.10) portrait();
+      const wipeDur = Math.max(.4, c.archiveWipe ?? 1.05);
+      const wipeT = t <= 15.00 ? t : 15.00 + (t - 15.00) * (1.05 / wipeDur);
+      const tbZoom = evalPchip(TABLE_ZOOM_KEYS, wipeT);
+      const tbCtrY = evalPchip(TABLE_CY_KEYS, wipeT);
+      if (tbCtrY > -0.58) {
         ctx.save();
-        ctx.translate(0, -h * 1.18 * wipe);
-        const border = phase(paperReveal, paperReveal + .18);
-        const shrink = phase(8.68, 9.68);
-        // Warm wooden tabletop surface behind shrinking photo!
-        alpha(phase(paperReveal + .06, 9.18), () => {
-          fill('#3e2615', 0, 0, w, h);
-          const woodGlow = ctx.createRadialGradient(w * .5, h * .48, h * .08, w * .5, h * .48, w * .68);
-          woodGlow.addColorStop(0, '#6c4527');
-          woodGlow.addColorStop(.65, '#472b17');
-          woodGlow.addColorStop(1, '#1e1109');
-          fill(woodGlow, 0, 0, w, h);
-          alpha(.88, () => place('table', 0, 0, w, h * 1.02));
+        // SINGLE RIGGED 3D TABLETOP CAMERA wrapping wood grain + ALL 4 prints together!
+        ctx.translate(w * 0.5, h * tbCtrY);
+        ctx.scale(tbZoom, tbZoom);
+        ctx.translate(-w * 0.5, -h * 0.5);
+
+        const border = phase(paperReveal, paperReveal + .26);
+        const shrink = phase(9.34, 10.12);
+        // Oversized warm wooden tabletop surface moves IN LOCKSTEP with the cards!
+        alpha(phase(paperReveal + .05, 9.65), () => {
+          fill('#3e2615', -w * 0.9, -h * 0.9, w * 2.8, h * 2.8);
+          const woodGlow = ctx.createRadialGradient(w * .5, h * .46, h * .08, w * .5, h * .48, w * .85);
+          woodGlow.addColorStop(0, '#724929');
+          woodGlow.addColorStop(.55, '#472b17');
+          woodGlow.addColorStop(1, '#1a0e07');
+          fill(woodGlow, -w * 0.9, -h * 0.9, w * 2.8, h * 2.8);
+          alpha(.88, () => place('table', -w * 0.35, -h * 0.45, w * 1.70, h * 1.90));
         });
-        alpha(1 - phase(10.35, 11.15), () => print(
+
+        // Print 0: Settled crowd photograph pulling back smoothly from REF 19.0s curved frame into table
+        const crowdEase = 1 - Math.pow(1 - shrink, 2.0);
+        alpha(1 - phase(10.85, 11.45), () => print(
           'crowd',
           .5,
-          mix(.5, .49, shrink),
-          mix(.95, .50, shrink),
-          mix(.91, .51, shrink),
-          (c.archiveTilt ?? -2) * shrink,
-          .038 * border,
-          border * (1 - shrink)
+          mix(.50, .50, crowdEase),
+          mix(.87, .49, crowdEase),
+          mix(.82, .48, crowdEase),
+          (c.archiveTilt ?? -1.5) * crowdEase,
+          .031 * border,
+          0.66 * border * (1 - crowdEase * 0.85)
         ));
-        const spacing = c.archiveSpacing ?? .28;
-        // Cards enter large from bottom, then settle/fan onto the table matching reference 19.7s..25.0s
+
+        // Cards laid onto the rigged wooden table plane (calibrated directly to REF 20.0s, 21.0s, 22.8s, 24.5s)
+        const spacing = c.archiveSpacing ?? .31;
         const cards = [
           // [key, start, settleStart, endX, endY, startW, startH, endW, endH, angle]
-          ['mermaid',     9.72,  10.22, .5 - spacing, .59, .58, .62, .35, .40, -1.6],
-          ['bearded-man', 10.42, 11.48, .5 + spacing, .58, .88, .90, .37, .48,  1.2],
-          ['aged-161',    11.72, 12.18, .5,           .51, .70, .78, .37, .48, -0.5]
+          ['mermaid',     9.95,  10.65, .5 - spacing, .54, .60, .52, .37, .40, -1.8],
+          ['bearded-man', 10.75, 11.75, .5 + spacing, .54, .82, .72, .38, .45, -1.6],
+          ['aged-161',    12.05, 12.60, .495,         .44, .46, .60, .43, .55, -0.4]
         ];
-        // Upward slide of cards at 14.45s..15.30s right before the tabletop wipes up at 15.05s..16.1s
-        ctx.translate(0, -h * .30 * phase(14.45, 15.30));
+        ctx.save();
+        ctx.filter = 'brightness(0.86) contrast(1.04)';
         for (const [key, start, settleStart, endX, endY, startW, startH, endW, endH, angle] of cards) {
           if (t < start) continue;
-          const enter = phase(start, start + .44);
-          const settle = phase(settleStart, settleStart + .95);
-          const cx = mix(.49, endX, settle);
-          const cy = mix(1.36, mix(.565, endY, settle), enter);
+          const enter = ease((t - start) / .48);
+          const settle = ease((t - settleStart) / .95);
+          const cx = mix(key === 'mermaid' ? .41 : key === 'bearded-man' ? .40 : .485, endX, settle);
+          const cy = mix(1.38, mix(key === 'mermaid' ? .72 : key === 'bearded-man' ? .55 : .52, endY, settle), enter);
           const cw = mix(startW, endW, settle);
           const ch = mix(startH, endH, settle);
-          print(key, cx, cy, cw, ch, angle * enter, .030);
+          print(key, cx, cy, cw, ch, angle * enter, .026);
         }
+        ctx.restore();
         ctx.restore();
       }
     }
@@ -669,8 +795,9 @@
       }
       return null;
     }
+    const cam = stageCamera(c, t);
     const active = spectators
-      .map((spec, idx) => ({ proj: projectSpectator(spec, c, t), idx }))
+      .map((spec, idx) => ({ proj: projectSpectator(spec, c, t, cam), idx }))
       .filter(item => item.proj && item.proj.opacity > 0.05)
       .sort((a, b) => (b.proj.z - a.proj.z) || (b.idx - a.idx));
 
@@ -681,11 +808,10 @@
         return { kind: 'spectator', id: proj.id, mode: proj.pScreen < 0.5 ? 'start' : 'end' };
       }
     }
-    const pullStart = c.archivePullStart ?? 5.55;
-    const travel = clamp((t - pullStart) / Math.max(.4, 8.55 - pullStart));
-    const pull = ease(travel) * (1.55 - .55 * ease(travel));
-    const titleY = mix((c.archiveTitleStartY ?? 53) / 100, (c.archiveTitleEndY ?? 61) / 100, pull);
-    if (t >= 1.45 && Math.abs(ny - titleY) < 0.08 && nx > 0.15 && nx < 0.85) {
+    const pull = clamp((t - 4.65) / 4.25);
+    const titleWorldY = mix((c.archiveTitleStartY ?? 65) / 100, (c.archiveTitleEndY ?? 65) / 100, pull);
+    const titleY = cam.screenY + (titleWorldY - 0.5) * cam.zoom;
+    if (t >= 1.65 && Math.abs(ny - titleY) < 0.08 && nx > 0.15 && nx < 0.85) {
       return { kind: 'headline', mode: pull < 0.5 ? 'start' : 'end' };
     }
     return null;
