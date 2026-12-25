@@ -39,13 +39,47 @@
   //   - Far wooden wall pans smoothly RIGHT -> LEFT (1.00x)
   //   - Foreground torn archival prints travel at EXACT measured 1.50x parallax speed!
   //   - Accelerate smoothly into each whip transition, decelerate gracefully to breathe over each exhibit!
-  // Card centers in world X units (viewport widths):
-  //   Photo 1 (Bearded Man)    = 0.88
-  //   Photo 2 (Conjoined Twins)= 1.84
-  //   Photo 3 (Feejee Mermaid) = 2.78
-  //   Optional Photo 4         = 3.72
-  const CAM_T = [0.00, 0.50, 1.05, 1.65, 2.25, 2.85, 3.45, 4.10, 4.80, 5.45, 6.20, 7.20];
-  const CAM_X = [-0.14, 0.16, 0.62, 0.88, 1.12, 1.58, 1.84, 2.12, 2.58, 2.78, 3.04, 3.68];
+  const CAM_T = [0.00, 0.50, 1.05, 1.54, 2.25, 2.85, 3.60, 4.20, 4.78, 5.26, 5.75, 6.45, 7.20];
+  const CAM_X = [-0.14, 0.16, 0.60, 0.84, 1.12, 1.58, 1.88, 2.20, 2.54, 2.71, 2.88, 3.26, 3.72];
+
+  // Exact 8fps hand-tracked foreground reach curves (measured from hand_motion_strip.jpg):
+  // Hand rises smoothly from bottom-right to push each archival print right -> left,
+  // dips cleanly below frame between exhibits, and clears completely for the hero Feejee Mermaid hold!
+  const HAND_PASSES = [
+    // Pass 1: Bearded Man push (matches curve_grid_bearded.jpg: cx=0.80, topY=0.57 at center hold!)
+    {
+      t:    [0.52, 0.85, 1.18, 1.54, 1.82, 2.12],
+      cx:   [0.92, 0.86, 0.82, 0.79, 0.68, 0.56],
+      topY: [1.06, 0.74, 0.60, 0.57, 0.64, 1.08],
+      rot:  [0.14, 0.08, 0.02, -0.02, -0.10, -0.18],
+      sc:   [0.94, 0.98, 1.02, 1.04, 1.00, 0.96]
+    },
+    // Pass 2: Conjoined Twins push (matches curve_grid_twins.jpg: cx=0.61, topY=0.65!)
+    {
+      t:    [2.78, 3.08, 3.35, 3.60, 3.84, 4.06],
+      cx:   [0.84, 0.76, 0.68, 0.61, 0.52, 0.44],
+      topY: [1.08, 0.76, 0.65, 0.64, 0.72, 1.08],
+      rot:  [0.10, 0.04, -0.02, -0.06, -0.12, -0.16],
+      sc:   [0.92, 0.96, 1.00, 1.00, 0.96, 0.92]
+    },
+    // Pass 3: Feejee Mermaid push (matches +3.92s -> +4.30s hand sweep, clears by 4.92s before hero hold!)
+    {
+      t:    [4.06, 4.26, 4.48, 4.68, 4.86, 5.02],
+      cx:   [0.92, 0.84, 0.75, 0.67, 0.60, 0.54],
+      topY: [1.08, 0.76, 0.63, 0.68, 0.84, 1.10],
+      rot:  [0.12, 0.05, -0.01, -0.08, -0.14, -0.18],
+      sc:   [0.92, 0.98, 1.00, 0.96, 0.92, 0.90]
+    },
+    // Optional Pass 4: only plays if user uploads Photo 4!
+    {
+      t:    [5.90, 6.20, 6.50, 6.80, 7.12],
+      cx:   [0.90, 0.80, 0.70, 0.60, 0.52],
+      topY: [1.08, 0.70, 0.61, 0.72, 1.08],
+      rot:  [0.10, 0.02, -0.04, -0.10, -0.16],
+      sc:   [0.92, 0.98, 1.00, 0.96, 0.92],
+      onlyWithP4: true
+    }
+  ];
 
   const MOTION_PRESETS = [
     'Sideshow Scroll (R→L)',
@@ -68,12 +102,17 @@
     range('sasParallax', '2.5D parallax depth', 0.8, 2.0, 1.50, 0.05),
     range('sasScrollSpeed', 'Scroll pace', 0.5, 1.6, 1.0, 0.05),
     ['sasTearStyle', 'Photo frame edge', TEAR_STYLES],
+    range('sasFrameCurve', 'Inward frame curve', 0, 2.0, 1.0, 0.05),
     range('sasTearAmount', 'Tear jaggedness', 0, 1.8, 1.0, 0.05),
     ['sasPaperColor', 'Torn fiber color', '#ece5d6'],
     range('sasShadow', 'Drop shadow depth', 0, 1.4, 0.85, 0.05),
+    ['sasHandOn', 'Foreground hand', ['On', 'Off']],
+    range('sasHandOpacity', 'Hand opacity', 0, 1, 0.96, 0.02),
+    range('sasHandBlur', 'Hand depth blur', 0, 12, 3.4, 0.2),
+    range('sasHandScale', 'Hand scale', 0.6, 1.6, 1.0, 0.05),
     range('sasEmbers', 'Floating embers', 0, 1.8, 1.0, 0.05),
     range('sasDust', 'Film crease & grain', 0, 1.6, 0.90, 0.05),
-    ['sasShadowSweep', 'Soft hand shadow sweep', ['On', 'Off']],
+    photo('sasHand', 'Replace hand cutout'),
     photo('sasWoodWall', 'Replace wood backdrop'),
     photo('sasPhoto1', 'Replace photo 1 (Bearded Man)'),
     photo('sasPhoto2', 'Replace photo 2 (Conjoined Twins)'),
@@ -114,36 +153,54 @@
     return img && img.complete && img.naturalWidth > 0;
   }
 
-  // Generate a cached organic jagged torn-paper polygon for each card (deterministic per card seed!)
+  // Exact inward-bowed pincushion warp helper (matches curve_grid_mermaid.jpg top/bottom inward bow!)
+  // Maps normalized card coords (u, v) in [-0.5, 0.5] -> bowed normalized coords (u', v')
+  function applyInwardBow(u, v, bowY, bowX) {
+    const fx = 1 - Math.pow(u * 2, 2); // 1 at horizontal center, 0 at left/right corners
+    const fy = 1 - Math.pow(v * 2, 2); // 1 at vertical center, 0 at top/bottom corners
+    // Top edge (v = -0.5) bows DOWN (+bowY); bottom edge (v = +0.5) bows UP (-bowY)
+    const vOut = v - Math.sign(v) * (Math.abs(v) * 2) * bowY * fx;
+    // Left edge (u = -0.5) bows RIGHT (+bowX); right edge (u = +0.5) bows LEFT (-bowX)
+    const uOut = u - Math.sign(u) * (Math.abs(u) * 2) * bowX * fy;
+    return [uOut, vOut];
+  }
+
+  // Generate a cached organic torn-paper polygon warped cleanly to the inward-bowed pincushion frame!
   const tornCache = {};
-  function getTornPoints(seed, style, tearAmt, notchedLeft) {
-    const key = `${seed}|${style}|${tearAmt.toFixed(2)}|${notchedLeft ? 1 : 0}`;
+  function getTornPoints(seed, style, tearAmt, notchedLeft, frameCurve) {
+    const key = `${seed}|${style}|${tearAmt.toFixed(2)}|${notchedLeft ? 1 : 0}|${frameCurve.toFixed(2)}`;
     if (tornCache[key]) return tornCache[key];
     const rnd = mulberry32(seed);
-    const amp = tearAmt * 0.014;
+    const amp = tearAmt * 0.012;
+    // Measured inward bow from curve_grid_mermaid.jpg (+2.2%h at center vs corners -> bowY=0.030, bowX=0.012)
+    const bowY = 0.030 * frameCurve;
+    const bowX = 0.012 * frameCurve;
     const pts = [];
 
-    const jitterSide = (x0, y0, x1, y1, steps, nx, ny, scale, profileFn) => {
+    const pushWarped = (u, v) => {
+      pts.push(applyInwardBow(u, v, bowY, bowX));
+    };
+
+    const jitterSide = (x0, y0, x1, y1, steps, nx, ny, scale) => {
       for (let i = 0; i < steps; i++) {
         const u = i / steps;
         const bx = mix(x0, x1, u);
         const by = mix(y0, y1, u);
-        const prof = profileFn ? profileFn(u) : 0;
-        const jag = (rnd() - 0.5) * 2 * amp * scale + Math.sin(u * Math.PI * 7 + seed) * amp * 0.45 * scale;
-        pts.push([bx + nx * (prof + jag), by + ny * (prof + jag)]);
+        const jag = (rnd() - 0.5) * 2 * amp * scale + Math.sin(u * Math.PI * 7 + seed) * amp * 0.35 * scale;
+        pushWarped(bx + nx * jag, by + ny * jag);
       }
     };
 
     const allTorn = style === 'Torn All Sides';
     const leftTorn = style !== 'Clean Vintage Print';
 
-    // Top edge (left -> right)
-    jitterSide(-0.5, -0.5, 0.5, -0.5, 32, 0, 1, allTorn ? 0.55 : 0.09);
-    // Right edge (top -> bottom)
-    jitterSide(0.5, -0.5, 0.5, 0.5, 24, -1, 0, allTorn ? 0.62 : 0.08);
-    // Bottom edge (right -> left)
-    jitterSide(0.5, 0.5, -0.5, 0.5, 32, 0, -1, allTorn ? 0.55 : 0.09);
-    // Left edge (bottom -> top) — fine high-frequency organic ripped paper fiber edge (no big sawtooth!)
+    // Top edge (left -> right, gently bowed INWARD)
+    jitterSide(-0.5, -0.5, 0.5, -0.5, 34, 0, 1, allTorn ? 0.52 : 0.08);
+    // Right edge (top -> bottom, gently bowed INWARD)
+    jitterSide(0.5, -0.5, 0.5, 0.5, 26, -1, 0, allTorn ? 0.58 : 0.07);
+    // Bottom edge (right -> left, gently bowed INWARD)
+    jitterSide(0.5, 0.5, -0.5, 0.5, 34, 0, -1, allTorn ? 0.52 : 0.08);
+    // Left edge (bottom -> top) — fine high-frequency organic ripped paper fiber edge
     const stepsL = 68;
     for (let i = 0; i < stepsL; i++) {
       const u = i / stepsL;
@@ -152,24 +209,21 @@
       let jag = 0;
       if (leftTorn) {
         if (notchedLeft) {
-          // Authentic subtle inward diagonal rip on upper-left edge matching Feejee Mermaid print
           const midRip = Math.max(0, 1 - Math.abs(u - 0.72) / 0.16) * 0.028 * tearAmt;
           const upperTaper = Math.pow(Math.max(0, u - 0.76) / 0.24, 1.5) * 0.018 * tearAmt;
           const lowNotch = Math.max(0, 1 - Math.abs(u - 0.28) / 0.14) * 0.010 * tearAmt;
           prof = midRip + upperTaper + lowNotch;
         } else {
-          // Subtle undulating hand-torn profile matching Bearded Man & Conjoined Twins
           prof = Math.sin(u * Math.PI * 1.45) * 0.011 * tearAmt
                + Math.pow(Math.max(0, u - 0.78) / 0.22, 1.6) * 0.018 * tearAmt;
         }
-        // Multi-octave organic fiber noise (smooth undulation + tiny crisp paper teeth)
         jag = (rnd() - 0.5) * 0.0052 * tearAmt
             + Math.sin(u * 29.0 + seed) * 0.0024 * tearAmt
             + Math.cos(u * 61.0 + seed * 1.7) * 0.0014 * tearAmt;
       } else {
         jag = (rnd() - 0.5) * 0.0012;
       }
-      pts.push([-0.5 + prof + jag, by]);
+      pushWarped(-0.5 + prof + jag, by);
     }
 
     tornCache[key] = pts;
@@ -188,6 +242,31 @@
     ctx.closePath();
   }
 
+  // Render photo content with genuine subtle inward vertical pincushion bend (vertical slices!)
+  // so the photograph itself bends gracefully inward along the curved frame instead of staying flat!
+  function drawCurvedCardImage(ctx, img, dw, dh, frameCurve) {
+    const bowY = 0.030 * frameCurve;
+    if (Math.abs(bowY) < 0.002) {
+      ctx.drawImage(img, -dw * 0.5, -dh * 0.5, dw, dh);
+      return;
+    }
+    const slices = 28;
+    const iw = img.naturalWidth;
+    const ih = img.naturalHeight;
+    const srcW = iw / slices;
+    const dstW = dw / slices;
+    for (let i = 0; i < slices; i++) {
+      const u = (i + 0.5) / slices - 0.5;
+      const fx = 1 - Math.pow(u * 2, 2);
+      const colH = dh * (1 - bowY * 2 * fx);
+      ctx.drawImage(
+        img,
+        i * srcW, 0, srcW + 0.6, ih,
+        -dw * 0.5 + i * dstW - 0.4, -colH * 0.5, dstW + 0.9, colH
+      );
+    }
+  }
+
   // Draw seamless mirror-tiled wooden plank wall scrolling smoothly behind the prints
   function drawWoodWall(ctx, img, w, h, scrollXFrac) {
     if (!ready(img)) {
@@ -203,7 +282,6 @@
     const dh = ih * fit;
     const dy = (h - dh) * 0.42;
 
-    // Seamless mirrored tile repeat (period = 2 * dw) so ZERO vertical seam ever shows while scrolling!
     const period = dw * 2;
     const rawShift = ((scrollXFrac * w) % period + period) % period;
     for (let tx = -2; tx <= 3; tx++) {
@@ -221,7 +299,6 @@
       ctx.restore();
     }
 
-    // Subtle rich warm top-lighting & deep wooden desk vignette
     const vg = ctx.createRadialGradient(w * 0.5, h * 0.45, w * 0.16, w * 0.5, h * 0.5, w * 0.78);
     vg.addColorStop(0, 'rgba(255, 200, 128, 0.06)');
     vg.addColorStop(0.65, 'rgba(18, 10, 4, 0.18)');
@@ -230,22 +307,18 @@
     ctx.fillRect(0, 0, w, h);
   }
 
-  // Draw a single archival torn-paper photo print with realistic exposed cellulose fiber rim,
-  // folded crease line, subtle whip velocity motion-blur ghost, and 3D tilt!
+  // Draw a single archival inward-curved torn-paper photo print
   function drawTornPrint(ctx, w, h, img, spec, screenCx, camVel, cfg, layerObj, capture) {
     if (!ready(img) || layerObj?.hidden) return;
     const ldx = Number(layerObj?.x || 0) * w;
     const ldy = Number(layerObj?.y || 0) * h;
     const lsc = Number(layerObj?.scale ?? 1);
 
-    const dist = screenCx - 0.50; // 0 = dead center
-    // Don't draw cards well offscreen
+    const dist = screenCx - 0.50;
     if (dist < -0.98 || dist > 0.98) return;
 
-    // Measured upward slide-onto-desk settle (mid_dy: -15 -> -2 as card arrives from right!)
     const entryRise = Math.max(0, dist) * 0.16;
     const exitDrop = Math.max(0, -dist - 0.18) * 0.06;
-    // Gentle forward breathe while centered on screen
     const centerFocus = Math.max(0, 1 - Math.abs(dist) / 0.58);
     const scale = mix(0.94, 1.03, smoother(centerFocus)) * lsc;
 
@@ -256,19 +329,17 @@
     const dh = dw / aspect;
 
     const cx = w * screenCx + ldx;
-    const cy = h * ((spec.yFrac || 0.53) + entryRise + exitDrop) + ldy;
+    const cy = h * ((spec.yFrac || 0.54) + entryRise + exitDrop) + ldy;
 
-    // Dynamic whip tilt (card leans subtly with scroll velocity like a physical print slid on wood!)
     const baseAng = (spec.tiltDeg || 0) * Math.PI / 180;
     const velTilt = clamp(camVel * 0.014, -0.055, 0.055);
     const angle = baseAng + velTilt;
 
-    const pts = getTornPoints(spec.seed, cfg.tearStyle, cfg.tearAmount, spec.notchedLeft);
-    // Fine authentic ripped cellulose rim (matches REF crisp thin white torn margin — never thick sawtooth!)
+    const pts = getTornPoints(spec.seed, cfg.tearStyle, cfg.tearAmount, spec.notchedLeft, cfg.frameCurve);
     const fiberRimX = cfg.tearStyle === 'Clean Vintage Print' ? 0 : Math.max(1.8, w * 0.0050 * Math.max(0.35, cfg.tearAmount));
     const fiberRimY = cfg.tearStyle === 'Torn All Sides' ? fiberRimX * 0.82 : Math.max(1.2, w * 0.0022);
 
-    // Subtle directional horizontal whip-blur ghost copies at peak speed
+    // Subtle directional horizontal whip-blur ghosts at peak velocity
     const blurAmt = Math.min(1, Math.max(0, (Math.abs(camVel) - 0.95) / 1.45));
     if (blurAmt > 0.08) {
       for (let g = -1; g <= 1; g += 2) {
@@ -278,7 +349,7 @@
         ctx.globalAlpha = 0.14 * blurAmt;
         tracePoly(ctx, pts, dw, dh);
         ctx.clip();
-        ctx.drawImage(img, -dw * 0.5, -dh * 0.5, dw, dh);
+        drawCurvedCardImage(ctx, img, dw, dh, cfg.frameCurve);
         ctx.restore();
       }
     }
@@ -287,26 +358,25 @@
     ctx.translate(cx, cy);
     ctx.rotate(angle);
 
-    // 1. Deep soft grounded shadow beneath the torn print onto the dark wooden table
+    // 1. Deep grounded drop shadow onto wooden table
     if (cfg.shadow > 0.01) {
       ctx.save();
-      ctx.shadowColor = `rgba(6, 4, 2, ${(0.76 * clamp(cfg.shadow, 0, 1.3)).toFixed(3)})`;
+      ctx.shadowColor = `rgba(6, 4, 2, ${(0.78 * clamp(cfg.shadow, 0, 1.3)).toFixed(3)})`;
       ctx.shadowBlur = h * 0.044 * clamp(cfg.shadow, 0.3, 1.3);
       ctx.shadowOffsetX = -w * 0.010;
-      ctx.shadowOffsetY = h * 0.022;
+      ctx.shadowOffsetY = h * 0.024;
       ctx.fillStyle = cfg.paperColor;
       tracePoly(ctx, pts, dw, dh, -fiberRimX * 0.45, 0, fiberRimX, fiberRimY);
       ctx.fill();
       ctx.restore();
     }
 
-    // 2. Exposed white/cream cellulose torn-paper fiber deckle border (slightly thicker along ripped left edge!)
+    // 2. Exposed cream cellulose torn-paper fiber deckle border following the inward curve!
     if (cfg.tearStyle !== 'Clean Vintage Print') {
       ctx.save();
       ctx.fillStyle = cfg.paperColor;
       tracePoly(ctx, pts, dw, dh, -fiberRimX * 0.42, 0, fiberRimX, fiberRimY);
       ctx.fill();
-      // Subtle paper fiber bevel shading on ripped inner seam
       const seam = ctx.createLinearGradient(-dw * 0.5 - fiberRimX, 0, -dw * 0.5 + dw * 0.04, 0);
       seam.addColorStop(0, 'rgba(255, 252, 244, 0.32)');
       seam.addColorStop(0.35, 'rgba(40, 32, 22, 0.22)');
@@ -317,27 +387,26 @@
       ctx.restore();
     }
 
-    // 3. Clipped vintage archival photograph inside the exact procedural torn polygon
+    // 3. Clipped & subtly inward-bent vintage photograph inside curved torn frame
     ctx.save();
     tracePoly(ctx, pts, dw, dh);
     ctx.clip();
-    ctx.drawImage(img, -dw * 0.5, -dh * 0.5, dw, dh);
+    drawCurvedCardImage(ctx, img, dw, dh, cfg.frameCurve);
 
-    // Subtle vintage sepia warmth + contrast cohesion across all uploaded photos
     const warmGrad = ctx.createLinearGradient(-dw * 0.5, -dh * 0.5, dw * 0.5, dh * 0.5);
     warmGrad.addColorStop(0, 'rgba(255, 232, 192, 0.06)');
     warmGrad.addColorStop(1, 'rgba(18, 12, 6, 0.14)');
     ctx.fillStyle = warmGrad;
     ctx.fillRect(-dw * 0.5, -dh * 0.5, dw, dh);
 
-    // Authentic subtle archival horizontal fold crease (matches REF 31:37.75 & 31:39.25!)
+    // Archival horizontal fold crease following gentle inward curvature
     if (cfg.dust > 0.08) {
       ctx.save();
       ctx.strokeStyle = `rgba(248, 242, 230, ${(0.20 * Math.min(1.2, cfg.dust)).toFixed(3)})`;
       ctx.lineWidth = Math.max(1, h * 0.0022);
       ctx.beginPath();
       ctx.moveTo(-dw * 0.5, dh * 0.02);
-      ctx.lineTo(dw * 0.5, dh * 0.015);
+      ctx.quadraticCurveTo(0, dh * (0.02 - 0.006 * cfg.frameCurve), dw * 0.5, dh * 0.015);
       ctx.stroke();
 
       ctx.strokeStyle = `rgba(248, 242, 230, ${(0.11 * Math.min(1.2, cfg.dust)).toFixed(3)})`;
@@ -348,25 +417,16 @@
       ctx.restore();
     }
 
-    // Subtle moving dark palm/shadow sweep crossing lower-right edge like someone sliding prints
-    if (cfg.shadowSweep !== 'Off') {
-      const shWave = Math.sin(clamp((screenCx - 0.15) / 0.72) * Math.PI);
-      if (shWave > 0.04) {
-        const sg = ctx.createRadialGradient(dw * 0.22, dh * 0.58, dw * 0.02, dw * 0.22, dh * 0.58, dw * 0.36);
-        sg.addColorStop(0, `rgba(10, 8, 6, ${(0.26 * shWave).toFixed(3)})`);
-        sg.addColorStop(1, 'rgba(10, 8, 6, 0)');
-        ctx.fillStyle = sg;
-        ctx.fillRect(-dw * 0.5, -dh * 0.5, dw, dh);
-      }
+    // Top-edge glossy highlight curving inward smoothly
+    if (cfg.frameCurve > 0.02) {
+      const bowY = 0.030 * cfg.frameCurve;
+      ctx.strokeStyle = 'rgba(255, 248, 232, 0.22)';
+      ctx.lineWidth = Math.max(1, h * 0.0022);
+      ctx.beginPath();
+      ctx.moveTo(-dw * 0.48, -dh * 0.495);
+      ctx.quadraticCurveTo(0, -dh * (0.495 - bowY), dw * 0.48, -dh * 0.495);
+      ctx.stroke();
     }
-
-    // Soft top-edge highlight glint catching studio light on glossy print paper
-    ctx.strokeStyle = 'rgba(255, 248, 232, 0.20)';
-    ctx.lineWidth = Math.max(1, h * 0.002);
-    ctx.beginPath();
-    ctx.moveTo(-dw * 0.48, -dh * 0.495);
-    ctx.lineTo(dw * 0.48, -dh * 0.495);
-    ctx.stroke();
 
     ctx.restore();
     ctx.restore();
@@ -380,6 +440,68 @@
         width: dw,
         height: dh,
         rotation: angle,
+        visible: true,
+        image: img
+      });
+    }
+  }
+
+  // Exact CV-tracked out-of-focus foreground hand sliding archival prints across the desk!
+  function drawForegroundHand(ctx, w, h, img, sec, hasP4, cfg, layerObj, capture) {
+    if (cfg.handOn === 'Off' || !ready(img) || layerObj?.hidden) return;
+    let active = null;
+    for (let i = 0; i < HAND_PASSES.length; i++) {
+      const p = HAND_PASSES[i];
+      if (p.onlyWithP4 && !hasP4) continue;
+      if (sec >= p.t[0] && sec <= p.t[p.t.length - 1]) {
+        active = p;
+        break;
+      }
+    }
+    if (!active) return;
+
+    const ldx = Number(layerObj?.x || 0) * w;
+    const ldy = Number(layerObj?.y || 0) * h;
+    const lsc = Number(layerObj?.scale ?? 1);
+
+    const cx = w * evalPchip(active.t, active.cx, sec) + ldx;
+    const topY = h * evalPchip(active.t, active.topY, sec) + ldy;
+    const rot = evalPchip(active.t, active.rot, sec);
+    const sc = evalPchip(active.t, active.sc, sec) * cfg.handScale * lsc;
+
+    // Height sized to match curve_grid_bearded.jpg & curve_grid_twins.jpg (~0.62h so wrist stays cleanly offscreen below!)
+    const hh = h * 0.62 * sc;
+    const hw = hh * (img.naturalWidth / Math.max(1, img.naturalHeight));
+
+    const canFilter = typeof ctx.filter === 'string';
+    ctx.save();
+    ctx.translate(cx, topY + hh * 0.50);
+    ctx.rotate(rot);
+    ctx.globalAlpha = clamp(cfg.handOpacity, 0, 1);
+
+    // Grounded soft shadow cast onto the photograph right behind the hand
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.54)';
+    ctx.shadowBlur = Math.max(8, h * 0.036);
+    ctx.shadowOffsetX = w * 0.012;
+    ctx.shadowOffsetY = h * 0.012;
+
+    if (canFilter) {
+      // Shallow lens depth-of-field blur + cool monochrome tone matching original footage!
+      ctx.filter = `blur(${cfg.handBlur.toFixed(1)}px) saturate(0.18) contrast(1.06) brightness(0.96)`;
+    }
+    ctx.drawImage(img, -hw * 0.5, -hh * 0.5, hw, hh);
+    if (canFilter) ctx.filter = 'none';
+    ctx.restore();
+
+    if (capture) {
+      capture({
+        id: 'foreground-hand',
+        label: 'Foreground Hand',
+        x: cx,
+        y: topY + hh * 0.42,
+        width: hw * 0.9,
+        height: hh * 0.85,
+        rotation: rot,
         visible: true,
         image: img
       });
@@ -455,16 +577,21 @@
 
     const cfg = {
       tearStyle: TEAR_STYLES.includes(c.sasTearStyle) ? c.sasTearStyle : TEAR_STYLES[0],
+      frameCurve: clamp(Number(c.sasFrameCurve ?? 1.0), 0, 2.0),
       tearAmount: clamp(Number(c.sasTearAmount ?? 1.0), 0, 1.8),
       paperColor: c.sasPaperColor || '#ece5d6',
       shadow: clamp(Number(c.sasShadow ?? 0.85), 0, 1.4),
+      handOn: c.sasHandOn || 'On',
+      handOpacity: clamp(Number(c.sasHandOpacity ?? 0.96), 0, 1),
+      handBlur: clamp(Number(c.sasHandBlur ?? 3.4), 0, 12),
+      handScale: clamp(Number(c.sasHandScale ?? 1.0), 0.6, 1.6),
       embers: clamp(Number(c.sasEmbers ?? 1.0), 0, 1.8),
-      dust: clamp(Number(c.sasDust ?? 0.90), 0, 1.6),
-      shadowSweep: c.sasShadowSweep || 'On'
+      dust: clamp(Number(c.sasDust ?? 0.90), 0, 1.6)
     };
 
     const imgs = {
       wood: loadImage(c.sasWoodWall || root + 'wood-wall.webp'),
+      hand: loadImage(c.sasHand || root + 'hand-cutout.webp'),
       p1: loadImage(c.sasPhoto1 || root + 'photo-1.webp'),
       p2: loadImage(c.sasPhoto2 || root + 'photo-2.webp'),
       p3: loadImage(c.sasPhoto3 || root + 'photo-3.webp'),
@@ -474,7 +601,6 @@
     const capture = typeof c.captureImpactLayer === 'function' ? c.captureImpactLayer : null;
     const layers = c.impactLayers || {};
 
-    // Evaluate camera world X (cards travel at 1.0x camera speed; far wood wall moves at 1/parallax!)
     let camX, camVel;
     const hasP4 = !!(c.sasPhoto4 && ready(imgs.p4));
     const endX = hasP4 ? 3.72 : 2.86;
@@ -492,7 +618,7 @@
       camVel = (cx2 - camX) / dtEps;
     }
 
-    // 1. Wood wall background (TRUE 2.5D parallax: scrolls 1/1.50 = 67% speed of foreground cards!)
+    // 1. Far wood wall backdrop (true 2.5D parallax: 1/1.50 speed!)
     const wallL = layers['wood-wall'] || {};
     if (!wallL.hidden) {
       drawWoodWall(ctx, imgs.wood, w, h, camX / parallax + Number(wallL.x || 0));
@@ -504,11 +630,11 @@
       ctx.fillRect(0, 0, w, h);
     }
 
-    // 2. Archival Torn-Edge Photo Prints (exact CV-measured scale, vertical settle & spacing from 31:35 -> 31:40!)
+    // 2. Archival inward-bowed torn-edge photo prints
     const cards = [
       { id: 'photo-1', label: 'Archive Photo 1', img: imgs.p1, wx: 0.88, yFrac: 0.545, hFrac: 0.79, tiltDeg:  1.1, seed: 103, notchedLeft: false },
       { id: 'photo-2', label: 'Archive Photo 2', img: imgs.p2, wx: 1.84, yFrac: 0.555, hFrac: 0.77, tiltDeg:  0.8, seed: 241, notchedLeft: false },
-      { id: 'photo-3', label: 'Archive Photo 3', img: imgs.p3, wx: 2.78, yFrac: 0.535, hFrac: 0.76, tiltDeg: -1.1, seed: 389, notchedLeft: true  }
+      { id: 'photo-3', label: 'Archive Photo 3', img: imgs.p3, wx: 2.78, yFrac: 0.535, hFrac: 0.76, tiltDeg: -1.6, seed: 389, notchedLeft: true  }
     ];
     if (hasP4) {
       cards.push({ id: 'photo-4', label: 'Archive Photo 4', img: imgs.p4, wx: 3.72, yFrac: 0.54, hFrac: 0.76, tiltDeg: 1.0, seed: 521, notchedLeft: true });
@@ -520,7 +646,10 @@
       drawTornPrint(ctx, w, h, card.img, card, screenCx, camVel, cfg, layers[card.id], capture);
     }
 
-    // 3. Drifting warm orange museum embers + subtle 35mm grain
+    // 3. Real CV-tracked foreground hand pushing archival prints across the table!
+    drawForegroundHand(ctx, w, h, imgs.hand, secClamped, hasP4, cfg, layers['foreground-hand'], capture);
+
+    // 4. Drifting warm orange museum embers + subtle 35mm grain
     drawEmbers(ctx, w, h, sec, cfg.embers, capture);
     applyFilmFinish(ctx, w, h, sec, cfg.dust);
   }
