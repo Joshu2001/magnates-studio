@@ -42,46 +42,46 @@
   // =========================================================================
   const TENT_T  = [0.00, 0.30, 0.90, 1.35, 1.80, 2.25, 2.70, 3.15, 3.60, 4.30, 5.30, 6.30, 8.30, 11.40];
   const TENT_SC = [1.56, 1.54, 1.46, 1.38, 1.28, 1.18, 1.10, 1.06, 1.04, 1.04, 1.08, 1.12, 1.18, 1.24];
-  const TENT_AX = [0.08, 0.09, 0.12, 0.18, 0.28, 0.42, 0.56, 0.68, 0.76, 0.84, 0.92, 0.96, 1.00, 1.00];
-  const TENT_AY = [0.40, 0.40, 0.42, 0.44, 0.46, 0.47, 0.48, 0.48, 0.46, 0.40, 0.32, 0.26, 0.22, 0.20];
+  const TENT_AX = [0.028, 0.038, 0.068, 0.128, 0.228, 0.368, 0.508, 0.628, 0.720, 0.880, 0.980, 1.000, 1.000, 1.000];
+  const TENT_AY = [0.452, 0.452, 0.472, 0.492, 0.512, 0.522, 0.532, 0.532, 0.512, 0.420, 0.320, 0.260, 0.220, 0.200];
 
   // Person A: Opening LEFT tan-jacket rounded bowler (Image 3 left / full-body Image 7 left!)
   // Wide adult shoulders, stays near left-center 0.00s->1.80s, then accelerates off left edge.
   const A_T  = [0.00, 0.30, 0.60, 0.90, 1.20, 1.50, 1.80, 2.10, 2.40, 2.70, 3.00, 3.30, 3.60];
-  const A_X  = [0.28, 0.28, 0.28, 0.282,0.284,0.284,0.274,0.252,0.215,0.17, 0.11, 0.045,-0.06];
-  const A_Y  = [0.43, 0.43, 0.44, 0.45, 0.46, 0.46, 0.47, 0.48, 0.50, 0.52, 0.54, 0.55, 0.56];
-  const A_H  = [0.76, 0.75, 0.73, 0.71, 0.69, 0.67, 0.65, 0.63, 0.60, 0.57, 0.54, 0.52, 0.50];
+  const A_X  = [0.270, 0.272, 0.276, 0.283, 0.290, 0.293, 0.283, 0.259, 0.242, 0.187, 0.090, 0.025, -0.080];
+  const A_Y  = [0.454, 0.453, 0.459, 0.466, 0.471, 0.468, 0.475, 0.460, 0.466, 0.495, 0.540, 0.550, 0.560];
+  const A_H  = [0.815, 0.805, 0.785, 0.760, 0.713, 0.661, 0.595, 0.575, 0.545, 0.536, 0.540, 0.520, 0.500];
 
   // Person B: Opening RIGHT wide-brim grey-hair dark coat (Image 3 right!)
   // Starts wide & blurred at right edge, glides steadily LEFT behind Person C!
   const B_T  = [0.00, 0.30, 0.60, 0.90, 1.20, 1.50, 1.80, 2.10, 2.40, 2.70, 3.00, 3.30, 3.60];
-  const B_X  = [0.90, 0.88, 0.86, 0.835,0.80, 0.76, 0.705,0.645,0.58, 0.52, 0.455,0.395,0.33];
-  const B_Y  = [0.475,0.49, 0.50, 0.51, 0.51, 0.51, 0.52, 0.53, 0.54, 0.56, 0.57, 0.58, 0.59];
-  const B_H  = [0.66, 0.65, 0.64, 0.62, 0.60, 0.59, 0.57, 0.55, 0.53, 0.51, 0.49, 0.48, 0.47];
+  const B_X  = [0.914, 0.893, 0.870, 0.842, 0.803, 0.763, 0.723, 0.648, 0.580, 0.544, 0.520, 0.466, 0.404];
+  const B_Y  = [0.526, 0.543, 0.556, 0.569, 0.569, 0.568, 0.566, 0.543, 0.518, 0.513, 0.511, 0.521, 0.531];
+  const B_H  = [0.752, 0.749, 0.759, 0.745, 0.667, 0.620, 0.653, 0.577, 0.571, 0.544, 0.490, 0.480, 0.470];
 
   // Person C: BIG dark foreground bowler sweeping IN from RIGHT edge at +1.35s (Image 4 & Image 5 red arrow RIGHT!)
   const C_T  = [1.10, 1.35, 1.50, 1.65, 1.80, 1.95, 2.10, 2.25, 2.40, 2.55, 2.70, 2.85, 3.00, 3.15, 3.30, 3.60, 4.10];
-  const C_X  = [1.28, 1.05, 0.98, 0.94, 0.88, 0.825,0.767,0.717,0.658,0.608,0.558,0.50, 0.433,0.367,0.30, 0.19, -0.06];
-  const C_Y  = [0.34, 0.31, 0.28, 0.25, 0.275,0.305,0.34, 0.375,0.40, 0.425,0.44, 0.45, 0.46, 0.465,0.465,0.475,0.485];
-  const C_H  = [1.78, 1.84, 1.92, 1.98, 1.92, 1.84, 1.76, 1.68, 1.60, 1.54, 1.48, 1.44, 1.42, 1.40, 1.38, 1.36, 1.34];
+  const C_X  = [1.330, 1.100, 1.030, 0.990, 0.928, 0.865, 0.800, 0.747, 0.688, 0.638, 0.584, 0.523, 0.443, 0.347, 0.250, 0.110, -0.140];
+  const C_Y  = [0.364, 0.334, 0.293, 0.231, 0.237, 0.273, 0.314, 0.367, 0.416, 0.465, 0.487, 0.504, 0.519, 0.526, 0.528, 0.539, 0.549];
+  const C_H  = [1.817, 1.877, 1.960, 2.029, 1.961, 1.840, 1.719, 1.662, 1.637, 1.632, 1.561, 1.510, 1.482, 1.460, 1.437, 1.415, 1.395];
 
   // Person D: Concurrent LEFT-edge dark foreground bowler (Image 5 red arrow LEFT!)
   const D_T  = [1.30, 1.55, 1.80, 2.10, 2.40, 2.70, 3.00, 3.30, 3.60, 4.10];
-  const D_X  = [-0.22,-0.12,-0.04, 0.01, 0.04, 0.055,0.065,0.075,0.08, -0.08];
-  const D_Y  = [0.36, 0.36, 0.36, 0.38, 0.40, 0.41, 0.42, 0.42, 0.43, 0.44];
-  const D_H  = [1.56, 1.56, 1.56, 1.50, 1.46, 1.42, 1.40, 1.40, 1.38, 1.36];
+  const D_X  = [-0.220, -0.147, -0.116, -0.044, 0.053, 0.105, 0.110, 0.090, 0.080, -0.080];
+  const D_Y  = [0.360, 0.373, 0.398, 0.406, 0.424, 0.440, 0.459, 0.449, 0.454, 0.464];
+  const D_H  = [1.560, 1.548, 1.527, 1.495, 1.460, 1.420, 1.400, 1.400, 1.380, 1.360];
 
   // Person E: Smaller distant grey bowler peeking behind Person C (+2.25s -> +3.60s)
   const E_T  = [2.05, 2.25, 2.55, 2.85, 3.15, 3.45, 3.90];
-  const E_X  = [1.06, 0.88, 0.825,0.767,0.70, 0.65, 0.56];
-  const E_Y  = [0.54, 0.54, 0.55, 0.56, 0.575,0.59, 0.60];
-  const E_H  = [0.46, 0.46, 0.45, 0.44, 0.43, 0.42, 0.41];
+  const E_X  = [1.010, 0.835, 0.795, 0.711, 0.693, 0.730, 0.640];
+  const E_Y  = [0.513, 0.530, 0.590, 0.588, 0.610, 0.641, 0.651];
+  const E_H  = [0.578, 0.548, 0.450, 0.440, 0.410, 0.371, 0.361];
 
   // Person F: Far-right sharp bowler entering at +2.70s (becomes Hero Observer beside Lavinia's board!)
   const F_T  = [2.55, 2.85, 3.15, 3.45, 3.60, 4.30, 4.90, 5.30, 5.90, 6.30, 6.90, 7.70, 8.30, 8.70, 9.30, 11.40];
-  const F_X  = [1.14, 0.97, 0.93, 0.92, 0.78, 0.56, 0.37, 0.29, 0.18, 0.13, 0.09, 0.04, 0.01,-0.02,-0.10,-0.28];
-  const F_Y  = [0.47, 0.465,0.46, 0.45, 0.42, 0.34, 0.28, 0.25, 0.24, 0.23, 0.22, 0.21, 0.20, 0.20, 0.19, 0.18];
-  const F_H  = [1.42, 1.44, 1.45, 1.46, 1.50, 1.56, 1.66, 1.72, 1.74, 1.76, 1.78, 1.80, 1.82, 1.82, 1.84, 1.86];
+  const F_X  = [1.140, 0.992, 0.916, 0.840, 0.700, 0.560, 0.370, 0.290, 0.180, 0.130, 0.090, 0.040, 0.010, -0.020, -0.100, -0.280];
+  const F_Y  = [0.470, 0.495, 0.491, 0.467, 0.437, 0.340, 0.280, 0.250, 0.240, 0.230, 0.220, 0.210, 0.200, 0.200, 0.190, 0.180];
+  const F_H  = [1.420, 1.481, 1.429, 1.325, 1.365, 1.560, 1.660, 1.720, 1.740, 1.760, 1.780, 1.800, 1.820, 1.820, 1.840, 1.860];
 
   // OpenCV-measured distressed archive board bounds (v11: locked to exact 50/50 overlap across all 8 beats!):
   const BOARD_T     = [4.30, 4.90, 5.30, 5.90, 6.30, 6.90, 7.70, 8.30, 8.70, 9.30, 10.30, 11.40];
@@ -411,187 +411,105 @@
     }
   }
 
-  // Build composite board image (plate + optional custom frame edge overlay + Lavinia/Tom Thumb L->R wipe),
-  // then render it onto the stage with 3D perspective skew + inward cylindrical curve (28 slices)!
-  function drawCurvedBoard(ctx, w, h, sec, frameImg, coupleImg, cScale, boardCurve, layers, capture) {
-    if (sec < 4.25) return;
+  // Restored clean distressed archival frame (v8 style: flat gentle tilt, passes right over blue tent!)
+  const CARD_T  = [4.35, 4.90, 5.65, 6.30, 7.60, 8.65, 9.40, 10.30, 11.40];
+  const CARD_CX = [1.56, 1.22, 0.96, 0.78, 0.64, 0.56, 0.52, 0.50, 0.49];
+  const CARD_CY = [0.56, 0.56, 0.56, 0.56, 0.56, 0.55, 0.54, 0.54, 0.53];
+  const CARD_SC = [0.96, 0.98, 1.00, 1.02, 1.04, 1.06, 1.08, 1.12, 1.16];
+
+  function drawCoupleRevealCard(ctx, w, h, sec, frameImg, coupleImg, cScale, layers, capture) {
+    if (sec < 4.35 || (!ready(frameImg) && !ready(coupleImg))) return;
     const fL = layers['vintage-frame'] || {};
     const cL = layers['couple-portrait'] || {};
     if (fL.hidden && cL.hidden) return;
 
-    const BW = 860, BH = 490;
-    const comp = ensureCompCanvas(BW, BH);
-    const cg = comp.getContext('2d');
-    cg.clearRect(0, 0, BW, BH);
+    const cx = w * evalPchip(CARD_T, CARD_CX, sec) + Number(fL.x || 0) * w;
+    const cy = h * evalPchip(CARD_T, CARD_CY, sec) + Number(fL.y || 0) * h;
+    const sc = evalPchip(CARD_T, CARD_SC, sec) * Number(fL.scale ?? 1);
 
-    // Build rough torn-edge clipping silhouette along top & left of the board!
-    const rnd = mulberry32(4211);
-    cg.save();
-    cg.beginPath();
-    const steps = 24;
-    for (let i = 0; i <= steps; i++) {
-      const u = i / steps;
-      const jag = (i === 0 ? 18 : 0) + (rnd() - 0.5) * 6 + Math.sin(u * Math.PI * 7) * 3;
-      const y = Math.max(0, 6 + jag);
-      if (i === 0) cg.moveTo(u * BW, y);
-      else cg.lineTo(u * BW, y);
-    }
-    cg.lineTo(BW, BH);
-    cg.lineTo(0, BH);
-    for (let i = 16; i >= 0; i--) {
-      const v = i / 16;
-      const x = Math.max(0, 8 + (v < 0.25 ? (0.25 - v) * 52 : 0) + (rnd() - 0.5) * 9);
-      cg.lineTo(x, v * BH);
-    }
-    cg.closePath();
-    cg.clip();
+    const fw = w * 0.90 * sc;
+    const fh = h * 0.86 * sc;
+    const angle = -0.020 * (1 - smoother(span(sec, 8.6, 11.4)) * 0.5);
 
-    // 1. Draw cached distressed Victorian teal/column/curtain studio plate
-    if (!fL.hidden) {
-      const plate = ensureBoardPlate(BW, BH);
-      cg.drawImage(plate, 0, 0, BW, BH);
-      // Subtle blend of uploaded vintage-frame.webp texture patina if provided
-      if (ready(frameImg)) {
-        cg.save();
-        cg.globalAlpha = 0.22;
-        cg.globalCompositeOperation = 'overlay';
-        cg.drawImage(frameImg, 0, 0, BW, BH);
-        cg.restore();
-      }
-    }
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
 
-    // 2. Draw Lavinia Warren & General Tom Thumb (ONE single photo revealed via L->R wipe 0.56 -> 1.00 during 8.35s->9.05s!)
-    if (ready(coupleImg) && !cL.hidden) {
-      const revealP = smoother(span(sec, 8.35, 9.05));
-      const clipFrac = mix(0.56, 1.00, revealP);
-
-      const ch = BH * 1.01 * cScale * Number(cL.scale ?? 1);
-      const cw = ch * (coupleImg.naturalWidth / Math.max(1, coupleImg.naturalHeight));
-      const cOffX = BW * 0.248 + Number(cL.x || 0) * BW * 0.6;
-      const cOffY = BH * 0.016 + Number(cL.y || 0) * BH * 0.6;
-
-      cg.save();
-      cg.beginPath();
-      cg.rect(cOffX - 4, 0, cw * clipFrac + 4, BH);
-      cg.clip();
-      cg.filter = 'contrast(1.16) brightness(1.14) sepia(0.05)';
-      cg.drawImage(coupleImg, cOffX, cOffY, cw, ch);
-      cg.filter = 'none';
-      cg.restore();
-
-      // Subtle glowing scanline highlight along active L->R reveal wipe edge
-      if (revealP > 0.02 && revealP < 0.98) {
-        const edgeX = cOffX + cw * clipFrac;
-        const edgeA = Math.sin(revealP * Math.PI) * 0.50;
-        const eg = cg.createLinearGradient(edgeX - 24, 0, edgeX + 12, 0);
-        eg.addColorStop(0, 'rgba(255, 244, 214, 0)');
-        eg.addColorStop(0.72, `rgba(255, 244, 214, ${edgeA.toFixed(3)})`);
-        eg.addColorStop(1, 'rgba(255, 244, 214, 0)');
-        cg.fillStyle = eg;
-        cg.fillRect(edgeX - 24, 0, 36, BH);
-      }
-
-      // Soft warm patina dust overlay across bottom edge to weld couple seamlessly into plate
-      cg.save();
-      cg.globalCompositeOperation = 'soft-light';
-      cg.globalAlpha = 0.24;
-      const patG = cg.createLinearGradient(0, 0, BW, 0);
-      patG.addColorStop(0.0, 'rgba(130, 170, 172, 0.35)');
-      patG.addColorStop(0.6, 'rgba(200, 192, 176, 0.15)');
-      patG.addColorStop(1.0, 'rgba(16, 18, 20, 0.55)');
-      cg.fillStyle = patG;
-      cg.fillRect(0, 0, BW, BH);
-      cg.restore();
-    }
-
-    // Subtle left worn bright deckled edge rim highlight
-    const rimG = cg.createLinearGradient(0, 0, BW * 0.045, 0);
-    rimG.addColorStop(0, 'rgba(235, 224, 204, 0.42)');
-    rimG.addColorStop(1, 'rgba(235, 224, 204, 0)');
-    cg.fillStyle = rimG;
-    cg.fillRect(0, 0, BW * 0.045, BH);
-
-    cg.restore();
-
-    // Compute exact OpenCV-tracked stage quad bounds
-    const leftX = w * evalPchip(BOARD_T, BOARD_LEFT, sec) + Number(fL.x || 0) * w;
-    const rightX = w * evalPchip(BOARD_T, BOARD_RIGHT, sec) + Number(fL.x || 0) * w;
-    const topL = h * evalPchip(BOARD_T, BOARD_TOP_L, sec) + Number(fL.y || 0) * h;
-    const topR = h * evalPchip(BOARD_T, BOARD_TOP_R, sec) + Number(fL.y || 0) * h;
-    const botY = h * evalPchip(BOARD_T, BOARD_BOT, sec) + Number(fL.y || 0) * h;
-    const boardW = Math.max(40, rightX - leftX) * Number(fL.scale ?? 1);
-
-    // Curved cast drop shadow left-ward & slightly beneath the curved board (zero flat top corner!)
-    const slices = 28;
-    const bowAmt = 0.026 * boardCurve; // inward bow dip across center!
-    const buildCurvePath = (ox, oy) => {
-      ctx.beginPath();
-      for (let i = 0; i <= slices; i++) {
-        const u = i / slices;
-        const curve = 4 * u * (1 - u);
-        const px = leftX + u * boardW + ox;
-        const py = mix(topL, topR, u) + h * bowAmt * curve + oy;
-        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-      }
-      for (let i = slices; i >= 0; i--) {
-        const u = i / slices;
-        const curve = 4 * u * (1 - u);
-        const px = leftX + u * boardW + ox;
-        const py = botY - h * bowAmt * 0.35 * curve + oy;
-        ctx.lineTo(px, py);
-      }
-      ctx.closePath();
-    };
     ctx.save();
     ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
     ctx.shadowBlur = h * 0.055;
     ctx.shadowOffsetX = -w * 0.018;
-    ctx.shadowOffsetY = h * 0.014;
-    ctx.fillStyle = 'rgba(18, 16, 14, 0.65)';
-    buildCurvePath(w * 0.010, h * 0.012);
-    ctx.fill();
-    ctx.restore();
-
-    // Render with 28 vertical slices combining 3D yaw perspective tilt + INWARD cylindrical bow curve!
-    const srcW = BW / slices;
-    const dstW = boardW / slices;
-    for (let i = 0; i < slices; i++) {
-      const u = (i + 0.5) / slices;           // 0..1 across board
-      const curve = 4 * u * (1 - u);          // 0 at left/right edges, 1 at center!
-      const yTop = mix(topL, topR, u) + h * bowAmt * curve;
-      const yBot = botY - h * bowAmt * 0.35 * curve;
-      const colH = Math.max(8, yBot - yTop);
-      const dx = leftX + i * dstW;
-      ctx.drawImage(
-        comp,
-        i * srcW, 0, srcW + 0.7, BH,
-        dx - 0.5, yTop, dstW + 1.0, colH
-      );
+    ctx.shadowOffsetY = h * 0.022;
+    if (ready(frameImg) && !fL.hidden) {
+      ctx.filter = 'brightness(1.14) contrast(1.08)';
+      ctx.drawImage(frameImg, -fw * 0.5, -fh * 0.5, fw, fh);
+      ctx.filter = 'none';
+    } else {
+      ctx.fillStyle = '#14181a';
+      ctx.fillRect(-fw * 0.5, -fh * 0.5, fw, fh);
     }
-
-    // Subtle specular lighting roll clipped EXACTLY to the curved board silhouette (zero box edges!)
-    ctx.save();
-    buildCurvePath(0, 0);
-    ctx.clip();
-    const sheen = ctx.createLinearGradient(leftX, 0, leftX + boardW, 0);
-    sheen.addColorStop(0.0, 'rgba(255, 240, 200, 0.08)');
-    sheen.addColorStop(0.45, 'rgba(0, 0, 0, 0.08)');
-    sheen.addColorStop(0.85, 'rgba(255, 226, 175, 0.06)');
-    sheen.addColorStop(1.0, 'rgba(0, 0, 0, 0.16)');
-    ctx.globalCompositeOperation = 'soft-light';
-    ctx.fillStyle = sheen;
-    ctx.fillRect(leftX, Math.min(topL, topR), boardW, botY - Math.min(topL, topR));
     ctx.restore();
 
     if (capture && !fL.hidden) {
-      const midY = (Math.min(topL, topR) + botY) * 0.5;
-      capture({ id: 'vintage-frame', label: 'Curved Archive Board', x: leftX + boardW * 0.42, y: midY, width: Math.min(w, boardW * 0.85), height: botY - Math.min(topL, topR), visible: true, image: frameImg });
+      capture({ id: 'vintage-frame', label: 'Distressed Archive Frame', x: cx, y: cy, width: fw, height: fh, rotation: angle, visible: true, image: frameImg });
     }
-    if (capture && !cL.hidden && ready(coupleImg)) {
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'soft-light';
+    const plateGrad = ctx.createRadialGradient(-fw * 0.06, -fh * 0.06, fw * 0.08, 0, 0, fw * 0.48);
+    plateGrad.addColorStop(0, 'rgba(130, 185, 190, 0.42)');
+    plateGrad.addColorStop(1, 'rgba(20, 26, 28, 0.16)');
+    ctx.fillStyle = plateGrad;
+    ctx.fillRect(-fw * 0.42, -fh * 0.44, fw * 0.84, fh * 0.88);
+    ctx.restore();
+
+    if (sec < 9.3) {
+      const pinA = 1 - smoother(span(sec, 8.65, 9.25));
+      const pg = ctx.createRadialGradient(fw * 0.28, -fh * 0.28, 1, fw * 0.28, -fh * 0.28, fw * 0.045);
+      pg.addColorStop(0, `rgba(218, 148, 92, ${(0.72 * pinA).toFixed(3)})`);
+      pg.addColorStop(0.55, `rgba(142, 68, 38, ${(0.42 * pinA).toFixed(3)})`);
+      pg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = pg;
+      ctx.beginPath();
+      ctx.arc(fw * 0.28, -fh * 0.28, fw * 0.045, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (ready(coupleImg) && !cL.hidden) {
       const revealP = smoother(span(sec, 8.35, 9.05));
-      const cCenterX = leftX + boardW * mix(0.42, 0.49, revealP);
-      capture({ id: 'couple-portrait', label: revealP > 0.3 ? 'Lavinia & Tom Thumb' : 'Lavinia Warren Portrait', x: cCenterX, y: (topL + botY) * 0.52, width: boardW * mix(0.28, 0.48, revealP), height: (botY - topL) * 0.90, visible: true, image: coupleImg });
+      const clipFrac = mix(0.57, 1.00, revealP);
+
+      const ch = fh * 0.98 * cScale * Number(cL.scale ?? 1);
+      const cw = ch * (coupleImg.naturalWidth / Math.max(1, coupleImg.naturalHeight));
+      const cOffX = -cw * 0.50 + Number(cL.x || 0) * w;
+      const cOffY = -fh * 0.46 + Number(cL.y || 0) * h;
+      const revealEdgeX = cOffX + cw * clipFrac;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(-fw * 0.48, -fh * 0.48, Math.max(0, revealEdgeX - (-fw * 0.48)), fh * 0.98);
+      ctx.clip();
+      ctx.filter = 'contrast(1.14) brightness(1.12) sepia(0.06)';
+      ctx.drawImage(coupleImg, cOffX, cOffY, cw, ch);
+      ctx.filter = 'none';
+      ctx.restore();
+
+      if (revealP > 0.02 && revealP < 0.98) {
+        const edgeA = Math.sin(revealP * Math.PI) * 0.45;
+        const eg = ctx.createLinearGradient(revealEdgeX - fw * 0.035, 0, revealEdgeX + fw * 0.015, 0);
+        eg.addColorStop(0, 'rgba(255, 240, 200, 0)');
+        eg.addColorStop(0.75, `rgba(255, 240, 200, ${edgeA.toFixed(3)})`);
+        eg.addColorStop(1, 'rgba(255, 240, 200, 0)');
+        ctx.fillStyle = eg;
+        ctx.fillRect(revealEdgeX - fw * 0.035, -fh * 0.46, fw * 0.050, fh * 0.92);
+      }
+
+      if (capture) {
+        capture({ id: 'couple-portrait', label: revealP > 0.3 ? 'Lavinia & Tom Thumb' : 'Lavinia Warren Portrait', x: cx + Number(cL.x || 0) * w, y: cy + Number(cL.y || 0) * h, width: cw * clipFrac, height: ch * 0.92, rotation: angle, visible: true, image: coupleImg });
+      }
     }
+
+    ctx.restore();
   }
 
   function drawEmbers(ctx, w, h, sec, intensity, capture) {
@@ -685,9 +603,9 @@
 
       ctx.save();
       const bgDefocus = revealOn ? smoother(span(sec, 4.4, 6.8)) * 2.8 : 0;
-      const brightBoost = mix(0.92, 1.12, smoother(span(sec, 1.8, 6.0)));
+      const brightBoost = mix(0.99, 1.24, smoother(span(sec, 1.8, 6.0)));
       if (typeof ctx.filter === 'string') {
-        ctx.filter = `blur(${bgDefocus.toFixed(1)}px) brightness(${brightBoost.toFixed(2)}) contrast(1.16) saturate(1.02)`;
+        ctx.filter = `blur(${bgDefocus.toFixed(1)}px) brightness(${brightBoost.toFixed(2)}) contrast(1.06) saturate(1.02)`;
       }
       ctx.drawImage(tentImg, dx, dy, dw, dh);
       if (typeof ctx.filter === 'string') ctx.filter = 'none';
@@ -702,13 +620,13 @@
     if (hazeAmt > 0.02) {
       const pullP = smoother(clamp(sec / 4.2));
       const lv = ctx.createLinearGradient(0, 0, w * 0.62, h * 0.55);
-      lv.addColorStop(0, `rgba(18, 14, 28, ${(0.56 * (1 - pullP * 0.78) * hazeAmt).toFixed(3)})`);
+      lv.addColorStop(0, `rgba(18, 14, 28, ${(0.70 * (1 - pullP * 0.78) * hazeAmt).toFixed(3)})`);
       lv.addColorStop(1, 'rgba(26, 20, 32, 0)');
       ctx.fillStyle = lv;
       ctx.fillRect(0, 0, w, h);
       // Warm golden ground spotlight glowing down the fairground aisle between opening silhouettes
       if (sec < 3.4) {
-        const aisleA = (1 - smoother(span(sec, 2.2, 3.4))) * 0.28 * hazeAmt;
+        const aisleA = (1 - smoother(span(sec, 2.2, 3.4))) * 0.36 * hazeAmt;
         const ag = ctx.createRadialGradient(w * 0.52, h * 0.86, w * 0.02, w * 0.52, h * 0.78, w * 0.32);
         ag.addColorStop(0, `rgba(255, 224, 152, ${aisleA.toFixed(3)})`);
         ag.addColorStop(0.55, `rgba(232, 168, 92, ${(aisleA * 0.45).toFixed(3)})`);
@@ -717,7 +635,7 @@
       }
 
       const sg = ctx.createRadialGradient(w * 0.68, h * 0.16, w * 0.04, w * 0.58, h * 0.24, w * 0.72);
-      sg.addColorStop(0, `rgba(255, 242, 196, ${(mix(0.32, 0.50, pullP) * hazeAmt).toFixed(3)})`);
+      sg.addColorStop(0, `rgba(255, 242, 196, ${(mix(0.40, 0.50, pullP) * hazeAmt).toFixed(3)})`);
       sg.addColorStop(0.5, `rgba(232, 208, 152, ${(mix(0.06, 0.16, pullP) * hazeAmt).toFixed(3)})`);
       sg.addColorStop(1, 'rgba(220, 180, 120, 0)');
       ctx.save();
@@ -747,7 +665,7 @@
       const ex = evalPchip(E_T, E_X, sec);
       const ey = evalPchip(E_T, E_Y, sec);
       const eh = evalPchip(E_T, E_H, sec);
-      drawByCrown(ctx, w, h, imgE, ex, ey, eh, 0.02, 1.4 * blurScale, silBri(0.68), layers['solo-grey'], capture, 'solo-grey', 'Distant Grey Bowler');
+      drawByCrown(ctx, w, h, imgE, ex, ey, eh, 0.02, 1.4 * blurScale, silBri(0.86), layers['solo-grey'], capture, 'solo-grey', 'Distant Grey Bowler');
     }
 
     // Opening Pair B (right wide-brim grey-hair bowler — Image 3 right!)
@@ -755,7 +673,7 @@
       const bx = 0.50 + (evalPchip(B_T, B_X, sec) - 0.50) * mix(1, driftMul, 0.35);
       const by = evalPchip(B_T, B_Y, sec);
       const bh = evalPchip(B_T, B_H, sec);
-      drawByCrown(ctx, w, h, imgB, bx, by, bh, 0.009, 3.2 * blurScale, silBri(0.46), layers['open-right'], capture, 'open-right', 'Opening Right Bowler');
+      drawByCrown(ctx, w, h, imgB, bx, by, bh, 0.009, 3.2 * blurScale, silBri(0.69), layers['open-right'], capture, 'open-right', 'Opening Right Bowler');
     }
 
     // Opening Pair A (left tan-jacket rounded bowler — Image 3 left OR full-body Image 7 left!)
@@ -763,7 +681,7 @@
       const ax = 0.50 + (evalPchip(A_T, A_X, sec) - 0.50) * mix(1, driftMul, 0.35);
       const ay = evalPchip(A_T, A_Y, sec);
       const ah = evalPchip(A_T, A_H, sec) * (useFullLeft ? 2.25 : 1.0);
-      drawByCrown(ctx, w, h, imgA, ax, ay, ah, useFullLeft ? 0.012 : 0.020, 2.2 * blurScale, silBri(0.56), layers['open-left'], capture, 'open-left', 'Opening Left Bowler');
+      drawByCrown(ctx, w, h, imgA, ax, ay, ah, useFullLeft ? 0.012 : 0.020, 2.2 * blurScale, silBri(0.79), layers['open-left'], capture, 'open-left', 'Opening Left Bowler');
     }
 
     // Concurrent LEFT entrance D (curly-hair dark overcoat from Image 6 right!)
@@ -771,7 +689,7 @@
       const dx = evalPchip(D_T, D_X, sec);
       const dy = evalPchip(D_T, D_Y, sec);
       const dh = evalPchip(D_T, D_H, sec);
-      drawByCrown(ctx, w, h, imgD, dx, dy, dh, 0.012, 3.6 * blurScale, silBri(0.40), layers['sweep-left'], capture, 'sweep-left', 'Left Entrance Bowler');
+      drawByCrown(ctx, w, h, imgD, dx, dy, dh, 0.012, 3.6 * blurScale, silBri(0.61), layers['sweep-left'], capture, 'sweep-left', 'Left Entrance Bowler');
     }
 
     // BIG RIGHT sweeping foreground bowler C (enters RIGHT at +1.35s — Image 4 & Image 5 red arrow RIGHT!)
@@ -779,12 +697,12 @@
       const cxp = evalPchip(C_T, C_X, sec);
       const cyp = evalPchip(C_T, C_Y, sec);
       const chp = evalPchip(C_T, C_H, sec);
-      drawByCrown(ctx, w, h, imgC, cxp, cyp, chp, 0.012, 4.2 * blurScale, silBri(0.36), layers['sweep-right'], capture, 'sweep-right', 'Right Sweep Bowler');
+      drawByCrown(ctx, w, h, imgC, cxp, cyp, chp, 0.012, 4.2 * blurScale, silBri(0.59), layers['sweep-right'], capture, 'sweep-right', 'Right Sweep Bowler');
     }
 
     // 4. Curved Inward-Bowed Distressed Archive Board + Lavinia Warren -> L->R Tom Thumb reveal!
     if (revealOn) {
-      drawCurvedBoard(ctx, w, h, sec, frameImg, coupleImg, cScale, boardCurve, layers, capture);
+      drawCoupleRevealCard(ctx, w, h, sec, frameImg, coupleImg, cScale, layers, capture);
     }
 
     // 5. Far-right bowler F entering at +2.55s -> becomes Hero Observer beside Lavinia's board!
@@ -793,7 +711,7 @@
       const fyp = evalPchip(F_T, F_Y, sec);
       const fhp = evalPchip(F_T, F_H, sec);
       const fBlur = mix(1.6, 2.2, smoother(span(sec, 3.6, 8.0))) * blurScale;
-      drawByCrown(ctx, w, h, imgF, fxp, fyp, fhp, 0.012, fBlur, silBri(0.74), layers['hero-observer'], capture, 'hero-observer', 'Hero Observer Bowler');
+      drawByCrown(ctx, w, h, imgF, fxp, fyp, fhp, 0.012, fBlur, silBri(0.88), layers['hero-observer'], capture, 'hero-observer', 'Hero Observer Bowler');
     }
 
     // Subtle grounding vignette
