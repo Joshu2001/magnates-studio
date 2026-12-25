@@ -35,98 +35,31 @@
       + (s3 - s2) * h[idx] * m[idx + 1];
   }
 
-  // Exact OpenCV homography measured from "The Freak Show Billionaire" (31:51.90 -> 32:03.30):
-  // Seq 1 (0.00-5.40s): ONE continuous wide fairground pulling back from red big-top -> blue/white tents!
-  // Seq 2 (4.45-8.35s): Distressed weathered frame + Lavinia Warren slides in R -> L while crowd exits left!
-  // Seq 3 (8.35-11.40s): Crisp L -> R wipe reveals General Tom Thumb arm-in-arm beside Lavinia + slow push-in!
-  const TENT_T  = [0.00, 0.30, 1.30, 2.00, 2.60, 3.60, 4.50, 5.80, 7.60, 11.40];
-  const TENT_SC = [1.76, 1.72, 1.50, 1.28, 1.12, 1.03, 1.01, 1.00, 1.00, 1.00];
-  const TENT_AX = [0.04, 0.06, 0.14, 0.32, 0.56, 0.80, 0.90, 0.98, 1.00, 1.00];
-  const TENT_AY = [0.26, 0.28, 0.36, 0.42, 0.46, 0.48, 0.50, 0.50, 0.50, 0.50];
+  // SINGLE UNIFIED 3D PINHOLE CAMERA RIG (matched to "The Freak Show Billionaire" 31:51.90 -> 32:03.30):
+  // Every spectator stands PHYSICALLY STILL at (wx, wz) on the fairground while ONE camera pulls back & pans right!
+  // Zero disconnected sideways sliding — true simultaneous 3D parallax!
+  const CAM_T = [0.00, 0.30, 1.30, 2.00, 2.60, 3.60, 4.50, 5.60, 6.80, 11.40];
+  const CAM_Z = [0.00, -0.02, -0.14, -0.34, -0.52, -0.74, -0.88, -1.04, -1.18, -1.24];
+  const CAM_X = [0.00, 0.01, 0.05, 0.12, 0.18, 0.25, 0.31, 0.44, 0.62, 0.66];
+  const FOCAL = 0.90;
 
-  // 6 INDEPENDENT standalone spectator tracks (refined from v2 quadrant audit!)
-  const SOLO_TRACKS = [
-    {
-      id: 'solo-grey',
-      label: 'Distant Bowler (Grey Hair)',
-      field: 'tcpSoloGrey',
-      file: 'solo-grey.webp',
-      t:    [0.00, 1.30, 2.00, 2.60, 3.60, 4.50, 5.80, 7.40],
-      x:    [1.36, 1.20, 0.98, 0.78, 0.56, 0.45, 0.14, -0.35],
-      h:    [0.44, 0.44, 0.46, 0.48, 0.47, 0.45, 0.44, 0.44],
-      by:   [1.04, 1.04, 1.04, 1.04, 1.04, 1.04, 1.04, 1.04],
-      blur: [1.2,  1.2,  1.2,  1.2,  1.1,  1.1,  1.8,  2.4],
-      bri:  0.88,
-      depthMul: 0.72
-    },
-    {
-      id: 'solo-pale',
-      label: 'Right Silhouette (Pale Coat)',
-      field: 'tcpSoloPale',
-      file: 'solo-pale.webp',
-      t:    [0.00, 1.30, 2.00, 2.60, 3.60, 4.50, 5.80, 7.00],
-      x:    [1.60, 1.44, 1.26, 1.12, 0.96, 0.88, 0.58, -0.30],
-      h:    [0.50, 0.50, 0.50, 0.50, 0.49, 0.48, 0.48, 0.48],
-      by:   [1.05, 1.05, 1.05, 1.05, 1.05, 1.05, 1.05, 1.05],
-      blur: [2.4,  2.4,  2.4,  2.6,  2.6,  2.6,  3.2,  3.8],
-      bri:  0.86,
-      depthMul: 0.80
-    },
-    {
-      id: 'solo-dark',
-      label: 'Midground Bowler (Dark Coat)',
-      field: 'tcpSoloDark',
-      file: 'solo-dark.webp',
-      t:    [0.00, 0.30, 1.30, 2.00, 2.60, 3.60, 4.50, 5.80, 7.20],
-      x:    [0.92, 0.89, 0.76, 0.62, 0.42, 0.28, 0.14, -0.18, -0.45],
-      h:    [0.58, 0.58, 0.58, 0.55, 0.56, 0.54, 0.52, 0.52, 0.52],
-      by:   [1.05, 1.05, 1.05, 1.05, 1.06, 1.06, 1.06, 1.06, 1.06],
-      blur: [3.6,  3.6,  3.2,  2.8,  2.4,  2.2,  2.2,  3.0,  3.4],
-      bri:  0.80,
-      depthMul: 0.95
-    },
-    {
-      id: 'solo-brown',
-      label: 'Hero Closing Bowler (Brown Coat)',
-      field: 'tcpSoloBrown',
-      file: 'solo-brown.webp',
-      t:    [0.00, 1.30, 2.00, 2.60, 3.60, 4.50, 5.40, 6.30, 7.80, 9.20],
-      x:    [1.62, 1.46, 1.24, 1.00, 0.78, 0.66, 0.28, 0.10, -0.06, -0.34],
-      h:    [0.66, 0.66, 0.66, 0.66, 0.64, 0.64, 0.74, 0.78, 0.80, 0.80],
-      by:   [1.07, 1.07, 1.07, 1.07, 1.07, 1.07, 1.08, 1.08, 1.08, 1.08],
-      blur: [1.8,  1.8,  1.8,  1.6,  1.4,  1.4,  2.2,  3.4,  4.0,  4.4],
-      bri:  0.82,
-      depthMul: 1.02
-    },
-    {
-      id: 'solo-scarf',
-      label: 'Opening Left Bowler (Scarf)',
-      field: 'tcpSoloScarf',
-      file: 'solo-scarf.webp',
-      t:    [0.00, 0.30, 1.30, 2.00, 2.60, 3.60, 4.50, 5.40],
-      x:    [0.29, 0.28, 0.27, 0.23, 0.06, -0.18, -0.34, -0.46],
-      h:    [0.60, 0.59, 0.59, 0.58, 0.66, 0.68, 0.68, 0.68],
-      by:   [1.06, 1.06, 1.06, 1.06, 1.07, 1.08, 1.08, 1.08],
-      blur: [2.8,  2.8,  2.8,  3.2,  4.8,  5.6,  5.6,  5.6],
-      bri:  0.82,
-      depthMul: 1.06
-    },
-    {
-      id: 'solo-tan',
-      label: 'Foreground Bokeh Wipe (Tan Coat)',
-      field: 'tcpSoloTan',
-      file: 'solo-tan.webp',
-      t:    [0.00, 1.30, 2.00, 2.60, 3.60, 4.50, 5.40, 6.40],
-      x:    [1.42, 1.24, 0.86, 0.56, 0.39, 0.16, -0.16, -0.45],
-      h:    [0.78, 0.78, 0.80, 0.74, 0.60, 0.56, 0.54, 0.54],
-      by:   [1.09, 1.09, 1.10, 1.08, 1.07, 1.07, 1.07, 1.07],
-      blur: [7.0,  7.0,  6.6,  5.2,  4.2,  3.8,  3.8,  4.2],
-      bri:  0.74,
-      depthMul: 1.18
-    }
+  // Tent background rides the SAME smooth camera pullback & rightward pan!
+  const TENT_T  = [0.00, 0.30, 1.30, 2.00, 2.60, 3.60, 4.50, 5.80, 7.60, 11.40];
+  const TENT_SC = [1.72, 1.68, 1.48, 1.28, 1.12, 1.03, 1.01, 1.00, 1.00, 1.00];
+  const TENT_AX = [0.05, 0.06, 0.14, 0.32, 0.56, 0.80, 0.90, 0.98, 1.00, 1.00];
+  const TENT_AY = [0.28, 0.30, 0.36, 0.42, 0.46, 0.48, 0.50, 0.50, 0.50, 0.50];
+
+  // Physical world-space spectators (sorted back-to-front by wz — ALL move simultaneously via project()!)
+  const WORLD_CROWD = [
+    { id: 'solo-grey',      label: 'Distant Bowler (Grey Hair)',       field: 'tcpSoloGrey',     file: 'solo-grey.webp',     wx:  0.80, wz: 1.98, baseH: 0.41, refZ: 2.72, by: 1.04, blur: 1.1, bri: 0.66 },
+    { id: 'solo-tan',       label: 'Mid-Left Bowler (Shadowed)',       field: 'tcpSoloTan',      file: 'solo-tan.webp',      wx:  0.04, wz: 1.66, baseH: 0.42, refZ: 2.40, by: 1.05, blur: 2.4, bri: 0.54 },
+    { id: 'solo-scarf',     label: 'Opening Left Bowler (Scarf)',      field: 'tcpSoloScarf',    file: 'solo-scarf.webp',    wx: -0.44, wz: 1.50, baseH: 0.44, refZ: 2.24, by: 1.06, blur: 2.8, bri: 0.56 },
+    { id: 'solo-brown',     label: 'Right Foreground Bowler',          field: 'tcpSoloBrown',    file: 'solo-brown.webp',    wx:  1.16, wz: 1.16, baseH: 0.55, refZ: 1.90, by: 1.08, blur: 2.5, bri: 0.50 },
+    { id: 'fg-center-man',  label: 'Hero Center Bowler (Red Arrow R)', field: 'tcpFgCenterMan',  file: 'fg-center-man.webp', wx:  0.34, wz: 1.08, baseH: 0.59, refZ: 1.82, by: 1.10, blur: 3.4, bri: 0.46 },
+    { id: 'fg-left-man',    label: 'Hero Left Silhouette (Red Arrow L)',field:'tcpFgLeftMan',    file: 'fg-left-man.webp',   wx: -0.60, wz: 1.04, baseH: 0.59, refZ: 1.78, by: 1.10, blur: 4.4, bri: 0.40 }
   ];
 
-  // Exact tracked frame slide-in & hero settle (refined from v3 50/50 quadrant audit!)
+  // Tracked distressed archival frame slide-in & hero settle (31:56.05 -> 32:03.30)
   const CARD_T  = [4.35, 4.90, 5.65, 6.30, 7.60, 8.65, 9.40, 10.30, 11.40];
   const CARD_CX = [1.56, 1.22, 0.96, 0.78, 0.64, 0.56, 0.52, 0.50, 0.49];
   const CARD_CY = [0.56, 0.56, 0.56, 0.56, 0.56, 0.55, 0.54, 0.54, 0.53];
@@ -140,7 +73,8 @@
   ];
 
   const BACKDROP_PRESETS = [
-    'Wide Fairground (Continuous)',
+    'Moody Backlit Fairground',
+    'Wide Fairground (Bright)',
     'Red Big-Top Close'
   ];
 
@@ -150,22 +84,23 @@
   const fields = [
     ['tcpBackdrop', 'Backdrop scene', BACKDROP_PRESETS],
     ['tcpMotion', 'Sequence motion', MOTION_PRESETS],
-    range('tcpParallax', '2.5D parallax depth', 0.2, 2.0, 1.0, 0.05),
+    range('tcpParallax', '3D camera pullback strength', 0.3, 1.8, 1.0, 0.05),
     range('tcpBlurScale', 'Depth bokeh blur', 0, 2.0, 1.0, 0.05),
+    range('tcpSilhouette', 'Silhouette darkness', 0.5, 1.6, 1.0, 0.05),
     ['tcpRevealOn', 'Couple reveal finale', ['On', 'Off']],
     range('tcpCoupleScale', 'Couple portrait size', 0.75, 1.30, 1.0, 0.02),
-    range('tcpHaze', 'Sunlit haze & bloom', 0, 1.6, 1.0, 0.05),
+    range('tcpHaze', 'Atmospheric dusk haze', 0, 1.6, 1.0, 0.05),
     range('tcpEmbers', 'Floating dust & embers', 0, 1.6, 0.95, 0.05),
     range('tcpGrain', '35mm film grain', 0, 1.5, 0.85, 0.05),
     photo('tcpTentBg', 'Replace circus tent backdrop'),
-    photo('tcpVintageFrame', 'Replace distressed frame'),
-    photo('tcpCoupleCutout', 'Replace couple cutout'),
+    photo('tcpFgLeftMan', 'Replace left hero silhouette'),
+    photo('tcpFgCenterMan', 'Replace center hero bowler'),
     photo('tcpSoloScarf', 'Replace opening left bowler'),
-    photo('tcpSoloDark', 'Replace midground dark bowler'),
-    photo('tcpSoloTan', 'Replace bokeh wipe bowler'),
+    photo('tcpSoloTan', 'Replace mid-left bowler'),
     photo('tcpSoloGrey', 'Replace distant grey bowler'),
-    photo('tcpSoloBrown', 'Replace closing hero bowler'),
-    photo('tcpSoloPale', 'Replace right silhouette')
+    photo('tcpSoloBrown', 'Replace right bowler'),
+    photo('tcpVintageFrame', 'Replace distressed frame'),
+    photo('tcpCoupleCutout', 'Replace couple cutout')
   ];
 
   function mulberry32(seed) {
@@ -212,12 +147,12 @@
     const by = h * bottomYFrac + ldy;
     const dx = cx - dw * 0.5;
     const dy = by - dh;
-    if (dx + dw < -w * 0.14 || dx > w * 1.14) return;
+    if (dx + dw < -w * 0.16 || dx > w * 1.16) return;
 
     const canFilter = typeof ctx.filter === 'string';
     ctx.save();
-    if (canFilter && (blurPx > 0.1 || bri !== 1.0)) {
-      ctx.filter = `blur(${blurPx.toFixed(1)}px) brightness(${bri.toFixed(2)}) contrast(1.06)`;
+    if (canFilter) {
+      ctx.filter = `blur(${blurPx.toFixed(1)}px) brightness(${bri.toFixed(2)}) contrast(1.14) saturate(0.76)`;
     }
     ctx.drawImage(img, dx, dy, dw, dh);
     if (canFilter) ctx.filter = 'none';
@@ -228,7 +163,6 @@
     }
   }
 
-  // Draw weathered distressed dark slate frame + Lavinia Warren (stage 1) -> L-to-R wipe reveals General Tom Thumb (stage 2)!
   function drawCoupleRevealCard(ctx, w, h, sec, frameImg, coupleImg, cScale, layers, capture) {
     if (sec < 4.35 || (!ready(frameImg) && !ready(coupleImg))) return;
     const fL = layers['vintage-frame'] || {};
@@ -239,7 +173,6 @@
     const cy = h * evalPchip(CARD_T, CARD_CY, sec) + Number(fL.y || 0) * h;
     const sc = evalPchip(CARD_T, CARD_SC, sec) * Number(fL.scale ?? 1);
 
-    // Match ref_3156_lavinia.jpg & ref_3156_couple_hold.jpg frame size (~0.88w x 0.86h with slight -1.2 deg angle)
     const fw = w * 0.90 * sc;
     const fh = h * 0.86 * sc;
     const angle = -0.020 * (1 - smoother(span(sec, 8.6, 11.4)) * 0.5);
@@ -248,7 +181,6 @@
     ctx.translate(cx, cy);
     ctx.rotate(angle);
 
-    // Grounded deep shadow behind sliding weathered frame
     ctx.save();
     ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
     ctx.shadowBlur = h * 0.055;
@@ -268,7 +200,6 @@
       capture({ id: 'vintage-frame', label: 'Distressed Archive Frame', x: cx, y: cy, width: fw, height: fh, rotation: angle, visible: true, image: frameImg });
     }
 
-    // Subtle cool cyan-teal archival tint matching the inner weathered plate in ref_3156_lavinia.jpg
     ctx.save();
     ctx.globalCompositeOperation = 'soft-light';
     const plateGrad = ctx.createRadialGradient(-fw * 0.06, -fh * 0.06, fw * 0.08, 0, 0, fw * 0.48);
@@ -278,7 +209,6 @@
     ctx.fillRect(-fw * 0.42, -fh * 0.44, fw * 0.84, fh * 0.88);
     ctx.restore();
 
-    // Subtle warm brass pin/seal highlight (upper right, matches ref_3156_lavinia.jpg!)
     if (sec < 9.3) {
       const pinA = 1 - smoother(span(sec, 8.65, 9.25));
       const pg = ctx.createRadialGradient(fw * 0.28, -fh * 0.28, 1, fw * 0.28, -fh * 0.28, fw * 0.045);
@@ -291,9 +221,6 @@
       ctx.fill();
     }
 
-    // Couple portrait inside the distressed frame:
-    //  Stage 1 (4.35s - 8.35s): clip to left 0.57 width -> Lavinia Warren ALONE!
-    //  Stage 2 (8.35s - 9.05s): crisp L -> R vertical wipe (0.57 -> 1.00) -> General Tom Thumb revealed!
     if (ready(coupleImg) && !cL.hidden) {
       const revealP = smoother(span(sec, 8.35, 9.05));
       const clipFrac = mix(0.57, 1.00, revealP);
@@ -305,7 +232,6 @@
       const revealEdgeX = cOffX + cw * clipFrac;
 
       ctx.save();
-      // Clip cleanly to the weathered inner frame + animated L->R Tom Thumb reveal edge!
       ctx.beginPath();
       ctx.rect(-fw * 0.48, -fh * 0.48, Math.max(0, revealEdgeX - (-fw * 0.48)), fh * 0.98);
       ctx.clip();
@@ -314,7 +240,6 @@
       ctx.filter = 'none';
       ctx.restore();
 
-      // Subtle atmospheric sheen right along the active L->R wipe edge (matches ref_3156_tom_enter.jpg!)
       if (revealP > 0.02 && revealP < 0.98) {
         const edgeA = Math.sin(revealP * Math.PI) * 0.45;
         const eg = ctx.createLinearGradient(revealEdgeX - fw * 0.035, 0, revealEdgeX + fw * 0.015, 0);
@@ -373,8 +298,9 @@
     const c = rawCfg || {};
     const motion = MOTION_PRESETS.includes(c.tcpMotion) ? c.tcpMotion : MOTION_PRESETS[0];
     const backdrop = BACKDROP_PRESETS.includes(c.tcpBackdrop) ? c.tcpBackdrop : BACKDROP_PRESETS[0];
-    const pDepth = clamp(Number(c.tcpParallax ?? 1.0), 0.2, 2.0);
+    const pDepth = clamp(Number(c.tcpParallax ?? 1.0), 0.3, 1.8);
     const blurScale = clamp(Number(c.tcpBlurScale ?? 1.0), 0, 2.0);
+    const silMul = clamp(Number(c.tcpSilhouette ?? 1.0), 0.5, 1.6);
     const revealOn = c.tcpRevealOn !== 'Off' && motion !== 'Pullback & Bokeh Wipe Only';
     const cScale = clamp(Number(c.tcpCoupleScale ?? 1.0), 0.75, 1.30);
     const hazeAmt = clamp(Number(c.tcpHaze ?? 1.0), 0, 1.6);
@@ -386,7 +312,11 @@
     if (motion === 'Reverse Push-In') effT = 1 - normT;
     const sec = (motion === 'Pullback & Bokeh Wipe Only') ? (effT * 5.4) : (effT * DURATION);
 
-    const defaultBg = backdrop === 'Red Big-Top Close' ? (root + 'tent-bg.webp') : (root + 'tent-wide-bg.webp');
+    const defaultBg = backdrop === 'Red Big-Top Close'
+      ? (root + 'tent-bg.webp')
+      : backdrop === 'Wide Fairground (Bright)'
+        ? (root + 'tent-wide-bg.webp')
+        : (root + 'tent-cinematic-bg.webp');
     const tentImg = loadImage(c.tcpTentBg || defaultBg);
     const frameImg = loadImage(c.tcpVintageFrame || root + 'vintage-frame.webp');
     const coupleImg = loadImage(c.tcpCoupleCutout || root + 'couple-warren-thumb.webp');
@@ -394,10 +324,14 @@
     const capture = typeof c.captureImpactLayer === 'function' ? c.captureImpactLayer : null;
     const layers = c.impactLayers || {};
 
-    ctx.fillStyle = '#0d0906';
+    ctx.fillStyle = '#0e0a09';
     ctx.fillRect(0, 0, w, h);
 
-    // 1. ONE continuous wide circus fairground backdrop
+    // 1. Evaluate unified 3D camera position (camX, camZ)
+    const camZ = evalPchip(CAM_T, CAM_Z, sec) * pDepth;
+    const camX = evalPchip(CAM_T, CAM_X, sec) * pDepth;
+
+    // Far circus fairground backdrop pulling back & panning right with moody twilight-gold haze!
     const tentL = layers['tent-bg'] || {};
     if (ready(tentImg) && !tentL.hidden) {
       let sc = evalPchip(TENT_T, TENT_SC, sec);
@@ -416,10 +350,13 @@
       const dy = (h - dh) * ay + Number(tentL.y || 0) * h;
 
       ctx.save();
-      // Gently defocus tent backdrop once distressed couple card slides into foreground
       const bgDefocus = revealOn ? smoother(span(sec, 5.2, 7.6)) * 4.5 : 0;
-      if (bgDefocus > 0.2 && typeof ctx.filter === 'string') {
-        ctx.filter = `blur(${bgDefocus.toFixed(1)}px) brightness(${mix(1.0, 0.78, bgDefocus / 4.5).toFixed(2)})`;
+      const gradeFilter = backdrop === 'Moody Backlit Fairground'
+        ? `contrast(1.08) saturate(0.92) brightness(${mix(0.86, 0.96, smoother(clamp(sec / 4.0))).toFixed(2)})`
+        : '';
+      if (typeof ctx.filter === 'string' && (bgDefocus > 0.2 || gradeFilter)) {
+        const bf = bgDefocus > 0.2 ? `blur(${bgDefocus.toFixed(1)}px) brightness(${mix(1.0, 0.78, bgDefocus / 4.5).toFixed(2)})` : '';
+        ctx.filter = `${gradeFilter} ${bf}`.trim();
       }
       ctx.drawImage(tentImg, dx, dy, dw, dh);
       if (typeof ctx.filter === 'string') ctx.filter = 'none';
@@ -430,12 +367,18 @@
       }
     }
 
-    // Golden-to-cool sunlit haze bloom
+    // Moody dusty violet-brown shadow veil on upper-left tent + warm sunlit right-horizon glow (Image 4!)
     if (hazeAmt > 0.02) {
-      const pullP = smoother(clamp(sec / 5.4));
-      const sg = ctx.createRadialGradient(w * 0.82, h * 0.28, w * 0.04, w * 0.72, h * 0.34, w * 0.62);
-      sg.addColorStop(0, `rgba(255, 240, 202, ${(mix(0.20, 0.34, pullP) * hazeAmt).toFixed(3)})`);
-      sg.addColorStop(0.5, `rgba(230, 198, 142, ${(mix(0.08, 0.14, pullP) * hazeAmt).toFixed(3)})`);
+      const pullP = smoother(clamp(sec / 4.2));
+      const lv = ctx.createLinearGradient(0, 0, w * 0.65, h * 0.5);
+      lv.addColorStop(0, `rgba(28, 22, 34, ${(0.34 * (1 - pullP * 0.4) * hazeAmt).toFixed(3)})`);
+      lv.addColorStop(1, 'rgba(28, 22, 34, 0)');
+      ctx.fillStyle = lv;
+      ctx.fillRect(0, 0, w, h);
+
+      const sg = ctx.createRadialGradient(w * 0.80, h * 0.26, w * 0.04, w * 0.72, h * 0.34, w * 0.65);
+      sg.addColorStop(0, `rgba(255, 240, 200, ${(mix(0.24, 0.44, pullP) * hazeAmt).toFixed(3)})`);
+      sg.addColorStop(0.5, `rgba(232, 196, 134, ${(mix(0.10, 0.16, pullP) * hazeAmt).toFixed(3)})`);
       sg.addColorStop(1, 'rgba(220, 180, 120, 0)');
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
@@ -444,18 +387,20 @@
       ctx.restore();
     }
 
-    // 2. Render all 6 INDEPENDENT spectators back-to-front at their exact Z-depths!
-    for (let i = 0; i < SOLO_TRACKS.length; i++) {
-      const tr = SOLO_TRACKS[i];
-      if (motion === 'Slow Wide Pullback' && tr.id === 'solo-tan') continue;
-      if (sec > tr.t[tr.t.length - 1]) continue;
-      const img = loadImage(c[tr.field] || (root + tr.file));
-      const rawX = evalPchip(tr.t, tr.x, sec);
-      const x = mix(0.50, rawX, mix(1.0, tr.depthMul, pDepth - 1.0));
-      const hFrac = evalPchip(tr.t, tr.h, sec);
-      const by = evalPchip(tr.t, tr.by, sec);
-      const blurPx = evalPchip(tr.t, tr.blur, sec) * blurScale;
-      drawSpectator(ctx, w, h, img, x, by, hFrac, blurPx, tr.bri, layers[tr.id], capture, tr.id, tr.label);
+    // 2. Render ALL 6 WORLD-SPACE SPECTATORS through ONE unified 3D pinhole projection!
+    //    (Everyone moves simultaneously in physically exact perspective — zero disconnected gliding!)
+    for (let i = 0; i < WORLD_CROWD.length; i++) {
+      const sp = WORLD_CROWD[i];
+      if (motion === 'Slow Wide Pullback' && sp.id === 'fg-left-man') continue;
+      const dz = sp.wz - camZ;
+      if (dz < 0.32) continue;
+      const projScale = sp.refZ / dz;
+      const screenX = 0.50 + (sp.wx - camX) * (FOCAL / dz);
+      const heightFrac = sp.baseH * projScale;
+      const blurPx = sp.blur * Math.min(1.6, Math.max(0.75, projScale)) * blurScale;
+      const bri = clamp(sp.bri / Math.max(0.5, silMul), 0.16, 1.0);
+      const img = loadImage(c[sp.field] || (root + sp.file));
+      drawSpectator(ctx, w, h, img, screenX, sp.by, heightFrac, blurPx, bri, layers[sp.id], capture, sp.id, sp.label);
     }
 
     // 3. Sequences 2 & 3: Distressed Frame + Lavinia Warren -> L-to-R wipe reveals General Tom Thumb!
@@ -463,10 +408,10 @@
       drawCoupleRevealCard(ctx, w, h, sec, frameImg, coupleImg, cScale, layers, capture);
     }
 
-    // Subtle grounding vignette
+    // Grounding dusty vignette
     const vg = ctx.createRadialGradient(w * 0.5, h * 0.44, w * 0.24, w * 0.5, h * 0.50, w * 0.84);
     vg.addColorStop(0, 'rgba(0,0,0,0)');
-    vg.addColorStop(1, 'rgba(12, 8, 5, 0.44)');
+    vg.addColorStop(1, 'rgba(12, 8, 10, 0.46)');
     ctx.fillStyle = vg;
     ctx.fillRect(0, 0, w, h);
 
