@@ -41,28 +41,28 @@
   // (31:51.90 -> 31:55.35, opening_015s_quadrant_track.jpg).
   // =========================================================================
   const TENT_T  = [0.00, 0.30, 0.90, 1.35, 1.80, 2.25, 2.70, 3.15, 3.60, 4.30, 5.30, 6.30, 8.30, 11.40];
-  const TENT_SC = [1.76, 1.72, 1.62, 1.50, 1.38, 1.24, 1.14, 1.08, 1.06, 1.06, 1.08, 1.12, 1.18, 1.24];
-  const TENT_AX = [0.04, 0.05, 0.08, 0.14, 0.24, 0.38, 0.54, 0.66, 0.74, 0.82, 0.92, 0.96, 1.00, 1.00];
-  const TENT_AY = [0.28, 0.29, 0.32, 0.36, 0.40, 0.43, 0.45, 0.45, 0.44, 0.40, 0.32, 0.26, 0.22, 0.20];
+  const TENT_SC = [1.56, 1.54, 1.46, 1.38, 1.28, 1.18, 1.10, 1.06, 1.04, 1.04, 1.08, 1.12, 1.18, 1.24];
+  const TENT_AX = [0.08, 0.09, 0.12, 0.18, 0.28, 0.42, 0.56, 0.68, 0.76, 0.84, 0.92, 0.96, 1.00, 1.00];
+  const TENT_AY = [0.40, 0.40, 0.42, 0.44, 0.46, 0.47, 0.48, 0.48, 0.46, 0.40, 0.32, 0.26, 0.22, 0.20];
 
   // Person A: Opening LEFT tan-jacket rounded bowler (Image 3 left / full-body Image 7 left!)
   // Wide adult shoulders, stays near left-center 0.00s->1.80s, then accelerates off left edge.
   const A_T  = [0.00, 0.30, 0.60, 0.90, 1.20, 1.50, 1.80, 2.10, 2.40, 2.70, 3.00, 3.30, 3.60];
-  const A_X  = [0.28, 0.28, 0.275,0.28, 0.283,0.283,0.275,0.258,0.22, 0.175,0.115,0.05, -0.06];
+  const A_X  = [0.28, 0.28, 0.28, 0.282,0.284,0.284,0.274,0.252,0.215,0.17, 0.11, 0.045,-0.06];
   const A_Y  = [0.43, 0.43, 0.44, 0.45, 0.46, 0.46, 0.47, 0.48, 0.50, 0.52, 0.54, 0.55, 0.56];
-  const A_H  = [0.72, 0.72, 0.70, 0.68, 0.66, 0.65, 0.63, 0.61, 0.59, 0.56, 0.53, 0.51, 0.50];
+  const A_H  = [0.76, 0.75, 0.73, 0.71, 0.69, 0.67, 0.65, 0.63, 0.60, 0.57, 0.54, 0.52, 0.50];
 
   // Person B: Opening RIGHT wide-brim grey-hair dark coat (Image 3 right!)
   // Starts wide & blurred at right edge, glides steadily LEFT behind Person C!
   const B_T  = [0.00, 0.30, 0.60, 0.90, 1.20, 1.50, 1.80, 2.10, 2.40, 2.70, 3.00, 3.30, 3.60];
-  const B_X  = [0.89, 0.87, 0.854,0.83, 0.796,0.754,0.70, 0.64, 0.575,0.517,0.45, 0.39, 0.33];
+  const B_X  = [0.90, 0.88, 0.86, 0.835,0.80, 0.76, 0.705,0.645,0.58, 0.52, 0.455,0.395,0.33];
   const B_Y  = [0.475,0.49, 0.50, 0.51, 0.51, 0.51, 0.52, 0.53, 0.54, 0.56, 0.57, 0.58, 0.59];
   const B_H  = [0.66, 0.65, 0.64, 0.62, 0.60, 0.59, 0.57, 0.55, 0.53, 0.51, 0.49, 0.48, 0.47];
 
   // Person C: BIG dark foreground bowler sweeping IN from RIGHT edge at +1.35s (Image 4 & Image 5 red arrow RIGHT!)
   const C_T  = [1.10, 1.35, 1.50, 1.65, 1.80, 1.95, 2.10, 2.25, 2.40, 2.55, 2.70, 2.85, 3.00, 3.15, 3.30, 3.60, 4.10];
   const C_X  = [1.28, 1.05, 0.98, 0.94, 0.88, 0.825,0.767,0.717,0.658,0.608,0.558,0.50, 0.433,0.367,0.30, 0.19, -0.06];
-  const C_Y  = [0.33, 0.305,0.27, 0.24, 0.27, 0.30, 0.335,0.37, 0.395,0.42, 0.435,0.445,0.455,0.46, 0.46, 0.47, 0.48];
+  const C_Y  = [0.34, 0.31, 0.28, 0.25, 0.275,0.305,0.34, 0.375,0.40, 0.425,0.44, 0.45, 0.46, 0.465,0.465,0.475,0.485];
   const C_H  = [1.78, 1.84, 1.92, 1.98, 1.92, 1.84, 1.76, 1.68, 1.60, 1.54, 1.48, 1.44, 1.42, 1.40, 1.38, 1.36, 1.34];
 
   // Person D: Concurrent LEFT-edge dark foreground bowler (Image 5 red arrow LEFT!)
@@ -79,7 +79,7 @@
 
   // Person F: Far-right sharp bowler entering at +2.70s (becomes Hero Observer beside Lavinia's board!)
   const F_T  = [2.55, 2.85, 3.15, 3.45, 3.60, 4.30, 4.90, 5.30, 5.90, 6.30, 6.90, 7.70, 8.30, 8.70, 9.30, 11.40];
-  const F_X  = [1.14, 0.96, 0.92, 0.90, 0.78, 0.56, 0.37, 0.29, 0.18, 0.13, 0.09, 0.04, 0.01,-0.02,-0.10,-0.28];
+  const F_X  = [1.14, 0.97, 0.93, 0.92, 0.78, 0.56, 0.37, 0.29, 0.18, 0.13, 0.09, 0.04, 0.01,-0.02,-0.10,-0.28];
   const F_Y  = [0.47, 0.465,0.46, 0.45, 0.42, 0.34, 0.28, 0.25, 0.24, 0.23, 0.22, 0.21, 0.20, 0.20, 0.19, 0.18];
   const F_H  = [1.42, 1.44, 1.45, 1.46, 1.50, 1.56, 1.66, 1.72, 1.74, 1.76, 1.78, 1.80, 1.82, 1.82, 1.84, 1.86];
 
@@ -685,9 +685,9 @@
 
       ctx.save();
       const bgDefocus = revealOn ? smoother(span(sec, 4.4, 6.8)) * 2.8 : 0;
-      const brightBoost = mix(0.86, 1.08, smoother(span(sec, 1.8, 6.0)));
+      const brightBoost = mix(0.92, 1.12, smoother(span(sec, 1.8, 6.0)));
       if (typeof ctx.filter === 'string') {
-        ctx.filter = `blur(${bgDefocus.toFixed(1)}px) brightness(${brightBoost.toFixed(2)}) contrast(1.06) saturate(0.92)`;
+        ctx.filter = `blur(${bgDefocus.toFixed(1)}px) brightness(${brightBoost.toFixed(2)}) contrast(1.16) saturate(1.02)`;
       }
       ctx.drawImage(tentImg, dx, dy, dw, dh);
       if (typeof ctx.filter === 'string') ctx.filter = 'none';
@@ -702,13 +702,22 @@
     if (hazeAmt > 0.02) {
       const pullP = smoother(clamp(sec / 4.2));
       const lv = ctx.createLinearGradient(0, 0, w * 0.62, h * 0.55);
-      lv.addColorStop(0, `rgba(26, 20, 32, ${(0.36 * (1 - pullP * 0.72) * hazeAmt).toFixed(3)})`);
+      lv.addColorStop(0, `rgba(18, 14, 28, ${(0.56 * (1 - pullP * 0.78) * hazeAmt).toFixed(3)})`);
       lv.addColorStop(1, 'rgba(26, 20, 32, 0)');
       ctx.fillStyle = lv;
       ctx.fillRect(0, 0, w, h);
+      // Warm golden ground spotlight glowing down the fairground aisle between opening silhouettes
+      if (sec < 3.4) {
+        const aisleA = (1 - smoother(span(sec, 2.2, 3.4))) * 0.28 * hazeAmt;
+        const ag = ctx.createRadialGradient(w * 0.52, h * 0.86, w * 0.02, w * 0.52, h * 0.78, w * 0.32);
+        ag.addColorStop(0, `rgba(255, 224, 152, ${aisleA.toFixed(3)})`);
+        ag.addColorStop(0.55, `rgba(232, 168, 92, ${(aisleA * 0.45).toFixed(3)})`);
+        ag.addColorStop(1, 'rgba(200, 120, 48, 0)');
+        ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = ag; ctx.fillRect(0, 0, w, h); ctx.restore();
+      }
 
       const sg = ctx.createRadialGradient(w * 0.68, h * 0.16, w * 0.04, w * 0.58, h * 0.24, w * 0.72);
-      sg.addColorStop(0, `rgba(255, 246, 212, ${(mix(0.18, 0.42, pullP) * hazeAmt).toFixed(3)})`);
+      sg.addColorStop(0, `rgba(255, 242, 196, ${(mix(0.32, 0.50, pullP) * hazeAmt).toFixed(3)})`);
       sg.addColorStop(0.5, `rgba(232, 208, 152, ${(mix(0.06, 0.16, pullP) * hazeAmt).toFixed(3)})`);
       sg.addColorStop(1, 'rgba(220, 180, 120, 0)');
       ctx.save();
@@ -790,7 +799,7 @@
     // Subtle grounding vignette
     const vg = ctx.createRadialGradient(w * 0.5, h * 0.44, w * 0.28, w * 0.5, h * 0.50, w * 0.88);
     vg.addColorStop(0, 'rgba(0,0,0,0)');
-    vg.addColorStop(1, 'rgba(12, 8, 10, 0.34)');
+    vg.addColorStop(1, 'rgba(10, 6, 12, 0.44)');
     ctx.fillStyle = vg;
     ctx.fillRect(0, 0, w, h);
 
