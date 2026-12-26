@@ -561,7 +561,7 @@
     const defaultBg = backdrop === 'Red Big-Top Close'
       ? (root + 'tent-bg.webp')
       : backdrop === 'Moody Backlit Fairground'
-        ? (root + 'new-fairground-connected.webp')
+        ? (root + 'fairground-refined.webp')
         : (root + 'tent-wide-bg.webp');
     const tentImg = loadImage(c.tcpTentBg || defaultBg);
     const frameImg = loadImage(c.tcpVintageFrame || root + 'vintage-frame.webp');
@@ -596,10 +596,10 @@
       const dy = (h - dh) * ay + Number(tentL.y || 0) * h;
 
       ctx.save();
-      const bgDefocus = 0;
-      const brightBoost = 0.99;
+      const bgDefocus = 0.75 * h / 480;
+      const brightBoost = 1.02;
       if (typeof ctx.filter === 'string') {
-        ctx.filter = `blur(${bgDefocus.toFixed(1)}px) brightness(${brightBoost.toFixed(2)}) contrast(1.06) saturate(1.02)`;
+        ctx.filter = `blur(${bgDefocus.toFixed(1)}px) brightness(${brightBoost.toFixed(2)}) contrast(1.04) saturate(1.03)`;
       }
       ctx.drawImage(tentImg, dx, dy, dw, dh);
       if (typeof ctx.filter === 'string') ctx.filter = 'none';
@@ -614,7 +614,7 @@
     if (hazeAmt > 0.02) {
       const pullP = 0;
       const lv = ctx.createLinearGradient(0, 0, w * 0.62, h * 0.55);
-      lv.addColorStop(0, `rgba(18, 14, 28, ${(0.70 * (1 - pullP * 0.78) * hazeAmt).toFixed(3)})`);
+      lv.addColorStop(0, `rgba(18, 14, 28, ${(0.42 * (1 - pullP * 0.78) * hazeAmt).toFixed(3)})`);
       lv.addColorStop(1, 'rgba(26, 20, 32, 0)');
       ctx.fillStyle = lv;
       ctx.fillRect(0, 0, w, h);
@@ -628,9 +628,9 @@
         ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = ag; ctx.fillRect(0, 0, w, h); ctx.restore();
       }
 
-      const sg = ctx.createRadialGradient(w * 0.68, h * 0.16, w * 0.04, w * 0.58, h * 0.24, w * 0.72);
-      sg.addColorStop(0, `rgba(255, 242, 196, ${(mix(0.40, 0.50, pullP) * hazeAmt).toFixed(3)})`);
-      sg.addColorStop(0.5, `rgba(232, 208, 152, ${(mix(0.06, 0.16, pullP) * hazeAmt).toFixed(3)})`);
+      const sg = ctx.createRadialGradient(w * 0.94, h * 0.43, w * 0.03, w * 0.91, h * 0.42, w * 0.57);
+      sg.addColorStop(0, `rgba(255, 242, 196, ${(mix(0.38, 0.48, pullP) * hazeAmt).toFixed(3)})`);
+      sg.addColorStop(0.5, `rgba(232, 208, 152, ${(mix(0.16, 0.24, pullP) * hazeAmt).toFixed(3)})`);
       sg.addColorStop(1, 'rgba(220, 180, 120, 0)');
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
@@ -641,7 +641,7 @@
 
     // A fresh opening rig: the two listeners move as a single parent group.
     // Both retain independent image replacements and layer adjustments.
-    const left = loadImage(c.tcpOpenLeft || root + 'elegant-listener-taupe.webp');
+    const left = loadImage(c.tcpOpenLeft || root + 'elegant-listener-tall-taupe.webp');
     const right = loadImage(c.tcpOpenRight || root + 'elegant-listener-navy.webp');
     // Opening reference: hat landmarks measured in normalized frame coordinates.
     // The head sizes gently recede together while the gap narrows; the right
@@ -662,14 +662,32 @@
       ctx.save();
       if (typeof ctx.filter === 'string') {
         // Foreground is already closer to the lens than the crowd.
-        ctx.filter = `blur(${(1.8 * blurScale).toFixed(2)}px) brightness(${clamp(0.86 / silMul, 0.48, 1.32).toFixed(2)})`;
+        const isRight = id === 'open-right';
+        const softness = (isRight ? 2.65 : 2.15) * h / 480 * blurScale;
+        const brightness = clamp((isRight ? 0.78 : 0.91) / silMul, 0.48, 1.32);
+        ctx.filter = `blur(${softness.toFixed(2)}px) brightness(${brightness.toFixed(2)}) contrast(1.04)`;
       }
       ctx.drawImage(img, cx - dw / 2, dy, dw, dh);
       ctx.restore();
+      if (id === 'open-right' && hazeAmt > 0.02) {
+        // Cool optical bloom across the lower hat crown and brim, as seen in the reference.
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        ctx.translate(cx, dy + dh * 0.31);
+        ctx.scale(1, 0.23);
+        const radius = dw * 0.40;
+        const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, radius);
+        glow.addColorStop(0, `rgba(147, 177, 207, ${(0.25 * hazeAmt).toFixed(3)})`);
+        glow.addColorStop(0.46, `rgba(104, 136, 166, ${(0.13 * hazeAmt).toFixed(3)})`);
+        glow.addColorStop(1, 'rgba(104, 136, 166, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
+        ctx.restore();
+      }
       if (capture) capture({ id, label, x: cx, y: dy + dh / 2, width: dw, height: dh, visible: true, image: img });
     }
     drawListener(left, leftX, leftTop, 0.82, layers['open-left'], 'open-left', 'Opening Left Bowler');
-    drawListener(right, rightX, rightTop, 0.85, layers['open-right'], 'open-right', 'Opening Right Bowler');
+    drawListener(right, rightX, rightTop, 0.83, layers['open-right'], 'open-right', 'Opening Right Bowler');
 
     // Restore the existing distressed board and its timed couple reveal.
     if (revealOn && sec >= 4.15) {
@@ -699,7 +717,7 @@
     }
 
     // 8. Floating warm embers + subtle 35mm film grain
-    drawEmbers(ctx, w, h, 0, embersAmt, capture);
+    drawEmbers(ctx, w, h, sec * 0.40, embersAmt * 0.85, capture);
     if (grainAmt > 0.02) {
       const gr = ensureGrain();
       ctx.save();
