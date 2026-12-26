@@ -69,9 +69,7 @@
   const fields = [
     ['tcpBackdrop', 'Backdrop scene', BACKDROP_PRESETS],
     ['tcpMotion', 'Sequence motion', MOTION_PRESETS],
-    range('tcpParallax', 'Parallax strength', 0.3, 1.8, 1.0, 0.05),
-    range('tcpTentDepth', 'Tent depth motion', 0, 1.8, 1.0, 0.05),
-    range('tcpCrowdDepth', 'Crowd depth motion', 0, 2.0, 1.0, 0.05),
+    range('tcpParallax', 'Entrance drift strength', 0.3, 1.8, 1.0, 0.05),
     range('tcpBoardCurve', 'Inward board curve', 0, 2.0, 1.0, 0.05),
     range('tcpSmoke', 'Rising smoke behind board', 0, 1.8, 1.05, 0.05),
     range('tcpBlurScale', 'Depth bokeh blur', 0, 2.0, 1.0, 0.05),
@@ -82,7 +80,6 @@
     range('tcpEmbers', 'Floating dust & embers', 0, 1.6, 0.90, 0.05),
     range('tcpGrain', '35mm film grain', 0, 1.5, 0.80, 0.05),
     photo('tcpTentBg', 'Replace circus tent backdrop'),
-    photo('tcpCrowdBg', 'Replace transparent crowd layer'),
     photo('tcpOpenLeft', 'Replace opening left bowler'),
     photo('tcpOpenRight', 'Replace opening right bowler'),
     photo('tcpVintageFrame', 'Replace distressed frame'),
@@ -564,12 +561,9 @@
     const defaultBg = backdrop === 'Red Big-Top Close'
       ? (root + 'tent-bg.webp')
       : backdrop === 'Moody Backlit Fairground'
-        ? (root + 'fairground-tent-plate.webp')
+        ? (root + 'fairground-refined.webp')
         : (root + 'tent-wide-bg.webp');
     const tentImg = loadImage(c.tcpTentBg || defaultBg);
-    const splitBackdrop = backdrop === 'Moody Backlit Fairground';
-    const crowdImg = c.tcpCrowdBg || splitBackdrop
-      ? loadImage(c.tcpCrowdBg || root + 'fairground-crowd-layer.webp') : null;
     const frameImg = loadImage(c.tcpVintageFrame || root + 'vintage-frame.webp');
     const coupleImg = loadImage(c.tcpCoupleCutout || root + 'new-couple.webp');
 
@@ -579,84 +573,54 @@
     ctx.fillStyle = '#0e0a09';
     ctx.fillRect(0, 0, w, h);
 
-    // Separate full-width planes, registered to the same 3:1 source canvas.
-    // The tent sign is the far-plane landmark; crowd movement is relative to
-    // the same camera but has its own depth, scale and floor anchor.
+    // 1. Fairground backdrop pulling back & panning right from red big-top into sunlit blue-and-white tents!
     const tentL = layers['tent-bg'] || {};
-    const crowdL = layers['crowd-bg'] || {};
-    const shotT = [0, 0.2, 0.8, 1.4, 1.8, 2.5, 3.1, 3.7, 4.3, 5.3, 6.3, 8.3, 11.4];
-    const shotS = [1.70, 1.70, 1.64, 1.56, 1.48, 1.29, 1.17, 1.10, 1.06, 1.05, 1.07, 1.10, 1.14];
-    const signX = [0.59, 0.59, 0.58, 0.54, 0.49, 0.40, 0.31, 0.22, 0.15, 0.08, 0.01, -0.05, -0.09];
-    const signY = [0.27, 0.27, 0.28, 0.30, 0.33, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.34, 0.33];
-    const tentDepth = pDepth * clamp(Number(c.tcpTentDepth ?? 1), 0, 1.8);
-    const crowdDepth = pDepth * clamp(Number(c.tcpCrowdDepth ?? 1), 0, 2);
-    let sc = splitBackdrop ? mix(shotS[0], evalPchip(shotT, shotS, sec), tentDepth) : evalPchip(TENT_T, TENT_SC, sec);
-    let ax = evalPchip(TENT_T, TENT_AX, sec);
-    let ay = evalPchip(TENT_T, TENT_AY, sec);
-    let sx = mix(signX[0], evalPchip(shotT, signX, sec), tentDepth);
-    let sy = mix(signY[0], evalPchip(shotT, signY, sec), tentDepth);
-    if (motion === 'Slow Wide Pullback') {
-      sc = mix(1.70, 1.04, smoother(normT));
-      ax = mix(0.18, 0.90, smoother(normT));
-      ay = mix(0.36, 0.30, smoother(normT));
-      sx = mix(0.59, 0.08, smoother(normT));
-      sy = mix(0.27, 0.35, smoother(normT));
-    }
-    function plateRect(img, scale, lx, ly, landX, landY, landmark) {
-      const iw = img.naturalWidth, ih = img.naturalHeight;
-      const base = Math.max(w / iw, h / ih) * Math.max(1, scale);
-      const dw = iw * base, dh = ih * base;
-      const dx = landmark ? clamp(w * landX - dw * 0.205, w - dw, 0) : (w - dw) * ax;
-      const dy = landmark ? clamp(h * landY - dh * 0.465, h - dh, 0) : (h - dh) * ay;
-      return { dx: dx + lx * w, dy: dy + ly * h, dw, dh };
-    }
-    function paintPlane(img, r, softness, brightness) {
-      ctx.save();
-      if (typeof ctx.filter === 'string') ctx.filter = `blur(${softness.toFixed(2)}px) brightness(${brightness.toFixed(2)}) contrast(1.04) saturate(1.03)`;
-      ctx.drawImage(img, r.dx, r.dy, r.dw, r.dh);
-      ctx.restore();
-    }
-    const laterBlur = revealOn ? smoother(span(sec, 4.4, 6.8)) : 0;
     if (ready(tentImg) && !tentL.hidden) {
-      const r = plateRect(tentImg, sc * Number(tentL.scale ?? 1), Number(tentL.x || 0), Number(tentL.y || 0), sx, sy, splitBackdrop);
-      paintPlane(tentImg, r, (0.9 + laterBlur * 1.8) * h / 480, 1.02);
-      if (capture) capture({ id: 'tent-bg', label: 'Circus Tent / Far Background', x: w * 0.5, y: h * 0.5, width: w, height: h, visible: true, image: tentImg });
-    }
-    if (ready(crowdImg) && !crowdL.hidden) {
-      // Solve from its own motion controls so hiding or changing the tent
-      // does not move the crowd. Stronger relative travel on the near plane,
-      // with the crowd anchored at foot level rather than its top edge.
-      const cs = splitBackdrop ? mix(shotS[0], evalPchip(shotT, shotS, sec), crowdDepth) : sc;
-      const cx = splitBackdrop ? mix(signX[0], evalPchip(shotT, signX, sec), crowdDepth) : sx;
-      const cy = splitBackdrop ? mix(signY[0], evalPchip(shotT, signY, sec), crowdDepth) : sy;
-      const r = plateRect(crowdImg, motion === 'Slow Wide Pullback' ? sc : cs, 0, 0,
-        motion === 'Slow Wide Pullback' ? sx : cx, motion === 'Slow Wide Pullback' ? sy : cy, splitBackdrop);
-      const pull = smoother(span(sec, 1.4, 4.3));
-      const drift = crowdDepth * mix(0, 0.065, pull);
-      const relative = (1.015 - pull * 0.035 * crowdDepth) * Number(crowdL.scale ?? 1);
-      const pivotX = r.dx + r.dw * 0.20, pivotY = r.dy + r.dh * 0.91;
-      r.dx = pivotX + (r.dx - pivotX) * relative - w * (0.045 + drift) + Number(crowdL.x || 0) * w;
-      r.dy = pivotY + (r.dy - pivotY) * relative + Number(crowdL.y || 0) * h;
-      r.dw *= relative; r.dh *= relative;
-      paintPlane(crowdImg, r, (0.48 + laterBlur * 1.0) * h / 480, 1.02);
+      // Closer crop: the midground crowd fills the lower half, with feet near the frame bottom.
+      // Preserve the wide source for the later panoramic stage.
+      const closeFairground = backdrop === 'Moody Backlit Fairground';
+      const openingPull = smoother(span(sec, 0.2, 1.4));
+      let sc = closeFairground ? mix(1.70, 1.56, openingPull) : TENT_SC[0];
+      let ax = closeFairground ? 0.0 : TENT_AX[0];
+      let ay = closeFairground ? mix(0.78, 0.79, openingPull) : TENT_AY[0];
+      if (motion === 'Slow Wide Pullback') {
+        sc = mix(1.36, 1.04, smoother(normT));
+        ax = mix(0.18, 0.90, smoother(normT));
+        ay = mix(0.36, 0.30, smoother(normT));
+      }
+      sc *= Number(tentL.scale ?? 1);
+      const iw = tentImg.naturalWidth, ih = tentImg.naturalHeight;
+      const base = Math.max(w / iw, h / ih) * sc;
+      const dw = iw * base, dh = ih * base;
+      const dx = (w - dw) * ax + Number(tentL.x || 0) * w;
+      const dy = (h - dh) * ay + Number(tentL.y || 0) * h;
+
+      ctx.save();
+      const bgDefocus = 0.75 * h / 480;
+      const brightBoost = 1.02;
+      if (typeof ctx.filter === 'string') {
+        ctx.filter = `blur(${bgDefocus.toFixed(1)}px) brightness(${brightBoost.toFixed(2)}) contrast(1.04) saturate(1.03)`;
+      }
+      ctx.drawImage(tentImg, dx, dy, dw, dh);
+      if (typeof ctx.filter === 'string') ctx.filter = 'none';
+      ctx.restore();
+
       if (capture) {
-        const top = clamp(r.dy + r.dh * 0.575, 0, h);
-        const bottom = clamp(r.dy + r.dh, 0, h);
-        capture({ id: 'crowd-bg', label: 'Victorian Crowd / Midground', x: w * 0.5, y: (top + bottom) / 2, width: w, height: Math.max(1, bottom - top), visible: true, image: crowdImg });
+        capture({ id: 'tent-bg', label: 'Circus Tent Crowd', x: w * 0.5, y: h * 0.5, width: w, height: h, visible: true, image: tentImg });
       }
     }
 
     // Dusty shadow left + golden backlit sunlit sky wash right
     if (hazeAmt > 0.02) {
-      const pullP = smoother(span(sec, 1.8, 4.3));
+      const pullP = 0;
       const lv = ctx.createLinearGradient(0, 0, w * 0.62, h * 0.55);
       lv.addColorStop(0, `rgba(18, 14, 28, ${(0.42 * (1 - pullP * 0.78) * hazeAmt).toFixed(3)})`);
       lv.addColorStop(1, 'rgba(26, 20, 32, 0)');
       ctx.fillStyle = lv;
       ctx.fillRect(0, 0, w, h);
       // Warm golden ground spotlight glowing down the fairground aisle between opening silhouettes
-      if (sec < 4.3) {
-        const aisleA = (1 - smoother(span(sec, 2.2, 4.3))) * 0.36 * hazeAmt;
+      if (true) {
+        const aisleA = 0.36 * hazeAmt;
         const ag = ctx.createRadialGradient(w * 0.52, h * 0.86, w * 0.02, w * 0.52, h * 0.78, w * 0.32);
         ag.addColorStop(0, `rgba(255, 224, 152, ${aisleA.toFixed(3)})`);
         ag.addColorStop(0.55, `rgba(232, 168, 92, ${(aisleA * 0.45).toFixed(3)})`);
