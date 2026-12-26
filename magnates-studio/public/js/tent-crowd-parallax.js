@@ -45,58 +45,6 @@
   const TENT_AX = [0.028, 0.029, 0.035, 0.050, 0.115, 0.265, 0.440, 0.590, 0.72, 0.88, 0.98, 1.0, 1.0, 1.0];
   const TENT_AY = [0.452, 0.452, 0.472, 0.492, 0.512, 0.522, 0.532, 0.532, 0.512, 0.42, 0.32, 0.26, 0.22, 0.2];
 
-  // Source-frame pair: both alpha cutouts inherit the same camera transform.
-  // Original 1229x691 composition; crop origins (144,313) and (808,348).
-  // Reference screenshot is reached at 1.10s without changing the measured gap.
-  const PAIR_T  = [0, 0.35, 0.70, 1.10, 1.40, 1.80, 2.20, 2.60, 3.00, 3.50, 4.50];
-  const PAIR_X  = [0.291, 0.292, 0.298, 370/1229, 0.298, 0.288, 0.266, 0.235, 0.185, 0.08, -0.17];
-  const PAIR_Y  = [0.432, 0.437, 0.444, 313/691, 0.457, 0.457, 0.465, 0.473, 0.480, 0.49, 0.51];
-  const PAIR_SC = [1.13, 1.11, 1.06, 1.00, 0.96, 0.92, 0.86, 0.81, 0.76, 0.70, 0.63];
-  const OPEN_LEFT_RECT  = [144, 313, 413, 378];
-  const OPEN_RIGHT_RECT = [808, 348, 395, 343];
-
-  // Person C: BIG dark foreground bowler sweeping IN from RIGHT edge at +1.35s (Image 4 & Image 5 red arrow RIGHT!)
-  const C_T  = [1.1, 1.45, 1.8, 2.2, 2.6, 3.0, 3.5, 4.0, 4.5, 5.1];
-  const C_X  = [1.26, 1.04, 0.9, 0.72, 0.59, 0.49, 0.38, 0.29, 0.14, -0.14];
-  const C_Y  = [0.34, 0.34, 0.34, 0.34, 0.38, 0.41, 0.41, 0.39, 0.39, 0.4];
-  const C_H  = [1.18, 1.22, 1.26, 1.30, 1.32, 1.34, 1.36, 1.40, 1.44, 1.48];
-
-  // Person D: Concurrent LEFT-edge dark foreground bowler (Image 5 red arrow LEFT!)
-  const D_T  = [1.4, 1.8, 2.2, 2.6, 3.0, 3.5, 4.0, 4.5];
-  const D_X  = [-0.18, -0.06, 0.04, 0.09, 0.1, 0.04, -0.02, -0.16];
-  const D_Y  = [0.34, 0.34, 0.34, 0.34, 0.35, 0.35, 0.36, 0.36];
-  const D_H  = [1.66, 1.68, 1.68, 1.68, 1.66, 1.64, 1.62, 1.6];
-
-  // Person E: Smaller distant grey bowler peeking behind Person C (+2.25s -> +3.60s)
-  const E_T  = [2.2, 2.6, 3.0, 3.5, 4.0, 4.5, 5.1];
-  const E_X  = [0.94, 0.8, 0.69, 0.57, 0.49, 0.37, 0.18];
-  const E_Y  = [0.49, 0.49, 0.5, 0.5, 0.49, 0.48, 0.48];
-  const E_H  = [0.56, 0.56, 0.56, 0.55, 0.54, 0.53, 0.52];
-
-  // Person F: Far-right sharp bowler entering at +2.70s (becomes Hero Observer beside Lavinia's board!)
-  const F_T  = [2.45, 3.0, 3.5, 4.0, 4.5, 5.15, 5.8, 6.3, 7.2, 8.3, 9.2];
-  const F_X  = [1.14, 0.94, 0.8, 0.68, 0.54, 0.28, 0.18, 0.12, 0.06, 0.0, -0.14];
-  const F_Y  = [0.36, 0.36, 0.36, 0.36, 0.34, 0.28, 0.25, 0.24, 0.22, 0.21, 0.2];
-  const F_H  = [1.84, 1.88, 1.92, 1.94, 1.94, 1.94, 1.94, 1.94, 1.94, 1.94, 1.94];
-
-  const G_T  = [3.20, 3.60, 4.00, 4.50, 5.00];
-  const G_X  = [1.14, 1.00, 0.86, 0.74, 0.58];
-  const G_Y  = [0.48, 0.48, 0.48, 0.48, 0.48];
-  const G_H  = [0.58, 0.58, 0.58, 0.58, 0.58];
-
-  // OpenCV-measured distressed archive board bounds (v11: locked to exact 50/50 overlap across all 8 beats!):
-  const BOARD_T     = [4.30, 4.90, 5.30, 5.90, 6.30, 6.90, 7.70, 8.30, 8.70, 9.30, 10.30, 11.40];
-  const BOARD_LEFT  = [0.88, 0.60, 0.45, 0.33, 0.29, 0.26, 0.21, 0.17, 0.14, 0.10,  0.04, -0.01];
-  const BOARD_RIGHT = [1.76, 1.48, 1.34, 1.22, 1.18, 1.15, 1.12, 1.10, 1.09, 1.08,  1.05,  1.03];
-  const BOARD_TOP_L = [0.22, 0.21, 0.20, 0.19, 0.18, 0.17, 0.16, 0.15, 0.14, 0.13,  0.11,  0.09];
-  const BOARD_TOP_R = [0.15, 0.14, 0.13, 0.12, 0.12, 0.11, 0.10, 0.10, 0.09, 0.09,  0.07,  0.05];
-  const BOARD_BOT   = [1.03, 1.03, 1.03, 1.03, 1.03, 1.03, 1.03, 1.03, 1.03, 1.03,  1.03,  1.03];
-
-  // Exact tracked observer screen trajectory (v11: keeps v9's 74.3 Wipe Mid-Sweep + v10's 77.4 Wide Reveal + exact 5.25s lock!)
-  const OBS_T  = [0.00, 2.20, 3.60, 4.30, 4.90, 5.30, 5.90, 6.30, 6.90, 7.70, 8.30, 8.70, 9.30, 11.40];
-  const OBS_X  = [1.56, 0.96, 0.72, 0.56, 0.37, 0.29, 0.18, 0.13, 0.09, 0.04, 0.01,-0.02,-0.10,-0.28];
-  const OBS_H  = [0.46, 0.56, 0.66, 0.72, 0.76, 0.79, 0.80, 0.81, 0.82, 0.83, 0.84, 0.84, 0.85, 0.86];
-
   const MOTION_PRESETS = [
     'Full Sequence (Crowd → Couple Reveal)',
     'Pullback & Bokeh Wipe Only',
@@ -120,7 +68,6 @@
 
   const fields = [
     ['tcpBackdrop', 'Backdrop scene', BACKDROP_PRESETS],
-    ['tcpLeftStyle', 'Opening left figure', LEFT_STYLES],
     ['tcpMotion', 'Sequence motion', MOTION_PRESETS],
     range('tcpParallax', 'Entrance drift strength', 0.3, 1.8, 1.0, 0.05),
     range('tcpBoardCurve', 'Inward board curve', 0, 2.0, 1.0, 0.05),
@@ -135,10 +82,6 @@
     photo('tcpTentBg', 'Replace circus tent backdrop'),
     photo('tcpOpenLeft', 'Replace opening left bowler'),
     photo('tcpOpenRight', 'Replace opening right bowler'),
-    photo('tcpSweepRight', 'Replace right sweep bowler'),
-    photo('tcpSweepLeft', 'Replace left entrance bowler'),
-    photo('tcpFullBrown', 'Replace right observer bowler'),
-    photo('tcpSoloGrey', 'Replace distant grey bowler'),
     photo('tcpVintageFrame', 'Replace distressed frame'),
     photo('tcpCoupleCutout', 'Replace couple cutout')
   ];
@@ -633,9 +576,9 @@
     // 1. Fairground backdrop pulling back & panning right from red big-top into sunlit blue-and-white tents!
     const tentL = layers['tent-bg'] || {};
     if (ready(tentImg) && !tentL.hidden) {
-      let sc = evalPchip(TENT_T, TENT_SC, sec);
-      let ax = evalPchip(TENT_T, TENT_AX, sec);
-      let ay = evalPchip(TENT_T, TENT_AY, sec);
+      let sc = TENT_SC[0];
+      let ax = TENT_AX[0];
+      let ay = TENT_AY[0];
       if (motion === 'Slow Wide Pullback') {
         sc = mix(1.36, 1.04, smoother(normT));
         ax = mix(0.18, 0.90, smoother(normT));
@@ -649,8 +592,8 @@
       const dy = (h - dh) * ay + Number(tentL.y || 0) * h;
 
       ctx.save();
-      const bgDefocus = revealOn ? smoother(span(sec, 4.4, 6.8)) * 2.8 : 0;
-      const brightBoost = mix(0.99, 1.24, smoother(span(sec, 1.8, 6.0)));
+      const bgDefocus = 0;
+      const brightBoost = 0.99;
       if (typeof ctx.filter === 'string') {
         ctx.filter = `blur(${bgDefocus.toFixed(1)}px) brightness(${brightBoost.toFixed(2)}) contrast(1.06) saturate(1.02)`;
       }
@@ -665,15 +608,15 @@
 
     // Dusty shadow left + golden backlit sunlit sky wash right
     if (hazeAmt > 0.02) {
-      const pullP = smoother(clamp(sec / 4.2));
+      const pullP = 0;
       const lv = ctx.createLinearGradient(0, 0, w * 0.62, h * 0.55);
       lv.addColorStop(0, `rgba(18, 14, 28, ${(0.70 * (1 - pullP * 0.78) * hazeAmt).toFixed(3)})`);
       lv.addColorStop(1, 'rgba(26, 20, 32, 0)');
       ctx.fillStyle = lv;
       ctx.fillRect(0, 0, w, h);
       // Warm golden ground spotlight glowing down the fairground aisle between opening silhouettes
-      if (sec < 3.4) {
-        const aisleA = (1 - smoother(span(sec, 2.2, 3.4))) * 0.36 * hazeAmt;
+      if (true) {
+        const aisleA = 0.36 * hazeAmt;
         const ag = ctx.createRadialGradient(w * 0.52, h * 0.86, w * 0.02, w * 0.52, h * 0.78, w * 0.32);
         ag.addColorStop(0, `rgba(255, 224, 152, ${aisleA.toFixed(3)})`);
         ag.addColorStop(0.55, `rgba(232, 168, 92, ${(aisleA * 0.45).toFixed(3)})`);
@@ -692,91 +635,38 @@
       ctx.restore();
     }
 
-    // 2. RISING SMOKE PLUME behind the sliding archive board
-    drawRisingSmoke(ctx, w, h, sec, smokeAmt, capture);
-
-    // 3. INDIVIDUALLY TRACKED ENTRANCES (0.00s -> 3.60s, back-to-front depth order!)
-    const useFullLeft = c.tcpLeftStyle === 'Full Body (Total View)';
-    const imgA = loadImage(c.tcpOpenLeft || (root + (useFullLeft ? 'cut-full-tan.webp' : 'listener_1_original.png')));
-    const imgB = loadImage(c.tcpOpenRight || (root + 'listener_2_original.png'));
-    const imgC = loadImage(c.tcpSweepRight || (root + 'new-open-right.webp'));
-    const imgD = loadImage(c.tcpSweepLeft || (root + 'new-sweep-left.webp'));
-    const imgE = loadImage(c.tcpSoloGrey || (root + 'new-distant.webp'));
-    const imgF = loadImage(c.tcpFullBrown || (root + 'new-observer.webp'));
-
-    const driftMul = pDepth; // subtle user slider scales drift around midpoint
-    const silBri = (base) => clamp(base / Math.max(0.5, silMul), 0.16, 1.0);
-
-    // Distant grey bowler E peeking in behind C (+2.05s -> +3.90s)
-    if (sec >= 2.20 && sec <= 5.15) {
-      const ex = evalPchip(E_T, E_X, sec);
-      const ey = evalPchip(E_T, E_Y, sec);
-      const eh = evalPchip(E_T, E_H, sec);
-      drawByCrown(ctx, w, h, imgE, ex, ey, eh, 0.02, 1.4 * blurScale, silBri(0.86), layers['solo-grey'], capture, 'solo-grey', 'Distant Grey Bowler');
-    }
-
-    // Both opening listeners use one measured, synchronized transform.
-    if (sec <= 4.55) {
-      const pair = {
-        x: 0.50 + (evalPchip(PAIR_T, PAIR_X, sec) - 0.50) * mix(1, driftMul, 0.35),
-        y: evalPchip(PAIR_T, PAIR_Y, sec),
-        scale: evalPchip(PAIR_T, PAIR_SC, sec),
-        alpha: 1 - smoother(span(sec, 3.6, 4.55))
-      };
-      const sourceBrightness = clamp(1 / Math.max(0.5, silMul), 0.625, 1.6);
-      drawOpeningCutout(ctx, w, h, imgB, OPEN_RIGHT_RECT, pair, layers['open-right'],
-        capture, 'open-right', 'Opening Right Bowler', !!c.tcpOpenRight, blurScale, sourceBrightness);
-      if (useFullLeft && !c.tcpOpenLeft) {
-        ctx.save(); ctx.globalAlpha *= pair.alpha;
-        drawByCrown(ctx, w, h, imgA, pair.x, pair.y, 1.17 * pair.scale, 0.012,
-          2.2 * blurScale, silBri(0.79), layers['open-left'], capture, 'open-left', 'Opening Left Bowler');
-        ctx.restore();
-      } else {
-        drawOpeningCutout(ctx, w, h, imgA, OPEN_LEFT_RECT, pair, layers['open-left'],
-          capture, 'open-left', 'Opening Left Bowler', !!c.tcpOpenLeft, blurScale, sourceBrightness);
-      }
-    }
-
-    // Concurrent LEFT entrance D (curly-hair dark overcoat from Image 6 right!)
-    if (sec >= 1.38 && sec <= 4.55) {
-      const dx = evalPchip(D_T, D_X, sec);
-      const dy = evalPchip(D_T, D_Y, sec);
-      const dh = evalPchip(D_T, D_H, sec);
-      drawByCrown(ctx, w, h, imgD, dx, dy, dh, 0.012, 3.6 * blurScale, silBri(0.61), layers['sweep-left'], capture, 'sweep-left', 'Left Entrance Bowler');
-    }
-
-    // BIG RIGHT sweeping foreground bowler C (enters RIGHT at +1.35s — Image 4 & Image 5 red arrow RIGHT!)
-    if (sec >= 1.08 && sec <= 5.15) {
-      const cxp = evalPchip(C_T, C_X, sec);
-      const cyp = evalPchip(C_T, C_Y, sec);
-      const chp = evalPchip(C_T, C_H, sec);
-      drawByCrown(ctx, w, h, imgC, cxp, cyp, chp, 0.012, 4.2 * blurScale, silBri(0.59), layers['sweep-right'], capture, 'sweep-right', 'Right Sweep Bowler');
-    }
-
-    // Far-right faded pale silhouette G (Arrow 6 — closes far-right gap at 3.50s->4.50s!)
-    if (sec >= 3.18 && sec <= 5.05) {
-      const imgG = loadImage(c.tcpFgLeftMan || (root + 'fg-left-man.webp'));
-      const gxp = evalPchip(G_T, G_X, sec);
-      const gyp = evalPchip(G_T, G_Y, sec);
-      const ghp = evalPchip(G_T, G_H, sec);
+    // A fresh opening rig: the two listeners move as a single parent group.
+    // Both retain independent image replacements and layer adjustments.
+    const left = loadImage(c.tcpOpenLeft || root + 'elegant-listener-taupe.webp');
+    const right = loadImage(c.tcpOpenRight || root + 'elegant-listener-navy.webp');
+    const pairProgress = smoother(span(sec, 0.15, 1.55));
+    const pairScale = mix(0.82, 1.0, pairProgress);
+    const pairAnchorX = 0.50;
+    const pairAnchorY = 1.02;
+    function drawListener(img, x, top, height, layer, id, label) {
+      if (!ready(img) || layer?.hidden) return;
+      const ls = Number(layer?.scale ?? 1);
+      const dh = height * h * pairScale * ls;
+      const dw = dh * img.naturalWidth / Math.max(1, img.naturalHeight);
+      const cx = w * (pairAnchorX + (x - pairAnchorX) * pairScale) + Number(layer?.x || 0) * w;
+      const dy = h * (pairAnchorY + (top - pairAnchorY) * pairScale) + Number(layer?.y || 0) * h;
       ctx.save();
-      ctx.globalAlpha = 0.62 * (1 - smoother(span(sec, 4.45, 5.00)));
-      drawByCrown(ctx, w, h, imgG, gxp, gyp, ghp, 0.02, 3.6 * blurScale, silBri(0.84), layers['fg-right-fade'], capture, 'fg-right-fade', 'Far-Right Faded Bowler');
+      ctx.drawImage(img, cx - dw / 2, dy, dw, dh);
       ctx.restore();
+      if (capture) capture({ id, label, x: cx, y: dy + dh / 2, width: dw, height: dh, visible: true, image: img });
     }
+    drawListener(left, 0.30, 0.46, 0.56, layers['open-left'], 'open-left', 'Opening Left Bowler');
+    drawListener(right, 0.82, 0.51, 0.51, layers['open-right'], 'open-right', 'Opening Right Bowler');
 
-    // 4. Curved Inward-Bowed Distressed Archive Board + Lavinia Warren -> L->R Tom Thumb reveal!
-    if (revealOn) {
-      drawCoupleRevealCard(ctx, w, h, sec, frameImg, coupleImg, cScale, layers, capture);
-    }
-
-    // 5. Far-right bowler F entering at +2.55s -> becomes Hero Observer beside Lavinia's board!
-    if (sec >= 2.42 && sec <= 9.25) {
-      const fxp = evalPchip(F_T, F_X, sec);
-      const fyp = evalPchip(F_T, F_Y, sec);
-      const fhp = evalPchip(F_T, F_H, sec);
-      const fBlur = mix(1.6, 2.2, smoother(span(sec, 3.6, 8.0))) * blurScale;
-      drawByCrown(ctx, w, h, imgF, fxp, fyp, fhp, 0.012, fBlur, silBri(0.88), layers['hero-observer'], capture, 'hero-observer', 'Hero Observer Bowler');
+    // Keep the existing couple image as an editable, static layer.
+    if (revealOn && sec >= 5.5 && ready(coupleImg) && !layers['couple-portrait']?.hidden) {
+      const layer = layers['couple-portrait'] || {};
+      const height = h * 0.52 * Number(layer.scale ?? 1) * cScale;
+      const width = height * coupleImg.naturalWidth / coupleImg.naturalHeight;
+      const x = w * (0.43 + Number(layer.x || 0));
+      const y = h * (0.18 + Number(layer.y || 0));
+      ctx.drawImage(coupleImg, x, y, width, height);
+      if (capture) capture({id:'couple-portrait',label:'Bride and Groom',x:x+width/2,y:y+height/2,width,height,visible:true,image:coupleImg});
     }
 
     // Subtle grounding vignette
@@ -787,7 +677,7 @@
     ctx.fillRect(0, 0, w, h);
 
     // 7. Opening crimson-gold optical film-burn flash (REF 31:51.90: clears cleanly by +0.16s!)
-    if (sec < 0.18) {
+    if (false) {
       const fp = 1 - smoother(span(sec, 0.0, 0.16));
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
@@ -802,13 +692,13 @@
     }
 
     // 8. Floating warm embers + subtle 35mm film grain
-    drawEmbers(ctx, w, h, sec, embersAmt, capture);
+    drawEmbers(ctx, w, h, 0, embersAmt, capture);
     if (grainAmt > 0.02) {
       const gr = ensureGrain();
       ctx.save();
       ctx.globalAlpha = 0.075 * grainAmt;
-      const ox = Math.floor((sec * 24) % 7) * 19;
-      const oy = Math.floor((sec * 24) % 5) * 23;
+      const ox = 0;
+      const oy = 0;
       const pat = ctx.createPattern(gr, 'repeat');
       if (pat) {
         ctx.translate(-ox, -oy);
