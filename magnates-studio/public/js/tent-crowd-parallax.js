@@ -683,17 +683,24 @@
 
     // Opening Pair B (right wide-brim grey-hair bowler — Image 3 right!)
     if (sec <= 4.55) {
-      const bx = 0.50 + (evalPchip(B_T, B_X, sec) - 0.50) * mix(1, driftMul, 0.35);
+      const pairScale = evalPchip(A_T, A_H, sec) / A_H[0];
+      const bx = 0.50 + ((evalPchip(A_T, A_X, sec) + 0.62 * pairScale) - 0.50) * mix(1, driftMul, 0.35);
       const by = evalPchip(B_T, B_Y, sec);
-      const bh = evalPchip(B_T, B_H, sec);
+      const bh = B_H[0] * pairScale * 1.15;
       drawByCrown(ctx, w, h, imgB, bx, by, bh, 0.009, 3.2 * blurScale, silBri(0.69), layers['open-right'], capture, 'open-right', 'Opening Right Bowler', true);
+      if (!layers['open-right']?.hidden) {
+        ctx.save(); ctx.globalCompositeOperation = 'screen';
+        const glow = ctx.createRadialGradient(w * bx, h * (by + 0.22), 0, w * bx, h * (by + 0.22), w * 0.17);
+        glow.addColorStop(0, 'rgba(130,165,190,0.14)'); glow.addColorStop(1, 'rgba(130,165,190,0)');
+        ctx.fillStyle = glow; ctx.fillRect(w * (bx - 0.17), h * (by - 0.10), w * 0.34, h * 0.65); ctx.restore();
+      }
     }
 
     // Opening Pair A (left tan-jacket rounded bowler — Image 3 left OR full-body Image 7 left!)
     if (sec <= 3.55) {
       const ax = 0.50 + (evalPchip(A_T, A_X, sec) - 0.50) * mix(1, driftMul, 0.35);
       const ay = evalPchip(A_T, A_Y, sec);
-      const ah = evalPchip(A_T, A_H, sec) * (useFullLeft ? 2.25 : 1.0);
+      const ah = evalPchip(A_T, A_H, sec) * (useFullLeft ? 2.25 : 1.15);
       drawByCrown(ctx, w, h, imgA, ax, ay, ah, useFullLeft ? 0.012 : 0.020, 2.2 * blurScale, silBri(0.79), layers['open-left'], capture, 'open-left', 'Opening Left Bowler', !useFullLeft);
     }
 
