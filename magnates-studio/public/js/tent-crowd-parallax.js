@@ -344,7 +344,7 @@
   }
 
   function ready(img) {
-    return img && img.complete && img.naturalWidth > 0;
+    return !!img && ((img.complete && img.naturalWidth > 0) || (typeof HTMLCanvasElement !== 'undefined' && img instanceof HTMLCanvasElement));
   }
 
   // Crown-anchored drawing helper: guarantees exact hat-crown Y & wide adult shoulder proportions!
@@ -576,11 +576,12 @@
     const defaultBg = backdrop === 'Red Big-Top Close'
       ? (root + 'tent-bg.webp')
       : backdrop === 'Moody Backlit Fairground'
-        ? (root + 'tent-cinematic-bg.webp')
+        ? (root + 'new-fairground.webp')
         : (root + 'tent-wide-bg.webp');
     const tentImg = loadImage(c.tcpTentBg || defaultBg);
-    const frameImg = loadImage(c.tcpVintageFrame || root + 'vintage-frame.webp');
-    const coupleImg = loadImage(c.tcpCoupleCutout || root + 'couple-warren-thumb.webp');
+    const pavilionImg = (!c.tcpTentBg && backdrop === 'Moody Backlit Fairground') ? loadImage(root + 'new-pavilion.webp') : null;
+    const frameImg = c.tcpVintageFrame ? loadImage(c.tcpVintageFrame) : ensureBoardPlate(1200, 675);
+    const coupleImg = loadImage(c.tcpCoupleCutout || root + 'new-couple.webp');
 
     const capture = typeof c.captureImpactLayer === 'function' ? c.captureImpactLayer : null;
     const layers = c.impactLayers || {};
@@ -613,6 +614,7 @@
         ctx.filter = `blur(${bgDefocus.toFixed(1)}px) brightness(${brightBoost.toFixed(2)}) contrast(1.06) saturate(1.02)`;
       }
       ctx.drawImage(tentImg, dx, dy, dw, dh);
+      if (ready(pavilionImg)) ctx.drawImage(pavilionImg, dx, dy, dw, dh);
       if (typeof ctx.filter === 'string') ctx.filter = 'none';
       ctx.restore();
 
@@ -655,12 +657,12 @@
 
     // 3. INDIVIDUALLY TRACKED ENTRANCES (0.00s -> 3.60s, back-to-front depth order!)
     const useFullLeft = c.tcpLeftStyle === 'Full Body (Total View)';
-    const imgA = loadImage(c.tcpOpenLeft || (root + (useFullLeft ? 'cut-full-tan.webp' : 'cut-open-left.webp')));
-    const imgB = loadImage(c.tcpOpenRight || (root + 'cut-open-right.webp'));
-    const imgC = loadImage(c.tcpSweepRight || (root + 'cut-sweep-right.webp'));
-    const imgD = loadImage(c.tcpSweepLeft || (root + 'cut-sweep-left.webp'));
-    const imgE = loadImage(c.tcpSoloGrey || (root + 'solo-grey.webp'));
-    const imgF = loadImage(c.tcpFullBrown || (root + 'cut-full-brown.webp'));
+    const imgA = loadImage(c.tcpOpenLeft || (root + (useFullLeft ? 'cut-full-tan.webp' : 'new-open-left.webp')));
+    const imgB = loadImage(c.tcpOpenRight || (root + 'new-open-right.webp'));
+    const imgC = loadImage(c.tcpSweepRight || (root + 'new-open-right.webp'));
+    const imgD = loadImage(c.tcpSweepLeft || (root + 'new-sweep-left.webp'));
+    const imgE = loadImage(c.tcpSoloGrey || (root + 'new-distant.webp'));
+    const imgF = loadImage(c.tcpFullBrown || (root + 'new-observer.webp'));
 
     const driftMul = pDepth; // subtle user slider scales drift around midpoint
     const silBri = (base) => clamp(base / Math.max(0.5, silMul), 0.16, 1.0);
