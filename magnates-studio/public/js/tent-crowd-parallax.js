@@ -45,19 +45,15 @@
   const TENT_AX = [0.028, 0.038, 0.068, 0.128, 0.228, 0.368, 0.508, 0.628, 0.72, 0.88, 0.98, 1.0, 1.0, 1.0];
   const TENT_AY = [0.452, 0.452, 0.472, 0.492, 0.512, 0.522, 0.532, 0.532, 0.512, 0.42, 0.32, 0.26, 0.22, 0.2];
 
-  // Person A: Opening LEFT tan-jacket rounded bowler (Image 3 left / full-body Image 7 left!)
-  // Wide adult shoulders, stays near left-center 0.00s->1.80s, then accelerates off left edge.
-  const A_T  = [0.0, 0.6, 1.2, 1.8, 2.2, 2.6, 3.0, 3.5, 4.5];
-  const A_X  = [0.28, 0.28, 0.28, 0.27, 0.24, 0.18, 0.10, 0.00, -0.12];
-  const A_Y  = [0.44, 0.44, 0.45, 0.46, 0.47, 0.48, 0.49, 0.50, 0.51];
-  const A_H  = [0.52, 0.5044, 0.4888, 0.468, 0.442, 0.416, 0.3952, 0.3744, 0.3536];
-
-  // Person B: Opening RIGHT wide-brim grey-hair dark coat (Image 3 right!)
-  // Starts wide & blurred at right edge, glides steadily LEFT behind Person C!
-  const B_T  = [0.0, 0.6, 1.2, 1.8, 2.2, 2.6, 3.0, 3.5, 4.5];
-  const B_X  = [0.90, 0.87, 0.83, 0.78, 0.70, 0.59, 0.48, 0.34, 0.04];
-  const B_Y  = [0.49, 0.49, 0.49, 0.49, 0.49, 0.49, 0.49, 0.48, 0.48];
-  const B_H  = [0.43, 0.4171, 0.4042, 0.387, 0.3655, 0.344, 0.3268, 0.3096, 0.2924];
+  // Source-frame pair: both alpha cutouts inherit the same camera transform.
+  // Original 1229x691 composition; crop origins (144,313) and (808,348).
+  // Reference screenshot is reached at 1.10s without changing the measured gap.
+  const PAIR_T  = [0, 0.35, 0.70, 1.10, 1.40, 1.80, 2.20, 2.60, 3.00, 3.50, 4.50];
+  const PAIR_X  = [0.291, 0.292, 0.298, 370/1229, 0.298, 0.288, 0.266, 0.235, 0.185, 0.08, -0.17];
+  const PAIR_Y  = [0.432, 0.437, 0.444, 313/691, 0.457, 0.457, 0.465, 0.473, 0.480, 0.49, 0.51];
+  const PAIR_SC = [1.13, 1.11, 1.06, 1.00, 0.96, 0.92, 0.86, 0.81, 0.76, 0.70, 0.63];
+  const OPEN_LEFT_RECT  = [144, 313, 413, 378];
+  const OPEN_RIGHT_RECT = [808, 348, 395, 343];
 
   // Person C: BIG dark foreground bowler sweeping IN from RIGHT edge at +1.35s (Image 4 & Image 5 red arrow RIGHT!)
   const C_T  = [1.1, 1.45, 1.8, 2.2, 2.6, 3.0, 3.5, 4.0, 4.5, 5.1];
@@ -385,6 +381,44 @@
     }
   }
 
+  // Draw a source-cropped figure using the common pair transform, keeping its
+  // original lighting/optical softness. Each figure still has its own editor layer.
+  function drawOpeningCutout(ctx, w, h, img, rect, pair, layer, capture, id, label, custom, blurScale, brightness) {
+    if (!ready(img) || layer?.hidden) return;
+    const scale = pair.scale * Number(layer?.scale ?? 1);
+    const dw = w * rect[2] / 1229 * scale;
+    const dh = h * rect[3] / 691 * scale;
+    const left = w * (pair.x + (rect[0] - 370) / 1229 * pair.scale)
+      + Number(layer?.x || 0) * w + (w * rect[2] / 1229 * pair.scale - dw) * 0.5;
+    const top = h * (pair.y + (rect[1] - 313) / 691 * pair.scale)
+      + Number(layer?.y || 0) * h;
+    const bottom = Math.max(top + dh, h + 1);
+    ctx.save();
+    ctx.globalAlpha *= pair.alpha;
+    if (typeof ctx.filter === 'string') {
+      // The supplied cutouts already contain the source defocus, warm collar
+      // light, cool highlight and small sparks. Do not darken/blur them again.
+      ctx.filter = `blur(${(custom ? 2 * blurScale : Math.max(0, blurScale - 1)).toFixed(2)}px) brightness(${brightness.toFixed(2)})`;
+    }
+    // The source crop ends at the original screen bottom; extend only the
+    // lowest jacket rows when the shared pullback exposes that edge.
+    if (bottom > top + dh + 1) {
+      const split = 0.82;
+      const sy = img.naturalHeight * split;
+      ctx.drawImage(img, 0, 0, img.naturalWidth, sy, left, top, dw, dh * split);
+      ctx.drawImage(img, 0, sy, img.naturalWidth, img.naturalHeight - sy,
+        left, top + dh * split, dw, bottom - (top + dh * split));
+    } else {
+      ctx.drawImage(img, left, top, dw, dh);
+    }
+    ctx.restore();
+    if (capture) {
+      const visTop = Math.max(0, top), visBottom = Math.min(h, bottom);
+      capture({ id, label, x: left + dw / 2, y: (visTop + visBottom) / 2,
+        width: dw, height: Math.max(24, visBottom - visTop), visible: true, image: img });
+    }
+  }
+
   // Rising atmospheric smoke plumes behind the archive board (matches billowing upper-right haze in REF!)
   function drawRisingSmoke(ctx, w, h, sec, intensity, capture) {
     if (intensity <= 0.02 || sec < 2.2) return;
@@ -663,8 +697,8 @@
 
     // 3. INDIVIDUALLY TRACKED ENTRANCES (0.00s -> 3.60s, back-to-front depth order!)
     const useFullLeft = c.tcpLeftStyle === 'Full Body (Total View)';
-    const imgA = loadImage(c.tcpOpenLeft || (root + (useFullLeft ? 'cut-full-tan.webp' : 'new-open-left.webp')));
-    const imgB = loadImage(c.tcpOpenRight || (root + 'new-open-right.webp'));
+    const imgA = loadImage(c.tcpOpenLeft || (root + (useFullLeft ? 'cut-full-tan.webp' : 'listener_1_original.png')));
+    const imgB = loadImage(c.tcpOpenRight || (root + 'listener_2_original.png'));
     const imgC = loadImage(c.tcpSweepRight || (root + 'new-open-right.webp'));
     const imgD = loadImage(c.tcpSweepLeft || (root + 'new-sweep-left.webp'));
     const imgE = loadImage(c.tcpSoloGrey || (root + 'new-distant.webp'));
@@ -681,27 +715,26 @@
       drawByCrown(ctx, w, h, imgE, ex, ey, eh, 0.02, 1.4 * blurScale, silBri(0.86), layers['solo-grey'], capture, 'solo-grey', 'Distant Grey Bowler');
     }
 
-    // Opening Pair B (right wide-brim grey-hair bowler — Image 3 right!)
+    // Both opening listeners use one measured, synchronized transform.
     if (sec <= 4.55) {
-      const pairScale = evalPchip(A_T, A_H, sec) / A_H[0];
-      const bx = 0.50 + ((evalPchip(A_T, A_X, sec) + 0.62 * pairScale) - 0.50) * mix(1, driftMul, 0.35);
-      const by = evalPchip(B_T, B_Y, sec);
-      const bh = B_H[0] * pairScale * 1.15;
-      drawByCrown(ctx, w, h, imgB, bx, by, bh, 0.009, 3.2 * blurScale, silBri(0.69), layers['open-right'], capture, 'open-right', 'Opening Right Bowler', true);
-      if (!layers['open-right']?.hidden) {
-        ctx.save(); ctx.globalCompositeOperation = 'screen';
-        const glow = ctx.createRadialGradient(w * bx, h * (by + 0.22), 0, w * bx, h * (by + 0.22), w * 0.17);
-        glow.addColorStop(0, 'rgba(130,165,190,0.14)'); glow.addColorStop(1, 'rgba(130,165,190,0)');
-        ctx.fillStyle = glow; ctx.fillRect(w * (bx - 0.17), h * (by - 0.10), w * 0.34, h * 0.65); ctx.restore();
+      const pair = {
+        x: 0.50 + (evalPchip(PAIR_T, PAIR_X, sec) - 0.50) * mix(1, driftMul, 0.35),
+        y: evalPchip(PAIR_T, PAIR_Y, sec),
+        scale: evalPchip(PAIR_T, PAIR_SC, sec),
+        alpha: 1 - smoother(span(sec, 3.6, 4.55))
+      };
+      const sourceBrightness = clamp(1 / Math.max(0.5, silMul), 0.625, 1.6);
+      drawOpeningCutout(ctx, w, h, imgB, OPEN_RIGHT_RECT, pair, layers['open-right'],
+        capture, 'open-right', 'Opening Right Bowler', !!c.tcpOpenRight, blurScale, sourceBrightness);
+      if (useFullLeft && !c.tcpOpenLeft) {
+        ctx.save(); ctx.globalAlpha *= pair.alpha;
+        drawByCrown(ctx, w, h, imgA, pair.x, pair.y, 1.17 * pair.scale, 0.012,
+          2.2 * blurScale, silBri(0.79), layers['open-left'], capture, 'open-left', 'Opening Left Bowler');
+        ctx.restore();
+      } else {
+        drawOpeningCutout(ctx, w, h, imgA, OPEN_LEFT_RECT, pair, layers['open-left'],
+          capture, 'open-left', 'Opening Left Bowler', !!c.tcpOpenLeft, blurScale, sourceBrightness);
       }
-    }
-
-    // Opening Pair A (left tan-jacket rounded bowler — Image 3 left OR full-body Image 7 left!)
-    if (sec <= 3.55) {
-      const ax = 0.50 + (evalPchip(A_T, A_X, sec) - 0.50) * mix(1, driftMul, 0.35);
-      const ay = evalPchip(A_T, A_Y, sec);
-      const ah = evalPchip(A_T, A_H, sec) * (useFullLeft ? 2.25 : 1.15);
-      drawByCrown(ctx, w, h, imgA, ax, ay, ah, useFullLeft ? 0.012 : 0.020, 2.2 * blurScale, silBri(0.79), layers['open-left'], capture, 'open-left', 'Opening Left Bowler', !useFullLeft);
     }
 
     // Concurrent LEFT entrance D (curly-hair dark overcoat from Image 6 right!)
@@ -793,3 +826,4 @@
     draw
   };
 })();
+
