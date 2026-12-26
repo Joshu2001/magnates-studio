@@ -82,6 +82,8 @@
     photo('tcpTentBg', 'Replace circus tent backdrop'),
     photo('tcpOpenLeft', 'Replace opening left bowler'),
     photo('tcpOpenRight', 'Replace opening right bowler'),
+    photo('tcpSweepRight', 'Replace right entrance bowler'),
+    photo('tcpSweepLeft', 'Replace left entrance bowler'),
     photo('tcpVintageFrame', 'Replace distressed frame'),
     photo('tcpCoupleCutout', 'Replace couple cutout')
   ];
@@ -688,6 +690,23 @@
     }
     drawListener(left, leftX, leftTop, 0.82, layers['open-left'], 'open-left', 'Opening Left Bowler');
     drawListener(right, rightX, rightTop, 0.83, layers['open-right'], 'open-right', 'Opening Right Bowler');
+
+    // Second pair: shared pullback, staggered edge entrances, nearer depth.
+    const sweepRight = loadImage(c.tcpSweepRight || root + 'new-open-right.webp');
+    const sweepLeft = loadImage(c.tcpSweepLeft || root + 'new-sweep-left.webp');
+    function drawSweep(img, side, start, id, label) {
+      if (sec < start || sec > 5.1) return;
+      const p = smoother(span(sec, start, start + 1.15));
+      const travel = smoother(span(sec, 2.25, 5.1));
+      const x = side === 1 ? mix(1.30, 0.78, p) - 1.08 * travel
+        : mix(-0.30, 0.09, p) - 0.40 * travel;
+      const scale = mix(1.12, 1.00, smoother(span(sec, 1.1, 3.5)));
+      drawByCrown(ctx, w, h, img, x, mix(0.37, 0.43, p), 1.12 * scale,
+        0.012, 3.8 * h / 480 * blurScale, clamp(0.76 / silMul, 0.48, 1.32),
+        layers[id], capture, id, label, true);
+    }
+    drawSweep(sweepLeft, -1, 1.4, 'sweep-left', 'Left Entrance Bowler');
+    drawSweep(sweepRight, 1, 1.1, 'sweep-right', 'Right Entrance Bowler');
 
     // Restore the existing distressed board and its timed couple reveal.
     if (revealOn && sec >= 4.15) {
