@@ -84,6 +84,8 @@
     photo('tcpOpenRight', 'Replace opening right bowler'),
     photo('tcpSweepRight', 'Replace right entrance bowler'),
     photo('tcpSweepLeft', 'Replace left entrance bowler'),
+    photo('tcpRearGrey', 'Replace grey-haired rear listener'),
+    photo('tcpFarRight', 'Replace far-right listener'),
     photo('tcpVintageFrame', 'Replace distressed frame'),
     photo('tcpCoupleCutout', 'Replace couple cutout')
   ];
@@ -641,6 +643,28 @@
       ctx.restore();
     }
 
+    // Two later, smaller listeners are revealed behind the foreground pair.
+    const rearT = [1.85, 2.2, 2.6, 3.0, 3.5, 4.0, 4.5, 5.1];
+    const rearX = [1.14, 0.98, 0.83, 0.72, 0.61, 0.52, 0.40, 0.23];
+    if (sec >= 1.85 && sec <= 5.1) {
+      const img = loadImage(c.tcpRearGrey || root + 'new-distant.webp');
+      const rise = smoother(span(sec, 1.85, 2.35));
+      drawByCrown(ctx, w, h, img, evalPchip(rearT, rearX, sec),
+        mix(0.60, 0.54, rise), mix(0.62, 0.56, rise), 0.02,
+        1.7 * h / 480 * blurScale, clamp(0.86 / silMul, 0.48, 1.32),
+        layers['rear-grey'], capture, 'rear-grey', 'Grey-haired rear listener', true);
+    }
+    const farT = [2.7, 3.2, 3.7, 4.2, 4.8, 5.4, 6.2, 7.2, 8.2];
+    const farX = [1.18, 1.03, 0.91, 0.77, 0.60, 0.41, 0.23, 0.08, -0.15];
+    if (sec >= 2.7 && sec <= 8.2) {
+      const img = loadImage(c.tcpFarRight || root + 'new-observer.webp');
+      const p = smoother(span(sec, 2.7, 4.2));
+      drawByCrown(ctx, w, h, img, evalPchip(farT, farX, sec),
+        mix(0.57, 0.47, p), mix(0.65, 0.81, p), 0.012,
+        2.0 * h / 480 * blurScale, clamp(0.84 / silMul, 0.48, 1.32),
+        layers['far-right-listener'], capture, 'far-right-listener', 'Far-right listener', true);
+    }
+
     // A fresh opening rig: the two listeners move as a single parent group.
     // Both retain independent image replacements and layer adjustments.
     const left = loadImage(c.tcpOpenLeft || root + 'elegant-listener-tall-taupe.webp');
@@ -760,4 +784,5 @@
     draw
   };
 })();
+
 
