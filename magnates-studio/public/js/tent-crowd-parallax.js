@@ -586,6 +586,11 @@
       const openingPull = smoother(span(sec, 0.2, 1.4));
       let sc = closeFairground ? mix(1.70, 1.56, openingPull) : TENT_SC[0];
       let ax = closeFairground ? 0.0 : TENT_AX[0];
+      if (closeFairground && sec > 1.4) {
+        const cameraT = [1.4,1.85,2.35,2.85,3.35,4.10,4.85,5.60,6.35,11.4];
+        sc = evalPchip(cameraT, [1.56,1.45,1.29,1.17,1.10,1.05,1.08,1.14,1.20,1.20], sec);
+        ax = evalPchip(cameraT, [0,.065,.16,.23,.29,.36,.46,.59,.63,.63], sec);
+      }
       let ay = closeFairground ? mix(0.78, 0.79, openingPull) : TENT_AY[0];
       if (motion === 'Slow Wide Pullback') {
         sc = mix(1.36, 1.04, smoother(normT));
@@ -643,27 +648,42 @@
       ctx.restore();
     }
 
-    // Two later, smaller listeners are revealed behind the foreground pair.
-    const rearT = [1.85, 2.2, 2.6, 3.0, 3.5, 4.0, 5.0, 6.0, 8.0, 11.4];
-    const rearX = [1.12, 1.00, 0.88, 0.78, 0.70, 0.64, 0.58, 0.53, 0.48, 0.46];
-    if (sec >= 1.85) {
-      const img = loadImage(c.tcpRearGrey || root + 'new-distant.webp');
-      const rise = smoother(span(sec, 1.85, 2.35));
-      drawByCrown(ctx, w, h, img, evalPchip(rearT, rearX, sec),
-        mix(0.60, 0.54, rise), mix(0.62, 0.56, rise), 0.02,
-        1.7 * h / 480 * blurScale, clamp(0.86 / silMul, 0.48, 1.32),
-        layers['rear-grey'], capture, 'rear-grey', 'Grey-haired rear listener', true);
+    // Reference observations on an 8-column x 6-row grid, each 0.25 s.
+    // Each sample is [time, hat center X / W, crown Y / H, brim width / W].
+    // Using width rather than whole-body height gives a physical depth cue.
+    // No opacity animations: the cutouts get revealed by changing occlusion.
+    const greyTrack = [
+      [1.85,1.13,.53,.155], [2.10,1.00,.55,.145], [2.35,.87,.55,.133],
+      [2.60,.79,.54,.115], [2.85,.70,.54,.100], [3.10,.65,.55,.090],
+      [3.35,.60,.54,.089], [3.60,.56,.54,.082], [3.85,.52,.53,.081],
+      [4.10,.47,.53,.080], [4.35,.42,.52,.081], [4.60,.36,.51,.086],
+      [4.85,.30,.50,.090], [5.35,.24,.46,.098], [6.1,.21,.44,.105],
+      [11.4,.21,.44,.105]
+    ];
+    const farTrack = [
+      [2.45,1.22,.29,.235], [2.65,1.12,.32,.220], [2.85,1.015,.35,.205],
+      [3.10,.92,.37,.190], [3.35,.83,.38,.170], [3.60,.75,.39,.157],
+      [3.85,.69,.39,.144], [4.10,.63,.38,.140], [4.35,.55,.36,.143],
+      [4.60,.47,.34,.151], [4.85,.38,.30,.160], [5.10,.30,.27,.175],
+      [5.35,.20,.24,.184], [5.60,.13,.19,.193], [5.85,.10,.17,.200],
+      [6.35,.085,.17,.200], [11.4,.085,.17,.200]
+    ];
+    // Hat landmarks in the default alpha cutouts (fractions of source dimensions).
+    // Width drives UNIFORM scale; y is anchored at the hat crown. Farther subjects
+    // have smaller scale and softer edges, not an independently sliding torso.
+    function drawTracked(img, track, hatWidth, hatTop, blur, bri, id, label) {
+      if (!ready(img) || sec < track[0][0]) return;
+      const ts = track.map(k => k[0]);
+      const sample = i => evalPchip(ts, track.map(k => k[i]), sec);
+      const x = track[0][1] + (sample(1) - track[0][1]) * pDepth;
+      const crown = sample(2);
+      const dh = sample(3) * w / (hatWidth * (img.naturalWidth / img.naturalHeight) * h);
+      drawByCrown(ctx, w, h, img, x, crown, dh, hatTop,
+        blur * h / 480 * blurScale, clamp(bri / silMul, .48, 1.32),
+        layers[id], capture, id, label, true);
     }
-    const farT = [2.7, 3.2, 3.7, 4.2, 4.8, 5.4, 6.2, 7.2, 8.2, 11.4];
-    const farX = [1.19, 1.08, 0.99, 0.89, 0.82, 0.76, 0.71, 0.68, 0.66, 0.65];
-    if (sec >= 2.7) {
-      const img = loadImage(c.tcpFarRight || root + 'new-observer.webp');
-      const p = smoother(span(sec, 2.7, 4.2));
-      drawByCrown(ctx, w, h, img, evalPchip(farT, farX, sec),
-        mix(0.57, 0.47, p), mix(0.65, 0.81, p), 0.012,
-        2.0 * h / 480 * blurScale, clamp(0.84 / silMul, 0.48, 1.32),
-        layers['far-right-listener'], capture, 'far-right-listener', 'Far-right listener', true);
-    }
+    drawTracked(loadImage(c.tcpRearGrey || root + 'new-distant.webp'),
+      greyTrack, .29, .115, 2.25, .86, 'rear-grey', 'Grey-haired rear listener');
 
     // A fresh opening rig: the two listeners move as a single parent group.
     // Both retain independent image replacements and layer adjustments.
@@ -672,11 +692,11 @@
     // Opening reference: hat landmarks measured in normalized frame coordinates.
     // The head sizes gently recede together while the gap narrows; the right
     // listener starts partially clipped by the right edge. No torso stretching.
-    const pairT = [0, 0.2, 0.6, 1.0, 1.4, 1.8];
-    const pairScale = evalPchip(pairT, [1, 1, 0.98, 0.94, 0.90, 0.88], sec);
-    const leftX = evalPchip(pairT, [0.289, 0.289, 0.292, 0.297, 0.300, 0.300], sec);
-    const rightX = evalPchip(pairT, [0.925, 0.925, 0.889, 0.843, 0.795, 0.770], sec);
-    const leftTop = evalPchip(pairT, [0.435, 0.435, 0.44, 0.447, 0.455, 0.460], sec);
+    const pairT = [0, .2, .6, 1.0, 1.4, 1.8, 2.1, 2.35, 2.60, 2.85, 3.10, 3.6, 4.1, 5.0, 11.4];
+    const pairScale = evalPchip(pairT, [1, 1, .98, .94, .90, .88, .83, .76, .71, .68, .65, .62, .62, .64, .64], sec);
+    const leftX = evalPchip(pairT, [.289,.289,.292,.297,.300,.300,.25,.22,.17,.12,.08,.04,.02,.02,.02], sec);
+    const rightX = evalPchip(pairT, [.925,.925,.889,.843,.795,.770,.65,.55,.49,.43,.38,.30,.20,.12,.12], sec);
+    const leftTop = evalPchip(pairT, [.435,.435,.44,.447,.455,.460,.47,.48,.49,.50,.51,.52,.53,.53,.53], sec);
     const rightTop = leftTop + 0.055;
     function drawListener(img, x, top, height, layer, id, label) {
       if (!ready(img) || layer?.hidden) return;
@@ -715,22 +735,30 @@
     drawListener(left, leftX, leftTop, 0.82, layers['open-left'], 'open-left', 'Opening Left Bowler');
     drawListener(right, rightX, rightTop, 0.83, layers['open-right'], 'open-right', 'Opening Right Bowler');
 
-    // Second pair: shared pullback, staggered edge entrances, nearer depth.
-    const sweepRight = loadImage(c.tcpSweepRight || root + 'new-open-right.webp');
-    const sweepLeft = loadImage(c.tcpSweepLeft || root + 'new-sweep-left.webp');
-    function drawSweep(img, side, start, id, label) {
-      if (sec < start) return;
-      const p = smoother(span(sec, start, start + 1.15));
-      const travel = smoother(span(sec, 2.25, 6.5));
-      const x = side === 1 ? mix(1.30, 0.78, p) - 0.27 * travel
-        : mix(-0.30, 0.09, p) - 0.09 * travel;
-      const scale = mix(1.12, 1.00, smoother(span(sec, 1.1, 3.5)));
-      drawByCrown(ctx, w, h, img, x, mix(0.37, 0.43, p), 1.12 * scale,
-        0.012, 3.8 * h / 480 * blurScale, clamp(0.76 / silMul, 0.48, 1.32),
-        layers[id], capture, id, label, true);
-    }
-    drawSweep(sweepLeft, -1, 1.4, 'sweep-left', 'Left Entrance Bowler');
-    drawSweep(sweepRight, 1, 1.1, 'sweep-right', 'Right Entrance Bowler');
+    // The nearer left and right silhouettes recede together during the camera
+    // pullback. They reveal the smaller grey listener through parallax.
+    const sweepLeftTrack = [
+      [1.85,-.24,.09,.36], [2.10,-.015,.23,.28], [2.35,.055,.28,.24],
+      [2.60,.075,.30,.21], [2.85,.075,.33,.195], [3.10,.06,.34,.183],
+      [3.35,.045,.36,.17], [3.60,.02,.38,.16], [4.10,-.065,.39,.15],
+      [5.10,-.12,.38,.15], [11.4,-.12,.38,.15]
+    ];
+    const sweepRightTrack = [
+      [1.20,1.34,.09,.43], [1.35,1.22,.11,.41], [1.60,1.00,.20,.39],
+      [1.85,.91,.25,.36], [2.10,.75,.33,.31], [2.35,.64,.37,.265],
+      [2.60,.56,.39,.225], [2.85,.51,.41,.205], [3.10,.45,.42,.185],
+      [3.35,.42,.42,.17], [3.60,.38,.43,.16], [3.85,.32,.43,.155],
+      [4.10,.28,.41,.155], [4.35,.19,.41,.153], [4.60,.10,.40,.15],
+      [5.10,.02,.40,.15], [11.4,.02,.40,.15]
+    ];
+    drawTracked(loadImage(c.tcpSweepLeft || root + 'new-sweep-left.webp'),
+      sweepLeftTrack, .39, .065, 3.8, .76, 'sweep-left', 'Left Entrance Bowler');
+    drawTracked(loadImage(c.tcpSweepRight || root + 'new-open-right.webp'),
+      sweepRightTrack, .57, .02, 3.8, .76, 'sweep-right', 'Right Entrance Bowler');
+    // The last bowler is nearer than the grey listener; the board subsequently
+    // occludes the group. Scale recedes on entry then increases on the later push.
+    drawTracked(loadImage(c.tcpFarRight || root + 'new-observer.webp'),
+      farTrack, .35, .012, 2.8, .84, 'far-right-listener', 'Far-right listener');
 
     // Restore the existing distressed board and its timed couple reveal.
     if (revealOn && sec >= 4.15) {
