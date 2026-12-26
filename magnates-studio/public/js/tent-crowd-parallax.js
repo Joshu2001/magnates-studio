@@ -644,9 +644,9 @@
     }
 
     // Two later, smaller listeners are revealed behind the foreground pair.
-    const rearT = [1.85, 2.2, 2.6, 3.0, 3.5, 4.0, 4.5, 5.1];
-    const rearX = [1.14, 0.98, 0.83, 0.72, 0.61, 0.52, 0.40, 0.23];
-    if (sec >= 1.85 && sec <= 5.1) {
+    const rearT = [1.85, 2.2, 2.6, 3.0, 3.5, 4.0, 5.0, 6.0, 8.0, 11.4];
+    const rearX = [1.12, 1.00, 0.88, 0.78, 0.70, 0.64, 0.58, 0.53, 0.48, 0.46];
+    if (sec >= 1.85) {
       const img = loadImage(c.tcpRearGrey || root + 'new-distant.webp');
       const rise = smoother(span(sec, 1.85, 2.35));
       drawByCrown(ctx, w, h, img, evalPchip(rearT, rearX, sec),
@@ -654,9 +654,9 @@
         1.7 * h / 480 * blurScale, clamp(0.86 / silMul, 0.48, 1.32),
         layers['rear-grey'], capture, 'rear-grey', 'Grey-haired rear listener', true);
     }
-    const farT = [2.7, 3.2, 3.7, 4.2, 4.8, 5.4, 6.2, 7.2, 8.2];
-    const farX = [1.18, 1.03, 0.91, 0.77, 0.60, 0.41, 0.23, 0.08, -0.15];
-    if (sec >= 2.7 && sec <= 8.2) {
+    const farT = [2.7, 3.2, 3.7, 4.2, 4.8, 5.4, 6.2, 7.2, 8.2, 11.4];
+    const farX = [1.19, 1.08, 0.99, 0.89, 0.82, 0.76, 0.71, 0.68, 0.66, 0.65];
+    if (sec >= 2.7) {
       const img = loadImage(c.tcpFarRight || root + 'new-observer.webp');
       const p = smoother(span(sec, 2.7, 4.2));
       drawByCrown(ctx, w, h, img, evalPchip(farT, farX, sec),
@@ -719,11 +719,11 @@
     const sweepRight = loadImage(c.tcpSweepRight || root + 'new-open-right.webp');
     const sweepLeft = loadImage(c.tcpSweepLeft || root + 'new-sweep-left.webp');
     function drawSweep(img, side, start, id, label) {
-      if (sec < start || sec > 5.1) return;
+      if (sec < start) return;
       const p = smoother(span(sec, start, start + 1.15));
-      const travel = smoother(span(sec, 2.25, 5.1));
-      const x = side === 1 ? mix(1.30, 0.78, p) - 1.08 * travel
-        : mix(-0.30, 0.09, p) - 0.40 * travel;
+      const travel = smoother(span(sec, 2.25, 6.5));
+      const x = side === 1 ? mix(1.30, 0.78, p) - 0.27 * travel
+        : mix(-0.30, 0.09, p) - 0.09 * travel;
       const scale = mix(1.12, 1.00, smoother(span(sec, 1.1, 3.5)));
       drawByCrown(ctx, w, h, img, x, mix(0.37, 0.43, p), 1.12 * scale,
         0.012, 3.8 * h / 480 * blurScale, clamp(0.76 / silMul, 0.48, 1.32),
