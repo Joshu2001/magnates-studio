@@ -576,9 +576,13 @@
     // 1. Fairground backdrop pulling back & panning right from red big-top into sunlit blue-and-white tents!
     const tentL = layers['tent-bg'] || {};
     if (ready(tentImg) && !tentL.hidden) {
-      let sc = TENT_SC[0];
-      let ax = TENT_AX[0];
-      let ay = TENT_AY[0];
+      // Closer crop: the midground crowd fills the lower half, with feet near the frame bottom.
+      // Preserve the wide source for the later panoramic stage.
+      const closeFairground = backdrop === 'Moody Backlit Fairground';
+      const openingPull = smoother(span(sec, 0.2, 1.4));
+      let sc = closeFairground ? mix(1.70, 1.56, openingPull) : TENT_SC[0];
+      let ax = closeFairground ? 0.0 : TENT_AX[0];
+      let ay = closeFairground ? mix(0.78, 0.79, openingPull) : TENT_AY[0];
       if (motion === 'Slow Wide Pullback') {
         sc = mix(1.36, 1.04, smoother(normT));
         ax = mix(0.18, 0.90, smoother(normT));
@@ -639,25 +643,33 @@
     // Both retain independent image replacements and layer adjustments.
     const left = loadImage(c.tcpOpenLeft || root + 'elegant-listener-taupe.webp');
     const right = loadImage(c.tcpOpenRight || root + 'elegant-listener-navy.webp');
-    const pairProgress = smoother(span(sec, 0.15, 1.55));
-    const pairScale = mix(0.82, 1.0, pairProgress);
-    const pairAnchorX = 0.50;
-    const pairAnchorY = 1.02;
-    const spacingScale = mix(1.28, 1.0, pairProgress);
+    // Opening reference: hat landmarks measured in normalized frame coordinates.
+    // The head sizes gently recede together while the gap narrows; the right
+    // listener starts partially clipped by the right edge. No torso stretching.
+    const pairT = [0, 0.2, 0.6, 1.0, 1.4, 1.8];
+    const pairScale = evalPchip(pairT, [1, 1, 0.98, 0.94, 0.90, 0.88], sec);
+    const leftX = evalPchip(pairT, [0.289, 0.289, 0.292, 0.297, 0.300, 0.300], sec);
+    const rightX = evalPchip(pairT, [0.925, 0.925, 0.889, 0.843, 0.795, 0.770], sec);
+    const leftTop = evalPchip(pairT, [0.435, 0.435, 0.44, 0.447, 0.455, 0.460], sec);
+    const rightTop = leftTop + 0.055;
     function drawListener(img, x, top, height, layer, id, label) {
       if (!ready(img) || layer?.hidden) return;
       const ls = Number(layer?.scale ?? 1);
       const dh = height * h * pairScale * ls;
       const dw = dh * img.naturalWidth / Math.max(1, img.naturalHeight);
-      const cx = w * (pairAnchorX + (x - pairAnchorX) * spacingScale) + Number(layer?.x || 0) * w;
-      const dy = h * (pairAnchorY + (top - pairAnchorY) * pairScale) + Number(layer?.y || 0) * h;
+      const cx = w * x + Number(layer?.x || 0) * w;
+      const dy = h * top + Number(layer?.y || 0) * h;
       ctx.save();
+      if (typeof ctx.filter === 'string') {
+        // Foreground is already closer to the lens than the crowd.
+        ctx.filter = `blur(${(1.8 * blurScale).toFixed(2)}px) brightness(${clamp(0.86 / silMul, 0.48, 1.32).toFixed(2)})`;
+      }
       ctx.drawImage(img, cx - dw / 2, dy, dw, dh);
       ctx.restore();
       if (capture) capture({ id, label, x: cx, y: dy + dh / 2, width: dw, height: dh, visible: true, image: img });
     }
-    drawListener(left, 0.30, 0.46, 0.56, layers['open-left'], 'open-left', 'Opening Left Bowler');
-    drawListener(right, 0.82, 0.51, 0.51, layers['open-right'], 'open-right', 'Opening Right Bowler');
+    drawListener(left, leftX, leftTop, 0.82, layers['open-left'], 'open-left', 'Opening Left Bowler');
+    drawListener(right, rightX, rightTop, 0.85, layers['open-right'], 'open-right', 'Opening Right Bowler');
 
     // Restore the existing distressed board and its timed couple reveal.
     if (revealOn && sec >= 4.15) {
