@@ -17048,6 +17048,29 @@
       ],
       "description": "Tent Crowd Parallax new pavilion",
       "descriptionStatus": "catalog-derived"
+    },
+    {
+      "id": "tent-crowd-new-fairground-connected",
+      "label": "Tent crowd connected red and blue fairground",
+      "src": "assets/tent-crowd-parallax/new-fairground-connected.webp",
+      "kind": "image",
+      "alpha": false,
+      "slots": [],
+      "method": "generated panorama",
+      "active": true,
+      "editable": true,
+      "reviewStatus": "active",
+      "tags": [
+        "tent",
+        "circus",
+        "crowd",
+        "parallax",
+        "red",
+        "blue",
+        "fairground"
+      ],
+      "description": "Wide fairground with the red pavilion connected visually to the blue tents.",
+      "descriptionStatus": "catalog-derived"
     }
   ],
   "native3DProvenance": "../docs/v93/provenance.json",

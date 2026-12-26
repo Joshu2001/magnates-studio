@@ -418,9 +418,9 @@
 
   // Restored clean distressed archival frame (v8 style: flat gentle tilt, passes right over blue tent!)
   const CARD_T  = [4.15, 4.5, 5.15, 5.8, 6.3, 7.6, 8.65, 9.4, 10.3, 11.4];
-  const CARD_CX = [1.46, 1.18, 0.9, 0.72, 0.64, 0.56, 0.52, 0.5, 0.49, 0.48];
+  const CARD_CX = [1.46, 1.25, 1.03, 0.86, 0.78, 0.72, 0.69, 0.67, 0.65, 0.64];
   const CARD_CY = [0.56, 0.56, 0.56, 0.56, 0.56, 0.55, 0.54, 0.54, 0.53, 0.53];
-  const CARD_SC = [0.92, 0.94, 0.96, 0.98, 1.0, 1.02, 1.04, 1.08, 1.12, 1.16];
+  const CARD_SC = [0.92, 0.94, 0.96, 0.98, 1.0, 1.01, 1.02, 1.03, 1.04, 1.05];
 
   function drawCoupleRevealCard(ctx, w, h, sec, frameImg, coupleImg, cScale, layers, capture) {
     if (sec < 4.15 || (!ready(frameImg) && !ready(coupleImg))) return;
@@ -576,10 +576,9 @@
     const defaultBg = backdrop === 'Red Big-Top Close'
       ? (root + 'tent-bg.webp')
       : backdrop === 'Moody Backlit Fairground'
-        ? (root + 'new-fairground.webp')
+        ? (root + 'new-fairground-connected.webp')
         : (root + 'tent-wide-bg.webp');
     const tentImg = loadImage(c.tcpTentBg || defaultBg);
-    const pavilionImg = (!c.tcpTentBg && backdrop === 'Moody Backlit Fairground') ? loadImage(root + 'new-pavilion.webp') : null;
     const frameImg = loadImage(c.tcpVintageFrame || root + 'vintage-frame.webp');
     const coupleImg = loadImage(c.tcpCoupleCutout || root + 'new-couple.webp');
 
@@ -614,7 +613,6 @@
         ctx.filter = `blur(${bgDefocus.toFixed(1)}px) brightness(${brightBoost.toFixed(2)}) contrast(1.06) saturate(1.02)`;
       }
       ctx.drawImage(tentImg, dx, dy, dw, dh);
-      if (ready(pavilionImg)) ctx.drawImage(pavilionImg, dx, dy, dw, dh);
       if (typeof ctx.filter === 'string') ctx.filter = 'none';
       ctx.restore();
 
