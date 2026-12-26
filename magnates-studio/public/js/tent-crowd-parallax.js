@@ -47,17 +47,17 @@
 
   // Person A: Opening LEFT tan-jacket rounded bowler (Image 3 left / full-body Image 7 left!)
   // Wide adult shoulders, stays near left-center 0.00s->1.80s, then accelerates off left edge.
-  const A_T  = [0.0, 0.6, 1.2, 1.8, 2.2, 2.6, 3.0, 3.5];
-  const A_X  = [0.27, 0.27, 0.26, 0.24, 0.21, 0.15, 0.08, -0.06];
-  const A_Y  = [0.45, 0.45, 0.46, 0.47, 0.48, 0.49, 0.5, 0.51];
-  const A_H  = [0.76, 0.74, 0.72, 0.68, 0.64, 0.6, 0.56, 0.54];
+  const A_T  = [0.0, 0.6, 1.2, 1.8, 2.2, 2.6, 3.0, 3.5, 4.5];
+  const A_X  = [0.28, 0.28, 0.28, 0.27, 0.24, 0.18, 0.10, 0.00, -0.12];
+  const A_Y  = [0.44, 0.44, 0.45, 0.46, 0.47, 0.48, 0.49, 0.50, 0.51];
+  const A_H  = [0.52, 0.5044, 0.4888, 0.468, 0.442, 0.416, 0.3952, 0.3744, 0.3536];
 
   // Person B: Opening RIGHT wide-brim grey-hair dark coat (Image 3 right!)
   // Starts wide & blurred at right edge, glides steadily LEFT behind Person C!
-  const B_T  = [0.0, 0.6, 1.2, 1.8, 2.2, 2.6, 3.0, 3.5, 4.0, 4.5];
-  const B_X  = [0.9, 0.86, 0.78, 0.64, 0.5, 0.36, 0.26, 0.21, 0.15, 0.04];
-  const B_Y  = [0.49, 0.49, 0.49, 0.49, 0.49, 0.49, 0.49, 0.48, 0.48, 0.48];
-  const B_H  = [0.68, 0.66, 0.64, 0.62, 0.58, 0.56, 0.54, 0.52, 0.5, 0.48];
+  const B_T  = [0.0, 0.6, 1.2, 1.8, 2.2, 2.6, 3.0, 3.5, 4.5];
+  const B_X  = [0.90, 0.87, 0.83, 0.78, 0.70, 0.59, 0.48, 0.34, 0.04];
+  const B_Y  = [0.49, 0.49, 0.49, 0.49, 0.49, 0.49, 0.49, 0.48, 0.48];
+  const B_H  = [0.43, 0.4171, 0.4042, 0.387, 0.3655, 0.344, 0.3268, 0.3096, 0.2924];
 
   // Person C: BIG dark foreground bowler sweeping IN from RIGHT edge at +1.35s (Image 4 & Image 5 red arrow RIGHT!)
   const C_T  = [1.1, 1.45, 1.8, 2.2, 2.6, 3.0, 3.5, 4.0, 4.5, 5.1];
@@ -348,7 +348,7 @@
   }
 
   // Crown-anchored drawing helper: guarantees exact hat-crown Y & wide adult shoulder proportions!
-  function drawByCrown(ctx, w, h, img, cxFrac, crownYFrac, drawHFrac, hatTopFrac, blurPx, bri, layerObj, capture, id, label) {
+  function drawByCrown(ctx, w, h, img, cxFrac, crownYFrac, drawHFrac, hatTopFrac, blurPx, bri, layerObj, capture, id, label, extendBottom = false) {
     if (!ready(img) || layerObj?.hidden) return;
     const ldx = Number(layerObj?.x || 0) * w;
     const ldy = Number(layerObj?.y || 0) * h;
@@ -366,13 +366,21 @@
     if (canFilter) {
       ctx.filter = `blur(${blurPx.toFixed(1)}px) brightness(${bri.toFixed(2)}) contrast(1.16) saturate(0.76)`;
     }
-    ctx.drawImage(img, dx, dy, dw, dh);
+    const visibleBottom = extendBottom ? Math.max(dy + dh, h * 1.06) : dy + dh;
+    if (extendBottom && visibleBottom > dy + dh) {
+      const split = 0.95;
+      const sourceSplit = img.naturalHeight * split;
+      ctx.drawImage(img, 0, 0, img.naturalWidth, sourceSplit, dx, dy, dw, dh * split);
+      ctx.drawImage(img, 0, sourceSplit, img.naturalWidth, img.naturalHeight - sourceSplit, dx, dy + dh * split, dw, visibleBottom - (dy + dh * split));
+    } else {
+      ctx.drawImage(img, dx, dy, dw, dh);
+    }
     if (canFilter) ctx.filter = 'none';
     ctx.restore();
 
     if (capture) {
       const visTop = Math.max(0, dy);
-      const visBot = Math.min(h, dy + dh);
+      const visBot = Math.min(h, extendBottom ? Math.max(dy + dh, h * 1.06) : dy + dh);
       capture({ id, label, x: cx, y: (visTop + visBot) * 0.5, width: dw * 0.88, height: Math.max(24, visBot - visTop), visible: true, image: img });
     }
   }
@@ -678,7 +686,7 @@
       const bx = 0.50 + (evalPchip(B_T, B_X, sec) - 0.50) * mix(1, driftMul, 0.35);
       const by = evalPchip(B_T, B_Y, sec);
       const bh = evalPchip(B_T, B_H, sec);
-      drawByCrown(ctx, w, h, imgB, bx, by, bh, 0.009, 3.2 * blurScale, silBri(0.69), layers['open-right'], capture, 'open-right', 'Opening Right Bowler');
+      drawByCrown(ctx, w, h, imgB, bx, by, bh, 0.009, 3.2 * blurScale, silBri(0.69), layers['open-right'], capture, 'open-right', 'Opening Right Bowler', true);
     }
 
     // Opening Pair A (left tan-jacket rounded bowler — Image 3 left OR full-body Image 7 left!)
@@ -686,7 +694,7 @@
       const ax = 0.50 + (evalPchip(A_T, A_X, sec) - 0.50) * mix(1, driftMul, 0.35);
       const ay = evalPchip(A_T, A_Y, sec);
       const ah = evalPchip(A_T, A_H, sec) * (useFullLeft ? 2.25 : 1.0);
-      drawByCrown(ctx, w, h, imgA, ax, ay, ah, useFullLeft ? 0.012 : 0.020, 2.2 * blurScale, silBri(0.79), layers['open-left'], capture, 'open-left', 'Opening Left Bowler');
+      drawByCrown(ctx, w, h, imgA, ax, ay, ah, useFullLeft ? 0.012 : 0.020, 2.2 * blurScale, silBri(0.79), layers['open-left'], capture, 'open-left', 'Opening Left Bowler', !useFullLeft);
     }
 
     // Concurrent LEFT entrance D (curly-hair dark overcoat from Image 6 right!)
