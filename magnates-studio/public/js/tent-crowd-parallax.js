@@ -643,12 +643,13 @@
     const pairScale = mix(0.82, 1.0, pairProgress);
     const pairAnchorX = 0.50;
     const pairAnchorY = 1.02;
+    const spacingScale = mix(1.28, 1.0, pairProgress);
     function drawListener(img, x, top, height, layer, id, label) {
       if (!ready(img) || layer?.hidden) return;
       const ls = Number(layer?.scale ?? 1);
       const dh = height * h * pairScale * ls;
       const dw = dh * img.naturalWidth / Math.max(1, img.naturalHeight);
-      const cx = w * (pairAnchorX + (x - pairAnchorX) * pairScale) + Number(layer?.x || 0) * w;
+      const cx = w * (pairAnchorX + (x - pairAnchorX) * spacingScale) + Number(layer?.x || 0) * w;
       const dy = h * (pairAnchorY + (top - pairAnchorY) * pairScale) + Number(layer?.y || 0) * h;
       ctx.save();
       ctx.drawImage(img, cx - dw / 2, dy, dw, dh);
@@ -658,15 +659,9 @@
     drawListener(left, 0.30, 0.46, 0.56, layers['open-left'], 'open-left', 'Opening Left Bowler');
     drawListener(right, 0.82, 0.51, 0.51, layers['open-right'], 'open-right', 'Opening Right Bowler');
 
-    // Keep the existing couple image as an editable, static layer.
-    if (revealOn && sec >= 5.5 && ready(coupleImg) && !layers['couple-portrait']?.hidden) {
-      const layer = layers['couple-portrait'] || {};
-      const height = h * 0.52 * Number(layer.scale ?? 1) * cScale;
-      const width = height * coupleImg.naturalWidth / coupleImg.naturalHeight;
-      const x = w * (0.43 + Number(layer.x || 0));
-      const y = h * (0.18 + Number(layer.y || 0));
-      ctx.drawImage(coupleImg, x, y, width, height);
-      if (capture) capture({id:'couple-portrait',label:'Bride and Groom',x:x+width/2,y:y+height/2,width,height,visible:true,image:coupleImg});
+    // Restore the existing distressed board and its timed couple reveal.
+    if (revealOn && sec >= 4.15) {
+      drawCoupleRevealCard(ctx, w, h, sec, frameImg, coupleImg, cScale, layers, capture);
     }
 
     // Subtle grounding vignette
