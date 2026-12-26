@@ -580,7 +580,7 @@
         : (root + 'tent-wide-bg.webp');
     const tentImg = loadImage(c.tcpTentBg || defaultBg);
     const pavilionImg = (!c.tcpTentBg && backdrop === 'Moody Backlit Fairground') ? loadImage(root + 'new-pavilion.webp') : null;
-    const frameImg = c.tcpVintageFrame ? loadImage(c.tcpVintageFrame) : ensureBoardPlate(1200, 675);
+    const frameImg = loadImage(c.tcpVintageFrame || root + 'vintage-frame.webp');
     const coupleImg = loadImage(c.tcpCoupleCutout || root + 'new-couple.webp');
 
     const capture = typeof c.captureImpactLayer === 'function' ? c.captureImpactLayer : null;
