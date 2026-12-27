@@ -589,7 +589,7 @@
       if (closeFairground && sec > 1.4) {
         const cameraT = [1.4,1.85,2.35,2.85,3.35,4.10,4.85,5.60,6.35,11.4];
         sc = evalPchip(cameraT, [1.56,1.45,1.29,1.17,1.10,1.05,1.08,1.14,1.20,1.20], sec);
-        ax = evalPchip(cameraT, [0,0,.015,.10,.28,.47,.57,.62,.63,.63], sec);
+        ax = evalPchip(cameraT, [0,.10,.27,.40,.48,.55,.59,.62,.63,.63], sec);
       }
       let ay = closeFairground ? mix(0.78, 0.79, openingPull) : TENT_AY[0];
       if (motion === 'Slow Wide Pullback') {
@@ -675,13 +675,13 @@
     // Keep him in the same screen position during the occlusion reveal.
     // Screen-anchored while the foreground and background provide the reveal.
     const greyTrack = [
-      [1.40,.80,.55,.105], [5.60,.80,.55,.105],
-      [11.40,.80,.55,.105]
+      [1.40,.69,.56,.105], [5.60,.69,.56,.105],
+      [11.40,.69,.56,.105]
     ];
     const farTrack = [
-      [2.45,1.22,.29,.235], [2.85,1.12,.32,.220], [3.10,1.03,.35,.205],
-      [3.35,.98,.38,.190], [3.60,.94,.39,.170], [3.85,.91,.39,.157],
-      [4.10,.90,.38,.150], [4.35,.89,.36,.145], [4.60,.88,.34,.140],
+      [2.45,1.22,.29,.235], [2.85,1.12,.32,.220], [3.10,.92,.40,.245],
+      [3.35,.80,.41,.220], [3.60,.76,.41,.200], [3.85,.75,.41,.195],
+      [4.10,.74,.40,.190], [4.35,.73,.39,.190], [4.60,.72,.38,.190],
       [4.85,.88,.30,.140], [5.10,.88,.27,.140], [5.35,.88,.24,.140],
       [5.60,.88,.19,.140], [5.85,.88,.17,.140], [6.35,.88,.17,.140],
       [11.4,.88,.17,.140]
@@ -695,10 +695,6 @@
       // A shared time curve keeps position and scale coupled as the near bowler recedes.
       // It travels briskly at first, then cushions into its next camera move.
       let trackTime = sec;
-      if (id === 'sweep-right' && sec >= 1.2 && sec < 3.6) {
-        const u = clamp((sec - 1.2) / 2.4);
-        trackTime = 1.2 + 2.4 * (1 - Math.pow(1 - u, 2));
-      }
       const sample = i => evalPchip(ts, track.map(k => k[i]), trackTime);
       const x = track[0][1] + (sample(1) - track[0][1]) * pDepth;
       const crown = sample(2);
@@ -771,11 +767,11 @@
       [11.4,-.12,.38,.15]
     ];
     const sweepRightTrack = [
-      [1.20,1.25,.22,.72], [1.60,1.02,.25,.63],
-      [2.10,.72,.40,.30], [2.60,.56,.40,.24],
-      [3.10,.54,.40,.22], [3.60,.54,.40,.22],
-      [4.10,.54,.40,.22], [4.60,.54,.40,.22],
-      [5.10,.54,.40,.22], [11.4,.54,.40,.22]
+      [1.20,1.35,.27,.72], [1.60,1.10,.27,.65],
+      [2.00,.86,.28,.48], [2.50,.63,.38,.30],
+      [3.00,.49,.42,.25], [3.50,.42,.43,.24],
+      [4.10,.41,.43,.24], [4.60,.41,.43,.24],
+      [5.10,.41,.43,.24], [11.40,.41,.43,.24]
     ];
     drawTracked(loadImage(c.tcpSweepLeft || root + 'new-sweep-left.webp'),
       sweepLeftTrack, .39, .065, 3.8, .76, 'sweep-left', 'Left Entrance Bowler');
