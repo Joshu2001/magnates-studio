@@ -648,6 +648,25 @@
       ctx.restore();
     }
 
+    // Low, slowly drifting warm mist between the fairground and near cutouts.
+    // Soft translucent gradients echo the 1810 scene's atmospheric veil.
+    if (smokeAmt > .02) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      for (let i = 0; i < 3; i++) {
+        const px = w * (.46 + i * .23 + .025 * Math.sin(sec * .22 + i));
+        const py = h * (.79 - i * .06 + .015 * Math.sin(sec * .16 + i * 2));
+        const radius = w * (.19 + i * .035);
+        const fog = ctx.createRadialGradient(px, py, 0, px, py, radius);
+        fog.addColorStop(0, `rgba(223,205,170,${(.065 * smokeAmt).toFixed(3)})`);
+        fog.addColorStop(.55, `rgba(193,182,158,${(.03 * smokeAmt).toFixed(3)})`);
+        fog.addColorStop(1, 'rgba(180,170,150,0)');
+        ctx.fillStyle = fog;
+        ctx.fillRect(px-radius, py-radius, radius*2, radius*2);
+      }
+      ctx.restore();
+    }
+
     // Reference observations on an 8-column x 6-row grid, each 0.25 s.
     // Each sample is [time, hat center X / W, crown Y / H, brim width / W].
     // Using width rather than whole-body height gives a physical depth cue.
@@ -674,7 +693,14 @@
     function drawTracked(img, track, hatWidth, hatTop, blur, bri, id, label) {
       if (!ready(img) || sec < track[0][0]) return;
       const ts = track.map(k => k[0]);
-      const sample = i => evalPchip(ts, track.map(k => k[i]), sec);
+      // A shared time curve keeps position and scale coupled as the near bowler recedes.
+      // It travels briskly at first, then cushions into its next camera move.
+      let trackTime = sec;
+      if (id === 'sweep-right' && sec >= 1.2 && sec < 3.6) {
+        const u = clamp((sec - 1.2) / 2.4);
+        trackTime = 1.2 + 2.4 * (1 - Math.pow(1 - u, 2));
+      }
+      const sample = i => evalPchip(ts, track.map(k => k[i]), trackTime);
       const x = track[0][1] + (sample(1) - track[0][1]) * pDepth;
       const crown = sample(2);
       const dh = sample(3) * w / (hatWidth * (img.naturalWidth / img.naturalHeight) * h);
