@@ -589,7 +589,7 @@
       if (closeFairground && sec > 1.4) {
         const cameraT = [1.4,1.85,2.35,2.85,3.35,4.10,4.85,5.60,6.35,11.4];
         sc = evalPchip(cameraT, [1.56,1.45,1.29,1.17,1.10,1.05,1.08,1.14,1.20,1.20], sec);
-        ax = evalPchip(cameraT, [0,.20,.39,.48,.53,.57,.60,.62,.63,.63], sec);
+        ax = evalPchip(cameraT, [0,0,.015,.10,.28,.47,.57,.62,.63,.63], sec);
       }
       let ay = closeFairground ? mix(0.78, 0.79, openingPull) : TENT_AY[0];
       if (motion === 'Slow Wide Pullback') {
