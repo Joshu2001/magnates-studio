@@ -680,12 +680,12 @@
       [11.4,.21,.44,.105]
     ];
     const farTrack = [
-      [2.45,1.22,.29,.235], [2.65,1.12,.32,.220], [2.85,1.015,.35,.205],
-      [3.10,.92,.37,.190], [3.35,.83,.38,.170], [3.60,.75,.39,.157],
-      [3.85,.69,.39,.144], [4.10,.63,.38,.140], [4.35,.55,.36,.143],
-      [4.60,.47,.34,.151], [4.85,.38,.30,.160], [5.10,.30,.27,.175],
-      [5.35,.20,.24,.184], [5.60,.13,.19,.193], [5.85,.10,.17,.200],
-      [6.35,.085,.17,.200], [11.4,.085,.17,.200]
+      [2.45,1.22,.29,.235], [2.85,1.12,.32,.220], [3.10,1.03,.35,.205],
+      [3.35,.98,.38,.190], [3.60,.94,.39,.170], [3.85,.91,.39,.157],
+      [4.10,.90,.38,.150], [4.35,.89,.36,.145], [4.60,.88,.34,.140],
+      [4.85,.88,.30,.140], [5.10,.88,.27,.140], [5.35,.88,.24,.140],
+      [5.60,.88,.19,.140], [5.85,.88,.17,.140], [6.35,.88,.17,.140],
+      [11.4,.88,.17,.140]
     ];
     // Hat landmarks in the default alpha cutouts (fractions of source dimensions).
     // Width drives UNIFORM scale; y is anchored at the hat crown. Farther subjects
@@ -770,20 +770,20 @@
       [5.10,-.12,.38,.15], [11.4,-.12,.38,.15]
     ];
     const sweepRightTrack = [
-      [1.20,1.42,.19,.68], [1.60,1.09,.23,.62],
-      [2.10,.76,.33,.43], [2.60,.56,.39,.26],
-      [3.10,.45,.42,.185], [3.60,.38,.43,.16],
-      [4.10,.28,.42,.153], [4.60,.10,.40,.15],
-      [5.10,.02,.40,.15], [11.4,.02,.40,.15]
+      [1.20,1.22,.40,.43], [1.60,1.02,.40,.37],
+      [2.10,.72,.40,.30], [2.60,.56,.40,.24],
+      [3.10,.54,.40,.22], [3.60,.54,.40,.22],
+      [4.10,.54,.40,.22], [4.60,.54,.40,.22],
+      [5.10,.54,.40,.22], [11.4,.54,.40,.22]
     ];
     drawTracked(loadImage(c.tcpSweepLeft || root + 'new-sweep-left.webp'),
       sweepLeftTrack, .39, .065, 3.8, .76, 'sweep-left', 'Left Entrance Bowler');
-    drawTracked(loadImage(c.tcpSweepRight || root + 'new-open-right.webp'),
-      sweepRightTrack, .57, .02, 3.8, .76, 'sweep-right', 'Right Entrance Bowler');
+    drawTracked(loadImage(c.tcpSweepRight || root + 'foreground-bowler-source.webp'),
+      sweepRightTrack, .40, .28, 3.8, .76, 'sweep-right', 'Right Entrance Bowler');
     // The last bowler is nearer than the grey listener; the board subsequently
     // occludes the group. Scale recedes on entry then increases on the later push.
     drawTracked(loadImage(c.tcpFarRight || root + 'new-observer.webp'),
-      farTrack, .35, .012, 2.8, .84, 'far-right-listener', 'Far-right listener');
+      farTrack, .50, .012, 2.8, .84, 'far-right-listener', 'Far-right listener');
 
     // Restore the existing distressed board and its timed couple reveal.
     if (revealOn && sec >= 4.15) {
