@@ -191,11 +191,24 @@
     }
   }
 
-  // Distressed archival frame matched to exact Original 10x10 centers (+4.50s -> +11.40s)
-  const CARD_T  = [4.15, 4.50, 5.15, 5.80, 6.30, 7.60, 8.65, 9.40, 10.30, 11.40];
-  const CARD_CX = [1.34, 1.15, 0.94, 0.74, 0.64, 0.59, 0.56, 0.55, 0.54, 0.53];
-  const CARD_CY = [0.53, 0.53, 0.52, 0.515, 0.51, 0.50, 0.495, 0.49, 0.485, 0.48];
-  const CARD_SC = [0.92, 0.94, 0.96, 0.99, 1.01, 1.04, 1.06, 1.09, 1.12, 1.15];
+    // Full-bleed distressed archival frame swept cleanly edge-to-edge (REF 4x4 verified +4.60s -> +11.40s)
+  const CARD_T  = [4.15, 4.60, 5.00, 5.80, 6.20, 6.60, 7.20, 8.40, 9.00, 9.80, 10.40, 11.40];
+  const CARD_CX = [1.56, 1.36, 1.20, 0.99, 0.91, 0.85, 0.81, 0.75, 0.66, 0.56, 0.50, 0.44];
+  const CARD_CY = [0.56, 0.55, 0.54, 0.53, 0.52, 0.515, 0.51, 0.505, 0.50, 0.50, 0.50, 0.50];
+  const CARD_SC = [0.80, 0.84, 0.88, 0.94, 0.97, 1.00, 1.03, 1.07, 1.10, 1.12, 1.14, 1.16];
+
+  // Smooth continuous background camera (matches REF ORB — zero 1.4s freeze, zero 2.2s whip, zero 6.35s dead stop!)
+  const CAM_T  = [0.0, 0.6, 1.2, 1.8, 2.4, 3.0, 3.8, 4.8, 6.0, 11.4];
+  const CAM_SC = [1.70, 1.63, 1.48, 1.26, 1.10, 1.03, 1.01, 1.03, 1.06, 1.16];
+  const CAM_AX = [0.000, 0.005, 0.021, 0.084, 0.228, 0.434, 0.639, 0.806, 0.910, 0.950];
+  const CAM_WZ_BG = 4.6;
+  const CAM_PAN_G = 4.2;
+  const CAM_FOCAL = 1.6;
+  const CAM_HORIZON_Y = 0.56;
+
+  // Couple center drift (screen-space) — exact OpenCV cross-corr +0.06W lock to REF Lavinia & Tom (+4.60s -> +11.40s)
+  const COUPLE_T  = [4.60, 5.00, 5.80, 6.60, 7.20, 8.40, 9.00, 9.80, 10.40, 11.40];
+  const COUPLE_CX = [1.05, 0.90, 0.74, 0.65, 0.62, 0.56, 0.545, 0.515, 0.49, 0.45];
 
   function drawCoupleRevealCard(ctx, w, h, sec, frameImg, coupleImg, cScale, layers, capture) {
     if (sec < 4.15 || (!ready(frameImg) && !ready(coupleImg))) return;
@@ -203,25 +216,27 @@
     const cL = layers['couple-portrait'] || {};
     if (fL.hidden && cL.hidden) return;
 
-    const cx = w * evalPchip(CARD_T, CARD_CX, sec) + Number(fL.x || 0) * w;
-    const cy = h * evalPchip(CARD_T, CARD_CY, sec) + Number(fL.y || 0) * h;
+    const cardCxFrac = evalPchip(CARD_T, CARD_CX, sec);
+    const cardCyFrac = evalPchip(CARD_T, CARD_CY, sec);
+    const cx = w * cardCxFrac + Number(fL.x || 0) * w;
+    const cy = h * cardCyFrac + Number(fL.y || 0) * h;
     const sc = evalPchip(CARD_T, CARD_SC, sec) * Number(fL.scale ?? 1);
 
-    const fw = w * 0.76 * sc;
-    const fh = h * 0.88 * sc;
-    const angle = -0.020 * (1 - smoother(span(sec, 8.6, 11.4)) * 0.5);
+    const fw = w * 1.34 * sc;
+    const fh = h * 1.12 * sc;
+    const angle = -0.016 * (1 - smoother(span(sec, 7.4, 10.4)) * 0.72);
 
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(angle);
 
     ctx.save();
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.70)';
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
     ctx.shadowBlur = h * 0.055;
-    ctx.shadowOffsetX = -w * 0.018;
+    ctx.shadowOffsetX = -w * 0.020;
     ctx.shadowOffsetY = h * 0.020;
     if (ready(frameImg) && !fL.hidden) {
-      ctx.filter = 'brightness(1.12) contrast(1.06) saturate(1.02)';
+      ctx.filter = 'brightness(1.20) contrast(1.04) saturate(1.04)';
       ctx.drawImage(frameImg, -fw * 0.5, -fh * 0.5, fw, fh);
       ctx.filter = 'none';
     } else {
@@ -234,21 +249,34 @@
       capture({ id: 'vintage-frame', label: 'Distressed Archive Frame', x: cx, y: cy, width: fw, height: fh, rotation: angle, visible: true, image: frameImg });
     }
 
-    // Soft dusty cyan-slate studio tint inside the mount (not flat/sterile)
+    // Soft dusty cyan-slate studio tint + upper sunlit mist glaze inside the mount (matches REF +6.2->+11.0 luminance!)
     ctx.save();
     ctx.globalCompositeOperation = 'soft-light';
     const plateGrad = ctx.createRadialGradient(-fw * 0.04, -fh * 0.06, fw * 0.06, 0, 0, fw * 0.48);
-    plateGrad.addColorStop(0, 'rgba(148, 196, 204, 0.34)');
-    plateGrad.addColorStop(0.65, 'rgba(72, 108, 116, 0.22)');
-    plateGrad.addColorStop(1, 'rgba(20, 28, 30, 0.14)');
+    plateGrad.addColorStop(0, 'rgba(162, 208, 216, 0.40)');
+    plateGrad.addColorStop(0.65, 'rgba(84, 120, 128, 0.24)');
+    plateGrad.addColorStop(1, 'rgba(24, 34, 36, 0.12)');
     ctx.fillStyle = plateGrad;
-    ctx.fillRect(-fw * 0.44, -fh * 0.46, fw * 0.88, fh * 0.92);
+    ctx.fillRect(-fw * 0.46, -fh * 0.46, fw * 0.92, fh * 0.92);
     ctx.restore();
+
+    const mistTopP = smoother(span(sec, 5.2, 8.2));
+    if (mistTopP > 0.01) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const mgTop = ctx.createLinearGradient(0, -fh * 0.48, 0, fh * 0.02);
+      mgTop.addColorStop(0, `rgba(210, 216, 208, ${(0.28 * mistTopP).toFixed(3)})`);
+      mgTop.addColorStop(0.55, `rgba(148, 162, 164, ${(0.10 * mistTopP).toFixed(3)})`);
+      mgTop.addColorStop(1, 'rgba(120, 134, 136, 0)');
+      ctx.fillStyle = mgTop;
+      ctx.fillRect(-fw * 0.48, -fh * 0.48, fw * 0.96, fh * 0.52);
+      ctx.restore();
+    }
 
     // Crisp metallic amber-copper tack pin near upper-right (aligned to Original +6.30s/+8.65s)
     if (sec < 9.6) {
       const pinA = 1 - smoother(span(sec, 8.95, 9.55));
-      const px = fw * 0.265, py = -fh * 0.345, pr = fh * 0.036;
+      const px = fw * 0.22, py = -fh * 0.30, pr = fh * 0.029;
       ctx.save();
       ctx.globalAlpha *= pinA;
       ctx.shadowColor = 'rgba(0,0,0,0.75)';
@@ -270,15 +298,18 @@
       ctx.restore();
     }
 
-    // Feathered L->R Tom Thumb reveal using offscreen destination-in alpha mask (zero hard eye cut!)
+    // Feathered L->R Tom Thumb reveal — decoupled height & crown locked to REF (0.11-0.12h)!
     if (ready(coupleImg) && !cL.hidden) {
-      const revealP = smoother(span(sec, 7.90, 8.85));
+      const revealP = smoother(span(sec, 7.80, 8.55));
       const clipFrac = mix(0.56, 1.14, revealP);
 
-      const ch = fh * 1.08 * cScale * Number(cL.scale ?? 1);
+      const ch = h * mix(0.92, 1.02, smoother(span(sec, 7.2, 11.2))) * cScale * Number(cL.scale ?? 1);
       const cw = ch * (coupleImg.naturalWidth / Math.max(1, coupleImg.naturalHeight));
-      const cOffX = -cw * 0.48 + Number(cL.x || 0) * w;
-      const cOffY = -fh * 0.50 + Number(cL.y || 0) * h;
+      const targetCx = evalPchip(COUPLE_T, COUPLE_CX, sec);
+      const targetCrownY = mix(0.130, 0.105, smoother(span(sec, 7.2, 11.2)));
+      // Note: new-couple.webp has 0.029 top alpha margin; crownY aligns hair top cleanly to REF
+      const cOffX = -cw * 0.48 + (targetCx - cardCxFrac) * w + Number(cL.x || 0) * w;
+      const cOffY = h * targetCrownY - ch * 0.029 - h * cardCyFrac + Number(cL.y || 0) * h;
 
       const mw = Math.max(64, Math.round(cw));
       const mh = Math.max(64, Math.round(ch));
@@ -286,7 +317,7 @@
       const wg = wc.getContext('2d');
       wg.clearRect(0, 0, mw, mh);
       wg.globalCompositeOperation = 'source-over';
-      wg.filter = 'contrast(1.12) brightness(1.10) sepia(0.05)';
+      wg.filter = 'contrast(1.10) brightness(1.18) sepia(0.04)';
       wg.drawImage(coupleImg, 0, 0, mw, mh);
       wg.filter = 'none';
 
@@ -312,14 +343,14 @@
       // Clip cleanly only to outer frame interior so dress never spills outside torn mount edges
       ctx.save();
       ctx.beginPath();
-      ctx.rect(-fw * 0.47, -fh * 0.47, fw * 0.94, fh * 0.94);
+      ctx.rect(-fw * 0.48, -fh * 0.48, fw * 0.96, fh * 0.96);
       ctx.clip();
       ctx.drawImage(wc, cOffX, cOffY, cw, ch);
       ctx.restore();
 
       if (capture) {
         const visFrac = clamp(clipFrac, 0.56, 1.0);
-        capture({ id: 'couple-portrait', label: revealP > 0.25 ? 'Lavinia & Tom Thumb' : 'Lavinia Warren Portrait', x: cx + Number(cL.x || 0) * w, y: cy + Number(cL.y || 0) * h, width: cw * visFrac, height: ch * 0.90, rotation: angle, visible: true, image: coupleImg });
+        capture({ id: 'couple-portrait', label: revealP > 0.25 ? 'Lavinia & Tom Thumb' : 'Lavinia Warren Portrait', x: cx + cOffX + cw * visFrac * 0.5, y: cy + cOffY + ch * 0.48, width: cw * visFrac, height: ch * 0.92, rotation: angle, visible: true, image: coupleImg });
       }
     }
 
@@ -398,8 +429,18 @@
     ctx.fillStyle = '#0e0a09';
     ctx.fillRect(0, 0, w, h);
 
-    // 1. Fairground backdrop — ALL 3 backdrop presets now animate smoothly!
+    // 1. Fairground backdrop — smooth continuous PCHIP camera across ALL 3 backdrop presets!
     const tentL = layers['tent-bg'] || {};
+    const bgScNow = evalPchip(CAM_T, CAM_SC, sec);
+    const bgAxNow = evalPchip(CAM_T, CAM_AX, sec);
+    const bgDw0 = (3.0 / (16 / 9)) * CAM_SC[0];
+    const bgU0 = 0.5 / bgDw0;
+    const bgDwNow = (3.0 / (16 / 9)) * bgScNow;
+    const bgDxNow = (1.0 - bgDwNow) * bgAxNow;
+    const bgUNow = (0.5 - bgDxNow) / bgDwNow;
+    const camZ = CAM_WZ_BG * (1.0 - CAM_SC[0] / bgScNow);
+    const camX = (bgUNow - bgU0) * CAM_PAN_G * mix(1, pDepth, 0.55) + 0.045 * Math.max(0, sec - 4.6) * mix(1, pDepth, 0.55);
+
     if (ready(tentImg) && !tentL.hidden) {
       const closeFairground = backdrop === 'Moody Backlit Fairground';
       let sc, ax, ay;
@@ -408,15 +449,9 @@
         ax = mix(0.12, 0.88, smoother(normT));
         ay = mix(0.46, 0.30, smoother(normT));
       } else if (closeFairground) {
-        const openingPull = smoother(span(sec, 0.2, 1.4));
-        sc = mix(1.70, 1.56, openingPull);
-        ax = 0.0;
-        ay = mix(0.78, 0.79, openingPull);
-        if (sec > 1.4) {
-          const cameraT = [1.4, 1.85, 2.35, 2.85, 3.35, 4.10, 4.85, 5.60, 6.35, 11.4];
-          sc = evalPchip(cameraT, [1.56, 1.45, 1.29, 1.17, 1.10, 1.05, 1.08, 1.14, 1.20, 1.20], sec);
-          ax = evalPchip(cameraT, [0, 0.10, 0.27, 0.40, 0.48, 0.55, 0.59, 0.62, 0.63, 0.63], sec);
-        }
+        sc = bgScNow;
+        ax = bgAxNow;
+        ay = evalPchip([0.0, 1.4, 3.0, 5.2, 11.4], [0.78, 0.79, 0.79, 0.77, 0.74], sec);
       } else {
         sc = evalPchip(TENT_T, TENT_SC, sec);
         ax = evalPchip(TENT_T, TENT_AX, sec);
@@ -495,113 +530,82 @@
     // Rising billowing smoke plume behind the archive board (+2.4s -> +11.4s)
     drawRisingSmoke(ctx, w, h, sec, smokeAmt, capture);
 
-    // Tracked cutout helper — tcpParallax scales horizontal travel around entry midpoint
-    function drawTracked(img, track, hatWidth, hatTop, blur, bri, id, label) {
-      if (!ready(img) || sec < track[0][0] || sec > track[track.length - 1][0]) return;
-      const ts = track.map(k => k[0]);
-      const sample = i => evalPchip(ts, track.map(k => k[i]), sec);
-      const baseX = sample(1);
-      const x = 0.5 + (baseX - 0.5) * mix(1, pDepth, 0.45);
-      const crown = sample(2);
-      const dh = sample(3) * w / (hatWidth * (img.naturalWidth / img.naturalHeight) * h);
-      drawByCrown(ctx, w, h, img, x, crown, dh, hatTop,
-        blur * h / 480 * blurScale, clamp(bri / silMul, 0.48, 1.32), 0.98, 0.84,
-        layers[id], capture, id, label);
-    }
-
-    const greyTrack = [
-      [2.10, 0.92, 0.48, 0.135], [2.60, 0.73, 0.47, 0.142],
-      [3.00, 0.66, 0.495, 0.148], [3.50, 0.54, 0.495, 0.148],
-      [4.00, 0.46, 0.49, 0.145], [4.50, 0.35, 0.48, 0.142],
-      [5.10, 0.18, 0.48, 0.138], [5.80, -0.10, 0.48, 0.135]
-    ];
-    drawTracked(loadImage(c.tcpRearGrey || root + 'new-distant.webp'),
-      greyTrack, 0.29, 0.115, 3.2, 0.92, 'rear-grey', 'Grey-haired rear listener');
-
-    // Opening paired listeners — lifted crowns matching Original +0.20s (0.405 / 0.437), capped late Y
-    const left = loadImage(c.tcpOpenLeft || root + 'elegant-listener-tall-taupe.webp');
-    const right = loadImage(c.tcpOpenRight || root + 'elegant-listener-navy.webp');
-    const pairT = [0, 0.2, 0.6, 1.0, 1.4, 1.8, 2.1, 2.35, 2.60, 2.85, 3.10, 3.60, 4.10];
-    const pairScale = evalPchip(pairT, [1.03, 1.03, 1.0, 0.96, 0.92, 0.89, 0.84, 0.77, 0.72, 0.69, 0.66, 0.63, 0.60], sec);
-    const leftX = evalPchip(pairT, [0.285, 0.285, 0.286, 0.290, 0.292, 0.286, 0.260, 0.220, 0.168, 0.118, 0.074, 0.012, -0.10], sec);
-    const rightX = evalPchip(pairT, [0.902, 0.902, 0.870, 0.828, 0.785, 0.745, 0.640, 0.540, 0.470, 0.400, 0.325, 0.200, 0.04], sec);
-    const leftTop = evalPchip(pairT, [0.405, 0.405, 0.418, 0.430, 0.440, 0.450, 0.465, 0.472, 0.480, 0.488, 0.492, 0.496, 0.500], sec);
-    const rightTop = Math.min(0.505, leftTop + 0.032);
-    function drawListener(img, x, top, height, layer, id, label) {
-      if (!ready(img) || layer?.hidden || sec > (id === 'open-right' ? 3.85 : 4.25)) return;
-      const ls = Number(layer?.scale ?? 1);
-      const dh = height * h * pairScale * ls;
-      const dw = dh * img.naturalWidth / Math.max(1, img.naturalHeight);
-      const cx = w * (0.5 + (x - 0.5) * mix(1, pDepth, 0.35)) + Number(layer?.x || 0) * w;
-      const dy = h * top + Number(layer?.y || 0) * h;
-      const fadeOut = id === 'open-right' ? (1 - smoother(span(sec, 3.35, 3.85))) : (1 - smoother(span(sec, 3.75, 4.25)));
+    // Unified 3D pinhole cutout projector — ALL 6 silhouettes strictly obey v_i ∝ 1/(wz_i - camZ)!
+    // Depth order: rear-grey (5.20) > open-left (3.60) > open-right (3.20) > sweep-left (2.75) > sweep-right (2.05) > far-right (1.65)
+    function drawPinholeCutout(img, spec, id, label) {
+      if (!ready(img) || sec < spec.tIn || sec > spec.tOut) return;
+      const depth = spec.wz - camZ;
+      if (depth <= 0.25) return;
+      const proj = CAM_FOCAL / depth;
+      // Optional gentle world walk (used smoothly only for far-right foreground audience pass)
+      const wxNow = spec.wx + (spec.walkVx ? spec.walkVx * Math.max(0, sec - spec.tWalk0) : 0);
+      const sx = 0.5 + (wxNow - camX) * proj;
+      const crownY = CAM_HORIZON_Y + spec.wy * proj;
+      const hatWFrac = spec.pw * proj;
+      const dh = hatWFrac * w / (spec.hatWidth * (img.naturalWidth / Math.max(1, img.naturalHeight)) * h);
+      const fadeIn = spec.fadeIn > 0 ? smoother(span(sec, spec.tIn, spec.tIn + spec.fadeIn)) : 1;
+      const fadeOut = spec.fadeOut > 0 ? (1 - smoother(span(sec, spec.tOut - spec.fadeOut, spec.tOut))) : 1;
+      const alpha = fadeIn * fadeOut;
+      if (alpha <= 0.005) return;
+      const blur = typeof spec.blur === 'function' ? spec.blur(sec) : spec.blur;
       ctx.save();
-      ctx.globalAlpha *= fadeOut;
-      if (typeof ctx.filter === 'string') {
-        const isRight = id === 'open-right';
-        const softness = (isRight ? 3.4 : 2.8) * h / 480 * blurScale;
-        const brightness = clamp((isRight ? 0.86 : 0.88) / silMul, 0.48, 1.32);
-        ctx.filter = `blur(${softness.toFixed(2)}px) brightness(${brightness.toFixed(2)}) contrast(0.99)`;
-      }
-      ctx.drawImage(img, cx - dw / 2, dy, dw, dh);
+      ctx.globalAlpha *= alpha;
+      drawByCrown(ctx, w, h, img, sx, crownY, dh, spec.hatTop,
+        blur * h / 480 * blurScale, clamp(spec.bri / silMul, 0.48, 1.32), 0.98, 0.85,
+        layers[id], capture, id, label);
       ctx.restore();
-      if (id === 'open-right' && hazeAmt > 0.02) {
+      if (id === 'open-right' && hazeAmt > 0.02 && !layers[id]?.hidden) {
+        const lObj = layers[id] || {};
+        const dw = dh * h * Number(lObj.scale ?? 1) * (img.naturalWidth / Math.max(1, img.naturalHeight));
+        const cxR = w * sx + Number(lObj.x || 0) * w;
+        const dyR = h * crownY - dh * h * Number(lObj.scale ?? 1) * spec.hatTop + Number(lObj.y || 0) * h;
         ctx.save();
-        ctx.globalAlpha *= fadeOut;
+        ctx.globalAlpha *= alpha;
         ctx.globalCompositeOperation = 'screen';
-        ctx.translate(cx, dy + dh * 0.31);
-        ctx.scale(1, 0.23);
-        const radius = dw * 0.36;
+        ctx.translate(cxR, dyR + dh * h * Number(lObj.scale ?? 1) * 0.31);
+        ctx.scale(1, 0.22);
+        const radius = dw * 0.32;
         const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, radius);
-        glow.addColorStop(0, `rgba(147, 177, 207, ${(0.08 * hazeAmt).toFixed(3)})`);
-        glow.addColorStop(0.5, `rgba(104, 136, 166, ${(0.04 * hazeAmt).toFixed(3)})`);
+        glow.addColorStop(0, `rgba(147, 177, 207, ${(0.05 * hazeAmt).toFixed(3)})`);
+        glow.addColorStop(0.5, `rgba(104, 136, 166, ${(0.025 * hazeAmt).toFixed(3)})`);
         glow.addColorStop(1, 'rgba(104, 136, 166, 0)');
         ctx.fillStyle = glow;
         ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
         ctx.restore();
       }
-      if (capture) capture({ id, label, x: cx, y: dy + dh / 2, width: dw, height: dh, visible: true, image: img });
     }
-    drawListener(left, leftX, leftTop, 0.85, layers['open-left'], 'open-left', 'Opening Left Bowler');
-    drawListener(right, rightX, rightTop, 0.85, layers['open-right'], 'open-right', 'Opening Right Bowler');
 
-    // Near left & right sweepers — lowered crowns, earlier entry, lifted dusty bokeh so rear-grey breathes!
-    const sweepLeftTrack = [
-      [1.40, -0.18, 0.34, 0.28], [1.85, -0.02, 0.35, 0.26],
-      [2.10, 0.02, 0.355, 0.24], [2.35, 0.05, 0.355, 0.225],
-      [2.60, 0.075, 0.36, 0.21], [3.00, 0.085, 0.39, 0.21],
-      [3.50, 0.04, 0.42, 0.20], [4.00, -0.02, 0.43, 0.19],
-      [4.55, -0.18, 0.43, 0.18]
-    ];
-    const sweepRightTrack = [
-      [1.15, 1.24, 0.30, 0.64], [1.45, 1.02, 0.30, 0.62],
-      [1.85, 0.88, 0.31, 0.56], [2.25, 0.70, 0.36, 0.42],
-      [2.60, 0.56, 0.40, 0.29], [3.00, 0.47, 0.42, 0.255],
-      [3.50, 0.38, 0.45, 0.245], [4.00, 0.29, 0.45, 0.245],
-      [4.50, 0.14, 0.46, 0.245], [5.10, -0.16, 0.46, 0.24]
-    ];
-    drawTracked(loadImage(c.tcpSweepLeft || root + 'new-sweep-left.webp'),
-      sweepLeftTrack, 0.34, 0.065, 4.2, 0.88, 'sweep-left', 'Left Entrance Bowler');
-    drawTracked(loadImage(c.tcpSweepRight || root + 'foreground-bowler-first.png'),
-      sweepRightTrack, 0.47, 0.19, 4.5, 0.88, 'sweep-right', 'Right Entrance Bowler');
+    // 1) Farthest crowd silhouette in mid-aisle (wz = 5.20)
+    drawPinholeCutout(loadImage(c.tcpRearGrey || root + 'new-distant.webp'),
+      { wx: 1.48, wy: -0.351, wz: 5.20, pw: 0.74, hatWidth: 0.29, hatTop: 0.115, tIn: 1.9, tOut: 5.8, fadeIn: 0.55, fadeOut: 0.65, blur: 3.1, bri: 0.92 },
+      'rear-grey', 'Grey-haired rear listener');
 
-    // Distressed archive frame + feathered Tom Thumb reveal wipe
+    // 2) Opening paired listeners — unified onto drawByCrown with exact alpha hatWidth/hatTop! (wz = 3.60 / 3.20)
+    drawPinholeCutout(loadImage(c.tcpOpenLeft || root + 'elegant-listener-tall-taupe.webp'),
+      { wx: -0.36, wy: -0.336, wz: 3.60, pw: 0.455, hatWidth: 0.28, hatTop: 0.005, tIn: 0.0, tOut: 4.35, fadeIn: 0.0, fadeOut: 0.55, blur: 2.8, bri: 0.88 },
+      'open-left', 'Opening Left Bowler');
+    drawPinholeCutout(loadImage(c.tcpOpenRight || root + 'elegant-listener-navy.webp'),
+      { wx: 0.96, wy: -0.297, wz: 3.20, pw: 0.515, hatWidth: 0.37, hatTop: 0.005, tIn: 0.0, tOut: 4.05, fadeIn: 0.0, fadeOut: 0.55, blur: 3.3, bri: 0.86 },
+      'open-right', 'Opening Right Bowler');
+
+    // 3) Near left & right sweepers — zero reversal, strict depth ordering (wz = 2.75 / 2.05)
+    drawPinholeCutout(loadImage(c.tcpSweepLeft || root + 'new-sweep-left.webp'),
+      { wx: -0.72, wy: -0.588, wz: 2.75, pw: 0.66, hatWidth: 0.34, hatTop: 0.065, tIn: 1.25, tOut: 4.75, fadeIn: 0.45, fadeOut: 0.55, blur: 4.2, bri: 0.88 },
+      'sweep-left', 'Left Entrance Bowler');
+    drawPinholeCutout(loadImage(c.tcpSweepRight || root + 'foreground-bowler-first.png'),
+      { wx: 1.32, wy: -0.44, wz: 2.05, pw: 0.98, hatWidth: 0.47, hatTop: 0.19, tIn: 1.05, tOut: 5.20, fadeIn: 0.45, fadeOut: 0.55, blur: 4.5, bri: 0.86 },
+      'sweep-right', 'Right Entrance Bowler');
+
+    // 4) Distressed archive frame (full-bleed sweep) + feathered Tom Thumb reveal wipe
     if (revealOn && sec >= 4.15) {
       drawCoupleRevealCard(ctx, w, h, sec, frameImg, coupleImg, cScale, layers, capture);
     }
 
-    // Hero observer glides cleanly in front of left side of sliding frame (fixed scale & crown at +4.50s/+5.15s/+6.30s!)
-    const farTrack = [
-      [2.45, 1.18, 0.36, 0.200], [3.00, 0.94, 0.36, 0.210],
-      [3.50, 0.80, 0.36, 0.220], [4.00, 0.68, 0.36, 0.225],
-      [4.50, 0.51, 0.375, 0.205], [5.15, 0.24, 0.235, 0.248],
-      [5.80, 0.12, 0.215, 0.258], [6.30, 0.05, 0.210, 0.258],
-      [7.30, 0.00, 0.205, 0.258], [8.30, -0.05, 0.200, 0.258],
-      [9.20, -0.18, 0.200, 0.258]
-    ];
-    const farBlur = mix(3.5, 4.0, smoother(span(sec, 4.5, 5.5)));
-    drawTracked(loadImage(c.tcpFarRight || root + 'new-observer.webp'),
-      farTrack, 0.36, 0.012, farBlur, 0.94, 'far-right-listener', 'Far-right listener');
+    // 5) Hero foreground observer passing smoothly in front of arriving board (wz = 1.65, ZERO teleport!)
+    drawPinholeCutout(loadImage(c.tcpFarRight || root + 'new-observer.webp'),
+      { wx: 2.56, wy: -0.60, wz: 1.65, pw: 0.67, hatWidth: 0.36, hatTop: 0.012, tIn: 2.40, tOut: 8.60, fadeIn: 0.45, fadeOut: 0.60,
+        walkVx: -0.37, tWalk0: 2.40, blur: s => mix(3.4, 4.0, smoother(span(s, 4.4, 5.6))), bri: 0.92 },
+      'far-right-listener', 'Far-right listener');
 
     // Subtle grounding vignette
     const vg = ctx.createRadialGradient(w * 0.5, h * 0.44, w * 0.28, w * 0.5, h * 0.50, w * 0.88);
