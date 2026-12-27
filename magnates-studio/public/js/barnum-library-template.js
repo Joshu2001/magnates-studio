@@ -172,7 +172,7 @@
   };
   const template = {
     id: ID, title: "Barnum's Own Story", category: 'Documentary', origCategory: 'Documentary',
-    badge: 'REGAARDER MOTION · SCENE', difficulty: 'Editable Scene', timeToApply: '16 sec',
+    badge: 'REGAARDER MOTION · SCENE', difficulty: 'Editable Scene', timeToApply: '16 sec', duration: DURATION, previewDuration: DURATION,
     previewGradient: 'linear-gradient(135deg,rgba(48,31,23,.98),rgba(10,10,12,.99))',
     description: 'A five-beat Victorian documentary sequence: Barnum’s book, a writer in a library, the showman and his papers, performers, then a red-lit troupe.',
     tags: ['Regaarder Motion', 'Barnum', 'Victorian', 'Documentary', 'Paper Sweep', 'Layered Reveal'],
@@ -190,11 +190,11 @@
     const base = sceneStart || 0, total = Math.min(DURATION, duration || DURATION);
     const img = (id) => runtime()?.config?.layers?.[id]?.customImageSrc || URLS[id];
     const specifications = [
-      ['Sewing room', 'sewingRoom', 0, 3.4, 1], ['Barnum book in hand', 'barnumBook', 0, 3.2, 4],
-      ['Library', 'library', 2.65, 6.9, 1], ['Seated writer', 'seatedWriter', 2.9, 6.7, 4],
-      ['Writing desk with props', 'writingDesk', 2.9, 6.7, 5], ['Sepia paper backplate', 'sepiaPlate', 9.0, 5.8, 1],
-      ['Barnum and newspaper stacks', 'barnumAndPapers', 9.15, 3.35, 4], ['Performer group', 'performers', 11.9, 3.0, 4],
-      ['Damask and smoke', 'damaskSmoke', 14.35, 1.917, 1], ['Red lit troupe', 'redTroupe', 14.4, 1.867, 4]
+      ['Sewing room', 'sewingRoom', 0, 3.0, 1], ['Barnum book in hand', 'barnumBook', 0, 3.0, 4],
+      ['Library', 'library', 2.28, 7.12, 1], ['Seated writer', 'seatedWriter', 2.28, 7.12, 4],
+      ['Writing desk with props', 'writingDesk', 2.28, 7.12, 5], ['Sepia paper backplate', 'sepiaPlate', 8.68, 3.57, 1],
+      ['Barnum and newspaper stacks', 'barnumAndPapers', 8.68, 3.57, 4], ['Performer group', 'performers', 11.53, 3.15, 4],
+      ['Damask and smoke', 'damaskSmoke', 13.96, 2.307, 1], ['Red lit troupe', 'redTroupe', 13.96, 2.307, 4]
     ];
     const imageClips = specifications.map(([name, id, localStart, localDur, z]) => clip(name, img(id), base + localStart, Math.max(.2, Math.min(localDur, total - localStart)), {
       zIndex: z, isBackgroundScene: z === 1, layerOrder: z === 1 ? 'back' : 'front',
