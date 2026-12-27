@@ -178,7 +178,8 @@
     tags: ['Regaarder Motion', 'Barnum', 'Victorian', 'Documentary', 'Paper Sweep', 'Layered Reveal'],
     defaultImage: URLS.barnumBook, secondaryImage: URLS.seatedWriter, featured: true
   };
-  if (Array.isArray(window.EFFECT_TEMPLATES_DATA) && !window.EFFECT_TEMPLATES_DATA.some(x => x.id === ID)) window.EFFECT_TEMPLATES_DATA.push(template);
+  const catalog = typeof EFFECT_TEMPLATES_DATA !== 'undefined' ? EFFECT_TEMPLATES_DATA : window.EFFECT_TEMPLATES_DATA;
+  if (Array.isArray(catalog) && !catalog.some(x => x.id === ID)) catalog.push(template);
   const keyframes = (rows) => rows.map(([time, value, easing]) => ({ time, value, ...(easing ? { easing } : {}) }));
   function clip(name, url, start, duration, fields = {}) {
     return { id: `${ID}-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, name, url,
