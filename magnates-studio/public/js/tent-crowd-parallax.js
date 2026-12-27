@@ -152,48 +152,120 @@
     }
   }
 
-  // Rising atmospheric smoke plumes behind the archive board (matches billowing haze in Original +5.15s->+10.30s)
-  function drawRisingSmoke(ctx, w, h, sec, intensity, capture) {
-    if (intensity <= 0.02 || sec < 2.4) return;
-    const fadeIn = smoother(span(sec, 2.4, 5.2));
-    const rnd = mulberry32(31599);
-    ctx.save();
-    for (let i = 0; i < 20; i++) {
-      const baseX = 0.14 + rnd() * 0.88;
-      const baseY = 0.02 + rnd() * 0.55;
-      const speed = 0.055 + rnd() * 0.075;
-      const driftX = (rnd() - 0.5) * 0.035;
-      const ph = rnd() * Math.PI * 2;
-      const tProg = ((baseY - (sec - 2.4) * speed) % 0.72 + 0.72) % 0.72 - 0.18;
-      const sx = w * (baseX + Math.sin(sec * 0.75 + ph) * 0.028 + driftX * (sec - 2.4));
-      const sy = h * tProg;
-      const rad = w * (0.09 + rnd() * 0.12) * (0.85 + 0.35 * (1 - clamp(tProg)));
-      const edgeA = Math.sin(clamp((tProg + 0.16) / 0.74) * Math.PI);
-      const a = clamp(intensity * fadeIn * edgeA * (0.14 + (i % 3) * 0.04), 0, 0.34);
-      if (a <= 0.006) continue;
-      const sg = ctx.createRadialGradient(sx, sy, rad * 0.08, sx, sy, rad);
-      if (i % 2 === 0) {
-        sg.addColorStop(0.0, `rgba(218, 214, 200, ${a.toFixed(3)})`);
-        sg.addColorStop(0.55, `rgba(154, 152, 142, ${(a * 0.52).toFixed(3)})`);
-      } else {
-        sg.addColorStop(0.0, `rgba(128, 130, 124, ${a.toFixed(3)})`);
-        sg.addColorStop(0.6, `rgba(88, 88, 82, ${(a * 0.45).toFixed(3)})`);
+  // Reusable procedural FBM billowing smoke sprites (2 variants: warm sunlit cream & cool slate-blue)
+  // Generated once with 4-octave domain-warped value noise + smooth radial feather (zero hard edges!)
+  const smokeSprites = {};
+  function makeSmokeSprite(seed, r, g, b) {
+    const sz = 256;
+    const c = document.createElement('canvas');
+    c.width = sz; c.height = sz;
+    const ctx = c.getContext('2d');
+    const img = ctx.createImageData(sz, sz);
+    const d = img.data;
+    const rnd = mulberry32(seed);
+    const gw = 16;
+    const grid = new Float32Array((gw + 1) * (gw + 1));
+    for (let i = 0; i < grid.length; i++) grid[i] = rnd();
+    const fade = (t) => t * t * (3 - 2 * t);
+    const vnoise = (x, y, freq) => {
+      const fx = x * freq, fy = y * freq;
+      const ix = Math.floor(fx) % gw, iy = Math.floor(fy) % gw;
+      const ix1 = (ix + 1) % gw, iy1 = (iy + 1) % gw;
+      const tx = fade(fx - Math.floor(fx)), ty = fade(fy - Math.floor(fy));
+      const a = grid[iy * (gw + 1) + ix], b1 = grid[iy * (gw + 1) + ix1];
+      const c1 = grid[iy1 * (gw + 1) + ix], d1 = grid[iy1 * (gw + 1) + ix1];
+      return (a + (b1 - a) * tx) + ((c1 + (d1 - c1) * tx) - (a + (b1 - a) * tx)) * ty;
+    };
+    const fbm = (x, y) => (
+      0.50 * vnoise(x, y, 2) +
+      0.28 * vnoise(x + 3.1, y + 1.7, 4) +
+      0.14 * vnoise(x + 7.4, y + 5.2, 8) +
+      0.08 * vnoise(x + 1.9, y + 9.3, 14)
+    );
+    for (let py = 0; py < sz; py++) {
+      const ny = py / sz;
+      const dy = (ny - 0.5) * 2.0;
+      for (let px = 0; px < sz; px++) {
+        const nx = px / sz;
+        const dx = (nx - 0.5) * 2.0;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist >= 1.0) continue;
+        // Domain warp for authentic curling smoke tendrils
+        const wx = fbm(nx, ny) * 0.28;
+        const wy = fbm(nx + 4.3, ny + 2.1) * 0.28;
+        const n = fbm(nx + wx, ny + wy);
+        const mask = Math.pow(1.0 - dist, 1.85);
+        const density = clamp((n - 0.28) * 1.95, 0, 1) * mask;
+        const idx = (py * sz + px) * 4;
+        d[idx] = r; d[idx + 1] = g; d[idx + 2] = b;
+        d[idx + 3] = Math.round(density * 255);
       }
-      sg.addColorStop(1.0, 'rgba(84, 84, 78, 0)');
-      ctx.fillStyle = sg;
-      ctx.beginPath();
-      ctx.arc(sx, sy, rad, 0, Math.PI * 2);
-      ctx.fill();
+    }
+    ctx.putImageData(img, 0, 0);
+    return c;
+  }
+
+  function getSmokeSprite(tone) {
+    if (!smokeSprites[tone]) {
+      if (tone === 'gold') smokeSprites[tone] = makeSmokeSprite(7711, 248, 232, 192);
+      else if (tone === 'cool') smokeSprites[tone] = makeSmokeSprite(9923, 186, 200, 206);
+      else if (tone === 'cream') smokeSprites[tone] = makeSmokeSprite(5531, 242, 236, 220);
+      else smokeSprites[tone] = makeSmokeSprite(3317, 226, 188, 158);
+    }
+    return smokeSprites[tone];
+  }
+
+  function drawSmokePlumeLayer(ctx, w, h, sec, cfg) {
+    const { amt, tone, seed, count, xMin, xMax, yMin, yMax, sizeMin, sizeMax, driftX, driftY, alpha, blend = 'screen', fade = 1 } = cfg;
+    if (amt <= 0.02 || alpha * fade <= 0.004) return;
+    const spr = getSmokeSprite(tone);
+    const rnd = mulberry32(seed);
+    ctx.save();
+    ctx.globalCompositeOperation = blend;
+    for (let i = 0; i < count; i++) {
+      const bx = xMin + rnd() * (xMax - xMin);
+      const by = yMin + rnd() * (yMax - yMin);
+      const sz = w * (sizeMin + rnd() * (sizeMax - sizeMin));
+      const syScale = 0.56 + rnd() * 0.34;
+      const rot = (rnd() - 0.5) * 0.9 + Math.sin(sec * 0.22 + i * 1.4) * 0.14;
+      const ph = rnd() * Math.PI * 2;
+      const px = w * (bx + driftX * sec + Math.sin(sec * (0.26 + rnd() * 0.16) + ph) * 0.028);
+      const py = h * (by + driftY * sec + Math.cos(sec * 0.22 + ph) * 0.018);
+      const a = clamp(alpha * amt * fade * (0.72 + 0.42 * rnd()), 0, 0.55);
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.translate(px, py);
+      ctx.rotate(rot);
+      ctx.drawImage(spr, -sz * 0.5, -sz * syScale * 0.5, sz, sz * syScale);
+      ctx.restore();
     }
     ctx.restore();
+  }
+
+  // Rising atmospheric FBM smoke plumes behind archive board & distant tents (zero circular puffs!)
+  function drawRisingSmoke(ctx, w, h, sec, intensity, capture) {
+    if (intensity <= 0.02 || sec < 2.5) return;
+    const fadeIn = smoother(span(sec, 2.5, 4.4));
+    drawSmokePlumeLayer(ctx, w, h, sec, {
+      amt: intensity, tone: 'cream', seed: 42011, count: 9,
+      xMin: 0.20, xMax: 1.02, yMin: 0.08, yMax: 0.56,
+      sizeMin: 0.26, sizeMax: 0.44, driftX: -0.012, driftY: -0.022,
+      alpha: 0.26, fade: fadeIn
+    });
+    drawSmokePlumeLayer(ctx, w, h, sec, {
+      amt: intensity, tone: 'cool', seed: 42089, count: 7,
+      xMin: 0.36, xMax: 1.06, yMin: 0.24, yMax: 0.66,
+      sizeMin: 0.24, sizeMax: 0.42, driftX: -0.010, driftY: -0.018,
+      alpha: 0.22, fade: fadeIn
+    });
     if (capture) {
-      capture({ id: 'smoke-plume', label: 'Rising Smoke Plume', x: w * 0.55, y: h * 0.18, width: w * 0.85, height: h * 0.36, visible: true });
+      capture({ id: 'smoke-plume', label: 'Rising Smoke Plume', x: w * 0.58, y: h * 0.28, width: w * 0.85, height: h * 0.44, visible: true });
     }
   }
 
     // Full-bleed distressed archival frame — slow, smooth R->L lateral glide (almost zero zoom feel!)
   const CARD_T  = [4.15, 4.60, 5.00, 5.80, 6.20, 6.60, 7.20, 8.40, 9.00, 9.80, 10.40, 11.40];
-  const CARD_CX = [1.66, 1.47, 1.27, 1.02, 0.92, 0.85, 0.80, 0.74, 0.67, 0.58, 0.52, 0.465];
+  const CARD_CX = [1.72, 1.54, 1.32, 1.02, 0.92, 0.85, 0.80, 0.74, 0.67, 0.58, 0.52, 0.465];
   const CARD_CY = [0.54, 0.535, 0.53, 0.52, 0.515, 0.51, 0.505, 0.50, 0.50, 0.50, 0.50, 0.50];
   const CARD_SC = [0.95, 0.96, 0.97, 0.985, 0.995, 1.00, 1.005, 1.015, 1.02, 1.025, 1.03, 1.035];
 
@@ -231,12 +303,12 @@
     ctx.rotate(angle);
 
     ctx.save();
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
-    ctx.shadowBlur = h * 0.055;
-    ctx.shadowOffsetX = -w * 0.020;
-    ctx.shadowOffsetY = h * 0.020;
+    ctx.shadowColor = 'rgba(12, 18, 22, 0.42)';
+    ctx.shadowBlur = h * 0.035;
+    ctx.shadowOffsetX = -w * 0.014;
+    ctx.shadowOffsetY = h * 0.014;
     if (ready(frameImg) && !fL.hidden) {
-      ctx.filter = 'brightness(1.20) contrast(1.04) saturate(1.04)';
+      ctx.filter = 'brightness(1.32) contrast(1.02) saturate(1.12)';
       ctx.drawImage(frameImg, -fw * 0.5, -fh * 0.5, fw, fh);
       ctx.filter = 'none';
     } else {
@@ -270,6 +342,21 @@
       mgTop.addColorStop(1, 'rgba(120, 134, 136, 0)');
       ctx.fillStyle = mgTop;
       ctx.fillRect(-fw * 0.48, -fh * 0.48, fw * 0.96, fh * 0.52);
+      ctx.restore();
+    }
+
+    // 1810s seam-locked mist veil riding directly along the distressed board's left torn edge!
+    const seamAlpha = clamp(smoother(span(sec, 4.15, 4.85)) * (1 - smoother(span(sec, 7.6, 9.2))), 0, 1);
+    if (seamAlpha > 0.01) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const seamG = ctx.createLinearGradient(-fw * 0.56, 0, -fw * 0.42, 0);
+      seamG.addColorStop(0.0, 'rgba(214, 210, 198, 0)');
+      seamG.addColorStop(0.45, `rgba(212, 216, 208, ${(0.22 * seamAlpha).toFixed(3)})`);
+      seamG.addColorStop(0.72, `rgba(182, 196, 198, ${(0.12 * seamAlpha).toFixed(3)})`);
+      seamG.addColorStop(1.0, 'rgba(160, 178, 180, 0)');
+      ctx.fillStyle = seamG;
+      ctx.fillRect(-fw * 0.56, -fh * 0.50, fw * 0.14, fh * 1.00);
       ctx.restore();
     }
 
@@ -374,12 +461,16 @@
       const a = clamp(intensity * (0.24 + 0.44 * tw), 0, 0.9);
       const gx = fx * w, gy = fy * h;
       const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, rad);
-      if (i % 3 === 0) {
-        g.addColorStop(0, `rgba(255, 224, 152, ${a.toFixed(3)})`);
-        g.addColorStop(0.45, `rgba(248, 128, 48, ${(a * 0.55).toFixed(3)})`);
+      // Soft glowing orange-red pinpoints matching REF dark-coat embers + cool-gold dust specks
+      if (i % 4 === 0) {
+        g.addColorStop(0, `rgba(255, 240, 200, ${a.toFixed(3)})`);
+        g.addColorStop(0.45, `rgba(250, 178, 92, ${(a * 0.50).toFixed(3)})`);
+      } else if (i % 4 === 1) {
+        g.addColorStop(0, `rgba(255, 110, 58, ${a.toFixed(3)})`);
+        g.addColorStop(0.45, `rgba(224, 58, 28, ${(a * 0.48).toFixed(3)})`);
       } else {
-        g.addColorStop(0, `rgba(255, 118, 48, ${a.toFixed(3)})`);
-        g.addColorStop(0.5, `rgba(218, 62, 24, ${(a * 0.45).toFixed(3)})`);
+        g.addColorStop(0, `rgba(232, 224, 204, ${(a * 0.72).toFixed(3)})`);
+        g.addColorStop(0.5, `rgba(196, 186, 166, ${(a * 0.28).toFixed(3)})`);
       }
       g.addColorStop(1, 'rgba(200, 40, 10, 0)');
       ctx.fillStyle = g;
@@ -465,10 +556,10 @@
       const dy = (h - dh) * ay + Number(tentL.y || 0) * h;
 
       ctx.save();
-      const bgDefocus = 0.75 * h / 480;
-      const brightBoost = mix(1.06, 1.18, smoother(span(sec, 1.8, 5.2)));
+      const bgDefocus = mix(1.10, 0.90, smoother(span(sec, 2.0, 5.2))) * h / 480;
+      const brightBoost = mix(1.00, 1.12, smoother(span(sec, 1.6, 4.8)));
       if (typeof ctx.filter === 'string') {
-        ctx.filter = `blur(${bgDefocus.toFixed(1)}px) brightness(${brightBoost.toFixed(2)}) contrast(1.03) saturate(0.96)`;
+        ctx.filter = `blur(${bgDefocus.toFixed(1)}px) brightness(${brightBoost.toFixed(2)}) contrast(1.04) saturate(1.04)`;
       }
       ctx.drawImage(tentImg, dx, dy, dw, dh);
       if (typeof ctx.filter === 'string') ctx.filter = 'none';
@@ -479,29 +570,43 @@
       }
     }
 
-    // Eased shadow left + sunlit sky wash right + aisle spotlight (smoothly fades as board arrives!)
-    const pullP = smoother(span(sec, 1.5, 4.5));
+    // Rich plum-burgundy left shadow + soft-light warm bloom
+    const pullP = smoother(span(sec, 1.4, 4.6));
     if (hazeAmt > 0.02) {
-      const lv = ctx.createLinearGradient(0, 0, w * 0.62, h * 0.55);
-      lv.addColorStop(0, `rgba(18, 14, 28, ${(0.42 * (1 - pullP * 0.78) * hazeAmt).toFixed(3)})`);
-      lv.addColorStop(1, 'rgba(26, 20, 32, 0)');
+      const lv = ctx.createLinearGradient(0, 0, w * 0.62, h * 0.56);
+      const lShadowA = (0.42 * (1 - pullP * 0.62) * hazeAmt);
+      lv.addColorStop(0, `rgba(42, 24, 34, ${lShadowA.toFixed(3)})`);
+      lv.addColorStop(0.55, `rgba(48, 28, 34, ${(lShadowA * 0.48).toFixed(3)})`);
+      lv.addColorStop(1, 'rgba(26, 20, 28, 0)');
       ctx.fillStyle = lv;
       ctx.fillRect(0, 0, w, h);
 
-      const aisleFade = 1 - smoother(span(sec, 3.6, 5.0));
+      // Soft-light warm amber-rose bloom across left striped awning
+      const roseP = smoother(span(sec, 2.0, 4.4)) * (1 - smoother(span(sec, 6.2, 8.8)) * 0.5);
+      if (roseP > 0.01) {
+        const rg = ctx.createRadialGradient(w * 0.16, h * 0.24, w * 0.04, w * 0.24, h * 0.30, w * 0.52);
+        rg.addColorStop(0, `rgba(218, 162, 126, ${(0.28 * roseP * hazeAmt).toFixed(3)})`);
+        rg.addColorStop(0.55, `rgba(168, 118, 94, ${(0.14 * roseP * hazeAmt).toFixed(3)})`);
+        rg.addColorStop(1, 'rgba(110, 82, 74, 0)');
+        ctx.save(); ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = rg; ctx.fillRect(0, 0, w, h); ctx.restore();
+      }
+
+      // Luminous golden backlit aisle spotlight inside the V-gap between #1L & #2
+      const aisleFade = 1 - smoother(span(sec, 3.8, 5.6));
       if (aisleFade > 0.01) {
-        const aisleA = 0.34 * aisleFade * hazeAmt;
-        const ag = ctx.createRadialGradient(w * 0.52, h * 0.86, w * 0.02, w * 0.52, h * 0.78, w * 0.32);
-        ag.addColorStop(0, `rgba(255, 224, 152, ${aisleA.toFixed(3)})`);
-        ag.addColorStop(0.55, `rgba(232, 168, 92, ${(aisleA * 0.45).toFixed(3)})`);
-        ag.addColorStop(1, 'rgba(200, 120, 48, 0)');
+        const aisleA = mix(0.24, 0.36, smoother(span(sec, 0.8, 2.1))) * aisleFade * hazeAmt;
+        const ag = ctx.createRadialGradient(w * 0.46, h * 0.82, w * 0.02, w * 0.48, h * 0.72, w * 0.30);
+        ag.addColorStop(0, `rgba(255, 226, 158, ${aisleA.toFixed(3)})`);
+        ag.addColorStop(0.50, `rgba(232, 174, 102, ${(aisleA * 0.48).toFixed(3)})`);
+        ag.addColorStop(1, 'rgba(200, 128, 56, 0)');
         ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = ag; ctx.fillRect(0, 0, w, h); ctx.restore();
       }
 
-      const sg = ctx.createRadialGradient(w * 0.86, h * 0.30, w * 0.04, w * 0.76, h * 0.34, w * 0.68);
-      sg.addColorStop(0, `rgba(255, 246, 208, ${(mix(0.46, 0.60, pullP) * hazeAmt).toFixed(3)})`);
-      sg.addColorStop(0.5, `rgba(236, 214, 164, ${(mix(0.20, 0.28, pullP) * hazeAmt).toFixed(3)})`);
-      sg.addColorStop(1, 'rgba(220, 180, 120, 0)');
+      // Soft sunlit cream-gold haze softening distant blue big-tops
+      const sg = ctx.createRadialGradient(w * 0.86, h * 0.22, w * 0.04, w * 0.76, h * 0.30, w * 0.62);
+      sg.addColorStop(0, `rgba(255, 246, 210, ${(mix(0.32, 0.48, pullP) * hazeAmt).toFixed(3)})`);
+      sg.addColorStop(0.46, `rgba(234, 216, 172, ${(mix(0.14, 0.22, pullP) * hazeAmt).toFixed(3)})`);
+      sg.addColorStop(1, 'rgba(210, 184, 138, 0)');
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
       ctx.fillStyle = sg;
@@ -535,16 +640,40 @@
       ctx.restore();
     }
 
-    // Arrow 4: Billowing cool slate-cream sky smoke bank behind the blue big-top & bunting
-    const skySmokeFade = 1 - smoother(span(sec, 6.2, 8.6)) * 0.45;
-    drawMistBand(sec, 0.092 * skySmokeFade, 0.18, 0.30, 0.56, 1.04, '214, 212, 198', 31801, 7);
-    drawMistBand(sec, 0.070 * skySmokeFade, 0.26, 0.26, 0.66, 1.06, '166, 174, 172', 31819, 6);
+    // PROCEDURAL FBM BILLOWING SMOKE — Background Sky & Awning Plumes
+    const skySmokeFade = 1 - smoother(span(sec, 6.4, 9.0)) * 0.42;
+    // Upper-left sunlit smoke blooming across red/white striped awning (+2.4s -> +4.8s)
+    const leftAwningSmoke = smoother(span(sec, 1.8, 3.6)) * skySmokeFade;
+    drawSmokePlumeLayer(ctx, w, h, sec, {
+      amt: smokeAmt, tone: 'cream', seed: 41001, count: 6,
+      xMin: 0.02, xMax: 0.36, yMin: 0.04, yMax: 0.34,
+      sizeMin: 0.26, sizeMax: 0.42, driftX: 0.012, driftY: -0.010,
+      alpha: 0.26, fade: leftAwningSmoke
+    });
+    // Thick billowing smoke rising between striped red-white awning & blue big-top peaks
+    drawSmokePlumeLayer(ctx, w, h, sec, {
+      amt: smokeAmt, tone: 'cream', seed: 41117, count: 8,
+      xMin: 0.28, xMax: 0.72, yMin: 0.06, yMax: 0.44,
+      sizeMin: 0.24, sizeMax: 0.42, driftX: -0.010, driftY: -0.016,
+      alpha: 0.22, fade: skySmokeFade
+    });
+    drawSmokePlumeLayer(ctx, w, h, sec, {
+      amt: smokeAmt, tone: 'cool', seed: 41203, count: 7,
+      xMin: 0.52, xMax: 1.04, yMin: 0.08, yMax: 0.44,
+      sizeMin: 0.26, sizeMax: 0.46, driftX: -0.008, driftY: -0.012,
+      alpha: 0.20, fade: skySmokeFade
+    });
 
-    // Arrow 3: Luminous golden backlit mist directly behind the old man / middle aisle
-    const midMistFade = smoother(span(sec, 0.6, 2.2)) * (1 - smoother(span(sec, 5.2, 7.2)) * 0.55);
-    drawMistBand(sec, 0.092 * midMistFade, 0.62, 0.34, 0.42, 0.84, '238, 224, 186', 31847, 7);
+    // Subtle luminous backlit mist behind mid-ground crowd & open V-aisle
+    const midMistFade = mix(0.65, 1.0, smoother(span(sec, 0.4, 2.0))) * (1 - smoother(span(sec, 5.4, 7.6)) * 0.52);
+    drawSmokePlumeLayer(ctx, w, h, sec, {
+      amt: smokeAmt, tone: 'gold', seed: 41319, count: 8,
+      xMin: 0.34, xMax: 0.96, yMin: 0.42, yMax: 0.78,
+      sizeMin: 0.22, sizeMax: 0.38, driftX: -0.010, driftY: -0.010,
+      alpha: 0.24, fade: midMistFade
+    });
 
-    // Rising billowing smoke plume behind the archive board (+2.4s -> +11.4s)
+    // Rising sky smoke plume behind archive board (delays until +3.6s so crowd stays velvety dark!)
     drawRisingSmoke(ctx, w, h, sec, smokeAmt, capture);
 
     // Unified 3D pinhole cutout projector — ALL 6 silhouettes strictly obey v_i ∝ 1/(wz_i - camZ)!
@@ -557,7 +686,10 @@
       // Optional gentle world walk (used smoothly only for far-right foreground audience pass)
       const wxNow = spec.wx + (spec.walkVx ? spec.walkVx * Math.max(0, sec - spec.tWalk0) : 0);
       const sx = 0.5 + (wxNow - camX) * proj;
-      const crownY = CAM_HORIZON_Y + spec.wy * proj;
+      const wyNow = spec.wy + (spec.riseFrom && sec < spec.tIn + (spec.riseDur || 0.45)
+        ? spec.riseFrom * (1 - smoother(span(sec, spec.tIn, spec.tIn + (spec.riseDur || 0.45))))
+        : 0);
+      const crownY = CAM_HORIZON_Y + wyNow * proj;
       const hatWFrac = spec.pw * proj;
       const dh = hatWFrac * w / (spec.hatWidth * (img.naturalWidth / Math.max(1, img.naturalHeight)) * h);
       const fadeIn = spec.fadeIn > 0 ? smoother(span(sec, spec.tIn, spec.tIn + spec.fadeIn)) : 1;
@@ -568,7 +700,7 @@
       ctx.save();
       ctx.globalAlpha *= alpha;
       drawByCrown(ctx, w, h, img, sx, crownY, dh, spec.hatTop,
-        blur * h / 480 * blurScale, clamp(spec.bri / silMul, 0.48, 1.32), 0.98, 0.85,
+        blur * h / 480 * blurScale, clamp(spec.bri / silMul, 0.52, 1.24), 1.02, 0.88,
         layers[id], capture, id, label);
       ctx.restore();
       if (id === 'open-right' && hazeAmt > 0.02 && !layers[id]?.hidden) {
@@ -592,51 +724,105 @@
       }
     }
 
-    // 1) Farthest crowd silhouette in mid-aisle (wz = 5.20)
+    // Thick billowing FBM smoke directly behind the old man (rear-grey) — key focal haze flagged in diff diagnostic!
+    const oldManSmokeFade = smoother(span(sec, 1.2, 2.4)) * (1 - smoother(span(sec, 6.2, 8.8)) * 0.62);
+    drawSmokePlumeLayer(ctx, w, h, sec, {
+      amt: smokeAmt, tone: 'cream', seed: 41443, count: 9,
+      xMin: 0.30, xMax: 0.94, yMin: 0.30, yMax: 0.72,
+      sizeMin: 0.26, sizeMax: 0.44, driftX: -0.012, driftY: -0.014,
+      alpha: 0.34, fade: oldManSmokeFade
+    });
+    drawSmokePlumeLayer(ctx, w, h, sec, {
+      amt: smokeAmt, tone: 'cool', seed: 41479, count: 7,
+      xMin: 0.38, xMax: 1.02, yMin: 0.38, yMax: 0.78,
+      sizeMin: 0.24, sizeMax: 0.40, driftX: -0.010, driftY: -0.010,
+      alpha: 0.26, fade: oldManSmokeFade
+    });
+
+    // 1) Farthest crowd silhouette in mid-aisle — 100% solid physical parallax (ZERO fake alpha fade!)
     drawPinholeCutout(loadImage(c.tcpRearGrey || root + 'new-distant.webp'),
-      { wx: 1.48, wy: -0.351, wz: 5.20, pw: 0.74, hatWidth: 0.29, hatTop: 0.115, tIn: 1.9, tOut: 5.8, fadeIn: 0.55, fadeOut: 0.65, blur: 3.1, bri: 0.92 },
+      { wx: 1.52, wy: -0.355, wz: 5.20, pw: 0.70, hatWidth: 0.261, hatTop: 0.116, tIn: 0.0, tOut: 11.4, fadeIn: 0, fadeOut: 0, blur: 3.6, bri: 0.86 },
       'rear-grey', 'Grey-haired rear listener');
 
-    // Inter-layer mist behind the opening pair (softly wraps rear-grey's shoulders & blue tent base)
-    drawMistBand(sec, 0.046 * (1 - smoother(span(sec, 4.4, 6.2)) * 0.75), 0.70, 0.30, 0.22, 0.92, '222, 208, 176', 31873, 5);
+    // Swirling golden-cream FBM smoke wrapping in FRONT of the old man's lower coat & BEHIND the opening pair!
+    drawSmokePlumeLayer(ctx, w, h, sec, {
+      amt: smokeAmt, tone: 'gold', seed: 41519, count: 7,
+      xMin: 0.22, xMax: 0.90, yMin: 0.44, yMax: 0.82,
+      sizeMin: 0.20, sizeMax: 0.34, driftX: -0.010, driftY: -0.011,
+      alpha: 0.21, fade: (1 - smoother(span(sec, 5.2, 7.6)) * 0.68)
+    });
 
-    // 2) Opening paired listeners — unified onto drawByCrown with exact alpha hatWidth/hatTop! (wz = 3.60 / 3.20)
+    // 2) Opening paired listeners — 100% solid physical exit off the LEFT frame edge (matches REF +0.25->+4.25s!)
     drawPinholeCutout(loadImage(c.tcpOpenLeft || root + 'elegant-listener-tall-taupe.webp'),
-      { wx: -0.36, wy: -0.336, wz: 3.60, pw: 0.455, hatWidth: 0.28, hatTop: 0.005, tIn: 0.0, tOut: 4.35, fadeIn: 0.0, fadeOut: 0.55, blur: 2.8, bri: 0.88 },
+      { wx: -0.42, wy: -0.39, wz: 3.75, pw: 0.49, hatWidth: 0.267, hatTop: 0.003, tIn: 0.0, tOut: 11.4, fadeIn: 0, fadeOut: 0,
+        blur: s => mix(3.0, 4.0, smoother(span(s, 0.6, 2.8))), bri: 0.82 },
       'open-left', 'Opening Left Bowler');
     drawPinholeCutout(loadImage(c.tcpOpenRight || root + 'elegant-listener-navy.webp'),
-      { wx: 0.96, wy: -0.297, wz: 3.20, pw: 0.515, hatWidth: 0.37, hatTop: 0.005, tIn: 0.0, tOut: 4.05, fadeIn: 0.0, fadeOut: 0.55, blur: 3.3, bri: 0.86 },
+      { wx: 0.94, wy: -0.34, wz: 3.20, pw: 0.55, hatWidth: 0.357, hatTop: 0.003, tIn: 0.0, tOut: 11.4, fadeIn: 0, fadeOut: 0,
+        blur: s => mix(3.4, 5.0, smoother(span(s, 0.5, 2.0))), bri: 0.80 },
       'open-right', 'Opening Right Bowler');
 
-    // Arrows 1 & 2: Subtle waist/brim-level smoke veil passing BETWEEN standing crowd silhouettes
-    drawMistBand(sec, 0.038 * (1 - smoother(span(sec, 4.6, 6.6)) * 0.80), 0.64, 0.32, 0.04, 0.76, '216, 202, 174', 31907, 5);
+    // Billowing inter-character smoke strictly BETWEEN opening pair & arriving #2/#3/#4 (fills the golden V-gap & wraps shoulders!)
+    drawSmokePlumeLayer(ctx, w, h, sec, {
+      amt: smokeAmt, tone: 'cream', seed: 41609, count: 8,
+      xMin: 0.14, xMax: 0.88, yMin: 0.40, yMax: 0.82,
+      sizeMin: 0.18, sizeMax: 0.32, driftX: -0.008, driftY: -0.012,
+      alpha: 0.19, fade: (1 - smoother(span(sec, 5.4, 7.8)) * 0.72)
+    });
+    const g4SmokeP = smoother(span(sec, 1.8, 3.6)) * (1 - smoother(span(sec, 6.8, 9.0)) * 0.78);
+    drawSmokePlumeLayer(ctx, w, h, sec, {
+      amt: smokeAmt, tone: 'cool', seed: 41729, count: 7,
+      xMin: 0.40, xMax: 1.04, yMin: 0.34, yMax: 0.76,
+      sizeMin: 0.22, sizeMax: 0.36, driftX: -0.010, driftY: -0.008,
+      alpha: 0.22, fade: g4SmokeP
+    });
 
-    // 3) Near left & right sweepers — zero reversal, strict depth ordering (wz = 2.75 / 2.05)
-    drawPinholeCutout(loadImage(c.tcpSweepLeft || root + 'new-sweep-left.webp'),
-      { wx: -0.72, wy: -0.588, wz: 2.75, pw: 0.66, hatWidth: 0.34, hatTop: 0.065, tIn: 1.25, tOut: 4.75, fadeIn: 0.45, fadeOut: 0.55, blur: 4.2, bri: 0.88 },
-      'sweep-left', 'Left Entrance Bowler');
+    // 3) Guy #2 (right-center entrance) & Guy #3 (TOWERING far-left bowler) — 100% solid physical edge entry & exit!
     drawPinholeCutout(loadImage(c.tcpSweepRight || root + 'foreground-bowler-first.png'),
-      { wx: 1.32, wy: -0.44, wz: 2.05, pw: 0.98, hatWidth: 0.47, hatTop: 0.19, tIn: 1.05, tOut: 5.20, fadeIn: 0.45, fadeOut: 0.55, blur: 4.5, bri: 0.86 },
+      { wx: 1.22, wy: -0.60, wz: 2.15, pw: 0.82, hatWidth: 0.308, hatTop: 0.192, tIn: 0.0, tOut: 11.4, fadeIn: 0, fadeOut: 0,
+        blur: s => mix(3.8, 4.6, smoother(span(s, 1.6, 3.8))), bri: 0.68 },
       'sweep-right', 'Right Entrance Bowler');
-
-    // Delicate foreground mist separating the hero observer & arriving board from the mid-ground crowd
-    drawMistBand(sec, 0.032 * smoother(span(sec, 2.2, 4.2)) * (1 - smoother(span(sec, 6.8, 8.8)) * 0.85), 0.74, 0.28, 0.08, 0.86, '210, 202, 186', 31957, 4);
+    drawPinholeCutout(loadImage(c.tcpSweepLeft || root + 'new-sweep-left.webp'),
+      { wx: -0.12, wy: -0.88, wz: 2.95, pw: 0.72, hatWidth: 0.248, hatTop: 0.063, tIn: 1.65, tOut: 11.4, fadeIn: 0, fadeOut: 0,
+        riseFrom: 1.25, riseDur: 0.48, blur: s => mix(3.6, 4.4, smoother(span(s, 2.0, 4.0))), bri: 0.68 },
+      'sweep-left', 'Left Entrance Bowler');
 
     // 4) Distressed archive frame (full-bleed smooth glide) + feathered Tom Thumb reveal wipe
     if (revealOn && sec >= 4.15) {
       drawCoupleRevealCard(ctx, w, h, sec, frameImg, coupleImg, cScale, layers, capture);
     }
 
-    // 5) Hero foreground observer passing smoothly in front of arriving board (wz = 1.65, ZERO teleport!)
+    // 5) Guy #4 — smooth continuous R->L walk (eased onset, no 3.2s kink!) locking REF +2.80->+6.60s!
     drawPinholeCutout(loadImage(c.tcpFarRight || root + 'new-observer.webp'),
-      { wx: 2.56, wy: -0.60, wz: 1.65, pw: 0.67, hatWidth: 0.36, hatTop: 0.012, tIn: 2.40, tOut: 8.60, fadeIn: 0.45, fadeOut: 0.60,
-        walkVx: -0.37, tWalk0: 2.40, blur: s => mix(3.4, 4.0, smoother(span(s, 4.4, 5.6))), bri: 0.92 },
+      { wx: 2.66, wy: -0.72, wz: 1.65, pw: 0.56, hatWidth: 0.275, hatTop: 0.011, tIn: 0.0, tOut: 11.4, fadeIn: 0, fadeOut: 0,
+        walkVx: -0.36, tWalk0: 2.60, blur: s => mix(3.0, 3.8, smoother(span(s, 3.8, 5.6))), bri: 0.72 },
       'far-right-listener', 'Far-right listener');
 
-    // Subtle grounding vignette
+    // Whisper-thin foreground FBM smoke wisp tying #2/#3/#4 softly into the dusty fairground air
+    drawSmokePlumeLayer(ctx, w, h, sec, {
+      amt: smokeAmt, tone: 'gold', seed: 41897, count: 5,
+      xMin: 0.06, xMax: 0.94, yMin: 0.58, yMax: 0.94,
+      sizeMin: 0.24, sizeMax: 0.36, driftX: -0.009, driftY: -0.008,
+      alpha: 0.095, fade: (1 - smoother(span(sec, 6.0, 8.8)) * 0.75)
+    });
+
+    // Subtle 35mm matte film-floor lift calibrated strictly to REF measured p5 (24 at +0.4s -> 11 at +3.4s)
+    {
+      const liftP = 1 - smoother(span(sec, 1.0, 2.8));
+      const floorR = Math.round(mix(5, 22, liftP));
+      const floorG = Math.round(mix(4, 15, liftP));
+      const floorB = Math.round(mix(6, 20, liftP));
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      ctx.fillStyle = `rgb(${floorR}, ${floorG}, ${floorB})`;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
+
+    // Subtle grounding vignette matching REF dark frame edges
     const vg = ctx.createRadialGradient(w * 0.5, h * 0.44, w * 0.28, w * 0.5, h * 0.50, w * 0.88);
     vg.addColorStop(0, 'rgba(0,0,0,0)');
-    vg.addColorStop(1, 'rgba(10, 6, 12, 0.40)');
+    vg.addColorStop(1, 'rgba(18, 12, 18, 0.36)');
     ctx.fillStyle = vg;
     ctx.fillRect(0, 0, w, h);
 
@@ -662,8 +848,8 @@
       ctx.restore();
     }
 
-    // Floating warm embers + animated per-frame 35mm film grain
-    drawEmbers(ctx, w, h, sec * 0.40, embersAmt * 0.85, capture);
+    // Floating warm orange-red embers + fine pale dust specks + animated 35mm film grain
+    drawEmbers(ctx, w, h, sec * 0.46, embersAmt * 1.15, capture);
     if (grainAmt > 0.02) {
       const gr = ensureGrain();
       ctx.save();
