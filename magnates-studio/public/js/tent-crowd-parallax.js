@@ -671,13 +671,12 @@
     // Each sample is [time, hat center X / W, crown Y / H, brim width / W].
     // Using width rather than whole-body height gives a physical depth cue.
     // No opacity animations: the cutouts get revealed by changing occlusion.
+    // The smaller man is already behind the near foreground layer.
+    // Keep him in the same screen position during the occlusion reveal.
+    // Screen-anchored while the foreground and background provide the reveal.
     const greyTrack = [
-      [1.85,1.13,.53,.155], [2.10,1.00,.55,.145], [2.35,.87,.55,.133],
-      [2.60,.79,.54,.115], [2.85,.70,.54,.100], [3.10,.65,.55,.090],
-      [3.35,.60,.54,.089], [3.60,.56,.54,.082], [3.85,.52,.53,.081],
-      [4.10,.47,.53,.080], [4.35,.42,.52,.081], [4.60,.36,.51,.086],
-      [4.85,.30,.50,.090], [5.35,.24,.46,.098], [6.1,.21,.44,.105],
-      [11.4,.21,.44,.105]
+      [1.40,.80,.55,.105], [5.60,.80,.55,.105],
+      [11.40,.80,.55,.105]
     ];
     const farTrack = [
       [2.45,1.22,.29,.235], [2.85,1.12,.32,.220], [3.10,1.03,.35,.205],
@@ -764,13 +763,15 @@
     // The nearer left and right silhouettes recede together during the camera
     // pullback. They reveal the smaller grey listener through parallax.
     const sweepLeftTrack = [
-      [1.85,-.24,.09,.36], [2.10,-.015,.23,.28], [2.35,.055,.28,.24],
-      [2.60,.075,.30,.21], [2.85,.075,.33,.195], [3.10,.06,.34,.183],
-      [3.35,.045,.36,.17], [3.60,.02,.38,.16], [4.10,-.065,.39,.15],
-      [5.10,-.12,.38,.15], [11.4,-.12,.38,.15]
+      [1.40,-.24,.26,.35], [1.85,-.15,.31,.32],
+      [2.10,-.025,.33,.28], [2.35,.02,.34,.25],
+      [2.60,.035,.35,.23], [2.90,.035,.36,.21],
+      [3.30,.025,.37,.19], [3.60,.01,.38,.17],
+      [4.10,-.065,.39,.15], [5.10,-.12,.38,.15],
+      [11.4,-.12,.38,.15]
     ];
     const sweepRightTrack = [
-      [1.20,1.22,.40,.43], [1.60,1.02,.40,.37],
+      [1.20,1.25,.22,.72], [1.60,1.02,.25,.63],
       [2.10,.72,.40,.30], [2.60,.56,.40,.24],
       [3.10,.54,.40,.22], [3.60,.54,.40,.22],
       [4.10,.54,.40,.22], [4.60,.54,.40,.22],
@@ -778,8 +779,8 @@
     ];
     drawTracked(loadImage(c.tcpSweepLeft || root + 'new-sweep-left.webp'),
       sweepLeftTrack, .39, .065, 3.8, .76, 'sweep-left', 'Left Entrance Bowler');
-    drawTracked(loadImage(c.tcpSweepRight || root + 'foreground-bowler-source.webp'),
-      sweepRightTrack, .40, .28, 3.8, .76, 'sweep-right', 'Right Entrance Bowler');
+    drawTracked(loadImage(c.tcpSweepRight || root + 'foreground-bowler-first.png'),
+      sweepRightTrack, .48, .19, 3.8, .76, 'sweep-right', 'Right Entrance Bowler');
     // The last bowler is nearer than the grey listener; the board subsequently
     // occludes the group. Scale recedes on entry then increases on the later push.
     drawTracked(loadImage(c.tcpFarRight || root + 'new-observer.webp'),
