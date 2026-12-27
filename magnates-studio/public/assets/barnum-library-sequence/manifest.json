@@ -71,7 +71,8 @@
       "barnumAndPapers",
       "performers",
       "damaskSmoke",
-      "redTroupe"
+      "redTroupe",
+      "moneyStack"
     ],
     "timelineProperties": [
       "start",
@@ -88,12 +89,13 @@
     "sewingRoom": "01_sewing_room_background.webp",
     "barnumBook": "02_hand_holding_barnum_book.webp",
     "library": "03_victorian_library_background.webp",
-    "seatedWriter": "04_seated_writer_and_chair.webp",
+    "seatedWriter": "04_writer_v2.webp",
     "writingDesk": "05_writing_desk_with_baked_props.webp",
     "sepiaPlate": "06_sepia_backplate.webp",
-    "barnumAndPapers": "07_barnum_and_newspaper_stacks.webp",
-    "performers": "08_performer_group_cutout.webp",
+    "barnumAndPapers": "07_barnum_portrait_v2.webp",
+    "performers": "08_troupe_v2.webp",
     "damaskSmoke": "09_dark_damask_smoke_backplate.webp",
-    "redTroupe": "10_red_lit_group_cutout.webp"
+    "redTroupe": "08_troupe_v2.webp",
+    "moneyStack": "07_money_stack_v2.webp"
   }
 }

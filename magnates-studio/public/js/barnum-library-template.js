@@ -8,13 +8,14 @@
     sewingRoom: ROOT + '01_sewing_room_background.webp',
     barnumBook: ROOT + '02_hand_holding_barnum_book.webp',
     library: ROOT + '03_victorian_library_background.webp',
-    seatedWriter: ROOT + '04_seated_writer_and_chair.webp',
+    seatedWriter: ROOT + '04_writer_v2.webp',
     writingDesk: ROOT + '05_writing_desk_with_baked_props.webp',
     sepiaPlate: ROOT + '06_sepia_backplate.webp',
-    barnumAndPapers: ROOT + '07_barnum_and_newspaper_stacks.webp',
-    performers: ROOT + '08_performer_group_cutout.webp',
+    barnumAndPapers: ROOT + '07_barnum_portrait_v2.webp',
+    moneyStack: ROOT + '07_money_stack_v2.webp',
+    performers: ROOT + '08_troupe_v2.webp',
     damaskSmoke: ROOT + '09_dark_damask_smoke_backplate.webp',
-    redTroupe: ROOT + '10_red_lit_group_cutout.webp'
+    redTroupe: ROOT + '08_troupe_v2.webp'
   };
   const W = 1280, H = 720, DURATION = 16.267;
   const media = new Map();
@@ -100,7 +101,10 @@
     } else if (index === 2) {
       cover(imageFor('sepiaPlate'), mix(1.05, 1, p), 0, 0);
       const reveal = smooth((p - .08) / .66);
-      contain(imageFor('barnumAndPapers'), 155, 80, 1010, 640, mix(.58, 1.04, reveal), reveal);
+      const slide = smooth((p - .16) / .48);
+      contain(imageFor('moneyStack'), mix(360, 15, slide), 220, 440, 500, 1, reveal);
+      contain(imageFor('moneyStack'), mix(480, 825, slide), 220, 440, 500, 1, reveal, true);
+      contain(imageFor('barnumAndPapers'), 250, 65, 780, 655, mix(.72, 1.04, reveal), reveal);
       dust(time, .8);
     } else if (index === 3) {
       cover(imageFor('sepiaPlate'), 1.02, 0, 0);
@@ -110,7 +114,8 @@
       cover(imageFor('damaskSmoke'), 1.04, 0, 0);
       // Cold red wash gives the final portrait the original's strong stage-light cue.
       ctx.save(); ctx.fillStyle = 'rgba(129,0,12,.27)'; ctx.fillRect(0, 0, W, H); ctx.restore();
-      contain(imageFor('redTroupe'), 25, 98, 1230, 580, mix(.94, 1.0, p));
+      ctx.save(); ctx.filter = 'grayscale(1) sepia(1) saturate(8) hue-rotate(310deg) brightness(.55)';
+      contain(imageFor('redTroupe'), 25, 98, 1230, 580, mix(.94, 1.0, p)); ctx.restore();
       const textAlpha = smooth((p - .12) / .18);
       ctx.save(); ctx.globalAlpha = textAlpha; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.font = '600 29px Georgia,serif'; ctx.fillStyle = '#f5eee6';
@@ -154,7 +159,7 @@
     sewingRoom: 'Sewing room · background', barnumBook: 'Barnum book · hand cutout',
     library: 'Victorian library · background', seatedWriter: 'Seated writer · chair cutout',
     writingDesk: 'Writing desk · props baked in', sepiaPlate: 'Sepia paper · background',
-    barnumAndPapers: 'Barnum · newspaper stacks', performers: 'Victorian performers · group cutout',
+    barnumAndPapers: 'Barnum · portrait', moneyStack: 'Vintage dollar bill stack', performers: 'Victorian performers · group cutout',
     damaskSmoke: 'Damask wall · smoke backplate', redTroupe: 'Red lit troupe · group cutout'
   };
   const layers = Object.fromEntries(Object.keys(URLS).map((id) => [id, { visible: true, customImageSrc: '' }]));
@@ -194,7 +199,7 @@
       ['Sewing room', 'sewingRoom', 0, 3.0, 1], ['Barnum book in hand', 'barnumBook', 0, 3.0, 4],
       ['Library', 'library', 2.28, 7.12, 1], ['Seated writer', 'seatedWriter', 2.28, 7.12, 4],
       ['Writing desk with props', 'writingDesk', 2.28, 7.12, 5], ['Sepia paper backplate', 'sepiaPlate', 8.68, 3.57, 1],
-      ['Barnum and newspaper stacks', 'barnumAndPapers', 8.68, 3.57, 4], ['Performer group', 'performers', 11.53, 3.15, 4],
+      ['Money stack left', 'moneyStack', 8.68, 3.57, 2], ['Money stack right', 'moneyStack', 8.68, 3.57, 3], ['Barnum portrait', 'barnumAndPapers', 8.68, 3.57, 4], ['Performer group', 'performers', 11.53, 3.15, 4],
       ['Damask and smoke', 'damaskSmoke', 13.96, 2.307, 1], ['Red lit troupe', 'redTroupe', 13.96, 2.307, 4]
     ];
     const imageClips = specifications.map(([name, id, localStart, localDur, z]) => clip(name, img(id), base + localStart, Math.max(.2, Math.min(localDur, total - localStart)), {
