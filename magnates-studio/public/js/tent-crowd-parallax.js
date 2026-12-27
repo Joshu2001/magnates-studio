@@ -191,16 +191,16 @@
     }
   }
 
-    // Full-bleed distressed archival frame swept cleanly edge-to-edge (REF 4x4 verified +4.60s -> +11.40s)
+    // Full-bleed distressed archival frame — slow, smooth R->L lateral glide (almost zero zoom feel!)
   const CARD_T  = [4.15, 4.60, 5.00, 5.80, 6.20, 6.60, 7.20, 8.40, 9.00, 9.80, 10.40, 11.40];
-  const CARD_CX = [1.56, 1.36, 1.20, 0.99, 0.91, 0.85, 0.81, 0.75, 0.66, 0.56, 0.50, 0.44];
-  const CARD_CY = [0.56, 0.55, 0.54, 0.53, 0.52, 0.515, 0.51, 0.505, 0.50, 0.50, 0.50, 0.50];
-  const CARD_SC = [0.80, 0.84, 0.88, 0.94, 0.97, 1.00, 1.03, 1.07, 1.10, 1.12, 1.14, 1.16];
+  const CARD_CX = [1.66, 1.47, 1.27, 1.02, 0.92, 0.85, 0.80, 0.74, 0.67, 0.58, 0.52, 0.465];
+  const CARD_CY = [0.54, 0.535, 0.53, 0.52, 0.515, 0.51, 0.505, 0.50, 0.50, 0.50, 0.50, 0.50];
+  const CARD_SC = [0.95, 0.96, 0.97, 0.985, 0.995, 1.00, 1.005, 1.015, 1.02, 1.025, 1.03, 1.035];
 
-  // Smooth continuous background camera (matches REF ORB — zero 1.4s freeze, zero 2.2s whip, zero 6.35s dead stop!)
+  // Smooth continuous background camera — pulls back cleanly, then holds calm R->L glide (no late zoom punch!)
   const CAM_T  = [0.0, 0.6, 1.2, 1.8, 2.4, 3.0, 3.8, 4.8, 6.0, 11.4];
-  const CAM_SC = [1.70, 1.63, 1.48, 1.26, 1.10, 1.03, 1.01, 1.03, 1.06, 1.16];
-  const CAM_AX = [0.000, 0.005, 0.021, 0.084, 0.228, 0.434, 0.639, 0.806, 0.910, 0.950];
+  const CAM_SC = [1.70, 1.63, 1.48, 1.26, 1.10, 1.03, 1.01, 1.015, 1.02, 1.035];
+  const CAM_AX = [0.000, 0.005, 0.021, 0.084, 0.228, 0.434, 0.639, 0.806, 0.910, 0.955];
   const CAM_WZ_BG = 4.6;
   const CAM_PAN_G = 4.2;
   const CAM_FOCAL = 1.6;
@@ -222,8 +222,8 @@
     const cy = h * cardCyFrac + Number(fL.y || 0) * h;
     const sc = evalPchip(CARD_T, CARD_SC, sec) * Number(fL.scale ?? 1);
 
-    const fw = w * 1.34 * sc;
-    const fh = h * 1.12 * sc;
+    const fw = w * 1.44 * sc;
+    const fh = h * 1.18 * sc;
     const angle = -0.016 * (1 - smoother(span(sec, 7.4, 10.4)) * 0.72);
 
     ctx.save();
@@ -509,23 +509,40 @@
       ctx.restore();
     }
 
-    // 1810-style low drifting mist ribbons between fairground & near crowd
-    if (smokeAmt > 0.02) {
+    // 1810-style multi-depth smoke helper (places drifting atmospheric fog BETWEEN silhouettes & in sky)
+    function drawMistBand(secNow, alphaBase, yCenter, ySpread, xMin, xMax, colorRGB, seed, nPuffs) {
+      if (smokeAmt <= 0.02 || alphaBase <= 0.003) return;
+      const rnd = mulberry32(seed);
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
-      for (let i = 0; i < 3; i++) {
-        const px = w * (0.46 + i * 0.23 + 0.025 * Math.sin(sec * 0.22 + i));
-        const py = h * (0.79 - i * 0.06 + 0.015 * Math.sin(sec * 0.16 + i * 2));
-        const radius = w * (0.19 + i * 0.035);
-        const fog = ctx.createRadialGradient(px, py, 0, px, py, radius);
-        fog.addColorStop(0, `rgba(223, 205, 170, ${(0.065 * smokeAmt).toFixed(3)})`);
-        fog.addColorStop(0.55, `rgba(193, 182, 158, ${(0.03 * smokeAmt).toFixed(3)})`);
-        fog.addColorStop(1, 'rgba(180, 170, 150, 0)');
-        ctx.fillStyle = fog;
-        ctx.fillRect(px - radius, py - radius, radius * 2, radius * 2);
+      for (let i = 0; i < nPuffs; i++) {
+        const bx = xMin + rnd() * (xMax - xMin);
+        const by = yCenter + (rnd() - 0.5) * ySpread;
+        const driftX = (0.012 + rnd() * 0.018) * (i % 2 === 0 ? -1 : 1);
+        const px = w * (bx + Math.sin(secNow * (0.28 + rnd() * 0.22) + i * 1.7) * 0.032 + driftX * Math.sin(secNow * 0.2 + i));
+        const py = h * (by + Math.cos(secNow * 0.24 + i * 1.3) * 0.018);
+        const rad = w * (0.11 + rnd() * 0.13);
+        const a = clamp(alphaBase * smokeAmt * (0.75 + 0.35 * (i % 2)), 0, 0.42);
+        const fg = ctx.createRadialGradient(px, py, rad * 0.06, px, py, rad);
+        fg.addColorStop(0.0, `rgba(${colorRGB}, ${a.toFixed(3)})`);
+        fg.addColorStop(0.50, `rgba(${colorRGB}, ${(a * 0.48).toFixed(3)})`);
+        fg.addColorStop(1.0, `rgba(${colorRGB}, 0)`);
+        ctx.fillStyle = fg;
+        ctx.beginPath();
+        ctx.arc(px, py, rad, 0, Math.PI * 2);
+        ctx.fill();
       }
       ctx.restore();
     }
+
+    // Arrow 4: Billowing cool slate-cream sky smoke bank behind the blue big-top & bunting
+    const skySmokeFade = 1 - smoother(span(sec, 6.2, 8.6)) * 0.45;
+    drawMistBand(sec, 0.092 * skySmokeFade, 0.18, 0.30, 0.56, 1.04, '214, 212, 198', 31801, 7);
+    drawMistBand(sec, 0.070 * skySmokeFade, 0.26, 0.26, 0.66, 1.06, '166, 174, 172', 31819, 6);
+
+    // Arrow 3: Luminous golden backlit mist directly behind the old man / middle aisle
+    const midMistFade = smoother(span(sec, 0.6, 2.2)) * (1 - smoother(span(sec, 5.2, 7.2)) * 0.55);
+    drawMistBand(sec, 0.092 * midMistFade, 0.62, 0.34, 0.42, 0.84, '238, 224, 186', 31847, 7);
 
     // Rising billowing smoke plume behind the archive board (+2.4s -> +11.4s)
     drawRisingSmoke(ctx, w, h, sec, smokeAmt, capture);
@@ -580,6 +597,9 @@
       { wx: 1.48, wy: -0.351, wz: 5.20, pw: 0.74, hatWidth: 0.29, hatTop: 0.115, tIn: 1.9, tOut: 5.8, fadeIn: 0.55, fadeOut: 0.65, blur: 3.1, bri: 0.92 },
       'rear-grey', 'Grey-haired rear listener');
 
+    // Inter-layer mist behind the opening pair (softly wraps rear-grey's shoulders & blue tent base)
+    drawMistBand(sec, 0.046 * (1 - smoother(span(sec, 4.4, 6.2)) * 0.75), 0.70, 0.30, 0.22, 0.92, '222, 208, 176', 31873, 5);
+
     // 2) Opening paired listeners — unified onto drawByCrown with exact alpha hatWidth/hatTop! (wz = 3.60 / 3.20)
     drawPinholeCutout(loadImage(c.tcpOpenLeft || root + 'elegant-listener-tall-taupe.webp'),
       { wx: -0.36, wy: -0.336, wz: 3.60, pw: 0.455, hatWidth: 0.28, hatTop: 0.005, tIn: 0.0, tOut: 4.35, fadeIn: 0.0, fadeOut: 0.55, blur: 2.8, bri: 0.88 },
@@ -587,6 +607,9 @@
     drawPinholeCutout(loadImage(c.tcpOpenRight || root + 'elegant-listener-navy.webp'),
       { wx: 0.96, wy: -0.297, wz: 3.20, pw: 0.515, hatWidth: 0.37, hatTop: 0.005, tIn: 0.0, tOut: 4.05, fadeIn: 0.0, fadeOut: 0.55, blur: 3.3, bri: 0.86 },
       'open-right', 'Opening Right Bowler');
+
+    // Arrows 1 & 2: Subtle waist/brim-level smoke veil passing BETWEEN standing crowd silhouettes
+    drawMistBand(sec, 0.038 * (1 - smoother(span(sec, 4.6, 6.6)) * 0.80), 0.64, 0.32, 0.04, 0.76, '216, 202, 174', 31907, 5);
 
     // 3) Near left & right sweepers — zero reversal, strict depth ordering (wz = 2.75 / 2.05)
     drawPinholeCutout(loadImage(c.tcpSweepLeft || root + 'new-sweep-left.webp'),
@@ -596,7 +619,10 @@
       { wx: 1.32, wy: -0.44, wz: 2.05, pw: 0.98, hatWidth: 0.47, hatTop: 0.19, tIn: 1.05, tOut: 5.20, fadeIn: 0.45, fadeOut: 0.55, blur: 4.5, bri: 0.86 },
       'sweep-right', 'Right Entrance Bowler');
 
-    // 4) Distressed archive frame (full-bleed sweep) + feathered Tom Thumb reveal wipe
+    // Delicate foreground mist separating the hero observer & arriving board from the mid-ground crowd
+    drawMistBand(sec, 0.032 * smoother(span(sec, 2.2, 4.2)) * (1 - smoother(span(sec, 6.8, 8.8)) * 0.85), 0.74, 0.28, 0.08, 0.86, '210, 202, 186', 31957, 4);
+
+    // 4) Distressed archive frame (full-bleed smooth glide) + feathered Tom Thumb reveal wipe
     if (revealOn && sec >= 4.15) {
       drawCoupleRevealCard(ctx, w, h, sec, frameImg, coupleImg, cScale, layers, capture);
     }
