@@ -1,0 +1,99 @@
+{
+  "id": "barnum-library-sequence",
+  "title": "Barnum's Own Story",
+  "version": "1.0.0",
+  "kind": "scene-template",
+  "collection": "Regaarder Motion",
+  "durationSeconds": 16.267,
+  "frameRate": 24,
+  "resolution": {
+    "width": 1280,
+    "height": 720
+  },
+  "status": "preview-ready",
+  "provenance": "Layered interpretation of the user-provided low-resolution video. Generated cutouts and backplates are editable; baked tabletop props remain together in the desk cutout.",
+  "sequence": [
+    {
+      "start": 0,
+      "end": 3,
+      "beat": "Barnum's Own Story book in a sewing room",
+      "layers": [
+        "sewingRoom",
+        "barnumBook"
+      ]
+    },
+    {
+      "start": 3,
+      "end": 9.4,
+      "beat": "Library and seated writer, with title reveal",
+      "layers": [
+        "library",
+        "seatedWriter",
+        "writingDesk"
+      ]
+    },
+    {
+      "start": 9.4,
+      "end": 12.25,
+      "beat": "Barnum portrait and newspaper stacks",
+      "layers": [
+        "sepiaPlate",
+        "barnumAndPapers"
+      ]
+    },
+    {
+      "start": 12.25,
+      "end": 14.68,
+      "beat": "Victorian performers",
+      "layers": [
+        "sepiaPlate",
+        "performers"
+      ]
+    },
+    {
+      "start": 14.68,
+      "end": 16.267,
+      "beat": "Red-lit troupe and closing line",
+      "layers": [
+        "damaskSmoke",
+        "redTroupe"
+      ]
+    }
+  ],
+  "editable": {
+    "replaceableLayers": [
+      "sewingRoom",
+      "barnumBook",
+      "library",
+      "seatedWriter",
+      "writingDesk",
+      "sepiaPlate",
+      "barnumAndPapers",
+      "performers",
+      "damaskSmoke",
+      "redTroupe"
+    ],
+    "timelineProperties": [
+      "start",
+      "duration",
+      "position",
+      "scale",
+      "opacity",
+      "keyframes",
+      "zOrder"
+    ],
+    "transition": "Diagonal paper-sweep between beats"
+  },
+  "assets": {
+    "sewingRoom": "01_sewing_room_background.webp",
+    "barnumBook": "02_hand_holding_barnum_book.webp",
+    "library": "03_victorian_library_background.webp",
+    "seatedWriter": "04_seated_writer_and_chair.webp",
+    "writingDesk": "05_writing_desk_with_baked_props.webp",
+    "sepiaPlate": "06_sepia_backplate.webp",
+    "barnumAndPapers": "07_barnum_and_newspaper_stacks.webp",
+    "performers": "08_performer_group_cutout.webp",
+    "damaskSmoke": "09_dark_damask_smoke_backplate.webp",
+    "redTroupe": "10_red_lit_group_cutout.webp"
+  }
+}
