@@ -569,10 +569,16 @@
     ['freakScene', 'Scene', ['Circus Stage', archive.scene, ...(phoenixRise ? [phoenixRise.scene] : [])]],
     ['freakTitle','Impact word','LIES'],
     ['freakTextColor','Impact word color','#f5f0e6'],
-    photo('freakStageBarnum','Replace stage & Barnum cutout'),
+    photo('freakStageEmpty','Replace empty wooden stage'),
+    photo('freakBarnumCutout','Replace Ringmaster cutout'),
     photo('freakTentCeiling','Replace tent ceiling cutout'),
+    photo('freakCrowdFar','Replace far crowd cutout'),
     photo('freakCrowdMid','Replace midground crowd cutout'),
     photo('freakCrowdFront','Replace foreground crowd cutout'),
+    ['freakCrowdFrontColor','Front crowd silhouette color','#120e0d'],
+    ['freakCrowdMidColor','Mid crowd silhouette color','#2b1610'],
+    ['freakCrowdFarColor','Far crowd silhouette color','#522315'],
+    ['freakCrowdTintStrength','Silhouette tint blend',0,1,0.50,.02],
     photo('freakCurtainArch','Replace curtain arch frame'),
     photo('freakCurtainLeft','Replace left curtain'),
     photo('freakCurtainRight','Replace right curtain'),
@@ -4897,24 +4903,122 @@
       + (u3 - u2) * h[idx] * m[idx + 1];
   }
 
-  // OpenCV-measured continuous 3D push-in camera for Freak Show Circus 2.5D (ref 0.00s..8.60s)
-  // Pivot is Barnum's eyes inside stage-barnum.webp: (0.493, 0.225)
+  // OpenCV-measured continuous 3D push-in camera calibrated for sw = w * 1.18 * zoom
+  // Pivot is Barnum's true eyes inside stage-empty.webp: (0.493, 0.204)
   const FS_ZOOM_KEYS = [
-    [0.00, 0.36], [0.40, 0.40], [0.80, 0.50], [1.20, 0.62], [1.60, 0.70],
-    [2.00, 0.76], [2.60, 0.84], [3.20, 0.90], [3.80, 0.96], [4.20, 1.12],
-    [4.45, 1.42], [4.75, 1.98], [5.15, 2.68], [5.50, 3.30], [5.90, 3.92],
-    [6.35, 4.45], [6.75, 4.88], [7.25, 5.20], [7.75, 5.42], [8.60, 5.60]
+    [0.00, 0.360], [0.40, 0.400], [0.80, 0.480], [1.00, 0.550], [1.25, 0.620],
+    [1.75, 0.705], [2.50, 0.804], [3.50, 0.847], [4.00, 0.892], [4.25, 1.042],
+    [4.50, 1.300], [4.75, 1.615], [5.00, 1.975], [5.25, 2.290], [5.50, 2.585],
+    [5.90, 3.020], [6.25, 3.340], [6.75, 3.680], [7.25, 4.110], [7.75, 4.270],
+    [8.60, 4.450]
   ];
   const FS_SY_KEYS = [
-    [0.00, 0.31], [0.80, 0.295], [1.25, 0.29], [2.50, 0.275], [3.50, 0.275],
-    [4.25, 0.285], [4.75, 0.315], [5.50, 0.33], [6.35, 0.34], [6.75, 0.35],
-    [7.50, 0.36], [8.60, 0.365]
+    [0.00, 0.285], [0.80, 0.262], [1.00, 0.250], [1.25, 0.242], [1.75, 0.230],
+    [2.50, 0.217], [3.50, 0.214], [4.00, 0.214], [4.25, 0.219], [4.50, 0.229],
+    [4.75, 0.244], [5.00, 0.257], [5.50, 0.279], [6.25, 0.308], [6.75, 0.319],
+    [7.25, 0.332], [7.75, 0.336], [8.60, 0.342]
   ];
-  // Curtain parting (0 = closed at center w*0.5, 1 = completely past frame edge)
+  // Inner gap = 0.5 +/- 0.52 * partP (REF: slit 0.75s, [0.26..0.74]@1.25s, [0.19..0.81]@1.75s, [0.08..0.92]@2.50s)
   const FS_CURTAIN_KEYS = [
-    [0.00, 0.00], [0.35, 0.00], [0.65, 0.05], [0.95, 0.16], [1.25, 0.28],
-    [1.75, 0.44], [2.25, 0.62], [2.75, 0.84], [3.35, 1.10], [4.00, 1.38]
+    [0.00, 0.00], [0.35, 0.00], [0.60, 0.09], [0.75, 0.18], [0.95, 0.30],
+    [1.25, 0.46], [1.75, 0.60], [2.25, 0.72], [2.50, 0.80], [2.75, 0.90],
+    [3.35, 1.14], [4.00, 1.38]
   ];
+  // PhD-measured PCHIP exposure & vignette arcs (peaks at 4.25s, dims into chiaroscuro on close-up!)
+  const FS_STAGE_BRI_KEYS = [
+    [0.25, 0.30], [0.75, 0.54], [1.25, 0.76], [2.50, 0.82], [3.50, 0.90],
+    [4.25, 0.94], [4.75, 0.78], [5.50, 0.64], [6.75, 0.58], [8.25, 0.48]
+  ];
+  const FS_BARNUM_BRI_KEYS = [
+    [0.25, 0.32], [0.75, 0.56], [1.25, 0.78], [2.50, 0.82], [3.50, 0.88],
+    [4.25, 0.90], [4.75, 0.78], [5.50, 0.66], [6.75, 0.68], [8.25, 0.58]
+  ];
+  const FS_VIG_KEYS = [
+    [0.00, 0.70], [0.75, 0.66], [1.25, 0.68], [2.50, 0.68],
+    [3.50, 0.56], [4.25, 0.50], [5.50, 0.68], [6.75, 0.64], [8.25, 0.58]
+  ];
+  const FS_BARNUM_PAN_KEYS = [
+    [7.65, 0.00], [7.90, -0.05], [8.00, -0.09], [8.10, -0.15],
+    [8.20, -0.23], [8.35, -0.34], [8.50, -0.45]
+  ];
+  const FS_WIPE_IN_KEYS = [[8.72, 0.00], [8.80, 0.62], [8.85, 1.00]];
+  const FS_WIPE_CLIP_KEYS = [[8.85, 1.00], [8.90, 0.863], [9.00, 0.556], [9.10, 0.350], [9.20, 0.197], [9.30, 0.00]];
+  const FS_S2_PAN_KEYS = [[8.85, 0.20], [9.00, 0.145], [9.10, 0.075], [9.20, 0.00]];
+
+  // Precomputed marbled fBM burn noise field (160x90) for crisp organic liquid-burn cutouts & amber rims!
+  let fsBurnNoise = null;
+  let fsBurnCanvas = null;
+  function getFsBurnMask(burnP, sTime, burnMul) {
+    const bw = 160, bh = 90;
+    if (!fsBurnNoise) {
+      fsBurnNoise = new Float32Array(bw * bh);
+      for (let y = 0; y < bh; y++) {
+        for (let x = 0; x < bw; x++) {
+          const u = x / bw, v = y / bh;
+          // Domain-warped organic marbling via layered low/mid/high sinusoids
+          const warpX = u + 0.12 * Math.sin(v * 9.5 + u * 4.2) + 0.05 * Math.cos(v * 18.0 - u * 11.0);
+          const warpY = v + 0.10 * Math.cos(u * 8.4 - v * 5.1) + 0.04 * Math.sin(u * 19.0 + v * 13.0);
+          let n = 0.50
+            + 0.26 * Math.sin(warpX * 14.5 + Math.cos(warpY * 11.2) * 1.4)
+            + 0.15 * Math.sin(warpY * 22.0 - warpX * 15.3)
+            + 0.09 * Math.cos((warpX + warpY) * 34.0);
+          // Eat LEFT flank first, keep RIGHT flank hotter for longer (matches REF 6.75s & 8.25s!)
+          const leftBias = u < 0.36 ? 0.22 * (1 - u / 0.36) : 0;
+          const rightHold = u > 0.56 ? -0.14 * ((u - 0.56) / 0.44) : 0;
+          const botBias = v > 0.55 ? 0.08 * ((v - 0.55) / 0.45) : 0;
+          fsBurnNoise[y * bw + x] = clamp(n + leftBias + rightHold + botBias);
+        }
+      }
+      fsBurnCanvas = document.createElement('canvas');
+      fsBurnCanvas.width = bw;
+      fsBurnCanvas.height = bh;
+    }
+    const bctx = fsBurnCanvas.getContext('2d');
+    const img = bctx.createImageData(bw, bh);
+    const d = img.data;
+    const thresh = 1.08 - Math.pow(burnP, 0.72) * 0.74;
+    const drift = sTime * 0.035;
+    for (let y = 0; y < bh; y++) {
+      const row = y * bw;
+      for (let x = 0; x < bw; x++) {
+        const i = row + x;
+        const n = clamp(fsBurnNoise[i] + 0.05 * Math.sin(y * 0.24 - drift * 36 + x * 0.09));
+        const p = i * 4;
+        const delta = n - thresh;
+        if (delta > 0.05) {
+          // Soft smoky char (not harsh razor cutout holes)
+          const a = clamp((delta - 0.05) / 0.22) * 195;
+          d[p] = 16; d[p + 1] = 8; d[p + 2] = 6; d[p + 3] = Math.round(a);
+        } else if (delta > -0.16 && burnMul > 0.05) {
+          // Broad smoky orange-amber glow instead of thin hard yellow noodles
+          const rim = clamp(1 - Math.abs(delta + 0.04) / 0.12);
+          const rA = rim * rim * Math.min(1, burnMul) * 168;
+          d[p] = 224; d[p + 1] = Math.round(76 + 52 * rim); d[p + 2] = Math.round(16 + 18 * rim); d[p + 3] = Math.round(rA);
+        }
+      }
+    }
+    bctx.putImageData(img, 0, 0);
+    return fsBurnCanvas;
+  }
+
+  const fsTintCache = new WeakMap();
+  function fsTintSilhouette(img, hex, strength = 0.78) {
+    if (!img?.naturalWidth || !hex || strength <= 0.01) return img;
+    const key = `${hex.toLowerCase()}|${Math.round(strength * 50)}`;
+    let cached = fsTintCache.get(img);
+    if (cached && cached.key === key) return cached.canvas;
+    const off = document.createElement('canvas');
+    off.width = img.naturalWidth;
+    off.height = img.naturalHeight;
+    const octx = off.getContext('2d');
+    octx.drawImage(img, 0, 0);
+    octx.globalCompositeOperation = 'source-atop';
+    octx.globalAlpha = clamp(strength);
+    octx.fillStyle = hex;
+    octx.fillRect(0, 0, off.width, off.height);
+    fsTintCache.set(img, { key, canvas: off });
+    return off;
+  }
 
   function drawFreakShow(ctx, w, h, c, seconds, time) {
     const stepFps = Number(c.freakStopMotionFps ?? 0);
@@ -4927,9 +5031,15 @@
     const emberMul = Number(c.freakEmbers ?? 1.0);
 
     const tentUrl = c.freakTentCeiling || '/assets/freak-show/tent-ceiling.webp';
-    const stageBarnumUrl = c.freakStageBarnum || '/assets/freak-show/stage-barnum.webp';
+    const stageEmptyUrl = c.freakStageEmpty || '/assets/freak-show/stage-empty.webp';
+    const barnumUrl = c.freakBarnumCutout || '/assets/freak-show/barnum-cutout.webp';
+    const crowdFarUrl = c.freakCrowdFar || '/assets/freak-show/crowd-mid.webp';
     const crowdMidUrl = c.freakCrowdMid || '/assets/freak-show/crowd-mid.webp';
     const crowdFrontUrl = c.freakCrowdFront || '/assets/freak-show/crowd-front.webp';
+    const crowdFrontColor = c.freakCrowdFrontColor || '#120e0d';
+    const crowdMidColor = c.freakCrowdMidColor || '#2b1610';
+    const crowdFarColor = c.freakCrowdFarColor || '#522315';
+    const crowdTintStr = clamp(Number(c.freakCrowdTintStrength ?? 0.50));
     const curtainArchUrl = c.freakCurtainArch || '/assets/freak-show/curtain-arch.webp';
     const curtainLeftUrl = c.freakCurtainLeft || '/assets/freak-show/curtain-left.webp';
     const curtainRightUrl = c.freakCurtainRight || '/assets/freak-show/curtain-right.webp';
@@ -4958,141 +5068,180 @@
     ctx.fillStyle = '#090605';
     ctx.fillRect(0, 0, w, h);
 
-    // Reference 8.55s..9.27s right-to-left dark velvet curtain wipe into Scene 2
-    const wipeT = smooth(clamp((sTime - 8.55) / 0.72));
+    // 2-phase plum-velvet curtain wipe (OpenCV PCHIP: 8.72->8.85 cover R->L, 8.85->9.30 uncover R->L)
+    const wipeIn = clamp(fsPchip(FS_WIPE_IN_KEYS, sTime));
+    const clipFrac = fsPchip(FS_WIPE_CLIP_KEYS, sTime);
+    const showScene1 = sTime < 8.87;
+    const showScene2 = sTime >= 8.85;
 
-    // --- SCENE 1 (0.00s - 9.32s): Rigged 9-layer Circus Stage Cutout Reveal ---
-    if (wipeT < 1) {
+    // --- SCENE 1 (0.00s - 8.87s): Separated 11-layer Circus Stage Rig ---
+    if (showScene1) {
       const lightsUp = smooth(clamp((sTime - 0.15) / 0.95));
-      const roomReveal = smooth(clamp((sTime - 0.40) / 1.05));
-      const burnP = smooth(clamp((sTime - 6.05) / 2.55)); // 6.05s -> 8.60s
-      const fullFire = smooth(clamp((sTime - 7.95) / 0.65)); // 7.95s -> 8.60s
+      const roomReveal = smooth(clamp((sTime - 0.35) / 1.00));
+      const burnP = smooth(clamp((sTime - 5.95) / 2.65)); // earlier organic burn start matching REF 6.75s
+      const closeMood = smooth(clamp((sTime - 4.30) / 2.20));
+      const stageBri = fsPchip(FS_STAGE_BRI_KEYS, sTime);
+      const barnumBri = fsPchip(FS_BARNUM_BRI_KEYS, sTime);
+      const vigAlpha = fsPchip(FS_VIG_KEYS, sTime);
+      const barnumPan = fsPchip(FS_BARNUM_PAN_KEYS, sTime);
 
-      // Coupled PCHIP camera transform driven by OpenCV tracking (pivot = Barnum's eyes)
+      // Coupled PCHIP camera transform calibrated for sw = w * 1.18 * zoom (pivot = true eyes 0.493, 0.204)
       const baseZoom = fsPchip(FS_ZOOM_KEYS, sTime);
       const zoom = 1 + (baseZoom - 1) * depth;
       const pivotX = 0.493;
-      const pivotY = 0.225;
+      const pivotY = 0.204;
       const screenY = fsPchip(FS_SY_KEYS, sTime);
       const sx = w * 0.5;
       const sy = h * screenY;
 
       // Subtle warm dark circus atmosphere behind tent ceiling
       const hallGrad = ctx.createRadialGradient(w * 0.5, h * 0.22, w * 0.04, w * 0.5, h * 0.45, w * 0.72);
-      hallGrad.addColorStop(0, `rgba(110, 56, 18, ${(0.42 * roomReveal).toFixed(3)})`);
-      hallGrad.addColorStop(0.55, `rgba(28, 12, 8, ${(0.88 * Math.max(0.25, roomReveal)).toFixed(3)})`);
-      hallGrad.addColorStop(1, '#090504');
+      hallGrad.addColorStop(0, `rgba(98, 52, 22, ${(0.34 * roomReveal * (1 - 0.45 * closeMood)).toFixed(3)})`);
+      hallGrad.addColorStop(0.55, `rgba(26, 13, 10, ${(0.88 * Math.max(0.25, roomReveal)).toFixed(3)})`);
+      hallGrad.addColorStop(1, '#090606');
       ctx.fillStyle = hallGrad;
       ctx.fillRect(0, 0, w, h);
 
-      // Plane 0: Striped Big-Top Tent Ceiling (coupled to camera, smoothly darkens during close-up & burn)
+      // Plane 0: Striped Big-Top Tent Ceiling (exact PhD linear Y fit, zero overshoot gap!)
       const tentImg = loadImage(tentUrl);
-      const closeMood = smooth(clamp((sTime - 4.30) / 2.20));
       if (tentImg?.naturalWidth) {
         const te = editOf('tent-ceiling');
-        const tZoom = fsMix(1.02, zoom, 0.72);
+        const tZoom = Math.max(0.85, fsMix(1.02, zoom, 0.72));
         const tw = w * 1.18 * tZoom * te.sc;
         const th = tw * (tentImg.naturalHeight / tentImg.naturalWidth);
         const tx = sx - tw * 0.5 + te.dx;
-        const ty = h * (0.04 - 0.16 * clamp((zoom - 0.4) / 4.8)) + te.dy - th * 0.08;
+        const ty = h * Math.min(0.0, 0.130 - 0.158 * zoom) + te.dy;
         if (!te.hidden) {
           ctx.save();
           ctx.globalAlpha = 0.08 + 0.92 * roomReveal;
-          ctx.filter = `brightness(${(0.84 - 0.34 * closeMood - 0.20 * burnP).toFixed(2)}) saturate(${(0.95 - 0.25 * closeMood).toFixed(2)})`;
+          ctx.filter = `brightness(${(stageBri * 0.96).toFixed(2)}) saturate(${(0.76 - 0.14 * closeMood).toFixed(2)})`;
           ctx.drawImage(tentImg, tx, ty, tw, th);
           ctx.restore();
         }
         emit('tent-ceiling', 'Big-Top Tent Ceiling', 'media', tx + tw * 0.5, ty + th * 0.30, tw, th * 0.56, 1);
       }
 
-      // Warm central golden stage spotlight bloom behind Barnum (dims into dramatic shadow on close-up)
+      // Warm central golden stage spotlight bloom behind Barnum
       if (lightMul > 0) {
         ctx.save();
         ctx.globalCompositeOperation = 'screen';
         const sg = ctx.createRadialGradient(w * 0.5, h * 0.22, w * 0.02, w * 0.5, h * 0.36, w * 0.52);
-        const spAlpha = 0.30 * roomReveal * lightMul * (1 - 0.65 * closeMood);
-        sg.addColorStop(0, `rgba(255, 204, 118, ${spAlpha.toFixed(3)})`);
-        sg.addColorStop(0.55, `rgba(215, 115, 38, ${(spAlpha * 0.42).toFixed(3)})`);
+        const spAlpha = 0.24 * roomReveal * lightMul * (1 - 0.65 * closeMood);
+        sg.addColorStop(0, `rgba(255, 206, 138, ${spAlpha.toFixed(3)})`);
+        sg.addColorStop(0.55, `rgba(210, 118, 48, ${(spAlpha * 0.38).toFixed(3)})`);
         sg.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = sg;
         ctx.fillRect(0, 0, w, h);
         ctx.restore();
       }
 
-      // Back fire layer behind Barnum & stage (6.15s -> 8.60s)
-      if (burnP > 0.01) {
-        drawRealFireLayer(ctx, w, h, sTime, burnP * 0.72, burnMul * 0.72, false);
-      }
-
-      // Plane 1: Curved Wooden Circus Stage + Barnum Arms Wide (exact OpenCV camera transform!)
-      const stageImg = loadImage(stageBarnumUrl);
+      // Plane 1: SEPARATED Full-Width Empty Wooden Stage with seamless floor-wing extension!
+      const stageImg = loadImage(stageEmptyUrl);
+      let stageDrawBox = { dx: 0, dy: 0, sw: w, sh: h };
       if (stageImg?.naturalWidth) {
-        const se = editOf('stage-barnum');
-        const sw = w * 1.04 * zoom * se.sc;
+        const se = editOf('stage-empty');
+        const sw = w * 1.18 * zoom * se.sc;
         const sh = sw * (stageImg.naturalHeight / stageImg.naturalWidth);
         const dx = sx - sw * pivotX + se.dx;
         const dy = sy - sh * pivotY + se.dy;
+        stageDrawBox = { dx, dy, sw, sh };
         if (!se.hidden) {
           ctx.save();
-          ctx.globalAlpha = Math.max(0.06, roomReveal) * (1 - fullFire * 0.45);
-          ctx.filter = burnP > 0.08
-            ? `contrast(${(1.06 + 0.16 * burnP).toFixed(2)}) brightness(${(0.76 - 0.24 * burnP).toFixed(2)})`
-            : `brightness(${(0.74 + 0.18 * roomReveal - 0.18 * closeMood).toFixed(2)})`;
-          ctx.shadowColor = 'rgba(0, 0, 0, 0.78)';
-          ctx.shadowBlur = 22 * h / 540;
+          ctx.globalAlpha = Math.max(0.06, roomReveal) * (1 - smooth(clamp((burnP - 0.65) / 0.35)) * 0.72);
+          ctx.filter = `brightness(${stageBri.toFixed(2)}) saturate(0.76) contrast(${(1.04 + 0.14 * burnP).toFixed(2)})`;
+          const iw = stageImg.naturalWidth, ih = stageImg.naturalHeight;
+          const fySrc = ih * 0.61, fhSrc = ih - fySrc;
+          const fyDst = dy + sh * 0.61, fhDst = sh * 0.39;
+          if (dx > 0) ctx.drawImage(stageImg, 0, fySrc, 20, fhSrc, 0, fyDst, dx + 2, fhDst);
+          if (dx + sw < w) ctx.drawImage(stageImg, iw - 20, fySrc, 20, fhSrc, dx + sw - 2, fyDst, w - (dx + sw) + 2, fhDst);
+          if (dy + sh < h) ctx.drawImage(stageImg, 0, ih - 14, iw, 14, Math.min(0, dx), dy + sh - 2, Math.max(w, sw), h - (dy + sh) + 2);
           ctx.drawImage(stageImg, dx, dy, sw, sh);
           ctx.restore();
         }
-        // Focused selection box centered on Barnum himself for crisp, intuitive editing
-        const heroW = sw * 0.24;
-        const heroH = sh * 0.52;
-        emit('stage-barnum', 'Stage & Barnum', 'media', dx + sw * 0.493, dy + sh * 0.42, heroW, heroH, 3);
+        emit('stage-empty', 'Wooden Stage & Arch', 'media', dx + sw * 0.5, dy + sh * 0.62, sw * 0.92, sh * 0.68, 2);
       }
 
-      // Subtle dramatic dark vignette intensifying on close-up so Barnum pops in chiaroscuro
-      if (closeMood > 0.02) {
+      // TRUE INTER-LAYER SOFT VOLUMETRIC BURN & RIGHT-BIASED FIRE PASS (between stage-empty & Barnum!)
+      if (burnP > 0.01) {
+        const burnMask = getFsBurnMask(burnP, sTime, burnMul);
         ctx.save();
-        const vg = ctx.createRadialGradient(w * 0.5, h * 0.36, w * 0.14, w * 0.5, h * 0.48, w * 0.68);
-        vg.addColorStop(0, 'rgba(0,0,0,0)');
-        vg.addColorStop(1, `rgba(10,5,4,${(0.58 * closeMood).toFixed(3)})`);
-        ctx.fillStyle = vg;
+        ctx.filter = `blur(${(10 * h / 720).toFixed(1)}px)`;
+        ctx.globalAlpha = 0.82;
+        ctx.drawImage(burnMask, 0, 0, w, h);
+        ctx.restore();
+
+        // Warm smoky crimson-amber wash matching REF 6.75s & 8.25s ember colorimetry!
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        const wg = ctx.createRadialGradient(w * 0.62, h * 0.68, w * 0.06, w * 0.54, h * 0.58, w * 0.62);
+        const wA = Math.min(0.46, burnP * 0.54 * burnMul);
+        wg.addColorStop(0, `rgba(218, 72, 20, ${wA.toFixed(3)})`);
+        wg.addColorStop(0.52, `rgba(156, 40, 14, ${(wA * 0.54).toFixed(3)})`);
+        wg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = wg;
         ctx.fillRect(0, 0, w, h);
         ctx.restore();
-      }
 
-      // Organic smoky amber fire tongues sweeping over edges during peak burn (7.20s -> 8.60s)
-      if (burnP > 0.46) {
+        // Soft diffused screen fire pass (no hard spark lines or blown-out white!)
         ctx.save();
-        ctx.globalAlpha = 0.58;
-        ctx.filter = 'brightness(0.72) contrast(1.08)';
-        drawRealFireLayer(ctx, w, h, sTime, clamp((burnP - 0.35) / 0.65) * 0.64, burnMul * 0.64, true);
+        ctx.globalCompositeOperation = 'screen';
+        const fireOp = Math.min(0.56, burnP * 0.74 * burnMul);
+        ctx.globalAlpha = fireOp;
+        ctx.filter = `brightness(0.78) saturate(0.92) hue-rotate(-6deg) blur(${(4 * h / 720).toFixed(1)}px)`;
+        const fTex = loadImage('/assets/fire-inferno.jpg?v=3');
+        if (fTex?.naturalWidth) {
+          const fw = w * 1.04, fh = h * 1.12;
+          ctx.drawImage(fTex, w * 0.14 + Math.sin(sTime * 2.1) * w * 0.02, h - fh * (0.64 + 0.30 * burnP), fw, fh);
+        }
+        const fA = loadImage('/assets/fire-flames-a.jpg?v=3');
+        if (fA?.naturalWidth && burnP > 0.20) {
+          ctx.globalAlpha = fireOp * 0.52 * clamp((burnP - 0.20) / 0.55);
+          ctx.drawImage(fA, w * 0.26, h * 0.18, w * 0.84, h * 0.94);
+        }
         ctx.restore();
       }
 
-      // Plane 2: Midground Warm-Backlit Cheering Crowd (sits cleanly along lower stage apron)
-      const crowdFlyMid = smooth(clamp((sTime - 3.75) / 0.95));
-      if (crowdFlyMid < 1) {
-        const cmImg = loadImage(crowdMidUrl);
-        if (cmImg?.naturalWidth) {
-          const ce = editOf('crowd-mid');
-          const cmScale = (0.90 + 0.34 * clamp((sTime - 0.6) / 3.6) * depth) * ce.sc;
-          const cw = w * cmScale;
-          const ch = cw * (cmImg.naturalHeight / cmImg.naturalWidth);
-          const bob = Math.sin(sTime * 7.0) * h * 0.005;
-          const cx = (w - cw) * 0.5 + ce.dx;
-          const cy = h - ch * 0.64 + h * 0.40 * crowdFlyMid + bob + ce.dy;
-          if (!ce.hidden) {
-            ctx.save();
-            ctx.globalAlpha = (0.14 + 0.86 * roomReveal) * (1 - smooth(clamp((crowdFlyMid - 0.42) / 0.58)));
-            ctx.filter = `brightness(${(0.70 + 0.22 * roomReveal).toFixed(2)})`;
-            ctx.drawImage(cmImg, cx, cy, cw, ch);
-            ctx.restore();
-          }
-          emit('crowd-mid', 'Midground Crowd', 'media', cx + cw * 0.5, cy + ch * 0.72, cw * 0.9, ch * 0.48, 4);
+      // Plane 2: SEPARATED Razor-Sharp Ringmaster Cutout (exact eye-pivot anchoring + REF exit pan!)
+      const barnumImg = loadImage(barnumUrl);
+      if (barnumImg?.naturalWidth) {
+        const be = editOf('barnum-cutout');
+        const bParallax = 1 + 0.06 * smooth(clamp((sTime - 4.0) / 1.0)) * depth;
+        const bBaseH = stageDrawBox.sh * 0.535 * bParallax * be.sc;
+        const bBaseW = bBaseH * (barnumImg.naturalWidth / barnumImg.naturalHeight);
+        const eyeX = stageDrawBox.dx + stageDrawBox.sw * 0.496;
+        const eyeY = stageDrawBox.dy + stageDrawBox.sh * 0.204;
+        const bx = eyeX - bBaseW * 0.503 + barnumPan * w + be.dx;
+        const by = eyeY - bBaseH * 0.110 + be.dy;
+        if (!be.hidden) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0.06, roomReveal) * (1 - smooth(clamp((sTime - 8.28) / 0.26)));
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.filter = `contrast(${(1.06 + 0.08 * burnP).toFixed(2)}) brightness(${barnumBri.toFixed(2)}) saturate(0.78)`;
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
+          ctx.shadowBlur = (burnP > 0.1 ? 6 : 14) * h / 540;
+          ctx.shadowOffsetY = 4 * h / 540;
+          ctx.drawImage(barnumImg, bx, by, bBaseW, bBaseH);
+          ctx.restore();
         }
+        emit('barnum-cutout', 'Ringmaster (Barnum)', 'media', bx + bBaseW * 0.503, by + bBaseH * 0.37, bBaseW * 0.44, bBaseH * 0.66, 3);
       }
 
-      // Plane 3: Red Velvet Top Valance & Side Curtain Arch Frame
+      // Single controlled bottom-up foreground fire sweep strictly after 8.15s
+      if (sTime > 8.15) {
+        const fgP = smooth(clamp((sTime - 8.15) / 0.52));
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        ctx.globalAlpha = 0.42 * fgP * burnMul;
+        ctx.filter = 'sepia(22%) brightness(0.78)';
+        const fB = loadImage('/assets/fire-flames-b.jpg?v=3');
+        if (fB?.naturalWidth) {
+          ctx.drawImage(fB, -w * 0.05, h * (0.48 - 0.38 * fgP), w * 1.10, h * 0.96);
+        }
+        ctx.restore();
+      }
+
+      // Plane 3: Red Velvet Top Valance & Side Curtain Arch Frame (BEHIND the cheering crowd!)
       const archZoom = clamp((sTime - 0.45) / 2.95);
       if (archZoom < 1) {
         const archImg = loadImage(curtainArchUrl);
@@ -5106,20 +5255,21 @@
           if (!ae.hidden) {
             ctx.save();
             ctx.globalAlpha = (0.18 + 0.82 * roomReveal) * (1 - smooth(clamp((archZoom - 0.72) / 0.28)));
+            ctx.filter = 'saturate(0.74) brightness(0.68)';
             ctx.drawImage(archImg, ax, ay, aw, ah);
             ctx.restore();
           }
-          emit('curtain-arch', 'Curtain Arch Frame', 'media', ax + aw * 0.5, ay + ah * 0.14, aw * 0.85, ah * 0.28, 5);
+          emit('curtain-arch', 'Curtain Arch Frame', 'media', ax + aw * 0.5, ay + ah * 0.14, aw * 0.85, ah * 0.28, 4);
         }
       }
 
-      // Plane 4a & 4b: Parting Left & Right Vertical Velvet Curtains (moody dark opening -> warm stage reveal)
+      // Plane 4a & 4b: Parting Left & Right Vertical Velvet Curtains (BEHIND ALL 3 CROWD ROWS!)
       const partP = fsPchip(FS_CURTAIN_KEYS, sTime);
       if (partP < 1.25) {
         const clImg = loadImage(curtainLeftUrl);
         const crImg = loadImage(curtainRightUrl);
-        const cBri = 0.22 + 0.62 * smooth(clamp((sTime - 0.30) / 1.15));
-        const cAlpha = (0.40 + 0.60 * Math.max(0.20, lightsUp)) * (1 - smooth(clamp((partP - 0.92) / 0.30)));
+        const cBri = 0.22 + 0.40 * smooth(clamp((sTime - 0.30) / 1.15)); // capped at 0.62 to kill +23R overshoot!
+        const cAlpha = (0.45 + 0.55 * Math.max(0.20, lightsUp)) * (1 - smooth(clamp((partP - 0.92) / 0.30)));
         const panelW = w * (0.56 + 0.14 * clamp(partP) * depth);
         const panelH = h * (1.04 + 0.16 * clamp(partP) * depth);
         const gapX = w * 0.52 * partP;
@@ -5132,11 +5282,11 @@
           if (!le.hidden) {
             ctx.save();
             ctx.globalAlpha = cAlpha;
-            ctx.filter = `brightness(${cBri.toFixed(2)})`;
+            ctx.filter = `brightness(${cBri.toFixed(2)}) saturate(0.74)`;
             ctx.drawImage(clImg, clImg.naturalWidth * 0.155, 0, clImg.naturalWidth * 0.211, clImg.naturalHeight, lx, py + le.dy, lw, lh);
             ctx.restore();
           }
-          emit('curtain-left', 'Left Velvet Curtain', 'media', lx + lw * 0.5, py + lh * 0.5 + le.dy, lw * 0.55, lh * 0.88, 6);
+          emit('curtain-left', 'Left Velvet Curtain', 'media', lx + lw * 0.5, py + lh * 0.5 + le.dy, lw * 0.55, lh * 0.88, 5);
         }
         if (crImg?.naturalWidth) {
           const re = editOf('curtain-right');
@@ -5146,41 +5296,131 @@
           if (!re.hidden) {
             ctx.save();
             ctx.globalAlpha = cAlpha;
-            ctx.filter = `brightness(${cBri.toFixed(2)})`;
+            ctx.filter = `brightness(${cBri.toFixed(2)}) saturate(0.74)`;
             ctx.drawImage(crImg, crImg.naturalWidth * 0.631, 0, crImg.naturalWidth * 0.200, crImg.naturalHeight, rx, py + re.dy, rw, rh);
             ctx.restore();
           }
-          emit('curtain-right', 'Right Velvet Curtain', 'media', rx + rw * 0.5, py + rh * 0.5 + re.dy, rw * 0.55, rh * 0.88, 7);
+          emit('curtain-right', 'Right Velvet Curtain', 'media', rx + rw * 0.5, py + rh * 0.5 + re.dy, rw * 0.55, rh * 0.88, 6);
         }
       }
 
-      // Plane 5: Foreground Dark Cheering Crowd Silhouettes (anchored low so Barnum & wooden stage stay wide open!)
-      const crowdFlyFront = smooth(clamp((sTime - 3.45) / 1.05));
+      // Soft warm golden stage-floor haze behind the crowd rows matching REF 0.75s..1.75s atmospheric lift
+      if (sTime < 4.55) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        const hz = ctx.createRadialGradient(w * 0.5, h * 0.62, w * 0.05, w * 0.5, h * 0.64, w * 0.52);
+        const hA = 0.20 * roomReveal * (1 - smooth(clamp((sTime - 3.6) / 0.9)));
+        hz.addColorStop(0, `rgba(182, 92, 42, ${hA.toFixed(3)})`);
+        hz.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = hz;
+        ctx.fillRect(0, h * 0.38, w, h * 0.62);
+        ctx.restore();
+      }
+
+      // --- ALL 3 CROWD SILHOUETTE ROWS NOW SIT PROPERLY IN FRONT OF THE PARTING CURTAINS! ---
+      // Plane 5a: FAR Backlit Crowd Silhouette (warm russet-brown #522315 near stage edge, full width!)
+      const crowdFlyFar = smooth(clamp((sTime - 4.05) / 0.67));
+      if (crowdFlyFar < 1) {
+        const cfImg = loadImage(crowdFarUrl);
+        if (cfImg?.naturalWidth) {
+          const cfe = editOf('crowd-far');
+          const s = (1.06 + 0.14 * clamp((sTime - 0.6) / 3.4) * depth) * cfe.sc;
+          const cw = w * s;
+          const ch = cw * (cfImg.naturalHeight / cfImg.naturalWidth);
+          const bob = Math.sin(sTime * 7.8 + 0.6) * h * 0.004;
+          const cx = (w - cw) * 0.5 + cfe.dx;
+          const cy = h - ch * fsMix(0.92, 0.78, clamp((sTime - 0.75) / 2.75)) + h * 0.44 * crowdFlyFar * crowdFlyFar + bob + cfe.dy;
+          if (!cfe.hidden) {
+            ctx.save();
+            ctx.globalAlpha = 0.88 * (1 - smooth(clamp((crowdFlyFar - 0.70) / 0.30)));
+            ctx.filter = `blur(${(0.8 * (h / 720)).toFixed(1)}px)`;
+            const tinted = fsTintSilhouette(cfImg, crowdFarColor, clamp(crowdTintStr * (0.45 + 0.55 * roomReveal)));
+            ctx.drawImage(tinted, cx, cy, cw, ch);
+            ctx.restore();
+          }
+          emit('crowd-far', 'Far Crowd Silhouettes', 'media', cx + cw * 0.5, cy + ch * 0.72, cw * 0.90, ch * 0.44, 7);
+        }
+      }
+
+      // Plane 5b: MIDGROUND Crowd Silhouette (dark warm umber #2b1610)
+      const crowdFlyMid = smooth(clamp((sTime - 3.88) / 0.67));
+      if (crowdFlyMid < 1) {
+        const cmImg = loadImage(crowdMidUrl);
+        if (cmImg?.naturalWidth) {
+          const ce = editOf('crowd-mid');
+          const cmScale = (1.08 + 0.24 * clamp((sTime - 0.5) / 3.4) * depth) * ce.sc;
+          const cw = w * cmScale;
+          const ch = cw * (cmImg.naturalHeight / cmImg.naturalWidth);
+          const bob = Math.sin(sTime * 7.0) * h * 0.005;
+          const cx = (w - cw) * 0.5 + ce.dx;
+          const cy = h - ch * fsMix(0.80, 0.68, clamp((sTime - 0.75) / 2.75)) + h * 0.48 * crowdFlyMid * crowdFlyMid + bob + ce.dy;
+          if (!ce.hidden) {
+            ctx.save();
+            ctx.globalAlpha = 0.92 * (1 - smooth(clamp((crowdFlyMid - 0.70) / 0.30)));
+            const tinted = fsTintSilhouette(cmImg, crowdMidColor, crowdTintStr);
+            ctx.drawImage(tinted, cx, cy, cw, ch);
+            ctx.restore();
+          }
+          emit('crowd-mid', 'Midground Crowd', 'media', cx + cw * 0.5, cy + ch * 0.72, cw * 0.90, ch * 0.48, 8);
+        }
+      }
+
+      // Plane 5c: FOREGROUND Crowd Silhouette (deep charcoal #120e0d, fastest fly-past parallax!)
+      const crowdFlyFront = smooth(clamp((sTime - 3.65) / 0.73));
       if (crowdFlyFront < 1) {
         const cfImg = loadImage(crowdFrontUrl);
         if (cfImg?.naturalWidth) {
           const fe = editOf('crowd-front');
-          const cfScale = (0.88 + 0.38 * clamp((sTime - 0.3) / 3.8) * depth) * fe.sc;
+          const cfScale = (1.02 + 0.34 * clamp((sTime - 0.3) / 3.5) * depth) * fe.sc;
           const fw = w * cfScale;
           const fh = fw * (cfImg.naturalHeight / cfImg.naturalWidth);
           const bob = Math.sin(sTime * 6.4 + 1.1) * h * 0.006;
           const fx = (w - fw) * 0.5 + fe.dx;
-          const fy = h - fh * 0.68 + bob + h * 0.44 * crowdFlyFront + fe.dy;
+          const fy = h - fh * fsMix(0.60, 0.54, clamp((sTime - 0.75) / 2.75)) + bob + h * 0.56 * crowdFlyFront * crowdFlyFront + fe.dy;
           if (!fe.hidden) {
             ctx.save();
-            ctx.globalAlpha = (0.28 + 0.68 * roomReveal) * (1 - smooth(clamp((crowdFlyFront - 0.48) / 0.52)));
-            ctx.filter = `blur(${(1.0 * (h / 720)).toFixed(1)}px)`;
-            ctx.drawImage(cfImg, fx, fy, fw, fh);
+            ctx.globalAlpha = 0.96 * (1 - smooth(clamp((crowdFlyFront - 0.72) / 0.28)));
+            ctx.filter = `blur(${(1.1 * (h / 720)).toFixed(1)}px)`;
+            const tinted = fsTintSilhouette(cfImg, crowdFrontColor, Math.min(0.9, crowdTintStr + 0.22));
+            ctx.drawImage(tinted, fx, fy, fw, fh);
             ctx.restore();
           }
-          emit('crowd-front', 'Foreground Crowd', 'media', fx + fw * 0.5, fy + fh * 0.66, fw * 0.88, fh * 0.48, 8);
+          emit('crowd-front', 'Foreground Crowd', 'media', fx + fw * 0.5, fy + fh * 0.66, fw * 0.88, fh * 0.48, 9);
         }
       }
 
-      // Plane 6a & 6b: Glowing V-Draped String Lights (already lit at 0.00s like REF!)
+      // Always-on dynamic chiaroscuro vignette framing the stage + bottom apron silhouette shadow
+      {
+        ctx.save();
+        const vg = ctx.createRadialGradient(w * 0.5, h * 0.38, w * 0.12, w * 0.5, h * 0.48, w * 0.58);
+        vg.addColorStop(0, 'rgba(0,0,0,0)');
+        vg.addColorStop(1, `rgba(8,5,5,${vigAlpha.toFixed(3)})`);
+        ctx.fillStyle = vg;
+        ctx.fillRect(0, 0, w, h);
+        const bg = ctx.createLinearGradient(0, h * 0.68, 0, h);
+        bg.addColorStop(0, 'rgba(8,5,5,0)');
+        bg.addColorStop(1, `rgba(8,5,5,${(0.44 * (1 - closeMood)).toFixed(3)})`);
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, h * 0.68, w, h * 0.32);
+        ctx.restore();
+      }
+
+      // Plane 6a & 6b: Glowing V-Draped String Lights with diffused tungsten halation!
       if (lightMul > 0) {
         const lSingleImg = loadImage(lightsSingleUrl);
         const lSingleLift = smooth(clamp((sTime - 2.65) / 1.65));
+        const lDoubleImg = loadImage(lightsDoubleUrl);
+        const lDoubleLift = smooth(clamp((sTime - 0.65) / 1.85));
+        if (lDoubleLift < 1 || lSingleLift < 1) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          const hz = ctx.createLinearGradient(0, 0, 0, h * 0.28);
+          hz.addColorStop(0, `rgba(255, 206, 148, ${(0.16 * lightMul * (1 - lSingleLift * 0.6)).toFixed(3)})`);
+          hz.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = hz;
+          ctx.fillRect(0, 0, w, h * 0.28);
+          ctx.restore();
+        }
         if (lSingleImg?.naturalWidth && lSingleLift < 1) {
           const lse = editOf('lights-single');
           const sw = w * (1.02 + 0.22 * lSingleLift * depth) * lse.sc;
@@ -5190,13 +5430,12 @@
           if (!lse.hidden) {
             ctx.save();
             ctx.globalAlpha = clamp((0.45 + 0.55 * roomReveal) * (1 - lSingleLift) * lightMul);
+            ctx.filter = 'saturate(0.72) brightness(1.06)';
             ctx.drawImage(lSingleImg, lx, ly, sw, sh);
             ctx.restore();
           }
-          emit('lights-single', 'Single String Lights', 'shape', lx + sw * 0.5, ly + sh * 0.11, sw * 0.9, sh * 0.22, 9);
+          emit('lights-single', 'Single String Lights', 'shape', lx + sw * 0.5, ly + sh * 0.11, sw * 0.9, sh * 0.22, 10);
         }
-        const lDoubleImg = loadImage(lightsDoubleUrl);
-        const lDoubleLift = smooth(clamp((sTime - 0.45) / 1.85));
         if (lDoubleImg?.naturalWidth && lDoubleLift < 1) {
           const lde = editOf('lights-double');
           const dw = w * (1.02 + 0.28 * lDoubleLift * depth) * lde.sc;
@@ -5206,55 +5445,65 @@
           if (!lde.hidden) {
             ctx.save();
             ctx.globalAlpha = clamp((0.92 + 0.08 * lightsUp) * (1 - lDoubleLift) * lightMul);
+            ctx.filter = 'saturate(0.72) brightness(1.06)';
+            ctx.drawImage(lDoubleImg, lx, ly, dw, dh);
+            ctx.globalCompositeOperation = 'screen';
+            ctx.globalAlpha = 0.26 * (1 - lDoubleLift) * lightMul;
+            ctx.filter = `blur(${(10 * h / 720).toFixed(1)}px) saturate(0.72)`;
             ctx.drawImage(lDoubleImg, lx, ly, dw, dh);
             ctx.restore();
           }
-          emit('lights-double', 'Double String Lights', 'shape', lx + dw * 0.5, ly + dh * 0.14, dw * 0.9, dh * 0.26, 10);
+          emit('lights-double', 'Double String Lights', 'shape', lx + dw * 0.5, ly + dh * 0.14, dw * 0.9, dh * 0.26, 11);
         }
       }
+
+      // Dusty warm-charcoal filmic black-floor lift (matches REF's subtle shadow floor & tames saturation!)
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      ctx.fillStyle = 'rgba(22, 18, 22, 0.14)';
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
     }
 
-    // --- SCENE 2 (8.65s - 12.0s): Sinister Circus + Dark Showman + "LIES" ---
-    if (wipeT > 0) {
-      const s2P = smooth(clamp((sTime - 8.65) / 3.35));
-      const clipX = w * (1 - wipeT);
+    // --- SCENE 2 (8.85s - 12.0s): Sinister Circus + Dark Showman + "LIES" ---
+    if (showScene2) {
+      const s2P = smooth(clamp((sTime - 8.85) / 3.15));
+      const clipX = w * clipFrac;
+      const s2PanX = fsPchip(FS_S2_PAN_KEYS, sTime) * w;
       ctx.save();
       ctx.beginPath();
       ctx.rect(clipX, 0, w - clipX, h);
       ctx.clip();
 
-      // Plane 0: Sinister Circus Backdrop (warmer amber tint + 2.5D push-in + DOF)
       ctx.save();
-      ctx.filter = `sepia(28%) contrast(114%) brightness(90%) blur(${(1.6 * (h / 720)).toFixed(1)}px)`;
-      image(ctx, darkBgUrl, w, h, { scale: 1.04 + 0.16 * s2P * depth });
+      ctx.translate(s2PanX * 0.5, 0);
+      ctx.filter = `sepia(24%) contrast(102%) brightness(86%) saturate(72%) blur(${(1.6 * (h / 720)).toFixed(1)}px)`;
+      image(ctx, darkBgUrl, w, h, { scale: 1.08 + 0.14 * s2P * depth });
       ctx.restore();
 
-      // Subtle atmospheric dark vignette
       const vig = ctx.createRadialGradient(w * 0.5, h * 0.45, w * 0.18, w * 0.5, h * 0.5, w * 0.72);
       vig.addColorStop(0, 'rgba(0,0,0,0)');
-      vig.addColorStop(1, 'rgba(5,3,4,0.68)');
+      vig.addColorStop(1, 'rgba(8,6,8,0.48)');
       ctx.fillStyle = vig;
       ctx.fillRect(0, 0, w, h);
 
-      // Plane 1: Dark Sinister Showman Cutout (warm amber rim-graded close-up matching REF 9.00s)
       const dAsset = loadImage(darkManUrl);
       const de = editOf('dark-showman');
-      const dH = h * (1.08 + 0.16 * s2P * depth) * de.sc;
+      const dH = h * (1.14 + 0.14 * s2P * depth) * de.sc;
       const dW = dH * (dAsset?.naturalWidth / dAsset?.naturalHeight || 0.55);
-      const dCx = w * 0.5 + de.dx;
-      const dCy = h * 0.12 + de.dy;
+      const dCx = w * 0.5 + s2PanX + de.dx;
+      const dCy = h * 0.08 + de.dy;
       if (!de.hidden && dAsset?.naturalWidth) {
         ctx.save();
-        ctx.filter = 'sepia(45%) contrast(116%) brightness(58%)';
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.90)';
-        ctx.shadowBlur = 28 * h / 540;
+        ctx.filter = 'sepia(34%) contrast(104%) brightness(62%) saturate(66%)';
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.78)';
+        ctx.shadowBlur = 24 * h / 540;
         ctx.shadowOffsetY = 6 * h / 540;
         ctx.drawImage(dAsset, dCx - dW / 2, dCy, dW, dH);
         ctx.restore();
       }
-      if (wipeT > 0.25) emit('dark-showman', 'Dark Showman', 'media', dCx, dCy + dH * 0.35, dW * 0.65, dH * 0.65, 11);
+      if (clipFrac < 0.75) emit('dark-showman', 'Dark Showman', 'media', dCx, dCy + dH * 0.35, dW * 0.65, dH * 0.65, 12);
 
-      // Impact Text "LIES" (11.1s - 12.0s)
       const liesP = smooth(clamp((sTime - 11.1) / 0.55));
       if (liesP > 0 && c.freakTitle) {
         const te = editOf('impact-word');
@@ -5275,21 +5524,31 @@
           ctx.fillText(c.freakTitle, 0, 0);
           ctx.restore();
         }
-        emit('impact-word', 'Impact Word', 'text', tx, ty, w * 0.24 * te.sc, h * 0.14 * te.sc, 12);
+        emit('impact-word', 'Impact Word', 'text', tx, ty, w * 0.24 * te.sc, h * 0.14 * te.sc, 13);
       }
       ctx.restore();
+    }
 
-      // Leading edge of dark-lit wiping velvet curtain (slides right-to-left using user's curtain-left cutout!)
-      if (wipeT > 0.02 && wipeT < 0.98) {
-        const cImg = loadImage(curtainLeftUrl);
+    // 2-phase plum-velvet wipe curtain with feathered trailing right edge (8.72s..9.30s)
+    if (wipeIn > 0.01 && clipFrac > 0.005) {
+      const cImg = loadImage(curtainLeftUrl);
+      const coverLeft = sTime < 8.85 ? w * (1 - wipeIn) : 0;
+      const coverRight = sTime < 8.85 ? w : w * clipFrac;
+      const coverWidth = Math.max(0, coverRight - coverLeft);
+      const feath = Math.min(w * 0.025, coverWidth * 0.45);
+      if (coverWidth > 1) {
         ctx.save();
-        ctx.fillStyle = 'rgba(10, 4, 5, 0.94)';
-        ctx.fillRect(0, 0, clipX, h);
+        const cg = ctx.createLinearGradient(coverRight - feath, 0, coverRight, 0);
+        cg.addColorStop(0, 'rgba(30, 18, 22, 0.94)');
+        cg.addColorStop(1, 'rgba(30, 18, 22, 0)');
+        ctx.fillStyle = 'rgba(30, 18, 22, 0.94)';
+        ctx.fillRect(coverLeft, 0, Math.max(0, coverWidth - feath), h);
+        ctx.fillStyle = cg;
+        ctx.fillRect(coverRight - feath, 0, feath, h);
         if (cImg?.naturalWidth) {
-          ctx.filter = 'brightness(38%) contrast(120%)';
-          ctx.shadowColor = 'rgba(0,0,0,0.92)';
-          ctx.shadowBlur = 32 * h / 540;
-          ctx.drawImage(cImg, cImg.naturalWidth * 0.155, 0, cImg.naturalWidth * 0.211, cImg.naturalHeight, clipX - w * 0.26, 0, w * 0.28, h);
+          ctx.globalAlpha = 0.72;
+          ctx.filter = 'brightness(52%) saturate(58%) hue-rotate(-14deg) contrast(105%)';
+          ctx.drawImage(cImg, cImg.naturalWidth * 0.155, 0, cImg.naturalWidth * 0.211, cImg.naturalHeight, coverLeft, 0, Math.max(0, coverWidth - feath * 0.3), h);
         }
         ctx.restore();
       }
