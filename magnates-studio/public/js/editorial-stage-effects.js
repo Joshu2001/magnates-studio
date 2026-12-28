@@ -5242,15 +5242,29 @@
         const bx = eyeX - bBaseW * (isWS ? 0.500 : isPR ? 0.489 : 0.503) + barnumPan * w + be.dx;
         const by = eyeY - bBaseH * (isWS ? 0.124 : isPR ? 0.226 : 0.110) + be.dy;
         if (!be.hidden) {
+          const heroAlpha = Math.max(0.06, roomReveal) * (1 - smooth(clamp((sTime - 8.28) / 0.26)));
+          const hdSwap = (isPR && !c.freakBarnumCutout) ? smooth(clamp((sTime - 4.00) / 0.65)) : 0;
+          const hdImg = hdSwap > 0.005 ? loadImage('/assets/political-rally/speaker-hero-hd.webp') : null;
           ctx.save();
-          ctx.globalAlpha = Math.max(0.06, roomReveal) * (1 - smooth(clamp((sTime - 8.28) / 0.26)));
           ctx.imageSmoothingEnabled = true;
           ctx.imageSmoothingQuality = 'high';
           ctx.filter = `contrast(${(1.06 + 0.08 * burnP).toFixed(2)}) brightness(${barnumBri.toFixed(2)}) saturate(${isCustomStage ? '0.92' : '0.78'})`;
           ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
           ctx.shadowBlur = (burnP > 0.1 ? 6 : 14) * h / 540;
           ctx.shadowOffsetY = 4 * h / 540;
-          ctx.drawImage(barnumImg, bx, by, bBaseW, bBaseH);
+          if (!hdImg?.naturalWidth || hdSwap < 0.995) {
+            ctx.globalAlpha = heroAlpha * (hdImg?.naturalWidth ? (1 - hdSwap) : 1);
+            ctx.drawImage(barnumImg, bx, by, bBaseW, bBaseH);
+          }
+          if (hdImg?.naturalWidth && hdSwap > 0.005) {
+            const hdH = bBaseH * 0.4070;
+            const hdW = hdH * (hdImg.naturalWidth / hdImg.naturalHeight);
+            const hdX = (bx + bBaseW * 0.5020) - hdW * 0.5098;
+            const hdY = (by + bBaseH * 0.2934) - hdH * 0.3542;
+            ctx.globalAlpha = heroAlpha * hdSwap;
+            ctx.filter = `contrast(${(1.08 + 0.08 * burnP).toFixed(2)}) brightness(${barnumBri.toFixed(2)}) saturate(0.92)`;
+            ctx.drawImage(hdImg, hdX, hdY, hdW, hdH);
+          }
           ctx.restore();
         }
         // Wall Street & Political Rally: composite podium (+ teleprompters) IN FRONT of hero's lower legs!
