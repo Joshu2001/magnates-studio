@@ -569,14 +569,19 @@
     ['freakScene', 'Scene', ['Circus Stage', archive.scene, ...(phoenixRise ? [phoenixRise.scene] : [])]],
     ['freakTitle','Impact word','LIES'],
     ['freakTextColor','Impact word color','#f5f0e6'],
-    photo('freakStageBackdrop','Replace circus stage backdrop'),
-    photo('freakShowman','Replace ringmaster cutout'),
+    photo('freakStageBarnum','Replace stage & Barnum cutout'),
+    photo('freakTentCeiling','Replace tent ceiling cutout'),
+    photo('freakCrowdMid','Replace midground crowd cutout'),
+    photo('freakCrowdFront','Replace foreground crowd cutout'),
+    photo('freakCurtainArch','Replace curtain arch frame'),
+    photo('freakCurtainLeft','Replace left curtain'),
+    photo('freakCurtainRight','Replace right curtain'),
+    photo('freakLightsDouble','Replace double string lights'),
+    photo('freakLightsSingle','Replace single string lights'),
     photo('freakDarkBackdrop','Replace sinister circus backdrop'),
     photo('freakDarkShowman','Replace dark showman cutout'),
-    photo('freakCrowd','Replace cheering crowd cutout'),
-    photo('freakCurtain','Replace velvet curtain'),
-    range('freakDepth','2.5D parallax depth',0,2,1.25,.05),
-    range('freakStopMotionFps','Stop-motion step FPS (0=smooth)',0,24,15,1),
+    range('freakDepth','2.5D parallax depth',0,2,1.0,.05),
+    range('freakStopMotionFps','Stop-motion step FPS (0=smooth)',0,24,0,1),
     range('freakBurnIntensity','Stage burn & fire intensity',0,1.5,1.0,.05),
     range('freakLights','String lights & spotlight glow',0,1.5,1.0,.05),
     range('freakEmbers','Floating embers',0,1.5,1.0,.05)
@@ -4857,164 +4862,361 @@
     ctx.restore();
   }
 
+  const fsMix = (a, b, p) => a + (b - a) * p;
+  // Monotone cubic Hermite (PCHIP) interpolation for zero-overshoot continuous camera motion
+  function fsPchip(keys, t) {
+    const n = keys.length;
+    if (n === 0) return 0;
+    if (t <= keys[0][0]) return keys[0][1];
+    if (t >= keys[n - 1][0]) return keys[n - 1][1];
+    const h = [], d = [];
+    for (let i = 0; i < n - 1; i++) {
+      const hi = Math.max(1e-6, keys[i + 1][0] - keys[i][0]);
+      h.push(hi);
+      d.push((keys[i + 1][1] - keys[i][1]) / hi);
+    }
+    const m = new Array(n).fill(0);
+    m[0] = d[0];
+    m[n - 1] = d[n - 2];
+    for (let i = 1; i < n - 1; i++) {
+      if (d[i - 1] * d[i] > 0) {
+        const w1 = 2 * h[i] + h[i - 1];
+        const w2 = h[i] + 2 * h[i - 1];
+        m[i] = (w1 + w2) / (w1 / d[i - 1] + w2 / d[i]);
+      }
+    }
+    let idx = 0;
+    for (let i = 0; i < n - 1; i++) {
+      if (t >= keys[i][0] && t <= keys[i + 1][0]) { idx = i; break; }
+    }
+    const u = (t - keys[idx][0]) / h[idx];
+    const u2 = u * u, u3 = u2 * u;
+    return (2 * u3 - 3 * u2 + 1) * keys[idx][1]
+      + (u3 - 2 * u2 + u) * h[idx] * m[idx]
+      + (-2 * u3 + 3 * u2) * keys[idx + 1][1]
+      + (u3 - u2) * h[idx] * m[idx + 1];
+  }
+
+  // OpenCV-measured continuous 3D push-in camera for Freak Show Circus 2.5D (ref 0.00s..8.60s)
+  // Pivot is Barnum's eyes inside stage-barnum.webp: (0.493, 0.225)
+  const FS_ZOOM_KEYS = [
+    [0.00, 0.36], [0.40, 0.40], [0.80, 0.50], [1.20, 0.62], [1.60, 0.70],
+    [2.00, 0.76], [2.60, 0.84], [3.20, 0.90], [3.80, 0.96], [4.20, 1.12],
+    [4.45, 1.42], [4.75, 1.98], [5.15, 2.68], [5.50, 3.30], [5.90, 3.92],
+    [6.35, 4.45], [6.75, 4.88], [7.25, 5.20], [7.75, 5.42], [8.60, 5.60]
+  ];
+  const FS_SY_KEYS = [
+    [0.00, 0.31], [0.80, 0.295], [1.25, 0.29], [2.50, 0.275], [3.50, 0.275],
+    [4.25, 0.285], [4.75, 0.315], [5.50, 0.33], [6.35, 0.34], [6.75, 0.35],
+    [7.50, 0.36], [8.60, 0.365]
+  ];
+  // Curtain parting (0 = closed at center w*0.5, 1 = completely past frame edge)
+  const FS_CURTAIN_KEYS = [
+    [0.00, 0.00], [0.35, 0.00], [0.65, 0.05], [0.95, 0.16], [1.25, 0.28],
+    [1.75, 0.44], [2.25, 0.62], [2.75, 0.84], [3.35, 1.10], [4.00, 1.38]
+  ];
+
   function drawFreakShow(ctx, w, h, c, seconds, time) {
-    const stepFps = Number(c.freakStopMotionFps ?? 15);
+    const stepFps = Number(c.freakStopMotionFps ?? 0);
+    const dur = Math.max(0.01, (seconds > 0 && time > 0 ? seconds / time : 12));
     const sTime = stepFps > 0 ? Math.floor(seconds * stepFps) / stepFps : seconds;
-    const t = clamp(sTime / Math.max(0.01, (seconds > 0 ? seconds / Math.max(0.0001, time) : 12)));
-    const depth = Number(c.freakDepth ?? 1.25);
+    const t = clamp(sTime / dur);
+    const depth = Number(c.freakDepth ?? 1.0);
     const burnMul = Number(c.freakBurnIntensity ?? 1.0);
     const lightMul = Number(c.freakLights ?? 1.0);
     const emberMul = Number(c.freakEmbers ?? 1.0);
 
-    const stageUrl = c.freakStageBackdrop || '/assets/freak-show/stage-backdrop.webp';
-    const showmanUrl = c.freakShowman || '/assets/freak-show/showman-welcome.webp';
+    const tentUrl = c.freakTentCeiling || '/assets/freak-show/tent-ceiling.webp';
+    const stageBarnumUrl = c.freakStageBarnum || '/assets/freak-show/stage-barnum.webp';
+    const crowdMidUrl = c.freakCrowdMid || '/assets/freak-show/crowd-mid.webp';
+    const crowdFrontUrl = c.freakCrowdFront || '/assets/freak-show/crowd-front.webp';
+    const curtainArchUrl = c.freakCurtainArch || '/assets/freak-show/curtain-arch.webp';
+    const curtainLeftUrl = c.freakCurtainLeft || '/assets/freak-show/curtain-left.webp';
+    const curtainRightUrl = c.freakCurtainRight || '/assets/freak-show/curtain-right.webp';
+    const lightsDoubleUrl = c.freakLightsDouble || '/assets/freak-show/lights-double.webp';
+    const lightsSingleUrl = c.freakLightsSingle || '/assets/freak-show/lights-single.webp';
     const darkBgUrl = c.freakDarkBackdrop || '/assets/freak-show/sinister-circus.webp';
     const darkManUrl = c.freakDarkShowman || '/assets/freak-show/showman-dark.webp';
-    const crowdUrl = c.freakCrowd || '/assets/freak-show/crowd-silhouette.webp';
-    const curtainUrl = c.freakCurtain || '/assets/freak-show/velvet-curtain.webp';
 
-    ctx.fillStyle = '#070506';
+    const capture = typeof c.captureImpactLayer === 'function' ? c.captureImpactLayer : null;
+    const impactEdits = c.impactLayers || {};
+    const editOf = id => {
+      const e = impactEdits[id] || {};
+      return {
+        hidden: !!e.hidden,
+        dx: (e.x || 0) * w,
+        dy: (e.y || 0) * h,
+        sc: e.scale ?? 1
+      };
+    };
+    const emit = (id, name, kind, cx, cy, lw, lh, z) => {
+      if (!capture || lw < 2 || lh < 2) return;
+      const e = impactEdits[id] || {};
+      capture({ id, name, label: name, kind, x: cx, y: cy, width: lw, height: lh, z, visible: !e.hidden, editScale: e.scale ?? 1 });
+    };
+
+    ctx.fillStyle = '#090605';
     ctx.fillRect(0, 0, w, h);
 
-    const wipeT = smooth(clamp((t - 0.720) / 0.060)); // 8.64s -> 9.36s dark curtain wipe
+    // Reference 8.55s..9.27s right-to-left dark velvet curtain wipe into Scene 2
+    const wipeT = smooth(clamp((sTime - 8.55) / 0.72));
 
-    // --- SCENE 1 (0.0s - 9.0s): 2.5D/3D Circus Stage, Crowd Fly-Over, Showman Push-In, Real Fire ---
+    // --- SCENE 1 (0.00s - 9.32s): Rigged 9-layer Circus Stage Cutout Reveal ---
     if (wipeT < 1) {
-      const push1 = smooth(clamp((t - 0.06) / 0.30)); // 0.72s -> 4.32s
-      const push2 = smooth(clamp((t - 0.34) / 0.24)); // 4.08s -> 6.96s
-      const lightsUp = smooth(clamp((t - 0.02) / 0.11)); // 0.24s -> 1.56s
-      const burnP = smooth(clamp((t - 0.50) / 0.23)); // 6.00s -> 8.76s
-      const fullFire = smooth(clamp((t - 0.67) / 0.07)); // 8.04s -> 8.88s
+      const lightsUp = smooth(clamp((sTime - 0.15) / 0.95));
+      const roomReveal = smooth(clamp((sTime - 0.40) / 1.05));
+      const burnP = smooth(clamp((sTime - 6.05) / 2.55)); // 6.05s -> 8.60s
+      const fullFire = smooth(clamp((sTime - 7.95) / 0.65)); // 7.95s -> 8.60s
 
-      // Plane 0: Deep Circus Stage Backdrop with 2.5D/3D perspective push & depth-of-field blur
-      const bgScale = 1.02 + (0.28 * push1 + 0.36 * push2) * depth;
-      const bgY = -h * (0.025 * push1 + 0.045 * push2);
-      const bgBlur = (0.5 + 3.8 * push2) * (h / 720);
-      ctx.save();
-      ctx.globalAlpha = 0.03 + 0.97 * lightsUp;
-      if (bgBlur > 0.4) ctx.filter = `blur(${bgBlur.toFixed(2)}px) brightness(${(1 - 0.25 * burnP).toFixed(2)})`;
-      const stAsset = loadImage(stageUrl);
-      if (stAsset?.naturalWidth) {
-        const fit = Math.max(w / stAsset.naturalWidth, h / stAsset.naturalHeight) * bgScale;
-        const dw = stAsset.naturalWidth * fit;
-        const dh = stAsset.naturalHeight * fit;
-        ctx.drawImage(stAsset, (w - dw) / 2, (h - dh) / 2 + bgY, dw, dh);
+      // Coupled PCHIP camera transform driven by OpenCV tracking (pivot = Barnum's eyes)
+      const baseZoom = fsPchip(FS_ZOOM_KEYS, sTime);
+      const zoom = 1 + (baseZoom - 1) * depth;
+      const pivotX = 0.493;
+      const pivotY = 0.225;
+      const screenY = fsPchip(FS_SY_KEYS, sTime);
+      const sx = w * 0.5;
+      const sy = h * screenY;
+
+      // Subtle warm dark circus atmosphere behind tent ceiling
+      const hallGrad = ctx.createRadialGradient(w * 0.5, h * 0.22, w * 0.04, w * 0.5, h * 0.45, w * 0.72);
+      hallGrad.addColorStop(0, `rgba(110, 56, 18, ${(0.42 * roomReveal).toFixed(3)})`);
+      hallGrad.addColorStop(0.55, `rgba(28, 12, 8, ${(0.88 * Math.max(0.25, roomReveal)).toFixed(3)})`);
+      hallGrad.addColorStop(1, '#090504');
+      ctx.fillStyle = hallGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Plane 0: Striped Big-Top Tent Ceiling (coupled to camera, smoothly darkens during close-up & burn)
+      const tentImg = loadImage(tentUrl);
+      const closeMood = smooth(clamp((sTime - 4.30) / 2.20));
+      if (tentImg?.naturalWidth) {
+        const te = editOf('tent-ceiling');
+        const tZoom = fsMix(1.02, zoom, 0.72);
+        const tw = w * 1.18 * tZoom * te.sc;
+        const th = tw * (tentImg.naturalHeight / tentImg.naturalWidth);
+        const tx = sx - tw * 0.5 + te.dx;
+        const ty = h * (0.04 - 0.16 * clamp((zoom - 0.4) / 4.8)) + te.dy - th * 0.08;
+        if (!te.hidden) {
+          ctx.save();
+          ctx.globalAlpha = 0.08 + 0.92 * roomReveal;
+          ctx.filter = `brightness(${(0.84 - 0.34 * closeMood - 0.20 * burnP).toFixed(2)}) saturate(${(0.95 - 0.25 * closeMood).toFixed(2)})`;
+          ctx.drawImage(tentImg, tx, ty, tw, th);
+          ctx.restore();
+        }
+        emit('tent-ceiling', 'Big-Top Tent Ceiling', 'media', tx + tw * 0.5, ty + th * 0.30, tw, th * 0.56, 1);
       }
-      ctx.restore();
 
-      // Warm central golden spotlight glow
+      // Warm central golden stage spotlight bloom behind Barnum (dims into dramatic shadow on close-up)
       if (lightMul > 0) {
         ctx.save();
-        const sg = ctx.createRadialGradient(w * 0.5, h * 0.26, w * 0.02, w * 0.5, h * 0.42, w * 0.54);
-        sg.addColorStop(0, `rgba(255, 208, 120, ${(0.42 * lightsUp * lightMul).toFixed(3)})`);
-        sg.addColorStop(0.55, `rgba(215, 110, 35, ${(0.16 * lightsUp * lightMul).toFixed(3)})`);
-        sg.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.globalCompositeOperation = 'screen';
+        const sg = ctx.createRadialGradient(w * 0.5, h * 0.22, w * 0.02, w * 0.5, h * 0.36, w * 0.52);
+        const spAlpha = 0.30 * roomReveal * lightMul * (1 - 0.65 * closeMood);
+        sg.addColorStop(0, `rgba(255, 204, 118, ${spAlpha.toFixed(3)})`);
+        sg.addColorStop(0.55, `rgba(215, 115, 38, ${(spAlpha * 0.42).toFixed(3)})`);
+        sg.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = sg;
         ctx.fillRect(0, 0, w, h);
         ctx.restore();
       }
 
-      // Plane 1: Real Fire Burn-Through Behind Showman (5.8s - 8.6s)
-      drawRealFireLayer(ctx, w, h, sTime, smooth(clamp((t - 0.46) / 0.24)), burnMul, false);
-
-      // Plane 2: Welcoming Showman Cutout (matches ORIG close-up chest/face scale at 5.0s-8.0s)
-      const manFade = 1 - fullFire * 0.92;
-      if (manFade > 0.01) {
-        const manAsset = loadImage(showmanUrl);
-        const manH = h * (0.42 + (0.52 * push1 + 0.88 * push2) * depth);
-        const manW = manH * (manAsset?.naturalWidth / manAsset?.naturalHeight || 0.88);
-        const manX = w * 0.5;
-        const manY = h * (0.54 + 0.16 * push1 + 0.36 * push2);
-        ctx.save();
-        ctx.globalAlpha = (0.04 + 0.96 * lightsUp) * manFade;
-        if (burnP > 0.15) ctx.filter = `contrast(${(1 + 0.18 * burnP).toFixed(2)}) brightness(${(1 - 0.26 * burnP).toFixed(2)})`;
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.82)';
-        ctx.shadowBlur = 24 * h / 540;
-        ctx.shadowOffsetY = 8 * h / 540;
-        if (manAsset?.naturalWidth) {
-          ctx.drawImage(manAsset, manX - manW / 2, manY - manH * 0.52, manW, manH);
-        }
-        ctx.restore();
+      // Back fire layer behind Barnum & stage (6.15s -> 8.60s)
+      if (burnP > 0.01) {
+        drawRealFireLayer(ctx, w, h, sTime, burnP * 0.72, burnMul * 0.72, false);
       }
 
-      // Foreground fire sweep overtaking showman at 8.3s - 8.75s
-      if (burnP > 0.78) {
-        drawRealFireLayer(ctx, w, h, sTime, burnP, burnMul, true);
-      }
-
-      // Plane 3: 3D Perspective Parting Foreground Red Velvet Curtains (0.4s - 2.3s)
-      const partP = smooth(clamp((t - 0.035) / 0.15));
-      if (partP < 1) {
-        const cImg = loadImage(curtainUrl);
-        const cScale = 1.0 + 0.35 * partP * depth;
-        const cw = w * 0.58 * cScale;
-        const ch = h * cScale;
-        const offset = cw * partP * 1.15;
-        ctx.save();
-        ctx.globalAlpha = (0.05 + 0.95 * lightsUp) * (1 - smooth(clamp((partP - 0.72) / 0.28)));
-        if (cImg?.naturalWidth) {
-          ctx.drawImage(cImg, -offset, (h - ch) * 0.5, cw, ch);
+      // Plane 1: Curved Wooden Circus Stage + Barnum Arms Wide (exact OpenCV camera transform!)
+      const stageImg = loadImage(stageBarnumUrl);
+      if (stageImg?.naturalWidth) {
+        const se = editOf('stage-barnum');
+        const sw = w * 1.04 * zoom * se.sc;
+        const sh = sw * (stageImg.naturalHeight / stageImg.naturalWidth);
+        const dx = sx - sw * pivotX + se.dx;
+        const dy = sy - sh * pivotY + se.dy;
+        if (!se.hidden) {
           ctx.save();
-          ctx.translate(w + offset, (h - ch) * 0.5);
-          ctx.scale(-1, 1);
-          ctx.drawImage(cImg, 0, 0, cw, ch);
+          ctx.globalAlpha = Math.max(0.06, roomReveal) * (1 - fullFire * 0.45);
+          ctx.filter = burnP > 0.08
+            ? `contrast(${(1.06 + 0.16 * burnP).toFixed(2)}) brightness(${(0.76 - 0.24 * burnP).toFixed(2)})`
+            : `brightness(${(0.74 + 0.18 * roomReveal - 0.18 * closeMood).toFixed(2)})`;
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.78)';
+          ctx.shadowBlur = 22 * h / 540;
+          ctx.drawImage(stageImg, dx, dy, sw, sh);
           ctx.restore();
         }
+        // Focused selection box centered on Barnum himself for crisp, intuitive editing
+        const heroW = sw * 0.24;
+        const heroH = sh * 0.52;
+        emit('stage-barnum', 'Stage & Barnum', 'media', dx + sw * 0.493, dy + sh * 0.42, heroW, heroH, 3);
+      }
+
+      // Subtle dramatic dark vignette intensifying on close-up so Barnum pops in chiaroscuro
+      if (closeMood > 0.02) {
+        ctx.save();
+        const vg = ctx.createRadialGradient(w * 0.5, h * 0.36, w * 0.14, w * 0.5, h * 0.48, w * 0.68);
+        vg.addColorStop(0, 'rgba(0,0,0,0)');
+        vg.addColorStop(1, `rgba(10,5,4,${(0.58 * closeMood).toFixed(3)})`);
+        ctx.fillStyle = vg;
+        ctx.fillRect(0, 0, w, h);
         ctx.restore();
       }
 
-      // Plane 4: Foreground Cheering Crowd Silhouettes (fills lower ~42% with 3D fly-past)
-      const crowdDrop = smooth(clamp((t - 0.29) / 0.11));
-      if (crowdDrop < 1) {
-        const crImg = loadImage(crowdUrl);
-        const crScale = 1.06 + (0.62 * push1) * depth;
-        const crW = w * crScale;
-        const crH = h * 0.46 * crScale;
-        const bob = Math.sin(sTime * 7.5) * h * 0.009;
+      // Organic smoky amber fire tongues sweeping over edges during peak burn (7.20s -> 8.60s)
+      if (burnP > 0.46) {
         ctx.save();
-        ctx.globalAlpha = (0.20 + 0.80 * lightsUp) * (1 - crowdDrop);
-        ctx.filter = `blur(${(1.2 * (h / 720)).toFixed(1)}px)`;
+        ctx.globalAlpha = 0.58;
+        ctx.filter = 'brightness(0.72) contrast(1.08)';
+        drawRealFireLayer(ctx, w, h, sTime, clamp((burnP - 0.35) / 0.65) * 0.64, burnMul * 0.64, true);
+        ctx.restore();
+      }
+
+      // Plane 2: Midground Warm-Backlit Cheering Crowd (sits cleanly along lower stage apron)
+      const crowdFlyMid = smooth(clamp((sTime - 3.75) / 0.95));
+      if (crowdFlyMid < 1) {
+        const cmImg = loadImage(crowdMidUrl);
+        if (cmImg?.naturalWidth) {
+          const ce = editOf('crowd-mid');
+          const cmScale = (0.90 + 0.34 * clamp((sTime - 0.6) / 3.6) * depth) * ce.sc;
+          const cw = w * cmScale;
+          const ch = cw * (cmImg.naturalHeight / cmImg.naturalWidth);
+          const bob = Math.sin(sTime * 7.0) * h * 0.005;
+          const cx = (w - cw) * 0.5 + ce.dx;
+          const cy = h - ch * 0.64 + h * 0.40 * crowdFlyMid + bob + ce.dy;
+          if (!ce.hidden) {
+            ctx.save();
+            ctx.globalAlpha = (0.14 + 0.86 * roomReveal) * (1 - smooth(clamp((crowdFlyMid - 0.42) / 0.58)));
+            ctx.filter = `brightness(${(0.70 + 0.22 * roomReveal).toFixed(2)})`;
+            ctx.drawImage(cmImg, cx, cy, cw, ch);
+            ctx.restore();
+          }
+          emit('crowd-mid', 'Midground Crowd', 'media', cx + cw * 0.5, cy + ch * 0.72, cw * 0.9, ch * 0.48, 4);
+        }
+      }
+
+      // Plane 3: Red Velvet Top Valance & Side Curtain Arch Frame
+      const archZoom = clamp((sTime - 0.45) / 2.95);
+      if (archZoom < 1) {
+        const archImg = loadImage(curtainArchUrl);
+        if (archImg?.naturalWidth) {
+          const ae = editOf('curtain-arch');
+          const aScale = (1.02 + 0.75 * smooth(archZoom) * depth) * ae.sc;
+          const aw = w * aScale;
+          const ah = aw * (archImg.naturalHeight / archImg.naturalWidth);
+          const ax = (w - aw) * 0.5 + ae.dx;
+          const ay = -h * 0.04 - h * 0.22 * smooth(archZoom) + ae.dy;
+          if (!ae.hidden) {
+            ctx.save();
+            ctx.globalAlpha = (0.18 + 0.82 * roomReveal) * (1 - smooth(clamp((archZoom - 0.72) / 0.28)));
+            ctx.drawImage(archImg, ax, ay, aw, ah);
+            ctx.restore();
+          }
+          emit('curtain-arch', 'Curtain Arch Frame', 'media', ax + aw * 0.5, ay + ah * 0.14, aw * 0.85, ah * 0.28, 5);
+        }
+      }
+
+      // Plane 4a & 4b: Parting Left & Right Vertical Velvet Curtains (moody dark opening -> warm stage reveal)
+      const partP = fsPchip(FS_CURTAIN_KEYS, sTime);
+      if (partP < 1.25) {
+        const clImg = loadImage(curtainLeftUrl);
+        const crImg = loadImage(curtainRightUrl);
+        const cBri = 0.22 + 0.62 * smooth(clamp((sTime - 0.30) / 1.15));
+        const cAlpha = (0.40 + 0.60 * Math.max(0.20, lightsUp)) * (1 - smooth(clamp((partP - 0.92) / 0.30)));
+        const panelW = w * (0.56 + 0.14 * clamp(partP) * depth);
+        const panelH = h * (1.04 + 0.16 * clamp(partP) * depth);
+        const gapX = w * 0.52 * partP;
+        const py = (h - panelH) * 0.5;
+        if (clImg?.naturalWidth) {
+          const le = editOf('curtain-left');
+          const lw = panelW * le.sc;
+          const lh = panelH * le.sc;
+          const lx = w * 0.5 - gapX - lw + le.dx;
+          if (!le.hidden) {
+            ctx.save();
+            ctx.globalAlpha = cAlpha;
+            ctx.filter = `brightness(${cBri.toFixed(2)})`;
+            ctx.drawImage(clImg, clImg.naturalWidth * 0.155, 0, clImg.naturalWidth * 0.211, clImg.naturalHeight, lx, py + le.dy, lw, lh);
+            ctx.restore();
+          }
+          emit('curtain-left', 'Left Velvet Curtain', 'media', lx + lw * 0.5, py + lh * 0.5 + le.dy, lw * 0.55, lh * 0.88, 6);
+        }
         if (crImg?.naturalWidth) {
-          ctx.drawImage(crImg, (w - crW) / 2, h - crH * 0.82 + bob + crowdDrop * h * 0.48, crW, crH);
+          const re = editOf('curtain-right');
+          const rw = panelW * re.sc;
+          const rh = panelH * re.sc;
+          const rx = w * 0.5 + gapX + re.dx;
+          if (!re.hidden) {
+            ctx.save();
+            ctx.globalAlpha = cAlpha;
+            ctx.filter = `brightness(${cBri.toFixed(2)})`;
+            ctx.drawImage(crImg, crImg.naturalWidth * 0.631, 0, crImg.naturalWidth * 0.200, crImg.naturalHeight, rx, py + re.dy, rw, rh);
+            ctx.restore();
+          }
+          emit('curtain-right', 'Right Velvet Curtain', 'media', rx + rw * 0.5, py + rh * 0.5 + re.dy, rw * 0.55, rh * 0.88, 7);
         }
-        ctx.restore();
       }
 
-      // Top Glowing String Lights (already lit at t=0.0s like ORIG, lift out during push-in)
-      if (lightMul > 0 && push1 < 0.88) {
-        const liftY = -h * 0.24 * push1;
-        ctx.save();
-        ctx.globalAlpha = (1 - push1) * lightMul;
-        ctx.strokeStyle = 'rgba(40, 22, 10, 0.85)';
-        ctx.lineWidth = 2.5 * h / 540;
-        ctx.beginPath();
-        for (let x = 0; x <= w; x += w / 24) {
-          const sag = Math.sin((x / w) * Math.PI) * h * 0.085;
-          if (x === 0) ctx.moveTo(x, h * 0.02 + sag + liftY);
-          else ctx.lineTo(x, h * 0.02 + sag + liftY);
+      // Plane 5: Foreground Dark Cheering Crowd Silhouettes (anchored low so Barnum & wooden stage stay wide open!)
+      const crowdFlyFront = smooth(clamp((sTime - 3.45) / 1.05));
+      if (crowdFlyFront < 1) {
+        const cfImg = loadImage(crowdFrontUrl);
+        if (cfImg?.naturalWidth) {
+          const fe = editOf('crowd-front');
+          const cfScale = (0.88 + 0.38 * clamp((sTime - 0.3) / 3.8) * depth) * fe.sc;
+          const fw = w * cfScale;
+          const fh = fw * (cfImg.naturalHeight / cfImg.naturalWidth);
+          const bob = Math.sin(sTime * 6.4 + 1.1) * h * 0.006;
+          const fx = (w - fw) * 0.5 + fe.dx;
+          const fy = h - fh * 0.68 + bob + h * 0.44 * crowdFlyFront + fe.dy;
+          if (!fe.hidden) {
+            ctx.save();
+            ctx.globalAlpha = (0.28 + 0.68 * roomReveal) * (1 - smooth(clamp((crowdFlyFront - 0.48) / 0.52)));
+            ctx.filter = `blur(${(1.0 * (h / 720)).toFixed(1)}px)`;
+            ctx.drawImage(cfImg, fx, fy, fw, fh);
+            ctx.restore();
+          }
+          emit('crowd-front', 'Foreground Crowd', 'media', fx + fw * 0.5, fy + fh * 0.66, fw * 0.88, fh * 0.48, 8);
         }
-        ctx.stroke();
-        for (let i = 1; i < 20; i++) {
-          const lx = w * (i / 20);
-          const ly = h * 0.02 + Math.sin((i / 20) * Math.PI) * h * 0.085 + liftY;
-          const flicker = 0.86 + 0.14 * Math.sin(sTime * 9 + i * 2.1);
-          const bg = ctx.createRadialGradient(lx, ly, 1, lx, ly, h * 0.052);
-          bg.addColorStop(0, `rgba(255, 245, 195, ${flicker.toFixed(2)})`);
-          bg.addColorStop(0.32, `rgba(255, 175, 55, ${(0.82 * flicker).toFixed(2)})`);
-          bg.addColorStop(1, 'rgba(255, 120, 20, 0)');
-          ctx.fillStyle = bg;
-          ctx.beginPath();
-          ctx.arc(lx, ly, h * 0.052, 0, Math.PI * 2);
-          ctx.fill();
+      }
+
+      // Plane 6a & 6b: Glowing V-Draped String Lights (already lit at 0.00s like REF!)
+      if (lightMul > 0) {
+        const lSingleImg = loadImage(lightsSingleUrl);
+        const lSingleLift = smooth(clamp((sTime - 2.65) / 1.65));
+        if (lSingleImg?.naturalWidth && lSingleLift < 1) {
+          const lse = editOf('lights-single');
+          const sw = w * (1.02 + 0.22 * lSingleLift * depth) * lse.sc;
+          const sh = sw * (lSingleImg.naturalHeight / lSingleImg.naturalWidth);
+          const lx = (w - sw) * 0.5 + lse.dx;
+          const ly = -h * 0.055 - h * 0.22 * lSingleLift + lse.dy;
+          if (!lse.hidden) {
+            ctx.save();
+            ctx.globalAlpha = clamp((0.45 + 0.55 * roomReveal) * (1 - lSingleLift) * lightMul);
+            ctx.drawImage(lSingleImg, lx, ly, sw, sh);
+            ctx.restore();
+          }
+          emit('lights-single', 'Single String Lights', 'shape', lx + sw * 0.5, ly + sh * 0.11, sw * 0.9, sh * 0.22, 9);
         }
-        ctx.restore();
+        const lDoubleImg = loadImage(lightsDoubleUrl);
+        const lDoubleLift = smooth(clamp((sTime - 0.45) / 1.85));
+        if (lDoubleImg?.naturalWidth && lDoubleLift < 1) {
+          const lde = editOf('lights-double');
+          const dw = w * (1.02 + 0.28 * lDoubleLift * depth) * lde.sc;
+          const dh = dw * (lDoubleImg.naturalHeight / lDoubleImg.naturalWidth);
+          const lx = (w - dw) * 0.5 + lde.dx;
+          const ly = -h * 0.01 - h * 0.28 * lDoubleLift + lde.dy;
+          if (!lde.hidden) {
+            ctx.save();
+            ctx.globalAlpha = clamp((0.92 + 0.08 * lightsUp) * (1 - lDoubleLift) * lightMul);
+            ctx.drawImage(lDoubleImg, lx, ly, dw, dh);
+            ctx.restore();
+          }
+          emit('lights-double', 'Double String Lights', 'shape', lx + dw * 0.5, ly + dh * 0.14, dw * 0.9, dh * 0.26, 10);
+        }
       }
     }
 
-    // --- SCENE 2 (8.7s - 12.0s): Sinister Circus + Dark Showman + "LIES" ---
+    // --- SCENE 2 (8.65s - 12.0s): Sinister Circus + Dark Showman + "LIES" ---
     if (wipeT > 0) {
-      const s2P = smooth(clamp((t - 0.725) / 0.275));
+      const s2P = smooth(clamp((sTime - 8.65) / 3.35));
       const clipX = w * (1 - wipeT);
       ctx.save();
       ctx.beginPath();
@@ -5034,50 +5236,60 @@
       ctx.fillStyle = vig;
       ctx.fillRect(0, 0, w, h);
 
-      // Plane 1: Dark Sinister Showman Cutout (warm amber rim-graded close-up + 2.5D push-in)
+      // Plane 1: Dark Sinister Showman Cutout (warm amber rim-graded close-up matching REF 9.00s)
       const dAsset = loadImage(darkManUrl);
-      const dH = h * (1.42 + 0.22 * s2P * depth);
+      const de = editOf('dark-showman');
+      const dH = h * (1.08 + 0.16 * s2P * depth) * de.sc;
       const dW = dH * (dAsset?.naturalWidth / dAsset?.naturalHeight || 0.55);
-      ctx.save();
-      ctx.filter = 'sepia(34%) contrast(124%) brightness(78%)';
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.90)';
-      ctx.shadowBlur = 28 * h / 540;
-      ctx.shadowOffsetY = 6 * h / 540;
-      if (dAsset?.naturalWidth) {
-        ctx.drawImage(dAsset, w * 0.5 - dW / 2, h * 0.65 - dH * 0.46, dW, dH);
-      }
-      ctx.restore();
-
-      // Impact Text "LIES" (11.2s - 12.0s)
-      const liesP = smooth(clamp((t - 0.93) / 0.045));
-      if (liesP > 0 && c.freakTitle) {
+      const dCx = w * 0.5 + de.dx;
+      const dCy = h * 0.12 + de.dy;
+      if (!de.hidden && dAsset?.naturalWidth) {
         ctx.save();
-        ctx.globalAlpha = liesP;
-        const txtScale = 0.88 + 0.12 * liesP;
-        ctx.translate(w * 0.19, h * 0.79);
-        ctx.scale(txtScale, txtScale);
-        ctx.font = `900 ${Math.round(h * 0.125)}px Georgia, "Times New Roman", serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.94)';
-        ctx.shadowBlur = 18 * h / 540;
-        ctx.fillStyle = c.freakTextColor || '#f5f0e6';
-        ctx.fillText(c.freakTitle, 0, 0);
+        ctx.filter = 'sepia(45%) contrast(116%) brightness(58%)';
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.90)';
+        ctx.shadowBlur = 28 * h / 540;
+        ctx.shadowOffsetY = 6 * h / 540;
+        ctx.drawImage(dAsset, dCx - dW / 2, dCy, dW, dH);
         ctx.restore();
       }
+      if (wipeT > 0.25) emit('dark-showman', 'Dark Showman', 'media', dCx, dCy + dH * 0.35, dW * 0.65, dH * 0.65, 11);
+
+      // Impact Text "LIES" (11.1s - 12.0s)
+      const liesP = smooth(clamp((sTime - 11.1) / 0.55));
+      if (liesP > 0 && c.freakTitle) {
+        const te = editOf('impact-word');
+        const txtScale = (0.88 + 0.12 * liesP) * te.sc;
+        const tx = w * 0.19 + te.dx;
+        const ty = h * 0.79 + te.dy;
+        if (!te.hidden) {
+          ctx.save();
+          ctx.globalAlpha = liesP;
+          ctx.translate(tx, ty);
+          ctx.scale(txtScale, txtScale);
+          ctx.font = `900 ${Math.round(h * 0.125)}px Georgia, "Times New Roman", serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.94)';
+          ctx.shadowBlur = 18 * h / 540;
+          ctx.fillStyle = c.freakTextColor || '#f5f0e6';
+          ctx.fillText(c.freakTitle, 0, 0);
+          ctx.restore();
+        }
+        emit('impact-word', 'Impact Word', 'text', tx, ty, w * 0.24 * te.sc, h * 0.14 * te.sc, 12);
+      }
       ctx.restore();
 
-      // Leading edge of dark-lit wiping velvet curtain (with dark shadow backing on left)
+      // Leading edge of dark-lit wiping velvet curtain (slides right-to-left using user's curtain-left cutout!)
       if (wipeT > 0.02 && wipeT < 0.98) {
-        const cImg = loadImage(curtainUrl);
+        const cImg = loadImage(curtainLeftUrl);
         ctx.save();
-        ctx.fillStyle = 'rgba(8, 3, 4, 0.92)';
+        ctx.fillStyle = 'rgba(10, 4, 5, 0.94)';
         ctx.fillRect(0, 0, clipX, h);
         if (cImg?.naturalWidth) {
-          ctx.filter = 'brightness(36%) contrast(120%)';
+          ctx.filter = 'brightness(38%) contrast(120%)';
           ctx.shadowColor = 'rgba(0,0,0,0.92)';
           ctx.shadowBlur = 32 * h / 540;
-          ctx.drawImage(cImg, clipX - w * 0.22, 0, w * 0.26, h);
+          ctx.drawImage(cImg, cImg.naturalWidth * 0.155, 0, cImg.naturalWidth * 0.211, cImg.naturalHeight, clipX - w * 0.26, 0, w * 0.28, h);
         }
         ctx.restore();
       }

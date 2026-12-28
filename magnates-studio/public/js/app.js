@@ -28017,6 +28017,7 @@ const EFFECT_TEMPLATES_DATA = [
   },
   {
     id: 'regaarder-minute17-chapter',
+    hidden: true,
     title: 'Rain Rivalry',
     category: '3D Spatial',
     origCategory: '3D Spatial',
@@ -28235,6 +28236,7 @@ const EFFECT_TEMPLATES_DATA = [
   },
   {
     id: 'ponzi-minute7-documentary',
+    hidden: true,
     title: 'Ponzi Minute 7',
     category: 'Documentary',
     origCategory: 'Documentary',
@@ -28347,7 +28349,7 @@ const EFFECT_TEMPLATES_DATA = [
     previewDuration: 12,
     description: '2.5D circus stage reveal with parting velvet curtains, cheering crowd silhouettes, fire burn-away transition, and sinister showman cut-in.',
     tags: ['Circus', '2.5D', 'Cutout', 'Stop Motion', 'Fire', 'Documentary'],
-    defaultImage: '/assets/freak-show/stage-backdrop.webp',
+    defaultImage: '/assets/freak-show/stage-barnum.webp',
     previewGradient: 'linear-gradient(130deg, #3b0d0c, #b45309)'
   },
   {
@@ -29309,6 +29311,33 @@ id: 'map',
     description: 'Highlight any country, India state, or US state with animated radial spotlight, graticule, and coordinates.',
     tags: ['Map', 'Region', 'Spotlight', 'Country', 'State', 'Geography'],
     defaultImage: '/assets/editorial-upgrades/map-relief.webp'
+  },
+  {
+    id: 'herald-courtroom-reveal',
+    title: 'Herald Courtroom Reveal',
+    category: 'Documentary',
+    origCategory: 'Documentary',
+    badge: 'NEW',
+    difficulty: '1-Click',
+    timeToApply: '9.7 sec',
+    previewGradient: 'linear-gradient(135deg, rgba(42, 30, 22, 0.96), rgba(6, 5, 9, 0.98))',
+    description: 'Top-down Victorian newspaper headlines swap under a dark shutter dip before pitching smoothly up into a grand courtroom reveal.',
+    tags: ['Newspaper', 'Courtroom', 'Documentary', '3D Tilt', 'Headline Swap', 'Judge'],
+    defaultImage: '/assets/herald-courtroom/victorian-group.jpg',
+    secondaryImage: '/assets/herald-courtroom/courtroom-bg.jpg'
+  },
+  {
+    id: 'editorial-cutout-card',
+    title: 'Editorial Cutout Card',
+    category: 'Animations',
+    origCategory: 'Animations',
+    badge: 'NEW',
+    difficulty: '1-Click',
+    timeToApply: '5 sec',
+    previewGradient: 'linear-gradient(135deg, #F7F4EE, #E2D9EC)',
+    description: 'Clean everyday 3-slot cutout template with 4 light/dark themes and 6 smooth motion presets.',
+    tags: ['Cutout', 'Editorial', 'Clean', 'Portrait', 'Light Theme', 'Fast Edit'],
+    defaultImage: '/ceo_portrait_alpha_cutout.webp'
   },
   {
     id: 'cinematic-card-flythrough',
@@ -33104,6 +33133,36 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
     const start = performance.now();
     const animate = now => {
       step(((now - start) / 1000) % 7);
+      activeHoverAnimFrame = requestAnimationFrame(animate);
+    };
+    activeHoverAnimFrame = requestAnimationFrame(animate);
+    return;
+  }
+  if (fxContainer && tplId === 'herald-courtroom-reveal' && window.HeraldCourtroomEngine) {
+    fxContainer.style.display = 'block';
+    const data = window.tplGetContextualData?.(tplId);
+    const dur = 9.67;
+    window.HeraldCourtroomEngine.mountStage(fxContainer, data, dur);
+    const step = time => window.HeraldCourtroomEngine.stepStage(fxContainer, time, data, dur);
+    if (manual) return step;
+    const start = performance.now();
+    const animate = now => {
+      step(((now - start) / 1000) % dur);
+      activeHoverAnimFrame = requestAnimationFrame(animate);
+    };
+    activeHoverAnimFrame = requestAnimationFrame(animate);
+    return;
+  }
+  if (fxContainer && tplId === 'editorial-cutout-card' && window.EditorialCutoutCardEngine) {
+    fxContainer.style.display = 'block';
+    const data = window.tplGetContextualData?.(tplId);
+    const dur = 5.0;
+    window.EditorialCutoutCardEngine.mountStage(fxContainer, data, dur);
+    const step = time => window.EditorialCutoutCardEngine.stepStage(fxContainer, time, data, dur);
+    if (manual) return step;
+    const start = performance.now();
+    const animate = now => {
+      step(((now - start) / 1000) % dur);
       activeHoverAnimFrame = requestAnimationFrame(animate);
     };
     activeHoverAnimFrame = requestAnimationFrame(animate);
@@ -39248,7 +39307,7 @@ function openTopTemplateCustomizer(tpl) {
   const globalBtnToggle3D = document.getElementById('btn-toggle-3d-interactive-mode');
   if (globalBtnToggle3D) {
     const syncGlobalEditBtn = () => {
-      const isEdit = !!topCustomizerState.is3DMode;
+      const isEdit = Boolean(topCustomizerState.isEditMode || topCustomizerState.is3DMode);
       const wasPressed = globalBtnToggle3D.getAttribute('aria-pressed') === 'true';
       globalBtnToggle3D.setAttribute('aria-pressed', String(isEdit));
       globalBtnToggle3D.classList.toggle('active', isEdit);
@@ -39275,43 +39334,44 @@ function openTopTemplateCustomizer(tpl) {
         }
         const effEl = document.querySelector('#tpl-modal-preview-stage .motion-template-effect');
         const wasToolbarActive = globalBtnToggle3D.getAttribute('aria-pressed') === 'true';
-        if (wasToolbarActive && !topCustomizerState.is3DMode && effEl?.impactFrame?.length) {
-          effEl.dataset.impactEditingDisabled = 'true';
-          if (effEl.impactSelection) effEl.impactSelection.hidden = true;
-          effEl.impactSelected = undefined;
+        const turningOff = Boolean(topCustomizerState.isEditMode || (wasToolbarActive && !topCustomizerState.is3DMode));
+        if (turningOff) {
+          topCustomizerState.isEditMode = false;
+          if (effEl) effEl.dataset.impactEditingDisabled = 'true';
+          if (effEl?.impactSelection) effEl.impactSelection.hidden = true;
+          if (effEl) effEl.impactSelected = undefined;
           document.getElementById('rg-bo-quick-editor')?.remove();
           window.RegaarderContextualToolbar?.hide?.();
-          globalBtnToggle3D.setAttribute('aria-pressed', 'false');
-          globalBtnToggle3D.classList.remove('active');
-          const lbl = document.getElementById('label-3d-mode');
-          if (lbl) lbl.textContent = 'Enable editing';
+          window.BarnumLibraryEngine?.setDirectEditMode?.(false);
+          syncGlobalEditBtn();
           showTextTimingAlert('Edit Mode OFF', 'info');
           setTimeout(() => showTextTimingAlert(''), 2000);
           return;
         }
-        topCustomizerState.is3DMode = !topCustomizerState.is3DMode;
-        if (topCustomizerState.is3DMode && effEl) delete effEl.dataset.impactEditingDisabled;
-        topCustomizerState.paperPreviewMode = topCustomizerState.is3DMode ? '3d' : 'video';
+        // IMPORTANT: "Enable editing" turns on direct object selection/editing ONLY —
+        // it must NEVER switch Video mode into 3D mode (paperPreviewMode / syncUniversal3DStageMode)!
+        topCustomizerState.isEditMode = true;
+        if (effEl) delete effEl.dataset.impactEditingDisabled;
         syncGlobalEditBtn();
-        if (typeof syncPaperModeButtons === 'function') syncPaperModeButtons();
-        const selfCanvasEditIds = ['regaarder-minute16-chapter', 'region-spotlight'];
-        if (!selfCanvasEditIds.includes(topCustomizerState.currentTpl?.id)) {
-          requestAnimationFrame(() => {
-            if (typeof window.initUniversalStageTransformEngine === 'function') {
-              window.initUniversalStageTransformEngine();
-            }
-            if (typeof window.syncUniversal3DStageMode === 'function') {
-              window.syncUniversal3DStageMode(topCustomizerState.is3DMode);
-            }
-          });
+        if (topCustomizerState.currentTpl?.id === 'barnum-library-sequence') {
+          window.BarnumLibraryEngine?.setDirectEditMode?.(true);
+        } else {
+          const selfCanvasEditIds = ['regaarder-minute16-chapter', 'region-spotlight'];
+          if (!selfCanvasEditIds.includes(topCustomizerState.currentTpl?.id)) {
+            requestAnimationFrame(() => {
+              if (typeof window.initUniversalStageTransformEngine === 'function') {
+                window.initUniversalStageTransformEngine();
+              }
+            });
+          }
         }
         if (topCustomizerState.currentTpl?.id === 'onion-skin-motion-trail') {
           const stage = document.getElementById('tpl-modal-preview-stage');
           const effect = stage?.querySelector('.motion-template-effect');
           if (effect) window.MotionTemplateEffects?.step(stage, 'onion-skin-motion-trail', Number(effect.dataset.time || 0));
         }
-        showTextTimingAlert(topCustomizerState.is3DMode ? 'Edit Mode ON: Click any layer to select or edit' : 'Edit Mode OFF', 'info');
-        setTimeout(() => showTextTimingAlert(''), 2000);
+        showTextTimingAlert('Edit Mode ON: Tap any layer to select, drag, or edit', 'info');
+        setTimeout(() => showTextTimingAlert(''), 2200);
       });
     }
   }
@@ -40603,6 +40663,22 @@ function renderTopTemplatePreviewStage() {
     window.RegionSpotlightEngine.mountStage(stage, window.tplGetContextualData?.(tplId), topCustomizerState.duration || 7);
     return;
   }
+  if (tplId === 'herald-courtroom-reveal' && window.HeraldCourtroomEngine) {
+    if (activeHoverAnimFrame) cancelAnimationFrame(activeHoverAnimFrame);
+    activeHoverAnimFrame = null;
+    hoverBridgeActive = false;
+    hoverExternalT = null;
+    window.HeraldCourtroomEngine.mountStage(stage, window.tplGetContextualData?.(tplId), topCustomizerState.duration || 9.67);
+    return;
+  }
+  if (tplId === 'editorial-cutout-card' && window.EditorialCutoutCardEngine) {
+    if (activeHoverAnimFrame) cancelAnimationFrame(activeHoverAnimFrame);
+    activeHoverAnimFrame = null;
+    hoverBridgeActive = false;
+    hoverExternalT = null;
+    window.EditorialCutoutCardEngine.mountStage(stage, window.tplGetContextualData?.(tplId), topCustomizerState.duration || 5.0);
+    return;
+  }
   if ((tplId === 'cinematic-card-flythrough' || tplId === 'spatial-3d-motion-suite') && window.AureateChronicle3D) {
     if (activeHoverAnimFrame) cancelAnimationFrame(activeHoverAnimFrame);
     activeHoverAnimFrame = null;
@@ -41552,14 +41628,14 @@ function renderTopTemplatePreviewStage() {
     stage.innerHTML = `
       <div id="customizer-stage-inner" style="position: absolute; inset: 0; background: #000; overflow: hidden; cursor: default; perspective: 1200px;">
         <div id="customizer-live-bg-wrap" style="position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; cursor: grab; z-index: 1;">
-          <img id="customizer-live-bg" data-object-type="background" src="${bgSrc}" alt="Inpainted Backdrop" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(${bgBlurPx}px) brightness(${(brtPct*0.78/100).toFixed(2)}); transform: scale(1.16); transform-origin: 50% 65%; pointer-events: auto; cursor: grab;" />
+          <img id="customizer-live-bg" data-object-type="background" src="${bgSrc}" alt="Inpainted Backdrop" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(${bgBlurPx}px) brightness(${(brtPct*0.78/100).toFixed(2)}); transform: translate3d(0,0,0) scale(1.12); transform-origin: 50% 60%; will-change: transform; pointer-events: auto; cursor: grab;" />
         </div>
         ${ovlHtml ? `<div id="pz-backdrop-fx-wrap" data-object-type="backdrop" style="position:absolute;inset:0;pointer-events:none;z-index:${fxWrapZ};">${ovlHtml}</div>` : ''}
-        ${showBirds ? `<svg id="pz-birds-flock" data-object-type="birds" data-object-key="birds" viewBox="0 0 220 90" aria-label="Birds flock layer" style="position:absolute;left:${bLeft}%;top:${bTop}%;width:${(30 * bScale).toFixed(1)}%;height:auto;z-index:7;pointer-events:auto;cursor:grab;opacity:0.84;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.45));"><g fill="none" stroke="#1e1b2e" stroke-width="2.1" stroke-linecap="round"><path d="M18 36 Q24 28 30 34 Q36 28 42 36"/><path d="M58 22 Q63 15 68 20 Q73 15 78 22"/><path d="M96 44 Q101 38 106 42 Q111 38 116 44"/><path d="M142 18 Q146 12 150 16 Q154 12 158 18"/><path d="M174 34 Q179 28 184 32 Q189 28 194 34"/></g></svg>` : ''}
+        ${showBirds ? `<svg id="pz-birds-flock" data-object-type="birds" data-object-key="birds" viewBox="0 0 220 90" aria-label="Birds flock layer" style="position:absolute;left:${bLeft}%;top:${bTop}%;width:${(30 * bScale).toFixed(1)}%;height:auto;z-index:7;pointer-events:auto;cursor:grab;opacity:0.84;will-change:transform;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.45));"><g fill="none" stroke="#1e1b2e" stroke-width="2.1" stroke-linecap="round"><path d="M18 36 Q24 28 30 34 Q36 28 42 36"/><path d="M58 22 Q63 15 68 20 Q73 15 78 22"/><path d="M96 44 Q101 38 106 42 Q111 38 116 44"/><path d="M142 18 Q146 12 150 16 Q154 12 158 18"/><path d="M174 34 Q179 28 184 32 Q189 28 194 34"/></g></svg>` : ''}
         <canvas id="customizer-dust-canvas" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; display: ${topCustomizerState.enableDustParticles ? 'block' : 'none'};"></canvas>
         ${textBehindHtml}
-        <div id="customizer-live-fg-wrap" style="position: absolute; left: 50%; bottom: -36%; width: 36%; height: 108%; transform: translateX(-50%) scale(1.18); z-index: 4; overflow: visible; opacity: ${currentOpacity}; transform-origin: center bottom; pointer-events: none;">
-          <img id="customizer-live-fg" data-object-type="foreground" src="${fgSrc}" alt="Cutout Subject" style="width: 100%; height: 100%; object-fit: ${isDefaultHiker ? 'contain' : 'cover'}; object-position: center bottom; transform: scale(1.0); transform-origin: center bottom; pointer-events: auto; cursor: grab; filter: ${fgFilter};" />
+        <div id="customizer-live-fg-wrap" style="position: absolute; left: 50%; bottom: -4%; width: 42%; height: 86%; transform: translate3d(-50%, 0, 0) scale(1.0); z-index: 4; overflow: visible; opacity: ${currentOpacity}; transform-origin: center bottom; will-change: transform; pointer-events: none;">
+          <img id="customizer-live-fg" data-object-type="foreground" src="${fgSrc}" alt="Cutout Subject" style="width: 100%; height: 100%; object-fit: ${isDefaultHiker ? 'contain' : 'cover'}; object-position: center bottom; transform: translate3d(0,0,0) scale(1.0); transform-origin: center bottom; will-change: transform; pointer-events: auto; cursor: grab; filter: ${fgFilter};" />
         </div>
       </div>
     `;
@@ -42410,6 +42486,14 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
     window.RegionSpotlightEngine.stepStage(document.getElementById('tpl-modal-preview-stage'),
       localSceneT, window.tplGetContextualData?.(tplId), topCustomizerState.duration || 7);
   }
+  if (tplId === 'herald-courtroom-reveal' && window.HeraldCourtroomEngine) {
+    window.HeraldCourtroomEngine.stepStage(document.getElementById('tpl-modal-preview-stage'),
+      localSceneT, window.tplGetContextualData?.(tplId), topCustomizerState.duration || 9.67);
+  }
+  if (tplId === 'editorial-cutout-card' && window.EditorialCutoutCardEngine) {
+    window.EditorialCutoutCardEngine.stepStage(document.getElementById('tpl-modal-preview-stage'),
+      localSceneT, window.tplGetContextualData?.(tplId), topCustomizerState.duration || 5.0);
+  }
   if ((tplId === 'cinematic-card-flythrough' || tplId === 'spatial-3d-motion-suite') && window.AureateChronicle3D) {
     const acMode = tplId === 'cinematic-card-flythrough' ? 'aureate' : 'chronicle';
     window.AureateChronicle3D.stepStage(document.getElementById('tpl-modal-preview-stage'),
@@ -42528,7 +42612,7 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
     }
   }
 
-  if (tplId === 'parallax-zoom' || tplId === 'subject-25d-parallax' || tplId === 'spooner-2-5d-photo-parallax') {
+  if (tplId === 'parallax-zoom' || tplId === 'subject-25d-parallax') {
     const stage = document.getElementById('tpl-modal-preview-stage');
     const bg = stage?.querySelector('#customizer-live-bg');
     const fg = stage?.querySelector('#customizer-live-fg');
@@ -42536,6 +42620,8 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
       const d = (typeof window.tplGetContextualData === 'function') ? (window.tplGetContextualData(tplId) || {}) : {};
       const dur = Math.max(0.5, Number(topCustomizerState.duration) || 8);
       const u = Math.max(0, Math.min(1, localSceneT / dur));
+      // Smooth quintic ease-in-out for buttery acceleration & deceleration
+      const p = u * u * u * (u * (u * 6 - 15) + 10);
       const spd = Number(d.sceneMotionSpeed ?? 1.0);
       const str = Number(d.sceneMotionStrength ?? 1.0);
       const mot = d.sceneLayerMotion || 'parallax-bg-blur-fg-push';
@@ -42544,46 +42630,59 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
       const moveFg = target === 'all' || target === 'fg';
       const moveBg = target === 'all' || target === 'bg';
       const wave = Math.sin(u * Math.PI * 2 * spd);
-      let fgScale = 1.26, fgX = 0, fgY = 0, fgBlur = 0;
+      const cosW = Math.cos(u * Math.PI * 2 * spd);
+      let fgScale = 1.24, fgX = 0, fgY = 0, fgBlur = 0;
       let bgScale = 1.16, bgX = 0, bgY = 0, bgBlur = baseBlur;
       if (mot === 'parallax-bg-blur-fg-push' || mot === 'push') {
-        if (moveFg) fgScale = 1.26 + u * 0.16 * str;
-        if (moveBg) { bgScale = 1.16 - u * 0.04 * str; bgBlur = baseBlur + u * 5 * str; }
+        if (moveFg) fgScale = 1.24 + p * 0.14 * str;
+        if (moveBg) { bgScale = 1.16 - p * 0.04 * str; bgBlur = baseBlur + p * 4.5 * str; }
       } else if (mot === 'parallax-rack-focus') {
-        if (moveFg) { fgScale = 1.26 + u * 0.08 * str; fgBlur = (1 - u) * 3.5 * str; }
-        if (moveBg) { bgBlur = Math.max(1, baseBlur * u * 1.4); bgScale = 1.16 + (1 - u) * 0.05 * str; }
+        if (moveFg) { fgScale = 1.24 + p * 0.08 * str; fgBlur = (1 - p) * 3.0 * str; }
+        if (moveBg) { bgBlur = Math.max(0.5, baseBlur * p * 1.35); bgScale = 1.16 + (1 - p) * 0.05 * str; }
       } else if (mot === 'parallax-dolly-zoom') {
-        if (moveFg) fgScale = 1.26 + u * 0.14 * str;
-        if (moveBg) bgScale = 1.22 - u * 0.12 * str;
+        if (moveFg) fgScale = 1.24 + p * 0.14 * str;
+        if (moveBg) bgScale = 1.22 - p * 0.10 * str;
       } else if (mot === 'parallax-counter-drift') {
-        if (moveFg) { fgX = wave * 10 * str; fgScale = 1.26 + 0.04 * str; }
+        if (moveFg) { fgX = wave * 10 * str; fgScale = 1.24 + 0.03 * str; }
         if (moveBg) { bgX = -wave * 14 * str; }
       } else if (mot === 'parallax-fg-drift-bg-pan' || mot === 'pan-left' || mot === 'pan-right') {
         const dir = mot === 'pan-left' ? -1 : 1;
-        if (moveFg) fgX = (u - 0.5) * 16 * dir * str;
-        if (moveBg) bgX = -(u - 0.5) * 22 * dir * str;
+        if (moveFg) fgX = (p - 0.5) * 16 * dir * str;
+        if (moveBg) bgX = -(p - 0.5) * 22 * dir * str;
       } else if (mot === 'pull-out') {
-        if (moveFg) fgScale = 1.36 - u * 0.12 * str;
-        if (moveBg) bgScale = 1.12 + u * 0.06 * str;
+        if (moveFg) fgScale = 1.34 - p * 0.10 * str;
+        if (moveBg) bgScale = 1.12 + p * 0.06 * str;
       } else if (mot === 'float' || mot === 'sway' || mot === 'drift') {
-        if (moveFg) { fgY = wave * 6 * str; fgX = Math.cos(u * Math.PI * 2 * spd) * 4 * str; }
-        if (moveBg) { bgY = -wave * 8 * str; bgX = -Math.cos(u * Math.PI * 2 * spd) * 6 * str; }
+        if (moveFg) { fgY = wave * 6 * str; fgX = cosW * 4 * str; }
+        if (moveBg) { bgY = -wave * 8 * str; bgX = -cosW * 6 * str; }
       }
       if (fg) {
         const s = Number(d.sceneShadow ?? 45), g = Number(d.sceneGlimmer ?? 85), b = Number(d.sceneBrightness ?? 100);
         const gCol = d.sceneGlimmerColor || d.sceneFgColor || '#ffffff';
-        fg.style.transform = `translate(${fgX.toFixed(1)}px, ${fgY.toFixed(1)}px) scale(${fgScale.toFixed(3)})`;
-        const blurPart = fgBlur > 0.1 ? ` blur(${fgBlur.toFixed(1)}px)` : '';
-        fg.style.filter = `brightness(${(b/100).toFixed(2)}) drop-shadow(0 ${(s*0.24).toFixed(1)}px ${(s*0.48).toFixed(1)}px rgba(0,0,0,${(s/120).toFixed(2)})) drop-shadow(0 0 ${(g*0.32).toFixed(1)}px ${gCol})${blurPart}`;
+        fg.style.willChange = 'transform';
+        fg.style.transform = `translate3d(${fgX.toFixed(2)}px, ${fgY.toFixed(2)}px, 0) scale(${fgScale.toFixed(4)})`;
+        const fgBlurB = fgBlur > 0.1 ? ` blur(${(Math.round(fgBlur * 4) / 4).toFixed(2)}px)` : '';
+        const nextFgF = `brightness(${(b / 100).toFixed(2)}) drop-shadow(0 ${(s * 0.24).toFixed(1)}px ${(s * 0.48).toFixed(1)}px rgba(0,0,0,${(s / 120).toFixed(2)})) drop-shadow(0 0 ${(g * 0.32).toFixed(1)}px ${gCol})${fgBlurB}`;
+        if (fg.dataset._lastFilter !== nextFgF) {
+          fg.dataset._lastFilter = nextFgF;
+          fg.style.filter = nextFgF;
+        }
       }
       if (bg) {
         const b = Number(d.sceneBrightness ?? 100);
-        bg.style.transform = `translate(${bgX.toFixed(1)}px, ${bgY.toFixed(1)}px) scale(${bgScale.toFixed(3)})`;
-        bg.style.filter = `blur(${Math.max(0, bgBlur).toFixed(1)}px) brightness(${(b*0.78/100).toFixed(2)})`;
+        bg.style.willChange = 'transform';
+        bg.style.transform = `translate3d(${bgX.toFixed(2)}px, ${bgY.toFixed(2)}px, 0) scale(${bgScale.toFixed(4)})`;
+        const bgBlurB = (Math.round(Math.max(0, bgBlur) * 4) / 4).toFixed(2);
+        const nextBgF = `blur(${bgBlurB}px) brightness(${(b * 0.78 / 100).toFixed(2)})`;
+        if (bg.dataset._lastFilter !== nextBgF) {
+          bg.dataset._lastFilter = nextBgF;
+          bg.style.filter = nextBgF;
+        }
       }
       const birds = stage?.querySelector('#pz-birds-flock');
       if (birds) {
-        birds.style.transform = `translate(${(u * 48 * spd).toFixed(1)}px, ${(-u * 14 * spd).toFixed(1)}px) scale(${(1 + u * 0.14).toFixed(3)})`;
+        birds.style.willChange = 'transform';
+        birds.style.transform = `translate3d(${(p * 44 * spd).toFixed(2)}px, ${(-p * 12 * spd).toFixed(2)}px, 0) scale(${(1 + p * 0.12).toFixed(4)})`;
       }
     }
   }
@@ -42791,52 +42890,46 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
 
   } else if (tplId === 'spooner-2-5d-photo-parallax') {
     const bg = document.getElementById('customizer-live-bg');
-    const fg = document.getElementById('customizer-live-fg-wrap');
-    // Authentic Chris Spooner Cinematic Pace: Unidirectional smooth push across the shot duration (No ping-pong reversal)
+    const fgImg = document.getElementById('customizer-live-fg');
+    const fgWrap = document.getElementById('customizer-live-fg-wrap');
     const dur = Math.max(1, topCustomizerState.duration || 8);
-    const cycleProgress = Math.min(1.0, Math.max(0.0, (localSceneT % dur) / dur)); // 0.0 -> 1.0 steady progression
-    // Smooth cubic ease-in-out across the timeline
-    const p = cycleProgress < 0.5 ? 4 * cycleProgress * cycleProgress * cycleProgress : 1 - Math.pow(-2 * cycleProgress + 2, 3) / 2;
-    const isPush = (topCustomizerState.spoonerDir !== 'pull');
+    const u = Math.min(1.0, Math.max(0.0, (localSceneT % dur) / dur));
+    // Smooth quintic ease-in-out (smootherstep) for buttery acceleration & deceleration
+    const p = u * u * u * (u * (u * 6 - 15) + 10);
     const maxFgZoom = topCustomizerState.spoonerFgZoom || 1.14;
-    const maxBgZoom = topCustomizerState.spoonerBgZoom || 1.05;
+    const maxBgZoom = topCustomizerState.spoonerBgZoom || 1.06;
     const maxPan = topCustomizerState.spoonerPan !== undefined ? topCustomizerState.spoonerPan : 4;
-    // Individual Layer Parallax Directions (Independent Push In / Pull Out / Drift per layer)
     const fgDir = topCustomizerState.spoonerFgDir || (topCustomizerState.spoonerDir === 'pull' ? 'pull' : 'push');
     const bgDir = topCustomizerState.spoonerBgDir || (topCustomizerState.spoonerDir === 'pull' ? 'push' : 'pull');
     const txtDir = topCustomizerState.spoonerTxtDir || 'drift';
+
+    // Gentle overscan baseline (1.12) prevents frame-1 zoom snap and hides blurred borders
+    let bgZoom = 1.12;
+    if (bgDir === 'push') bgZoom = 1.12 + p * (maxBgZoom - 1.0);
+    else if (bgDir === 'pull') bgZoom = 1.12 + (1 - p) * (maxBgZoom - 1.0);
+    else bgZoom = 1.12 + Math.sin(p * Math.PI) * 0.025;
 
     let fgZoom = 1.0;
     if (fgDir === 'push') fgZoom = 1.0 + p * (maxFgZoom - 1.0);
     else if (fgDir === 'pull') fgZoom = maxFgZoom - p * (maxFgZoom - 1.0);
     else fgZoom = 1.0 + Math.sin(p * Math.PI) * 0.02;
 
-    let bgZoom = 1.0;
-    if (bgDir === 'push') bgZoom = 1.0 + p * (maxBgZoom - 1.0);
-    else if (bgDir === 'pull') bgZoom = maxBgZoom - p * (maxBgZoom - 1.0);
-    else bgZoom = 1.0 + Math.sin(p * Math.PI + 1) * 0.02;
-
     const panOffset = (p - 0.5) * 2 * maxPan;
 
-    // 3D Spatial Camera Tilt & Roll dynamics
     let tiltX = 0, tiltY = 0;
     if (topCustomizerState.enable3DCameraTilt) {
       const tiltMax = topCustomizerState.cameraTiltAngle || 4.0;
-      tiltY = Math.sin(localSceneT * 0.7) * (tiltMax * 0.85);
-      tiltX = Math.cos(localSceneT * 0.6) * (tiltMax * 0.45);
+      tiltY = Math.sin(localSceneT * 0.65) * (tiltMax * 0.8);
+      tiltX = Math.cos(localSceneT * 0.55) * (tiltMax * 0.42);
     }
 
-    // Manual canvas free-transform offsets (drag/scale to cover blurriness)
     const bgManualScale = topCustomizerState.bgScale || 1.0;
     const bgManualX = topCustomizerState.bgPosX || 0;
     const bgManualY = topCustomizerState.bgPosY || 0;
-
     const fgManualScale = topCustomizerState.fgScale || 1.0;
     const fgManualX = topCustomizerState.fgPosX || 0;
     const fgManualY = topCustomizerState.fgPosY || 0;
 
-    const fgImg = document.getElementById('customizer-live-fg');
-    const fgWrap = document.getElementById('customizer-live-fg-wrap');
     const pzD = (typeof window.tplGetContextualData === 'function') ? (window.tplGetContextualData(tplId) || {}) : {};
     const spd = Number(pzD.sceneMotionSpeed ?? 1.0);
     const str = Number(pzD.sceneMotionStrength ?? 1.0);
@@ -42847,30 +42940,64 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
     const baseBlur = Number(pzD.sceneBgBlur ?? topCustomizerState.spoonerBlur ?? 4);
     const s = Number(pzD.sceneShadow ?? 60), g = Number(pzD.sceneGlimmer ?? 0), b = Number(pzD.sceneBrightness ?? 100);
     const gCol = pzD.sceneGlimmerColor || '#000000';
-    let bgBlurLive = baseBlur, fgScaleExtra = 1.0;
-    if (mot === 'parallax-bg-blur-fg-push') { if (moveBg) bgBlurLive = baseBlur + p * 5 * str; if (moveFg) fgScaleExtra = 1.0 + p * 0.14 * str; }
-    else if (mot === 'parallax-rack-focus') { if (moveBg) bgBlurLive = Math.max(1, baseBlur * p * 1.4); }
-    else if (mot === 'parallax-dolly-zoom') { if (moveFg) fgScaleExtra = 1.0 + p * 0.14 * str; if (moveBg) bgZoom = 1.18 - p * 0.10 * str; }
+
+    let bgBlurLive = baseBlur;
+    let fgScaleExtra = 1.0;
+    let extraFgX = 0, extraFgY = 0, extraBgX = 0, extraBgY = 0;
+    const wave = Math.sin(u * Math.PI * 2 * spd);
+    const cosW = Math.cos(u * Math.PI * 2 * spd);
+    if (mot === 'parallax-bg-blur-fg-push') {
+      if (moveBg) bgBlurLive = baseBlur + p * 4.5 * str;
+      if (moveFg) fgScaleExtra = 1.0 + p * 0.12 * str;
+    } else if (mot === 'parallax-rack-focus') {
+      if (moveBg) bgBlurLive = Math.max(0.5, baseBlur * p * 1.35);
+    } else if (mot === 'parallax-dolly-zoom') {
+      if (moveFg) fgScaleExtra = 1.0 + p * 0.12 * str;
+      if (moveBg) bgZoom = 1.22 - p * 0.10 * str;
+    } else if (mot === 'parallax-counter-drift') {
+      if (moveFg) extraFgX = wave * 10 * str;
+      if (moveBg) extraBgX = -wave * 14 * str;
+    } else if (mot === 'parallax-fg-drift-bg-pan' || mot === 'pan-left' || mot === 'pan-right') {
+      const dir = mot === 'pan-left' ? -1 : 1;
+      if (moveFg) extraFgX = (p - 0.5) * 16 * dir * str;
+      if (moveBg) extraBgX = -(p - 0.5) * 22 * dir * str;
+    } else if (mot === 'float' || mot === 'sway' || mot === 'drift') {
+      if (moveFg) { extraFgY = wave * 5 * str; extraFgX = cosW * 4 * str; }
+      if (moveBg) { extraBgY = -wave * 7 * str; extraBgX = -cosW * 6 * str; }
+    }
+
     if (bg) {
-      const finalBgZoom = (moveBg ? bgZoom : 1.0) * bgManualScale;
-      const finalBgX = (moveBg ? -panOffset * 0.35 * str : 0) + bgManualX;
-      bg.style.transform = `perspective(1200px) rotateY(${(-tiltY * 0.4).toFixed(2)}deg) rotateX(${(tiltX * 0.4).toFixed(2)}deg) scale(${finalBgZoom.toFixed(4)}) translate(${finalBgX.toFixed(2)}px, ${bgManualY.toFixed(2)}px)`;
-      bg.style.filter = `blur(${Math.max(0, bgBlurLive).toFixed(1)}px) brightness(${(b * 0.78 / 100).toFixed(2)})`;
+      const finalBgZoom = (moveBg ? bgZoom : 1.12) * bgManualScale;
+      const finalBgX = (moveBg ? -panOffset * 0.45 * str : 0) + extraBgX + bgManualX;
+      const finalBgY = (moveBg ? -p * 4 * str : 0) + extraBgY + bgManualY;
+      bg.style.transform = `translate3d(${finalBgX.toFixed(2)}px, ${finalBgY.toFixed(2)}px, 0) perspective(1200px) rotateY(${(-tiltY * 0.35).toFixed(2)}deg) rotateX(${(tiltX * 0.35).toFixed(2)}deg) scale(${finalBgZoom.toFixed(4)})`;
+      // Bucket blur updates to 0.25px steps to avoid expensive per-frame Gaussian repaints
+      const blurBucket = (Math.round(Math.max(0, bgBlurLive) * 4) / 4).toFixed(2);
+      const nextBgFilter = `blur(${blurBucket}px) brightness(${(b * 0.78 / 100).toFixed(2)})`;
+      if (bg.dataset._lastFilter !== nextBgFilter) {
+        bg.dataset._lastFilter = nextBgFilter;
+        bg.style.filter = nextBgFilter;
+      }
     }
     if (fgWrap) {
-      const finalFgZoom = (moveFg ? fgZoom : 1.0) * fgManualScale * 1.18;
-      const finalFgX = (moveFg ? panOffset * str : 0) + fgManualX;
-      fgWrap.style.transform = `translateX(-50%) perspective(1200px) rotateY(${(tiltY * 0.9).toFixed(2)}deg) rotateX(${(-tiltX * 0.9).toFixed(2)}deg) scale(${finalFgZoom.toFixed(4)}) translate(${finalFgX.toFixed(2)}px, ${fgManualY.toFixed(2)}px)`;
+      const finalFgZoom = (moveFg ? fgZoom * fgScaleExtra : 1.0) * fgManualScale;
+      const finalFgX = (moveFg ? panOffset * str : 0) + extraFgX + fgManualX;
+      const finalFgY = (moveFg ? -Math.sin(p * Math.PI) * 3 * str : 0) + extraFgY + fgManualY;
+      fgWrap.style.transform = `translate3d(calc(-50% + ${finalFgX.toFixed(2)}px), ${finalFgY.toFixed(2)}px, 0) perspective(1200px) rotateY(${(tiltY * 0.75).toFixed(2)}deg) rotateX(${(-tiltX * 0.75).toFixed(2)}deg) scale(${finalFgZoom.toFixed(4)})`;
     }
     if (fgImg) {
-      fgImg.style.transform = `scale(${fgScaleExtra.toFixed(3)})`;
-      const glmPart = g > 0 ? ` drop-shadow(0 0 ${(g*0.28).toFixed(1)}px ${gCol})` : '';
-      fgImg.style.filter = `brightness(${(b/100).toFixed(2)}) drop-shadow(0 ${(s*0.24).toFixed(1)}px ${(s*0.48).toFixed(1)}px rgba(0,0,0,${(s/120).toFixed(2)}))${glmPart}`;
+      const glmPart = g > 0 ? ` drop-shadow(0 0 ${(g * 0.28).toFixed(1)}px ${gCol})` : '';
+      const nextFgFilter = `brightness(${(b / 100).toFixed(2)}) drop-shadow(0 ${(s * 0.24).toFixed(1)}px ${(s * 0.48).toFixed(1)}px rgba(0,0,0,${(s / 120).toFixed(2)}))${glmPart}`;
+      if (fgImg.dataset._lastFilter !== nextFgFilter) {
+        fgImg.dataset._lastFilter = nextFgFilter;
+        fgImg.style.filter = nextFgFilter;
+      }
     }
     const birds = document.getElementById('pz-birds-flock');
-    if (birds) birds.style.transform = `translate(${(p * 48 * spd).toFixed(1)}px, ${(-p * 14 * spd).toFixed(1)}px) scale(${(1 + p * 0.14).toFixed(3)})`;
+    if (birds) {
+      birds.style.transform = `translate3d(${(p * 44 * spd).toFixed(2)}px, ${(-p * 12 * spd).toFixed(2)}px, 0) scale(${(1 + p * 0.12).toFixed(4)})`;
+    }
 
-    // Render Atmospheric Dust Particles
     if (topCustomizerState.enableDustParticles && typeof renderCustomizerDustSimulation === 'function') {
       renderCustomizerDustSimulation(panOffset);
     }
@@ -42879,7 +43006,7 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
       let tZoom = 1.0;
       if (txtDir === 'push') tZoom = 1.0 + p * 0.08;
       else if (txtDir === 'pull') tZoom = 1.08 - p * 0.08;
-      txtBehind.style.transform = `scale(${tZoom.toFixed(4)}) translate(${(-panOffset * 0.15).toFixed(2)}px, 0px)`;
+      txtBehind.style.transform = `translate3d(${(-panOffset * 0.15).toFixed(2)}px, 0, 0) scale(${tZoom.toFixed(4)})`;
     }
   } else if (tplId === 'subject-25d-parallax') {
     const behind = document.getElementById('customizer-live-text-behind');
