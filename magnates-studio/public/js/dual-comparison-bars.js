@@ -1,8 +1,20 @@
 (() => {
   const ASSET_ROOT = '/assets/dual-comparison-bars/';
   const DURATION = 9.5;
-  const clamp = (n, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, n));
+  const MAX_COUNTER_LEN = 20;
+
+  const clamp = (n, lo = 0, hi = 1) => Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : lo;
+  const safeNum = (v, fb, lo, hi) => {
+    const n = Number(v);
+    return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : fb;
+  };
+  const cleanText = (v, max) => Array.from(String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, '')).slice(0, max).join('');
   const mix = (a, b, t) => a + (b - a) * t;
+  const mixRGB = (c0, c1, t) => [
+    Math.round(mix(c0[0], c1[0], t)),
+    Math.round(mix(c0[1], c1[1], t)),
+    Math.round(mix(c0[2], c1[2], t))
+  ];
   const span = (t, a, b) => clamp((t - a) / Math.max(0.0001, b - a));
   const smooth = t => { const x = clamp(t); return x * x * (3 - 2 * x); };
   const smoother = t => { const x = clamp(t); return x * x * x * (x * (x * 6 - 15) + 10); };
@@ -14,15 +26,22 @@
     return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
   };
 
+  const pw = (t, pts) => {
+    if (t <= pts[0][0]) return pts[0][1];
+    for (let i = 1; i < pts.length; i++) {
+      if (t <= pts[i][0]) return mix(pts[i - 1][1], pts[i][1], smooth(span(t, pts[i - 1][0], pts[i][0])));
+    }
+    return pts[pts.length - 1][1];
+  };
   const THEMES = {
     'Classic Crimson vs Emerald': {
-      bgDark: '#0b0505', rayA: '#110706', rayB: '#361914',
-      bar1Top: '#ff2319', bar1Bot: '#910704', bar1Glow: '255, 48, 32',
-      bar2Top: '#24ff40', bar2Bot: '#09781b', bar2Glow: '36, 255, 82',
-      flare: '42, 168, 255', beam: '18, 186, 255',
-      paperBase: '#e3c89c', paperEdge: '#b78e59', ink: '#261a10',
-      stamp: '#23180f', woodA: '#3a2315', woodB: '#1d1109',
-      gridCol: '#d99e76'
+      bgDark: '#080403', rayA: '#0b0504', rayB: '#441d16',
+      bar1Top: '#eb0708', bar1Bot: '#960507', bar1Glow: '234, 14, 18',
+      bar2Top: '#3eff4a', bar2Bot: '#29db42', bar2Glow: '54, 248, 86',
+      flare: '40, 162, 248', beam: '18, 178, 255',
+      paperBase: '#e2cfab', paperEdge: '#c2a87b', ink: '#31291e',
+      stamp: '#3b3222', woodA: '#3a2315', woodB: '#1d1109',
+      gridCol: '#d99e76', flareRGB: [40, 162, 248], beamRGB: [18, 178, 255]
     },
     'Midnight Before vs After': {
       bgDark: '#060a12', rayA: '#0a111d', rayB: '#16253b',
@@ -31,7 +50,7 @@
       flare: '125, 211, 252', beam: '56, 189, 248',
       paperBase: '#ece8df', paperEdge: '#c5bfb2', ink: '#1e242c',
       stamp: '#0c4a6e', woodA: '#1c2430', woodB: '#0f141c',
-      gridCol: '#7dd3fc'
+      gridCol: '#7dd3fc', flareRGB: [125, 211, 252], beamRGB: [56, 189, 248]
     },
     'Burn vs Revenue (Finance)': {
       bgDark: '#090909', rayA: '#101010', rayB: '#262118',
@@ -40,7 +59,7 @@
       flare: '254, 224, 112', beam: '250, 204, 21',
       paperBase: '#e8d7b9', paperEdge: '#b99c6e', ink: '#1c1917',
       stamp: '#7f1d1d', woodA: '#2b1e14', woodB: '#17100b',
-      gridCol: '#fcd34d'
+      gridCol: '#fcd34d', flareRGB: [254, 224, 112], beamRGB: [250, 204, 21]
     },
     'Rival Brands (Cobalt vs Gold)': {
       bgDark: '#080714', rayA: '#0d0b1f', rayB: '#201a3d',
@@ -49,7 +68,7 @@
       flare: '147, 197, 253', beam: '251, 191, 36',
       paperBase: '#ede2cc', paperEdge: '#bfa77e', ink: '#1e1b2e',
       stamp: '#92400e', woodA: '#261b20', woodB: '#150f12',
-      gridCol: '#a5b4fc'
+      gridCol: '#a5b4fc', flareRGB: [147, 197, 253], beamRGB: [251, 191, 36]
     }
   };
   const THEME_NAMES = Object.keys(THEMES);
@@ -78,7 +97,9 @@
     ['dcGridStyle', 'Backdrop grid style', GRID_STYLES],
     range('dcGridOpacity', 'Grid opacity', 0, 1.0, 0.34, 0.02),
     ['dcGridColor', 'Grid line color', '#d99e76'],
-    range('dcGhostOpacity', 'Ghost portrait opacity', 0, 0.85, 0.24, 0.02),
+    // Note: bundled barnum-ghost.webp has baked ~0.48 alpha, so 0.46 renders ~0.22 effective opacity
+    // (for full-alpha custom portraits, 0.28–0.32 gives the same subtle ghosted look).
+    range('dcGhostOpacity', 'Ghost portrait opacity', 0, 0.85, 0.46, 0.02),
     ['dcGhostOn', 'Show ghost portrait', ['On', 'Off']],
     ['dcPrefix', 'Currency / prefix', '$'],
     ['dcBar1Val', 'Bar 1 target value', '10000'],
@@ -89,7 +110,7 @@
     ['dcSignature', 'Handwritten signature', 'P.T Barnum'],
     ['dcStamp', 'Final stamp word', 'PAID'],
     range('dcRaySpeed', 'Sunburst spin speed', 0, 2.0, 1.0, 0.05),
-    range('dcFlare', 'Cyan optical flare intensity', 0, 1.8, 1.15, 0.05),
+    range('dcFlare', 'Cyan optical flare intensity', 0, 1.8, 1.0, 0.05),
     range('dcTilt', 'Contract resting tilt', -12, 12, 0.5, 0.5),
     photo('dcGhostImg', 'Replace ghost portrait'),
     photo('dcCustomBg', 'Replace wood table photo'),
@@ -131,21 +152,21 @@
     const c = document.createElement('canvas'); c.width = 440; c.height = 600;
     const g = c.getContext('2d');
     const rg = g.createRadialGradient(c.width * 0.5, c.height * 0.45, c.width * 0.10, c.width * 0.5, c.height * 0.5, c.height * 0.65);
-    rg.addColorStop(0, theme.paperBase); rg.addColorStop(0.72, theme.paperBase); rg.addColorStop(1, theme.paperEdge);
+    rg.addColorStop(0, theme.paperBase); rg.addColorStop(0.76, theme.paperBase); rg.addColorStop(1, theme.paperEdge);
     g.fillStyle = rg; g.fillRect(0, 0, c.width, c.height);
     let seed = 88421;
     const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
     for (let i = 0; i < 2400; i++) {
       const px = rnd() * c.width, py = rnd() * c.height;
-      const a = 0.02 + rnd() * 0.055;
-      g.fillStyle = rnd() > 0.42 ? `rgba(78,48,20,${a.toFixed(3)})` : `rgba(255,248,230,${a.toFixed(3)})`;
+      const a = 0.018 + rnd() * 0.048;
+      g.fillStyle = rnd() > 0.42 ? `rgba(78,56,28,${a.toFixed(3)})` : `rgba(255,250,238,${a.toFixed(3)})`;
       g.fillRect(px, py, 1 + rnd() * 2.5, 1 + rnd() * 2.5);
     }
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 18; i++) {
       const bx = rnd() * c.width, by = rnd() * c.height, br = 22 + rnd() * 58;
       const bg = g.createRadialGradient(bx, by, 0, bx, by, br);
-      bg.addColorStop(0, `rgba(110,70,32,${(0.05 + rnd() * 0.08).toFixed(3)})`);
-      bg.addColorStop(1, 'rgba(110,70,32,0)');
+      bg.addColorStop(0, `rgba(116,86,48,${(0.04 + rnd() * 0.06).toFixed(3)})`);
+      bg.addColorStop(1, 'rgba(116,86,48,0)');
       g.fillStyle = bg; g.beginPath(); g.arc(bx, by, br, 0, Math.PI * 2); g.fill();
     }
     texCache[k] = c; return c;
@@ -166,76 +187,138 @@
     texCache.grain = c; return c;
   }
 
-  // Hand-lettered rounded marker numeral paths matching original $6,886 / $9,219 / $10,000 / $28,000!
+  // Smooth cubic-Bezier upright hand-lettered marker glyphs (slanted uniformly via -0.19 shear!)
+  // Box: digits y=0.22..0.82 (0.60*capH), '$' y=0.02..0.99, ',' y=0.74..0.88.
   const GLYPHS = {
     '$': [
-      [[0.68,0.18],[0.45,0.12],[0.26,0.20],[0.22,0.34],[0.38,0.44],[0.62,0.52],[0.72,0.66],[0.58,0.82],[0.32,0.84],[0.18,0.74]],
-      [[0.50,0.02],[0.40,0.98]]
+      [[0.84,0.28], [0.76,0.14, 0.22,0.14, 0.18,0.33], [0.15,0.48, 0.88,0.48, 0.84,0.68], [0.80,0.84, 0.24,0.88, 0.12,0.72]],
+      [[0.52,0.02], [0.51,0.34, 0.49,0.66, 0.48,0.99]]
     ],
-    '0': [[[0.58,0.18],[0.36,0.22],[0.22,0.46],[0.22,0.72],[0.40,0.84],[0.64,0.76],[0.76,0.50],[0.72,0.26],[0.58,0.18]]],
-    '1': [[[0.30,0.30],[0.54,0.18],[0.42,0.84]], [[0.20,0.84],[0.68,0.82]]],
-    '2': [[[0.26,0.30],[0.46,0.18],[0.68,0.22],[0.72,0.36],[0.50,0.56],[0.20,0.82],[0.74,0.80]]],
-    '3': [[[0.28,0.24],[0.52,0.18],[0.70,0.26],[0.62,0.44],[0.40,0.48],[0.68,0.56],[0.72,0.72],[0.52,0.84],[0.24,0.78]]],
-    '4': [[[0.62,0.18],[0.20,0.62],[0.76,0.58]], [[0.62,0.18],[0.50,0.84]]],
-    '5': [[[0.72,0.20],[0.34,0.20],[0.28,0.46],[0.54,0.44],[0.72,0.58],[0.64,0.78],[0.38,0.84],[0.22,0.76]]],
-    '6': [[[0.68,0.20],[0.44,0.22],[0.26,0.46],[0.24,0.72],[0.44,0.84],[0.68,0.74],[0.70,0.56],[0.50,0.48],[0.26,0.56]]],
-    '7': [[[0.22,0.22],[0.76,0.20],[0.36,0.84]]],
-    '8': [[[0.52,0.46],[0.30,0.36],[0.34,0.20],[0.60,0.18],[0.72,0.30],[0.54,0.46],[0.26,0.60],[0.24,0.76],[0.48,0.84],[0.70,0.74],[0.68,0.56],[0.52,0.46]]],
-    '9': [[[0.70,0.38],[0.54,0.50],[0.30,0.46],[0.24,0.30],[0.42,0.18],[0.68,0.22],[0.70,0.44],[0.50,0.78],[0.34,0.84]]],
-    ',': [[[0.44,0.78],[0.34,0.96]]],
-    '.': [[[0.42,0.80],[0.44,0.82]]],
-    '%': [[[0.72,0.20],[0.28,0.82]], [[0.30,0.28],[0.24,0.36],[0.34,0.40],[0.38,0.30],[0.30,0.28]], [[0.66,0.66],[0.60,0.74],[0.70,0.78],[0.74,0.68],[0.66,0.66]]],
-    '+': [[[0.22,0.52],[0.74,0.52]], [[0.48,0.28],[0.48,0.76]]],
-    '-': [[[0.24,0.54],[0.72,0.54]]]
+    '0': [
+      [[0.52,0.22], [0.16,0.22, 0.10,0.52, 0.14,0.68], [0.18,0.82, 0.46,0.84, 0.62,0.80], [0.84,0.75, 0.90,0.46, 0.84,0.32], [0.79,0.23, 0.66,0.22, 0.52,0.22]]
+    ],
+    '1': [
+      [[0.22,0.36], [0.34,0.30, 0.46,0.24, 0.54,0.22], [0.52,0.42, 0.50,0.62, 0.48,0.82]],
+      [[0.16,0.82], [0.38,0.81, 0.62,0.81, 0.84,0.80]]
+    ],
+    '2': [
+      [[0.14,0.37], [0.18,0.18, 0.78,0.16, 0.84,0.35], [0.88,0.50, 0.40,0.66, 0.12,0.82], [0.36,0.80, 0.64,0.81, 0.88,0.80]]
+    ],
+    '3': [
+      [[0.16,0.30], [0.38,0.18, 0.82,0.18, 0.82,0.36], [0.82,0.46, 0.58,0.50, 0.40,0.50], [0.64,0.50, 0.88,0.56, 0.86,0.70], [0.84,0.84, 0.34,0.86, 0.12,0.75]]
+    ],
+    '4': [
+      [[0.66,0.22], [0.46,0.36, 0.24,0.50, 0.10,0.62], [0.36,0.61, 0.64,0.60, 0.92,0.60]],
+      [[0.68,0.22], [0.66,0.42, 0.65,0.62, 0.64,0.82]]
+    ],
+    '5': [
+      [[0.84,0.23], [0.62,0.22, 0.40,0.22, 0.20,0.23], [0.18,0.33, 0.18,0.42, 0.18,0.50], [0.42,0.42, 0.86,0.44, 0.86,0.64], [0.86,0.82, 0.38,0.86, 0.12,0.76]]
+    ],
+    '6': [
+      [[0.76,0.22], [0.44,0.22, 0.16,0.40, 0.14,0.64], [0.12,0.84, 0.48,0.85, 0.72,0.78], [0.88,0.72, 0.88,0.52, 0.64,0.48], [0.42,0.45, 0.22,0.52, 0.16,0.63]]
+    ],
+    '7': [
+      [[0.12,0.25], [0.38,0.21, 0.64,0.21, 0.88,0.22], [0.70,0.42, 0.50,0.64, 0.34,0.82]]
+    ],
+    '8': [
+      [[0.52,0.48], [0.16,0.42, 0.14,0.22, 0.50,0.22], [0.84,0.22, 0.86,0.42, 0.52,0.48], [0.14,0.56, 0.12,0.82, 0.50,0.82], [0.88,0.82, 0.88,0.56, 0.52,0.48]]
+    ],
+    '9': [
+      [[0.82,0.40], [0.68,0.54, 0.28,0.56, 0.16,0.42], [0.08,0.32, 0.22,0.20, 0.52,0.22], [0.82,0.23, 0.90,0.36, 0.74,0.58], [0.62,0.70, 0.46,0.78, 0.28,0.83]]
+    ],
+    ',': [[[0.56,0.72], [0.54,0.77, 0.49,0.81, 0.43,0.84]]],
+    '.': [[[0.48,0.79], [0.50,0.80, 0.51,0.81, 0.52,0.82]]],
+    '%': [
+      [[0.82,0.23], [0.60,0.43, 0.38,0.63, 0.18,0.82]],
+      [[0.26,0.24], [0.12,0.24, 0.12,0.42, 0.26,0.42], [0.40,0.42, 0.40,0.24, 0.26,0.24]],
+      [[0.74,0.62], [0.60,0.62, 0.60,0.80, 0.74,0.80], [0.88,0.80, 0.88,0.62, 0.74,0.62]]
+    ],
+    '+': [[[0.18,0.52], [0.40,0.52, 0.62,0.52, 0.82,0.52]], [[0.50,0.28], [0.50,0.44, 0.50,0.60, 0.50,0.76]]],
+    '-': [[[0.20,0.52], [0.40,0.52, 0.60,0.52, 0.80,0.52]]]
   };
+  const GLYPH_BOX_W = { '$':0.70, '1':0.72, '4':0.80, ',':0.34, '.':0.30, '%':0.86, '+':0.72, '-':0.72, ' ':0.36 };
+  const GLYPH_ADV   = { '$':0.90, '1':0.80, '4':0.88, ',':0.34, '.':0.30, '%':0.94, '+':0.80, '-':0.80, ' ':0.36 };
+  const hasOwnGlyph = ch => Object.prototype.hasOwnProperty.call(GLYPHS, ch);
 
-  function drawMarkerCounter(ctx, text, cx, cy, capH, glowRgb) {
-    const str = String(text || '');
-    const adv = ch => ch === ',' || ch === '.' ? capH * 0.34 : ch === '1' ? capH * 0.54 : ch === '$' ? capH * 0.72 : capH * 0.68;
-    const totalW = str.split('').reduce((s, ch) => s + adv(ch), 0);
-    const hasCustom = str.split('').every(ch => GLYPHS[ch] || ch === ' ');
+  function drawMarkerCounter(ctx, text, cx, cy, capH, flareRamp) {
+    if (!Number.isFinite(capH) || capH <= 0) return;
+    const str = cleanText(text, MAX_COUNTER_LEN);
+    const chars = Array.from(str);
+    if (!chars.length) return;
+    const r = clamp(flareRamp, 0, 1);
+
+    const getBox = ch => (Object.prototype.hasOwnProperty.call(GLYPH_BOX_W, ch) ? GLYPH_BOX_W[ch] : 0.76) * capH;
+    const getAdv = ch => (Object.prototype.hasOwnProperty.call(GLYPH_ADV, ch) ? GLYPH_ADV[ch] : 0.86) * capH;
+    const totalW = chars.reduce((s, ch) => s + getAdv(ch), 0);
+    const hasCustom = chars.every(ch => ch === ' ' || hasOwnGlyph(ch));
+
+    // Warm neutral matte white at 0.70s (0% cyan!) crossfading smoothly into electric pale-azure bloom by 1.02s
+    const glowArr = mixRGB([255, 246, 238], [136, 208, 255], r);
+    const glowCss = `${glowArr[0]}, ${glowArr[1]}, ${glowArr[2]}`;
+    const coreArr = mixRGB([241, 231, 219], [255, 255, 255], r);
+    const midArr  = mixRGB([244, 235, 225], [238, 250, 255], r);
+    const coreCol = `rgb(${coreArr[0]}, ${coreArr[1]}, ${coreArr[2]})`;
+    const midCol  = `rgba(${midArr[0]}, ${midArr[1]}, ${midArr[2]}, ${mix(0.45, 0.92, r).toFixed(3)})`;
 
     ctx.save();
+    ctx.translate(cx, cy);
+    ctx.transform(1, 0, -0.19, 1, 0, 0); // unified 10.76° italic slant
+
     if (!hasCustom) {
-      ctx.font = `italic 700 ${capH.toFixed(1)}px "Segoe Print", "Chalkboard SE", "Comic Sans MS", cursive`;
+      ctx.font = `italic 700 ${(capH * 0.72).toFixed(1)}px "Segoe Print", "Chalkboard SE", "Comic Sans MS", cursive`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.shadowColor = `rgba(${glowRgb}, 0.95)`; ctx.shadowBlur = capH * 0.42;
-      ctx.fillStyle = '#ffffff'; ctx.fillText(str, cx, cy);
-      ctx.shadowBlur = 4; ctx.fillText(str, cx, cy);
+      ctx.shadowColor = `rgba(${glowCss}, ${mix(0.32, 0.82, r).toFixed(3)})`;
+      ctx.shadowBlur = Math.min(80, capH * mix(0.18, 0.42, r));
+      ctx.fillStyle = coreCol; ctx.fillText(str, 0, 0, capH * 10);
+      ctx.shadowBlur = 0; ctx.fillText(str, 0, 0, capH * 10);
       ctx.restore();
       return;
     }
 
-    const lw = Math.max(2.6, capH * 0.112);
-    const renderPass = (strokeStyle, lineWidth, blur) => {
-      let px = cx - totalW * 0.5;
-      const py = cy - capH * 0.5;
+    const lw = Math.max(1.8, capH * 0.124);
+    const renderPass = (strokeStyle, lineWidth, blurColor, blurAmt, comp = 'source-over') => {
+      let px = -totalW * 0.5;
+      const py = -capH * 0.5;
+      ctx.globalCompositeOperation = comp;
       ctx.strokeStyle = strokeStyle;
       ctx.lineWidth = lineWidth;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
-      ctx.shadowColor = blur ? `rgba(${glowRgb}, 0.92)` : 'transparent';
-      ctx.shadowBlur = blur;
-      for (const ch of str) {
-        const wCh = adv(ch);
-        const paths = GLYPHS[ch];
-        if (paths) {
-          for (const poly of paths) {
+      ctx.shadowColor = blurAmt > 0 ? blurColor : 'transparent';
+      ctx.shadowBlur = Math.min(80, blurAmt);
+      for (const ch of chars) {
+        const advW = getAdv(ch);
+        const boxW = getBox(ch);
+        const ox = (advW - boxW) * 0.5;
+        if (hasOwnGlyph(ch)) {
+          for (const segs of GLYPHS[ch]) {
             ctx.beginPath();
-            poly.forEach(([ux, uy], i) => {
-              const x = px + ux * Math.max(wCh, capH * 0.62);
-              const y = py + uy * capH;
-              if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-            });
+            ctx.moveTo(px + ox + segs[0][0] * boxW, py + segs[0][1] * capH);
+            for (let i = 1; i < segs.length; i++) {
+              const s = segs[i];
+              ctx.bezierCurveTo(
+                px + ox + s[0] * boxW, py + s[1] * capH,
+                px + ox + s[2] * boxW, py + s[3] * capH,
+                px + ox + s[4] * boxW, py + s[5] * capH
+              );
+            }
             ctx.stroke();
           }
         }
-        px += wCh;
+        px += advW;
       }
     };
-    renderPass(`rgba(${glowRgb}, 0.65)`, lw * 2.1, capH * 0.36);
-    renderPass('#e8f7ff', lw * 1.18, capH * 0.14);
-    renderPass('#ffffff', lw * 0.78, 0);
+
+    const bloomComp = r > 0.05 ? 'screen' : 'source-over';
+    // Pass 1: wide optical scatter (screen blend prevents dark sunburst muddying blue bloom!)
+    renderPass(`rgba(${glowCss}, ${mix(0.24, 0.72, r).toFixed(3)})`, lw * 1.12, `rgba(${glowCss}, ${mix(0.26, 0.96, r).toFixed(3)})`, capH * mix(0.16, 0.56, r), bloomComp);
+    if (r > 0.3) {
+      renderPass(`rgba(${glowCss}, ${(0.42 * r).toFixed(3)})`, lw * 1.06, `rgba(${glowCss}, ${(0.88 * r).toFixed(3)})`, capH * 0.34, 'screen');
+    }
+    // Pass 2: tight ice-blue corona
+    renderPass(midCol, lw * 1.06, `rgba(${glowCss}, ${mix(0.22, 0.95, r).toFixed(3)})`, capH * mix(0.05, 0.24, r), bloomComp);
+    // Pass 3: solid crisp core
+    renderPass(coreCol, lw * 0.94, 'transparent', 0, 'source-over');
     ctx.restore();
   }
 
@@ -270,24 +353,22 @@
   // Reuses Regaarder Studio's shared window.drawEditableGridGeometry OR classic barrel-warped grid!
   function drawBackdropGrid(ctx, w, h, gridStyle, gridColor, gridOpacity) {
     if (gridStyle === 'Off' || gridOpacity <= 0.01) return;
+    const safeCol = typeof gridColor === 'string' && gridColor.trim() ? gridColor : '#d99e76';
     if (gridStyle !== 'Barrel Grid (Classic)' && typeof window.drawEditableGridGeometry === 'function') {
       ctx.save();
       window.drawEditableGridGeometry(ctx, w, h, {
-        gridStyle, gridColor, gridOpacity, gridDensity: 20, gridThickness: Math.max(0.8, h / 650), gridGlow: gridOpacity > 0.45
+        gridStyle, gridColor: safeCol, gridOpacity, gridDensity: 20, gridThickness: Math.max(0.8, h / 650), gridGlow: gridOpacity > 0.45
       });
       ctx.restore();
       return;
     }
-    // Authentic fisheye barrel-warped editorial grid matching user screenshots!
     ctx.save();
     ctx.globalAlpha = clamp(gridOpacity, 0, 1);
-    ctx.strokeStyle = gridColor || '#d99e76';
+    ctx.strokeStyle = safeCol;
     ctx.lineWidth = Math.max(0.85, h * 0.0018);
     const cols = 14, rows = 8;
     const warpPt = (u, v) => {
-      const dx = u - 0.5, dy = v - 0.5;
-      const r2 = dx * dx + dy * dy;
-      const k = 0.26;
+      const dx = u - 0.5, dy = v - 0.5, r2 = dx * dx + dy * dy, k = 0.26;
       return [(0.5 + dx * (1 + k * r2)) * w, (0.5 + dy * (1 + k * r2)) * h];
     };
     for (let i = 0; i <= cols; i++) {
@@ -311,29 +392,44 @@
     ctx.restore();
   }
 
-  // Crisp multi-line cyan optical streak flares matching BOTH green arrows in user's screenshots!
-  function drawMultiLineCyanFlare(ctx, cx, y, width, scaleH, rgb, alpha) {
-    if (alpha <= 0.01 || width <= 8) return;
+  // True 2D Gaussian-feathered elliptical anamorphic lens flare (zero hard rect edges!)
+  function drawAnamorphicCluster(ctx, cx, y, width, scaleH, rgb, alpha, variant = 'numeral') {
+    const a = clamp(alpha, 0, 1);
+    if (a <= 0.01 || width <= 8 || scaleH <= 1) return;
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
-    const drawBand = (dy, bw, bh, a, col) => {
-      const g = ctx.createLinearGradient(cx - bw * 0.5, y + dy, cx + bw * 0.5, y + dy);
-      g.addColorStop(0.00, `rgba(${col}, 0)`);
-      g.addColorStop(0.18, `rgba(${col}, ${(a * 0.55).toFixed(3)})`);
-      g.addColorStop(0.50, `rgba(${col}, ${Math.min(1, a).toFixed(3)})`);
-      g.addColorStop(0.82, `rgba(${col}, ${(a * 0.55).toFixed(3)})`);
-      g.addColorStop(1.00, `rgba(${col}, 0)`);
-      ctx.fillStyle = g;
-      ctx.fillRect(cx - bw * 0.5, y + dy - bh * 0.5, bw, bh);
+
+    const drawEllip = (dy, bw, bh, ea, col) => {
+      const eaC = clamp(ea, 0, 1);
+      if (eaC <= 0.005 || bw <= 2 || bh <= 0.6) return;
+      ctx.save();
+      ctx.translate(cx, y + dy);
+      ctx.scale(bw * 0.5, bh * 0.5);
+      const rg = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      rg.addColorStop(0.00, `rgba(${col}, ${eaC.toFixed(3)})`);
+      rg.addColorStop(0.30, `rgba(${col}, ${(eaC * 0.88).toFixed(3)})`);
+      rg.addColorStop(0.52, `rgba(${col}, ${(eaC * 0.58).toFixed(3)})`);
+      rg.addColorStop(0.72, `rgba(${col}, ${(eaC * 0.28).toFixed(3)})`);
+      rg.addColorStop(0.88, `rgba(${col}, ${(eaC * 0.08).toFixed(3)})`);
+      rg.addColorStop(1.00, `rgba(${col}, 0)`);
+      ctx.fillStyle = rg;
+      ctx.fillRect(-1, -1, 2, 2);
+      ctx.restore();
     };
-    // Soft wide atmospheric blue haze band
-    drawBand(0, width * 1.15, scaleH * 2.2, alpha * 0.28, rgb);
-    // Distinct crisp parallel optical streaks (exact multi-ribbon look from green arrows!)
-    drawBand(-scaleH * 0.62, width * 0.92, Math.max(1.5, scaleH * 0.14), alpha * 0.62, rgb);
-    drawBand(-scaleH * 0.28, width * 1.06, Math.max(1.8, scaleH * 0.19), alpha * 0.85, rgb);
-    drawBand(0, width * 1.02, Math.max(2.0, scaleH * 0.16), alpha * 0.92, '220, 246, 255');
-    drawBand(scaleH * 0.30, width * 1.04, Math.max(1.6, scaleH * 0.18), alpha * 0.80, rgb);
-    drawBand(scaleH * 0.68, width * 0.86, Math.max(1.4, scaleH * 0.13), alpha * 0.52, rgb);
+
+    if (variant === 'twin') {
+      drawEllip(0, width * 1.08, scaleH * 1.68, a * 0.30, rgb);
+      drawEllip(-scaleH * 0.34, width * 0.96, Math.max(2.2, scaleH * 0.48), a * 0.86, rgb);
+      drawEllip(+scaleH * 0.32, width * 0.92, Math.max(2.2, scaleH * 0.46), a * 0.80, rgb);
+      drawEllip(-scaleH * 0.34, width * 0.54, Math.max(1.6, scaleH * 0.20), a * 0.34, '176, 226, 255');
+    } else {
+      drawEllip(0, width * 1.10, scaleH * 1.74, a * 0.32, rgb);
+      drawEllip(-scaleH * 0.36, width * 0.86, Math.max(2.0, scaleH * 0.34), a * 0.66, rgb);
+      drawEllip(-scaleH * 0.13, width * 1.00, Math.max(2.2, scaleH * 0.38), a * 0.86, rgb);
+      drawEllip(0, width * 0.82, Math.max(2.0, scaleH * 0.24), a * 0.50, '176, 226, 255');
+      drawEllip(+scaleH * 0.17, width * 0.96, Math.max(2.0, scaleH * 0.36), a * 0.78, rgb);
+      drawEllip(+scaleH * 0.40, width * 0.80, Math.max(1.8, scaleH * 0.30), a * 0.56, rgb);
+    }
     ctx.restore();
   }
 
@@ -353,15 +449,17 @@
   }
 
   function parseNumber(val, fallback) {
-    const n = parseFloat(String(val ?? '').replace(/[^0-9.\-]/g, ''));
+    const n = parseFloat(String(val ?? '').slice(0, 32).replace(/[^0-9.\-]/g, ''));
     return Number.isFinite(n) ? n : fallback;
   }
 
   function formatCounter(val, prefix) {
-    return `${prefix || ''}${Math.round(val).toLocaleString('en-US')}`;
+    const p = cleanText(prefix, 6);
+    const v = Number.isFinite(val) ? Math.min(1e12, Math.max(-1e12, Math.round(val))) : 0;
+    return `${p}${v.toLocaleString('en-US')}`;
   }
 
-  function drawBarColumn(ctx, x, bottomY, barW, barH, topCol, botCol, glowRgb, tiltRad, flareRgb, flareAmt, counterText, labelText, alpha) {
+  function drawBarColumn(ctx, x, bottomY, barW, barH, topCol, botCol, glowRgb, tiltRad, counterText, labelText, flareRamp, alpha) {
     if (alpha <= 0.01) return;
     ctx.save(); ctx.globalAlpha = alpha;
     if (barH > 8) {
@@ -376,37 +474,36 @@
     ctx.save();
     ctx.translate(x, bottomY);
     ctx.transform(1, 0, Math.tan(tiltRad), 1, 0, 0);
-    ctx.shadowColor = `rgba(${glowRgb}, 0.65)`; ctx.shadowBlur = Math.max(8, barW * 0.26);
+    ctx.shadowColor = `rgba(${glowRgb}, 0.62)`; ctx.shadowBlur = Math.min(80, Math.max(8, barW * 0.24));
     const bodyG = ctx.createLinearGradient(0, -barH, 0, 0);
     bodyG.addColorStop(0.00, topCol); bodyG.addColorStop(0.65, topCol); bodyG.addColorStop(1.00, botCol);
     ctx.fillStyle = bodyG; ctx.fillRect(-barW * 0.5, -barH, barW, barH + 8);
     ctx.shadowBlur = 0;
     const ribG = ctx.createLinearGradient(-barW * 0.5, 0, barW * 0.5, 0);
     ribG.addColorStop(0.00, 'rgba(0,0,0,0.20)');
-    ribG.addColorStop(0.35, 'rgba(255,255,255,0.16)');
-    ribG.addColorStop(0.65, 'rgba(255,255,255,0.03)');
-    ribG.addColorStop(1.00, 'rgba(0,0,0,0.22)');
+    ribG.addColorStop(0.35, 'rgba(255,255,255,0.04)');
+    ribG.addColorStop(0.65, 'rgba(255,255,255,0.01)');
+    ribG.addColorStop(1.00, 'rgba(0,0,0,0.20)');
     ctx.fillStyle = ribG; ctx.fillRect(-barW * 0.5, -barH, barW, barH + 8);
     ctx.restore();
 
     const topX = x + Math.tan(tiltRad) * barH;
     const topY = bottomY - barH;
     if (counterText) {
-      const capH = Math.max(20, barW * 0.64);
-      const cy = topY - capH * 0.96;
-      drawMarkerCounter(ctx, counterText, topX, cy, capH, flareRgb);
+      const capH = Math.max(18, barW * 0.56);
+      const cy = topY - capH * 1.24;
+      drawMarkerCounter(ctx, counterText, topX, cy, capH, flareRamp);
     }
     if (labelText) {
       const ls = Math.max(11, barW * 0.22);
       ctx.save(); ctx.font = `700 ${ls.toFixed(1)}px Inter, system-ui, sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
       ctx.fillStyle = 'rgba(255,255,255,0.88)'; ctx.shadowColor = 'rgba(0,0,0,0.75)'; ctx.shadowBlur = 6;
-      ctx.fillText(String(labelText).toUpperCase(), x, bottomY - ls * 0.65); ctx.restore();
+      ctx.fillText(cleanText(labelText, 32).toUpperCase(), x, bottomY - ls * 0.65, barW * 2.2); ctx.restore();
     }
     ctx.restore();
   }
 
-  // Authentic procedural aged parchment CONTRACT matching media_1798468709788 + moving 3D drop/curl shadows!
   function drawContractCard(ctx, w, h, sec, cfg, themeKey, theme, customDoc, capture) {
     const slideIn = easeOutCubic(span(sec, 5.58, 6.45));
     const exitP = easeInCubic(span(sec, 8.78, 9.48));
@@ -418,18 +515,20 @@
     const cardW = w * 0.375;
     const cx = w * mix(1.38, 0.482, slideIn) + w * mix(0, 0.52, exitP);
     const cy = h * mix(0.50, 0.50, slideIn) + h * mix(0, 0.62, exitP);
-    const baseTilt = Number(cfg.tilt ?? 0.5) * Math.PI / 180;
+    const baseTilt = safeNum(cfg.tilt, 0.5, -12, 12) * Math.PI / 180;
     const rot = mix(0.32, baseTilt, slideIn) + mix(0, 0.22, exitP);
+    const safeTitle = cleanText(cfg.docTitle || 'CONTRACT', 28);
+    const safeSig = cleanText(cfg.signature || 'P.T Barnum', 32);
+    const safeStamp = cleanText(cfg.stamp || 'PAID', 16);
 
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(rot);
 
-    // Dynamic moving 3D drop shadow reacting to slide velocity & lift!
     const lift = 1 - Math.abs(slideIn - 1) * 0.6 + exitP * 0.8;
     ctx.save();
     ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
-    ctx.shadowBlur = Math.max(20, h * 0.068 * lift);
+    ctx.shadowBlur = Math.min(80, Math.max(20, h * 0.068 * lift));
     ctx.shadowOffsetX = mix(w * 0.032, w * 0.008, slideIn) + exitP * w * 0.04;
     ctx.shadowOffsetY = mix(h * 0.042, h * 0.016, slideIn) + exitP * h * 0.05;
     ctx.fillStyle = theme.paperBase;
@@ -456,26 +555,23 @@
     } else {
       ctx.drawImage(getPaperTexture(themeKey, theme), x0, y0, cardW, cardH);
 
-      // Handwritten angled "CONTRACT" title matching media_1798468709788
       ctx.save();
-      ctx.translate(x0 + cardW * 0.16, y0 + cardH * 0.13);
+      ctx.translate(x0 + cardW * 0.16, y0 + cardH * 0.12);
       ctx.rotate(-0.035);
       ctx.fillStyle = theme.ink;
       ctx.font = `italic 800 ${(cardW * 0.125).toFixed(1)}px "Segoe Print", "Georgia", serif`;
       ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.shadowColor = 'rgba(200, 60, 20, 0.35)'; ctx.shadowBlur = 3;
-      ctx.fillText(String(cfg.docTitle || 'CONTRACT'), 0, 0);
+      ctx.shadowColor = 'rgba(180, 72, 42, 0.16)'; ctx.shadowBlur = 3;
+      ctx.fillText(safeTitle, 0, 0, cardW * 0.78);
       ctx.restore();
 
-      // 5 authentic sharp jagged handwritten ink squiggle lines (deterministic organic peaks!)
       let sSeed = 70978;
       const sr = () => { sSeed = (sSeed * 1664525 + 1013904223) >>> 0; return sSeed / 4294967296; };
       ctx.strokeStyle = theme.ink;
       ctx.lineWidth = Math.max(1.5, cardW * 0.0068);
       ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       ctx.globalAlpha = 0.88;
-      const lengths = [0.84, 0.82, 0.84, 0.82, 0.48];
-      lengths.forEach((len, r) => {
+      [0.84, 0.82, 0.84, 0.82, 0.48].forEach((len, r) => {
         const ry = y0 + cardH * (0.28 + r * 0.068);
         const startX = x0 + cardW * 0.085;
         const endX = startX + cardW * len;
@@ -483,13 +579,11 @@
         ctx.beginPath(); ctx.moveTo(startX, ry);
         for (let i = 1; i <= steps; i++) {
           const sx = mix(startX, endX, i / steps);
-          const peak = (sr() - 0.5) * cardW * (sr() > 0.7 ? 0.036 : 0.018);
-          ctx.lineTo(sx, ry + peak);
+          ctx.lineTo(sx, ry + (sr() - 0.5) * cardW * (sr() > 0.7 ? 0.036 : 0.018));
         }
         ctx.stroke();
       });
 
-      // Signature + crisp ink underline ("P.T Barnum")
       const sigY = y0 + cardH * 0.695;
       if (sigDraw > 0.02) {
         ctx.save();
@@ -499,8 +593,7 @@
         ctx.fillStyle = theme.ink;
         ctx.font = `italic 700 ${(cardW * 0.105).toFixed(1)}px "Segoe Script", "Brush Script MT", "Georgia", cursive`;
         ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
-        ctx.fillText(String(cfg.signature || 'P.T Barnum'), x0 + cardW * 0.27, sigY - cardH * 0.012);
-        // Clean hand-drawn signature underline
+        ctx.fillText(safeSig, x0 + cardW * 0.27, sigY - cardH * 0.012, cardW * 0.64);
         ctx.lineWidth = Math.max(1.8, cardW * 0.0085);
         ctx.beginPath();
         ctx.moveTo(x0 + cardW * 0.26, sigY + cardH * 0.006);
@@ -509,10 +602,10 @@
         ctx.restore();
       }
 
-      // Faint double-ring circular red wax/postmark seal bottom-right (matching screenshot!)
+      // Softer terracotta double-ring seal matching REF
       ctx.save();
-      ctx.globalAlpha = 0.34;
-      ctx.strokeStyle = '#c93c28';
+      ctx.globalAlpha = 0.22;
+      ctx.strokeStyle = '#b55d47';
       ctx.lineWidth = Math.max(1.4, cardW * 0.008);
       const sealX = x0 + cardW * 0.84, sealY = y0 + cardH * 0.95;
       ctx.beginPath(); ctx.arc(sealX, sealY, cardW * 0.16, Math.PI * 0.85, Math.PI * 2.0); ctx.stroke();
@@ -522,8 +615,7 @@
       }
       ctx.restore();
 
-      // Bold final STAMP ("PAID")
-      if (stampP > 0.01 && cfg.stamp) {
+      if (stampP > 0.01 && safeStamp) {
         const sp = easeOutBack(stampP);
         ctx.save();
         ctx.translate(-cardW * 0.02, y0 + cardH * 0.855);
@@ -533,18 +625,17 @@
         ctx.fillStyle = theme.stamp;
         ctx.font = `900 ${(cardW * 0.15).toFixed(1)}px "Georgia", serif`;
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(String(cfg.stamp), 0, 0);
+        ctx.fillText(safeStamp, 0, 0, cardW * 0.80);
         ctx.restore();
       }
 
-      // Warm subtle red/orange chromatic edge rim along right/bottom paper borders
+      // Softer terracotta edge rim matching REF
       const rg = ctx.createLinearGradient(x0 + cardW * 0.96, 0, x0 + cardW, 0);
-      rg.addColorStop(0, 'rgba(210, 52, 20, 0)'); rg.addColorStop(1, 'rgba(210, 52, 20, 0.35)');
+      rg.addColorStop(0, 'rgba(168, 92, 52, 0)'); rg.addColorStop(1, 'rgba(168, 92, 52, 0.14)');
       ctx.fillStyle = rg; ctx.fillRect(x0 + cardW * 0.96, y0, cardW * 0.04, cardH);
     }
     ctx.restore();
 
-    // Diagonal curled corner flap with realistic underside shadow!
     if (foldSize > 1) {
       ctx.save();
       const sg = ctx.createLinearGradient(x0 + foldSize * 0.42, y0 + foldSize * 0.42, x0 + foldSize * 1.15, y0 + foldSize * 1.05);
@@ -570,31 +661,31 @@
     ctx.restore();
 
     if (capture) {
-      capture({ id: 'contract-card', label: String(cfg.docTitle || 'Contract Card'), x: cx, y: cy, width: cardW, height: cardH, visible: true });
+      capture({ id: 'contract-card', label: safeTitle, x: cx, y: cy, width: cardW, height: cardH, visible: true });
     }
   }
 
   function draw(ctx, w, h, rawCfg, time, loadImage) {
     const c = rawCfg || {};
-    const themeKey = THEMES[c.dcTheme] ? c.dcTheme : THEME_NAMES[0];
+    const themeKey = Object.prototype.hasOwnProperty.call(THEMES, c.dcTheme) ? c.dcTheme : THEME_NAMES[0];
     const theme = THEMES[themeKey];
     const mode = MOTION_MODES.includes(c.dcMotion) ? c.dcMotion : MOTION_MODES[0];
 
-    let sec = clamp(time, 0, 1) * DURATION;
-    if (mode === 'Bars Only (Extended Hold)') sec = clamp(time, 0, 1) * 4.95;
-    else if (mode === 'Contract Only Reveal') sec = mix(5.55, 9.35, clamp(time, 0, 1));
+    let sec = clamp(Number(time), 0, 1) * DURATION;
+    if (mode === 'Bars Only (Extended Hold)') sec = clamp(Number(time), 0, 1) * 4.95;
+    else if (mode === 'Contract Only Reveal') sec = mix(5.55, 9.35, clamp(Number(time), 0, 1));
 
-    const prefix = c.dcPrefix ?? '$';
-    const b1Target = Math.max(1, parseNumber(c.dcBar1Val, 10000));
-    const b2Target = Math.max(1, parseNumber(c.dcBar2Val, 28000));
-    const b1Label = c.dcBar1Label || '';
-    const b2Label = c.dcBar2Label || '';
-    const raySpeed = clamp(Number(c.dcRaySpeed ?? 1.0), 0, 2.0);
-    const flareAmt = clamp(Number(c.dcFlare ?? 1.15), 0, 1.8);
+    const prefix = cleanText(c.dcPrefix ?? '$', 6);
+    const b1Target = clamp(parseNumber(c.dcBar1Val, 10000), 1, 1e12);
+    const b2Target = clamp(parseNumber(c.dcBar2Val, 28000), 1, 1e12);
+    const b1Label = cleanText(c.dcBar1Label || '', 32);
+    const b2Label = cleanText(c.dcBar2Label || '', 32);
+    const raySpeed = safeNum(c.dcRaySpeed, 1.0, 0, 2.0);
+    const flareAmt = safeNum(c.dcFlare, 1.0, 0, 1.8);
     const gridStyle = c.dcGridStyle || GRID_STYLES[0];
-    const gridOpacity = clamp(Number(c.dcGridOpacity ?? 0.34), 0, 1);
+    const gridOpacity = safeNum(c.dcGridOpacity, 0.34, 0, 1.0);
     const gridColor = c.dcGridColor || theme.gridCol;
-    const ghostOp = c.dcGhostOn === 'Off' ? 0 : clamp(Number(c.dcGhostOpacity ?? 0.24), 0, 0.85);
+    const ghostOp = c.dcGhostOn === 'Off' ? 0 : safeNum(c.dcGhostOpacity, 0.46, 0, 0.85);
     const capture = typeof c.captureImpactLayer === 'function' ? c.captureImpactLayer : null;
     const layers = c.impactLayers || {};
 
@@ -602,37 +693,45 @@
     const woodImg = loadImage(c.dcCustomBg || ASSET_ROOT + 'wood-table.webp');
     const customDoc = c.dcCustomDoc ? loadImage(c.dcCustomDoc) : null;
 
-    // 1. Curved spiral pinwheel sunburst
+    // 1. Curved spiral pinwheel sunburst (richer mahogany contrast!)
     drawSpiralSunburst(ctx, w, h, sec, theme, raySpeed);
 
-    // 2. Real low-opacity Barnum Ghost Portrait drifting subtly behind the bars (swappable!)
+    // 2. Zoomed-in Ghost Barnum Portrait (gScale 1.48 -> 1.66, ax=0.48, ay=0.30, effective alpha ~0.22!)
     if (sec < 5.75 && ready(ghostImg) && ghostOp > 0.01) {
-      const gScale = mix(1.02, 1.12, sec / 5.75);
+      const gScale = mix(1.48, 1.66, sec / 5.75);
       const fit = Math.max(w / ghostImg.naturalWidth, h / ghostImg.naturalHeight) * gScale;
       const gw = ghostImg.naturalWidth * fit, gh = ghostImg.naturalHeight * fit;
       ctx.save();
-      ctx.globalAlpha = ghostOp * mix(0.25, 1.0, smoother(span(sec, 0.5, 2.2))) * (1 - smoother(span(sec, 4.9, 5.75)));
+      ctx.globalAlpha = ghostOp * mix(0.32, 1.0, smoother(span(sec, 0.45, 2.0))) * (1 - smoother(span(sec, 4.9, 5.75)));
       ctx.globalCompositeOperation = 'screen';
-      ctx.filter = 'contrast(1.18) brightness(0.72) sepia(0.28)';
-      ctx.drawImage(ghostImg, (w - gw) * 0.5, (h - gh) * 0.44, gw, gh);
+      ctx.filter = 'contrast(1.42) brightness(0.78) sepia(0.24)';
+      ctx.drawImage(ghostImg, (w - gw) * 0.48, (h - gh) * 0.30, gw, gh);
       ctx.filter = 'none';
       ctx.restore();
     }
 
-    // 3. Selectable Regaarder Studio Backdrop Grid (reuses shared window.drawEditableGridGeometry!)
+    // 3. Selectable Regaarder Studio Backdrop Grid
     drawBackdropGrid(ctx, w, h, gridStyle, gridColor, gridOpacity);
 
-    // Soft dark atmospheric vignette framing sunburst & grid
+    // Subtle vignette keeping mahogany rays rich while curbing warm edge bleed
     const vg = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.16, w * 0.5, h * 0.5, Math.hypot(w, h) * 0.62);
-    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.62)');
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.46)');
     ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
 
-    // 4. ACT 1 (0.0s -> 5.75s): Dual Comparison Bars + Multi-Line Cyan Optical Flares + Dual-Beam Horizon!
+    // 4. ACT 1 (0.0s -> 5.75s): Dual Comparison Bars + Piecewise Timed 2D Gaussian Flares + Dual-Beam Horizon!
     if (sec < 5.75) {
       const b1Rise = easeOutCubic(span(sec, 0.25, 1.48));
       const splitP = smoother(span(sec, 1.62, 2.38));
       const b2Rise = easeOutCubic(span(sec, 1.80, 3.25));
       const whipOut = easeInCubic(span(sec, 3.92, 5.05));
+      const beamIn = easeOutCubic(span(sec, 3.48, 3.88));
+      const beamAtten = mix(1.0, 0.84, beamIn);
+
+      // Non-compounding piecewise flare envelopes (0.00% cyan @ 0.70s, never collapses @ 3.25s!)
+      const b1NumEnv = pw(sec, [[0.73, 0], [0.95, 0.85], [1.20, 0.76], [1.50, 1.00], [2.10, 0.98], [2.50, 0.82], [3.25, 0.70], [3.88, 0.70], [4.42, 0]]);
+      const b1MidEnv = pw(sec, [[0.75, 0], [0.95, 0.82], [1.20, 0.84], [1.50, 1.00], [2.10, 0.68], [2.50, 0.65], [3.15, 0]]);
+      const b2NumEnv = pw(sec, [[1.84, 0], [2.08, 1.00], [2.50, 0.80], [3.25, 0.64], [3.88, 0.64], [4.40, 0]]);
+      const textGlowRamp = smooth(span(sec, 0.74, 1.02));
 
       const maxVal = Math.max(b1Target, b2Target);
       const maxH = h * 0.78;
@@ -646,47 +745,63 @@
       const bottomY = h * 1.02;
       const shiftLeft = -w * 0.94 * whipOut;
       const b1L = layers['bar-1'] || {}, b2L = layers['bar-2'] || {};
-      const b1X = w * mix(0.46, 0.355, splitP) + shiftLeft + Number(b1L.x || 0) * w;
-      const b2X = w * mix(0.70, 0.685, splitP) + shiftLeft + Number(b2L.x || 0) * w;
+      const b1Scale = safeNum(b1L.scale, 1, 0.1, 3.0);
+      const b2Scale = safeNum(b2L.scale, 1, 0.1, 3.0);
+      const b1X = w * mix(0.46, 0.355, splitP) + shiftLeft + safeNum(b1L.x, 0, -1, 1) * w;
+      const b2X = w * mix(0.70, 0.685, splitP) + shiftLeft + safeNum(b2L.x, 0, -1, 1) * w;
 
       if (!b1L.hidden && b1Rise > 0.01) {
-        const capH1 = Math.max(20, barW * 0.64);
+        const capH1 = Math.max(18, barW * 0.56);
         const topY1 = bottomY - bar1H;
         drawBarColumn(
-          ctx, b1X, bottomY, barW * Number(b1L.scale ?? 1), bar1H * Number(b1L.scale ?? 1),
-          theme.bar1Top, theme.bar1Bot, theme.bar1Glow, mix(0, 0.045, splitP), theme.flare, flareAmt,
-          formatCounter(b1Target * b1Rise, prefix), b1Label, 1
+          ctx, b1X, bottomY, barW * b1Scale, bar1H * b1Scale,
+          theme.bar1Top, theme.bar1Bot, theme.bar1Glow, mix(0, 0.045, splitP),
+          formatCounter(b1Target * b1Rise, prefix), b1Label, textGlowRamp, 1
         );
         if (flareAmt > 0.05) {
-          // Arrow 1: multi-line cyan optical streak across the numeral!
-          drawMultiLineCyanFlare(ctx, b1X, topY1 - capH1 * 0.96, w * 0.92, capH1 * 0.56, theme.flare, 0.76 * flareAmt);
-          // Arrow 2: crisp horizontal multi-line cyan streak across mid-red bar!
-          drawMultiLineCyanFlare(ctx, b1X + w * 0.08, bottomY - bar1H * 0.35, w * 0.95, h * 0.068, theme.flare, 0.72 * flareAmt);
+          if (b1NumEnv > 0.01) {
+            const wNum = w * mix(0.76, 0.68, splitP) * mix(1.0, 0.94, beamIn);
+            const hNum = h * mix(0.074, 0.060, splitP) * mix(1.0, 0.87, beamIn);
+            drawAnamorphicCluster(ctx, b1X, topY1 - capH1 * 1.24, wNum, hNum, theme.flare, mix(0.84, 0.76, splitP) * b1NumEnv * beamAtten * flareAmt, 'numeral');
+          }
+          if (b1MidEnv > 0.01) {
+            const yMid = bottomY - bar1H * mix(0.44, 0.38, splitP);
+            drawAnamorphicCluster(ctx, b1X + w * mix(0.04, 0.02, splitP), yMid, w * 0.66, h * mix(0.068, 0.056, splitP), theme.flare, mix(0.80, 0.62, splitP) * b1MidEnv * beamAtten * flareAmt, 'twin');
+          }
         }
         if (capture && whipOut < 0.2) capture({ id: 'bar-1', label: 'Comparison Bar 1', x: b1X, y: bottomY - bar1H * 0.5, width: barW * 1.3, height: bar1H, visible: true });
       }
 
       if (!b2L.hidden && b2Rise > 0.01) {
-        const capH2 = Math.max(20, barW * 0.64);
+        const capH2 = Math.max(18, barW * 0.56);
         const topY2 = bottomY - bar2H;
         drawBarColumn(
-          ctx, b2X, bottomY, barW * Number(b2L.scale ?? 1), bar2H * Number(b2L.scale ?? 1),
-          theme.bar2Top, theme.bar2Bot, theme.bar2Glow, mix(0, 0.040, splitP), theme.flare, flareAmt,
-          formatCounter(b2Target * b2Rise, prefix), b2Label, smooth(span(sec, 1.78, 2.02))
+          ctx, b2X, bottomY, barW * b2Scale, bar2H * b2Scale,
+          theme.bar2Top, theme.bar2Bot, theme.bar2Glow, mix(0, 0.040, splitP),
+          formatCounter(b2Target * b2Rise, prefix), b2Label, 1.0, smooth(span(sec, 1.78, 2.02))
         );
-        if (flareAmt > 0.05) {
-          drawMultiLineCyanFlare(ctx, b2X, topY2 - capH2 * 0.96, w * 0.96, capH2 * 0.54, theme.flare, 0.78 * flareAmt);
-          drawMultiLineCyanFlare(ctx, b2X - w * 0.06, bottomY - bar2H * 0.24, w * 0.88, h * 0.055, theme.flare, 0.52 * flareAmt);
+        if (flareAmt > 0.05 && b2NumEnv > 0.01) {
+          const sp2 = smooth(span(sec, 2.10, 3.25));
+          const wNum2 = w * mix(0.80, 0.62, sp2) * mix(1.0, 0.93, beamIn);
+          const hNum2 = h * mix(0.082, 0.056, sp2) * mix(1.0, 0.89, beamIn);
+          drawAnamorphicCluster(ctx, b2X, topY2 - capH2 * 1.24, wNum2, hNum2, theme.flare, mix(0.92, 0.72, sp2) * b2NumEnv * beamAtten * flareAmt, 'numeral');
         }
         if (capture && whipOut < 0.2) capture({ id: 'bar-2', label: 'Comparison Bar 2', x: b2X, y: bottomY - bar2H * 0.5, width: barW * 1.3, height: bar2H, visible: true });
       }
 
-      // Dramatic dual-beam horizon slash: thick blazing white laser + electric cyan companion beam!
-      const beamIn = easeOutCubic(span(sec, 3.35, 3.88));
-      const beamFade = 1 - smooth(span(sec, 5.45, 5.75));
+      const lowAmb = smooth(span(sec, 2.75, 3.25)) * (1 - smooth(span(sec, 3.80, 4.30)));
+      if (flareAmt > 0.05 && lowAmb > 0.01) {
+        drawAnamorphicCluster(ctx, w * 0.48, h * 0.755, w * 0.56, h * 0.050, theme.flare, 0.54 * lowAmb * beamAtten * flareAmt, 'twin');
+      }
+
+      // Feathered Gaussian dual-beam horizon slash (exact sub-pixel beamY, cyOff, rot!)
+      const beamFade = 1 - smooth(span(sec, 5.30, 5.72));
       if (beamIn > 0.01 && beamFade > 0.01 && flareAmt > 0.05) {
-        const beamY = h * 0.50;
-        const beamRot = mix(0, -0.075, smooth(span(sec, 4.65, 5.45)));
+        const slashP = smooth(span(sec, 4.05, 5.15));
+        const beamY = h * mix(0.455, 0.528, slashP);
+        const beamRot = mix(0, -0.051, smooth(span(sec, 4.55, 5.45)));
+        const cyOff = h * mix(0.088, -0.060, slashP);
+
         ctx.save();
         ctx.translate(w * 0.5, beamY);
         ctx.rotate(beamRot);
@@ -694,31 +809,47 @@
         ctx.globalAlpha = beamFade * Math.min(1.2, flareAmt);
         const bw = w * 1.48 * beamIn;
 
-        // Electric cyan companion stripe (offset slightly below at 4.0s, rising above @ 5.25s matching screenshot!)
-        const cyOff = h * mix(0.085, -0.055, smooth(span(sec, 4.25, 5.20)));
-        const cg = ctx.createLinearGradient(0, cyOff - h * 0.04, 0, cyOff + h * 0.04);
+        const cH = h * mix(0.042, 0.052, slashP);
+        const cg = ctx.createLinearGradient(0, cyOff - cH * 0.5, 0, cyOff + cH * 0.5);
         cg.addColorStop(0.00, `rgba(${theme.beam}, 0)`);
-        cg.addColorStop(0.35, `rgba(${theme.beam}, 0.72)`);
-        cg.addColorStop(0.50, 'rgba(180, 240, 255, 0.96)');
-        cg.addColorStop(0.65, `rgba(${theme.beam}, 0.72)`);
+        cg.addColorStop(0.20, `rgba(${theme.beam}, 0.40)`);
+        cg.addColorStop(0.38, `rgba(${theme.beam}, 0.86)`);
+        cg.addColorStop(0.50, 'rgba(48, 184, 255, 0.98)');
+        cg.addColorStop(0.62, `rgba(${theme.beam}, 0.86)`);
+        cg.addColorStop(0.80, `rgba(${theme.beam}, 0.40)`);
         cg.addColorStop(1.00, `rgba(${theme.beam}, 0)`);
-        ctx.fillStyle = cg; ctx.fillRect(-bw * 0.5, cyOff - h * 0.04, bw, h * 0.08);
+        ctx.fillStyle = cg; ctx.fillRect(-bw * 0.5, cyOff - cH * 0.5, bw, cH);
 
-        // Main blazing white horizon beam
-        const bh = h * mix(0.042, 0.068, smooth(span(sec, 3.85, 5.15)));
-        const bg = ctx.createLinearGradient(0, -bh * 0.5, 0, bh * 0.5);
-        bg.addColorStop(0.00, `rgba(${theme.flare}, 0)`);
-        bg.addColorStop(0.28, `rgba(${theme.flare}, 0.55)`);
-        bg.addColorStop(0.50, 'rgba(255, 255, 255, 1)');
-        bg.addColorStop(0.72, `rgba(${theme.flare}, 0.55)`);
-        bg.addColorStop(1.00, `rgba(${theme.flare}, 0)`);
-        ctx.fillStyle = bg; ctx.fillRect(-bw * 0.5, -bh * 0.5, bw, bh);
-        ctx.fillStyle = '#ffffff'; ctx.fillRect(-bw * 0.5, -Math.max(3, bh * 0.16), bw, Math.max(6, bh * 0.32));
+        const fiH = cH * 0.30;
+        const fg2 = ctx.createLinearGradient(0, cyOff - fiH * 0.5, 0, cyOff + fiH * 0.5);
+        fg2.addColorStop(0.00, 'rgba(150, 232, 255, 0)');
+        fg2.addColorStop(0.50, 'rgba(150, 232, 255, 0.52)');
+        fg2.addColorStop(1.00, 'rgba(150, 232, 255, 0)');
+        ctx.fillStyle = fg2; ctx.fillRect(-bw * 0.5, cyOff - fiH * 0.5, bw, fiH);
+
+        const wHaloH = h * mix(0.050, 0.060, slashP);
+        const hg = ctx.createLinearGradient(0, -wHaloH * 0.5, 0, wHaloH * 0.5);
+        hg.addColorStop(0.00, `rgba(${theme.flare}, 0)`);
+        hg.addColorStop(0.26, `rgba(${theme.flare}, 0.28)`);
+        hg.addColorStop(0.50, `rgba(${theme.flare}, 0.64)`);
+        hg.addColorStop(0.74, `rgba(${theme.flare}, 0.28)`);
+        hg.addColorStop(1.00, `rgba(${theme.flare}, 0)`);
+        ctx.fillStyle = hg; ctx.fillRect(-bw * 0.5, -wHaloH * 0.5, bw, wHaloH);
+
+        const wCoreH = h * mix(0.028, 0.036, slashP);
+        const wg = ctx.createLinearGradient(0, -wCoreH * 0.5, 0, wCoreH * 0.5);
+        wg.addColorStop(0.00, 'rgba(255, 255, 255, 0)');
+        wg.addColorStop(0.24, 'rgba(255, 255, 255, 0.80)');
+        wg.addColorStop(0.34, 'rgba(255, 255, 255, 1.00)');
+        wg.addColorStop(0.66, 'rgba(255, 255, 255, 1.00)');
+        wg.addColorStop(0.76, 'rgba(255, 255, 255, 0.80)');
+        wg.addColorStop(1.00, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = wg; ctx.fillRect(-bw * 0.5, -wCoreH * 0.5, bw, wCoreH);
         ctx.restore();
       }
     }
 
-    // 5. ACT 2 (5.45s -> 9.50s): Real barrel-warped dark walnut wood table + procedural CONTRACT!
+    // 5. ACT 2 (5.45s -> 9.50s): Real wood table (neutral soft filter matching REF Lab dE 11.46!) + procedural CONTRACT!
     if (sec >= 5.45) {
       const tableIn = easeOutCubic(span(sec, 5.45, 6.28));
       const tx = mix(w, 0, tableIn);
@@ -726,12 +857,14 @@
       ctx.beginPath(); ctx.rect(tx, 0, w - tx + 4, h); ctx.clip();
       if (ready(woodImg)) {
         const fit = Math.max(w / woodImg.naturalWidth, h / woodImg.naturalHeight);
+        ctx.filter = 'contrast(0.95) brightness(0.96) saturate(0.95)';
         ctx.drawImage(woodImg, (w - woodImg.naturalWidth * fit) * 0.5, (h - woodImg.naturalHeight * fit) * 0.5, woodImg.naturalWidth * fit, woodImg.naturalHeight * fit);
+        ctx.filter = 'none';
       } else {
         ctx.drawImage(getWoodFallback(themeKey, theme), 0, 0, w, h);
       }
-      const twg = ctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.16, w * 0.5, h * 0.5, w * 0.72);
-      twg.addColorStop(0, 'rgba(255, 224, 180, 0.08)'); twg.addColorStop(1, 'rgba(0, 0, 0, 0.48)');
+      const twg = ctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.18, w * 0.5, h * 0.5, w * 0.72);
+      twg.addColorStop(0, 'rgba(0, 0, 0, 0)'); twg.addColorStop(1, 'rgba(0, 0, 0, 0.08)');
       ctx.fillStyle = twg; ctx.fillRect(0, 0, w, h);
       ctx.restore();
 
@@ -743,10 +876,10 @@
       }, themeKey, theme, customDoc, capture);
     }
 
-    drawDustMotes(ctx, w, h, sec, 0.35);
+    drawDustMotes(ctx, w, h, sec, sec >= 5.45 ? 0.14 : 0.35);
 
     const grain = getGrain();
-    ctx.save(); ctx.globalAlpha = 0.065;
+    ctx.save(); ctx.globalAlpha = sec >= 5.45 ? 0.035 : 0.06;
     const pat = ctx.createPattern(grain, 'repeat');
     if (pat) {
       ctx.translate(-Math.floor((sec * 24) % 7) * 13, -Math.floor((sec * 24) % 5) * 17);
