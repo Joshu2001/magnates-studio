@@ -5238,7 +5238,7 @@
         const bBaseH = stageDrawBox.sh * (isWS ? 0.62 : isPR ? fsMix(0.56, 0.60, prClose) : 0.535) * bParallax * be.sc;
         const bBaseW = bBaseH * (barnumImg.naturalWidth / barnumImg.naturalHeight);
         const eyeX = stageDrawBox.dx + stageDrawBox.sw * (isCustomStage ? 0.500 : 0.496);
-        const eyeY = stageDrawBox.dy + stageDrawBox.sh * (isWS ? 0.215 : isPR ? fsMix(0.305, 0.222, prClose) : 0.204);
+        const eyeY = stageDrawBox.dy + stageDrawBox.sh * (isWS ? 0.215 : isPR ? fsMix(0.388, 0.222, prClose) : 0.204);
         const bx = eyeX - bBaseW * (isWS ? 0.500 : isPR ? 0.489 : 0.503) + barnumPan * w + be.dx;
         const by = eyeY - bBaseH * (isWS ? 0.124 : isPR ? 0.226 : 0.110) + be.dy;
         if (!be.hidden) {
