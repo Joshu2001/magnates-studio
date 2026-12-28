@@ -932,37 +932,66 @@
       return z0 / (minDz + 0.5 * (d + Math.sqrt(d * d + 0.008)));
     };
 
-    // 1. Museum hallway background — RAZOR-SHARP in focus (cinema rack-focus onto hall & Barnum, bokeh on foreground only!)
+    // 1. Museum hallway background — TACK-SHARP center + genuine 35mm radial edge DOF & micro edge CA (ZERO flat haze!)
     const hallScale = 1.06 * camProj(2.90, 0.72);
-    ctx.save();
-    ctx.fillStyle = '#18100a';
-    ctx.fillRect(0, 0, w, h);
-    if (ready(hallImg)) {
+    const drawHallBase = (tCtx, filterStr) => {
       const fit = Math.max(w / hallImg.naturalWidth, h / hallImg.naturalHeight) * hallScale;
       const hw = hallImg.naturalWidth * fit, hh = hallImg.naturalHeight * fit;
-      ctx.translate(w * 0.50 + panX, h * 0.50 + panY);
-      ctx.rotate(hallRot);
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
-      // Gentle 0.35px filmic anti-aliasing matches REF's smooth cinema optics (keeps paintings/busts crisp, zero harshness!)
-      if (canFilter) ctx.filter = 'contrast(1.06) brightness(0.94) saturate(1.06) blur(0.35px)';
-      ctx.drawImage(hallImg, -hw * 0.5, -hh * 0.5, hw, hh);
-      if (canFilter) ctx.filter = 'none';
+      tCtx.save();
+      tCtx.translate(w * 0.50 + panX, h * 0.50 + panY);
+      tCtx.rotate(hallRot);
+      tCtx.imageSmoothingEnabled = true;
+      tCtx.imageSmoothingQuality = 'high';
+      if (canFilter && filterStr) tCtx.filter = filterStr;
+      tCtx.drawImage(hallImg, -hw * 0.5, -hh * 0.5, hw, hh);
+      if (canFilter) tCtx.filter = 'none';
+      tCtx.restore();
+    };
+
+    ctx.save();
+    ctx.fillStyle = '#140c06';
+    ctx.fillRect(0, 0, w, h);
+    if (ready(hallImg)) {
+      // Layer A: Razor-sharp filmic base plate (rebalanced saturation — eliminates amber over-cooking & zero milky haze!)
+      drawHallBase(ctx, 'contrast(1.08) brightness(0.92) saturate(0.76)');
+
+      // Layer B: True 35mm radial edge depth-of-field (center Barnum & back wall tack-sharp, outer walls gracefully soft!)
+      if (canFilter) {
+        if (!texCache.hallEdge || texCache.hallEdge.width !== w || texCache.hallEdge.height !== h) {
+          const ec = document.createElement('canvas'); ec.width = w; ec.height = h;
+          texCache.hallEdge = ec;
+        }
+        const eCtx = texCache.hallEdge.getContext('2d');
+        eCtx.clearRect(0, 0, w, h);
+        drawHallBase(eCtx, 'contrast(1.08) brightness(0.92) saturate(0.76) blur(4.2px)');
+        // Tight circular focus zone dead-center on Barnum & back wall via destination-out mask
+        eCtx.save();
+        eCtx.globalCompositeOperation = 'destination-out';
+        const fg = eCtx.createRadialGradient(w * 0.50, h * 0.46, Math.min(w, h) * 0.20, w * 0.50, h * 0.46, Math.hypot(w, h) * 0.44);
+        fg.addColorStop(0.00, 'rgba(255,255,255,1.00)');
+        fg.addColorStop(0.35, 'rgba(255,255,255,0.88)');
+        fg.addColorStop(0.70, 'rgba(255,255,255,0.20)');
+        fg.addColorStop(1.00, 'rgba(255,255,255,0.00)');
+        eCtx.fillStyle = fg;
+        eCtx.fillRect(0, 0, w, h);
+        eCtx.restore();
+        ctx.drawImage(texCache.hallEdge, 0, 0);
+      }
     }
     ctx.restore();
 
-    // Subtle warm skylight atmospheric halation (matches REF skylight exposure without washing highlights!)
+    // Tight warm skylight core bloom only (strictly localized to skylight ceiling, ZERO room haziness!)
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
-    const skG = ctx.createRadialGradient(w * 0.49 + panX * 0.8, h * (0.20 + 0.08 * rollU), w * 0.03, w * 0.49 + panX * 0.8, h * (0.22 + 0.08 * rollU), w * 0.44);
-    skG.addColorStop(0.0, 'rgba(255, 218, 158, 0.06)');
-    skG.addColorStop(0.45, 'rgba(255, 190, 110, 0.02)');
+    const skG = ctx.createRadialGradient(w * 0.49 + panX * 0.8, h * (0.16 + 0.08 * rollU), w * 0.01, w * 0.49 + panX * 0.8, h * (0.17 + 0.08 * rollU), w * 0.24);
+    skG.addColorStop(0.0, 'rgba(255, 224, 172, 0.06)');
+    skG.addColorStop(0.55, 'rgba(255, 196, 118, 0.02)');
     skG.addColorStop(1.0, 'rgba(255, 172, 86, 0)');
     ctx.fillStyle = skG;
     ctx.fillRect(0, 0, w, h);
     ctx.restore();
 
-    // 2. Barnum arms-outstretched (mid-far Z plane: zHero = 1.92 -> closer, crisper, framed cleanly in gap!)
+    // 2. Barnum arms-outstretched (mid-far Z plane: zHero = 1.92 -> tack-sharp, rich film contrast!)
     const heroFade = smoother(span(sec, 10.75, 11.35));
     const heroScale = 0.56 * camProj(1.92, 0.54);
     const heroCx = w * 0.498 + panX * 0.65;
@@ -971,10 +1000,10 @@
     if (heroFade > 0.01) {
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
-      const hg = ctx.createRadialGradient(heroCx, heroCy - h * 0.10, w * 0.02, heroCx, heroCy - h * 0.10, w * 0.34);
-      hg.addColorStop(0.0, `rgba(255, 214, 148, ${(0.26 * heroFade).toFixed(3)})`);
-      hg.addColorStop(0.5, `rgba(255, 182, 92, ${(0.09 * heroFade).toFixed(3)})`);
-      hg.addColorStop(1.0, 'rgba(255, 160, 60, 0)');
+      const hg = ctx.createRadialGradient(heroCx, heroCy - h * 0.12, w * 0.01, heroCx, heroCy - h * 0.12, w * 0.18);
+      hg.addColorStop(0.0, `rgba(255, 224, 178, ${(0.06 * heroFade).toFixed(3)})`);
+      hg.addColorStop(0.5, `rgba(255, 200, 130, ${(0.02 * heroFade).toFixed(3)})`);
+      hg.addColorStop(1.0, 'rgba(255, 180, 100, 0)');
       ctx.fillStyle = hg;
       ctx.fillRect(0, 0, w, h);
       ctx.restore();
@@ -987,7 +1016,9 @@
       ctx.globalAlpha = heroFade;
       ctx.translate(heroCx, heroCy);
       ctx.rotate(heroRot);
-      if (canFilter) ctx.filter = 'contrast(1.08) brightness(0.98) saturate(1.05)';
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      if (canFilter) ctx.filter = 'contrast(1.06) brightness(1.02) saturate(0.74)';
       ctx.drawImage(heroImg, -bw * 0.49, -bh * 0.66, bw, bh);
       if (canFilter) ctx.filter = 'none';
       ctx.restore();
@@ -1006,9 +1037,9 @@
     const ladyScale = camProj(zLady, 0.26);
     const pairAlpha = 1 - smoother(span(sec, 12.02, 12.44));
     const ladyAlpha = 1 - smoother(span(sec, 11.88, 12.32));
-    const visBlur = Math.min(4.8, Math.max(0, (pairScale - 1.05) * 1.65));
+    const visBlur = Math.min(2.0, Math.max(0, (pairScale - 1.32) * 1.25));
 
-    // Isolated RIGHT lady (drawn behind left pair — subtle deeper parallax plane, steady smooth exit right)
+    // Isolated RIGHT lady (drawn behind left pair — subtle deeper parallax plane, balanced warm film grade)
     if (ladyAlpha > 0.01 && ready(ladyImg)) {
       const iw = ladyImg.naturalWidth, ih = ladyImg.naturalHeight;
       const fit = Math.max(w / iw, h / ih) * ladyScale;
@@ -1019,7 +1050,7 @@
       ctx.globalAlpha = ladyAlpha;
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
-      if (canFilter && visBlur > 0.15) ctx.filter = `blur(${(visBlur * 0.85).toFixed(2)}px)`;
+      if (canFilter) ctx.filter = `contrast(1.05) brightness(0.88) saturate(0.78)${visBlur > 0.15 ? ` blur(${(visBlur * 0.85).toFixed(2)}px)` : ''}`;
       ctx.drawImage(ladyImg, lX - lw * 0.5, lY - lh * 0.5, lw, lh);
       if (canFilter) ctx.filter = 'none';
       ctx.restore();
@@ -1028,7 +1059,7 @@
       }
     }
 
-    // Isolated LEFT pair (man + brown-dressed woman — pure silky 1/z glide LEFT as camera passes through!)
+    // Isolated LEFT pair (man + brown-dressed woman — crisp collar & woven dress, graceful exit bokeh)
     if (pairAlpha > 0.01 && ready(pairImg)) {
       const iw = pairImg.naturalWidth, ih = pairImg.naturalHeight;
       const fit = Math.max(w / iw, h / ih) * pairScale;
@@ -1039,7 +1070,7 @@
       ctx.globalAlpha = pairAlpha;
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
-      if (canFilter && visBlur > 0.15) ctx.filter = `blur(${visBlur.toFixed(2)}px)`;
+      if (canFilter) ctx.filter = `contrast(1.06) brightness(0.94) saturate(0.82)${visBlur > 0.15 ? ` blur(${visBlur.toFixed(2)}px)` : ''}`;
       ctx.drawImage(pairImg, pX - pw_ * 0.5, pY - ph_ * 0.5, pw_, ph_);
       if (canFilter) ctx.filter = 'none';
       ctx.restore();
