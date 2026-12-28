@@ -115,7 +115,8 @@
     photo('dcCustomBg', 'Replace wood table photo'),
     photo('dcCustomDoc', 'Replace document image'),
     photo('dcHallImg', 'Replace gallery hallway'),
-    photo('dcVisitorsImg', 'Replace 3 visitors cutout'),
+    photo('dcPairImg', 'Replace left visitors pair cutout'),
+    photo('dcLadyImg', 'Replace right lady cutout'),
     photo('dcHeroImg', 'Replace hero arms-up cutout'),
     photo('dcCrowdImg', 'Replace cheering crowd silhouette')
   ];
@@ -909,23 +910,38 @@
     }
   }
 
-  // ACT 3 (9.35s -> 13.80s): Wooden plank split -> Museum hall push-through -> 3 visitors split -> Barnum + cheering crowd!
-  function drawGalleryFinale(ctx, w, h, sec, hallImg, visitorsImg, heroImg, crowdImg, capture) {
-    // 1. Museum hallway background with smooth dolly zoom & counter-clockwise Dutch roll
-    const hallScale = pw(sec, [[9.35, 1.06], [10.30, 1.12], [11.05, 1.21], [11.80, 1.32], [12.55, 1.44], [13.80, 1.56]]);
-    const hallRot = pw(sec, [[9.35, 0.0], [10.30, -1.2], [11.05, -3.5], [11.80, -6.8], [12.55, -10.8], [13.80, -13.0]]) * Math.PI / 180;
-    const hallPanX = w * pw(sec, [[9.35, 0.0], [11.55, -0.010], [12.55, -0.020], [13.80, -0.028]]);
-    const hallPanY = h * pw(sec, [[9.35, 0.0], [11.55, 0.025], [12.55, 0.068], [13.80, 0.105]]);
-    const hallBlur = pw(sec, [[9.35, 0.4], [11.05, 0.8], [12.30, 1.4], [13.80, 1.9]]);
+  // ACT 3 (9.35s -> 13.80s): PURE CONTINUOUS 3D PERSPECTIVE CAMERA DOLLY (1 / z(t))!
+  // Zero piecewise pw() knots => zero velocity resets, zero shaking — silky After Effects 3D camera feel!
+  function drawGalleryFinale(ctx, w, h, sec, pairImg, ladyImg, hallImg, heroImg, crowdImg, capture) {
     const canFilter = typeof ctx.filter === 'string';
+    const dt = Math.max(0, sec - 9.85);
+    // Single monotonic C^2 camera dolly position moving continuously forward along Z!
+    // Gentle ease-in start (9.55 -> 10.15) transitioning seamlessly into steady constant-velocity 3D travel.
+    const ramp = smoother(span(sec, 9.55, 10.35));
+    const camZ = 0.330 * (dt * ramp + 0.04 * smooth(span(sec, 9.35, 10.15)));
+    // Single smooth counter-clockwise Dutch roll + gentle upward camera pan (ZERO intermediate knots!)
+    const rollU = smoother(span(sec, 9.80, 13.55));
+    const hallRot = (-12.8 * rollU) * Math.PI / 180;
+    const heroRot = (-12.4 * rollU) * Math.PI / 180;
+    const panX = -w * 0.024 * rollU;
+    const panY =  h * 0.105 * rollU;
 
+    // C-infinity smooth hyperbolic floor (zero hard clamp kink, zero velocity jerk as camera passes layers!)
+    const camProj = (z0, minDz = 0.14) => {
+      const d = (z0 - camZ) - minDz;
+      return z0 / (minDz + 0.5 * (d + Math.sqrt(d * d + 0.008)));
+    };
+
+    // 1. Museum hallway background (deepest Z plane: zHall = 3.15 -> smooth 1.05x -> 1.56x dolly!)
+    const hallScale = 1.05 * camProj(3.15, 0.80);
+    const hallBlur = 0.35 + 1.55 * rollU;
     ctx.save();
     ctx.fillStyle = '#18100a';
     ctx.fillRect(0, 0, w, h);
     if (ready(hallImg)) {
       const fit = Math.max(w / hallImg.naturalWidth, h / hallImg.naturalHeight) * hallScale;
       const hw = hallImg.naturalWidth * fit, hh = hallImg.naturalHeight * fit;
-      ctx.translate(w * 0.5 + hallPanX, h * 0.5 + hallPanY);
+      ctx.translate(w * 0.50 + panX, h * 0.50 + panY);
       ctx.rotate(hallRot);
       if (canFilter) ctx.filter = `contrast(1.06) brightness(0.96) saturate(1.08) blur(${hallBlur.toFixed(2)}px)`;
       ctx.drawImage(hallImg, -hw * 0.5, -hh * 0.5, hw, hh);
@@ -933,26 +949,24 @@
     }
     ctx.restore();
 
-    // 2. Warm skylight backlight bloom behind Barnum
-    const heroFade = smooth(span(sec, 10.95, 11.45));
-    const heroScale = pw(sec, [[11.00, 0.44], [11.55, 0.54], [11.80, 0.64], [12.05, 0.76], [12.30, 0.88], [12.55, 0.96], [13.00, 1.05], [13.65, 1.15]]);
-    const heroRot = pw(sec, [[11.00, -5.0], [11.80, -8.2], [12.30, -10.5], [13.00, -11.6], [13.80, -12.6]]) * Math.PI / 180;
-    const heroCx = w * pw(sec, [[11.00, 0.505], [11.80, 0.505], [12.55, 0.502], [13.80, 0.495]]);
-    const heroCy = h * pw(sec, [[11.00, 0.66], [11.80, 0.67], [12.55, 0.695], [13.00, 0.715], [13.65, 0.745]]);
+    // 2. Barnum arms-outstretched (mid-far Z plane: zHero = 2.08 -> smooth organic scale straight through hallway!)
+    const heroFade = smoother(span(sec, 10.80, 11.40));
+    const heroScale = 0.50 * camProj(2.08, 0.58);
+    const heroCx = w * 0.498 + panX * 0.65;
+    const heroCy = h * (0.685 + 0.055 * rollU);
 
     if (heroFade > 0.01) {
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
       const hg = ctx.createRadialGradient(heroCx, heroCy - h * 0.10, w * 0.02, heroCx, heroCy - h * 0.10, w * 0.34);
-      hg.addColorStop(0.0, `rgba(255, 214, 148, ${(0.28 * heroFade).toFixed(3)})`);
-      hg.addColorStop(0.5, `rgba(255, 182, 92, ${(0.10 * heroFade).toFixed(3)})`);
+      hg.addColorStop(0.0, `rgba(255, 214, 148, ${(0.26 * heroFade).toFixed(3)})`);
+      hg.addColorStop(0.5, `rgba(255, 182, 92, ${(0.09 * heroFade).toFixed(3)})`);
       hg.addColorStop(1.0, 'rgba(255, 160, 60, 0)');
       ctx.fillStyle = hg;
       ctx.fillRect(0, 0, w, h);
       ctx.restore();
     }
 
-    // 3. Barnum triumphant arms-outstretched cutout (behind 3 visitors, framed inside the skylight corridor!)
     if (heroFade > 0.01 && ready(heroImg)) {
       const fit = Math.max(w / heroImg.naturalWidth, h / heroImg.naturalHeight) * heroScale;
       const bw = heroImg.naturalWidth * fit, bh = heroImg.naturalHeight * fit;
@@ -960,7 +974,6 @@
       ctx.globalAlpha = heroFade;
       ctx.translate(heroCx, heroCy);
       ctx.rotate(heroRot);
-      // Anchor on Barnum's chest/waist (0.49, 0.66) inside barnum-arms.webp (figure spans y=0.357..0.998)
       if (canFilter) ctx.filter = 'contrast(1.08) brightness(0.98) saturate(1.05)';
       ctx.drawImage(heroImg, -bw * 0.49, -bh * 0.66, bw, bh);
       if (canFilter) ctx.filter = 'none';
@@ -970,63 +983,55 @@
       }
     }
 
-    // 4. Three Victorian visitors — splits smoothly into LEFT pair (man + brown dress) & RIGHT woman (cream dress)
-    // opening the gap cleanly onto Barnum just like the original After Effects multi-layer parallax comp!
-    const visScale = pw(sec, [[9.35, 1.00], [10.05, 1.04], [10.55, 1.14], [11.05, 1.40], [11.55, 1.88], [11.80, 2.26], [12.05, 2.68], [12.40, 3.25]]);
-    const visBlur = pw(sec, [[9.35, 0.0], [10.55, 0.4], [11.30, 1.3], [11.80, 2.6], [12.35, 4.0]]);
-    const visAlpha = 1 - smoother(span(sec, 12.10, 12.52));
-    if (visAlpha > 0.01 && ready(visitorsImg)) {
-      const iw = visitorsImg.naturalWidth, ih = visitorsImg.naturalHeight;
-      const fit = Math.max(w / iw, h / ih) * visScale;
-      const vw = iw * fit, vh = ih * fit;
-      const baseCx = w * pw(sec, [[9.35, 0.495], [10.05, 0.500], [10.55, 0.510], [11.05, 0.525], [12.20, 0.560]]);
-      const baseCy = h * pw(sec, [[9.35, 0.545], [10.55, 0.560], [11.55, 0.625], [12.20, 0.700]]);
-      const splitP = smoother(span(sec, 10.65, 12.25));
-      const leftDrift = -w * 0.34 * splitP;
-      const rightDrift = +w * 0.28 * splitP;
-      const splitU = 0.638; // exact narrowest gap between brown-dress sleeve & cream-dress shoulder
+    // 3. ISOLATED FOREGROUND VISITORS — TRUE 3D CAMERA PASS-THROUGH!
+    // Vanishing point sits cleanly right of the brown-dressed woman (vpX = 0.652, vpY = 0.49).
+    // Both real isolated RGBA cutouts glide on ONE silky continuous 1/z curve (ZERO seam, ZERO wobble!).
+    const vpX = w * 0.652, vpY = h * 0.49;
+    const zPair = 0.91;   // closest foreground pair (man + brown-dressed woman) -> sweeps smoothly LEFT past camera!
+    const zLady = 1.12;   // isolated cream lady deeper -> gently expands right without wobbling!
+    const pairScale = camProj(zPair, 0.22);
+    const ladyScale = camProj(zLady, 0.26);
+    const pairAlpha = 1 - smoother(span(sec, 12.05, 12.48));
+    const ladyAlpha = 1 - smoother(span(sec, 11.90, 12.35));
+    const visBlur = Math.min(4.2, Math.max(0, (pairScale - 1.08) * 1.45));
 
-      // Build cached left/right feathered cutout sprites once (only runs on first frame)
-      if (texCache.visSrc !== visitorsImg.src) {
-        const makeHalf = (isRight) => {
-          const oc = document.createElement('canvas'); oc.width = iw; oc.height = ih;
-          const og = oc.getContext('2d');
-          og.drawImage(visitorsImg, 0, 0);
-          og.globalCompositeOperation = 'destination-in';
-          const sx = iw * splitU, fpx = 18;
-          const mg = og.createLinearGradient(sx - fpx, 0, sx + fpx, 0);
-          if (!isRight) {
-            mg.addColorStop(0.0, 'rgba(255,255,255,1)');
-            mg.addColorStop(1.0, 'rgba(255,255,255,0)');
-          } else {
-            mg.addColorStop(0.0, 'rgba(255,255,255,0)');
-            mg.addColorStop(1.0, 'rgba(255,255,255,1)');
-          }
-          og.fillStyle = mg; og.fillRect(0, 0, iw, ih);
-          return oc;
-        };
-        texCache.visSrc = visitorsImg.src;
-        texCache.visLeft = makeHalf(false);
-        texCache.visRight = makeHalf(true);
-      }
-
+    // Isolated RIGHT lady (drawn behind left pair — subtle deeper parallax plane, steady smooth exit right)
+    if (ladyAlpha > 0.01 && ready(ladyImg)) {
+      const iw = ladyImg.naturalWidth, ih = ladyImg.naturalHeight;
+      const fit = Math.max(w / iw, h / ih) * ladyScale;
+      const lw = iw * fit, lh = ih * fit;
+      const lX = vpX + (0.5 * w - vpX) * ladyScale + w * 0.02 * clamp(ladyScale - 1, 0, 2);
+      const lY = vpY + (0.5 * h - vpY) * ladyScale + h * 0.02 * clamp(ladyScale - 1, 0, 2);
       ctx.save();
-      ctx.globalAlpha = visAlpha;
-      if (canFilter && visBlur > 0.1) ctx.filter = `blur(${visBlur.toFixed(2)}px)`;
-      if (splitP <= 0.01) {
-        ctx.drawImage(visitorsImg, baseCx - vw * 0.5, baseCy - vh * 0.5, vw, vh);
-      } else {
-        ctx.drawImage(texCache.visLeft, baseCx - vw * 0.5 + leftDrift, baseCy - vh * 0.5, vw, vh);
-        ctx.drawImage(texCache.visRight, baseCx - vw * 0.5 + rightDrift, baseCy - vh * 0.5, vw, vh);
-      }
+      ctx.globalAlpha = ladyAlpha;
+      if (canFilter && visBlur > 0.15) ctx.filter = `blur(${(visBlur * 0.85).toFixed(2)}px)`;
+      ctx.drawImage(ladyImg, lX - lw * 0.5, lY - lh * 0.5, lw, lh);
       if (canFilter) ctx.filter = 'none';
       ctx.restore();
-      if (capture && visAlpha > 0.25) {
-        capture({ id: 'gallery-visitors', label: 'Gallery Visitors', x: w * 0.5, y: h * 0.56, width: vw * 0.85, height: vh * 0.85, visible: true });
+      if (capture && ladyAlpha > 0.25) {
+        capture({ id: 'visitors-lady', label: 'Right Lady Cutout', x: lX + lw * 0.34, y: lY + lh * 0.08, width: lw * 0.30, height: lh * 0.82, visible: true });
       }
     }
 
-    // 5. Dark atmospheric theater floor shadow rising from bottom (t=12.15 -> 13.40)
+    // Isolated LEFT pair (man + brown-dressed woman — pure silky 1/z glide LEFT as camera passes through!)
+    if (pairAlpha > 0.01 && ready(pairImg)) {
+      const iw = pairImg.naturalWidth, ih = pairImg.naturalHeight;
+      const fit = Math.max(w / iw, h / ih) * pairScale;
+      const pw_ = iw * fit, ph_ = ih * fit;
+      const pX = vpX + (0.5 * w - vpX) * pairScale;
+      const pY = vpY + (0.5 * h - vpY) * pairScale + h * 0.03 * clamp(pairScale - 1, 0, 2);
+      ctx.save();
+      ctx.globalAlpha = pairAlpha;
+      if (canFilter && visBlur > 0.15) ctx.filter = `blur(${visBlur.toFixed(2)}px)`;
+      ctx.drawImage(pairImg, pX - pw_ * 0.5, pY - ph_ * 0.5, pw_, ph_);
+      if (canFilter) ctx.filter = 'none';
+      ctx.restore();
+      if (capture && pairAlpha > 0.25) {
+        capture({ id: 'visitors-pair', label: 'Left Visitors Pair', x: pX - pw_ * 0.12, y: pY + ph_ * 0.06, width: pw_ * 0.58, height: ph_ * 0.84, visible: true });
+      }
+    }
+
+    // 4. Dark atmospheric theater floor shadow rising from bottom (t=12.12 -> 13.05)
     const darkFloorP = smoother(span(sec, 12.12, 13.05));
     if (darkFloorP > 0.01) {
       const sg = ctx.createLinearGradient(0, h * mix(1.02, 0.54, darkFloorP), 0, h);
@@ -1038,10 +1043,10 @@
       ctx.fillRect(0, 0, w, h);
     }
 
-    // 6. Dark cheering crowd silhouette rising cleanly up from bottom edge (keeps Barnum's face & arms hero-clear!)
-    const crowdP = easeOutCubic(span(sec, 12.55, 13.55));
+    // 5. Dark cheering crowd silhouette rising cleanly up from bottom edge (keeps Barnum's face & arms hero-clear!)
+    const crowdP = smoother(span(sec, 12.50, 13.60));
     if (crowdP > 0.01 && ready(crowdImg)) {
-      const cScale = mix(1.02, 1.08, span(sec, 12.55, 13.80));
+      const cScale = mix(1.02, 1.08, span(sec, 12.50, 13.80));
       const fit = Math.max(w / crowdImg.naturalWidth, h / crowdImg.naturalHeight) * cScale;
       const cw = crowdImg.naturalWidth * fit, ch = crowdImg.naturalHeight * fit;
       const cx = (w - cw) * 0.5 + w * mix(0.06, 0.02, crowdP);
@@ -1094,14 +1099,15 @@
     const woodImg = loadImage(c.dcCustomBg || ASSET_ROOT + 'wood-table.webp');
     const customDoc = c.dcCustomDoc ? loadImage(c.dcCustomDoc) : null;
     const hallImg = sec >= 9.25 ? loadImage(c.dcHallImg || ASSET_ROOT + 'gallery-hall.webp') : null;
-    const visitorsImg = sec >= 9.25 ? loadImage(c.dcVisitorsImg || ASSET_ROOT + 'gallery-visitors.webp') : null;
+    const pairImg = sec >= 9.25 ? loadImage(c.dcPairImg || ASSET_ROOT + 'visitors-pair.webp') : null;
+    const ladyImg = sec >= 9.25 ? loadImage(c.dcLadyImg || ASSET_ROOT + 'visitors-lady.webp') : null;
     const heroImg = sec >= 10.60 ? loadImage(c.dcHeroImg || ASSET_ROOT + 'barnum-arms.webp') : null;
     const crowdImg = sec >= 12.10 ? loadImage(c.dcCrowdImg || ASSET_ROOT + 'cheering-crowd.webp') : null;
 
     // 0a. ACT 3 GALLERY FINALE UNDERNEATH (revealed as wooden table splits apart at t=9.42s -> 10.12s!)
     const woodSplitP = Math.pow(span(sec, 9.42, 10.12), 1.35);
     if (sec >= 9.30) {
-      drawGalleryFinale(ctx, w, h, sec, hallImg, visitorsImg, heroImg, crowdImg, capture);
+      drawGalleryFinale(ctx, w, h, sec, pairImg, ladyImg, hallImg, heroImg, crowdImg, capture);
     }
 
     // 0b. FULL-SCREEN WALNUT WOOD TABLE (dissolves in under sunburst, then SPLITS apart top/bottom into Act 3!)
