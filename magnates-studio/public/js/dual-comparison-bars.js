@@ -1,6 +1,6 @@
 (() => {
   const ASSET_ROOT = '/assets/dual-comparison-bars/';
-  const DURATION = 9.5;
+  const DURATION = 13.8;
   const MAX_COUNTER_LEN = 20;
 
   const clamp = (n, lo = 0, hi = 1) => Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : lo;
@@ -72,7 +72,7 @@
     }
   };
   const THEME_NAMES = Object.keys(THEMES);
-  const MOTION_MODES = ['Bar Race → Contract Fold', 'Bars Only (Extended Hold)', 'Contract Only Reveal'];
+  const MOTION_MODES = ['Bar Race → Contract → Gallery', 'Bars Only (Extended Hold)', 'Contract Only Reveal', 'Gallery Finale Only'];
   // Reuses Regaarder Studio's shared window.drawEditableGridGeometry modes directly!
   const GRID_STYLES = [
     'Barrel Grid (Classic)',
@@ -113,7 +113,11 @@
     range('dcTilt', 'Contract resting tilt', -12, 12, 0.5, 0.5),
     photo('dcGhostImg', 'Replace ghost portrait'),
     photo('dcCustomBg', 'Replace wood table photo'),
-    photo('dcCustomDoc', 'Replace document image')
+    photo('dcCustomDoc', 'Replace document image'),
+    photo('dcHallImg', 'Replace gallery hallway'),
+    photo('dcVisitorsImg', 'Replace 3 visitors cutout'),
+    photo('dcHeroImg', 'Replace hero arms-up cutout'),
+    photo('dcCrowdImg', 'Replace cheering crowd silhouette')
   ];
 
   const texCache = {};
@@ -638,7 +642,7 @@
 
   function drawContractCard(ctx, w, h, sec, cfg, themeKey, theme, customDoc, capture) {
     const enterP = clamp(span(sec, 5.55, 7.60));
-    const exitP = easeInCubic(span(sec, 9.06, 9.48));
+    const exitP = easeInCubic(span(sec, 9.06, 9.72));
     // Matches measured REF 14:13.54 -> 14:14.20 true 45° diagonal top-left corner peel!
     const peelP = Math.pow(span(sec, 8.45, 9.21), 1.50);
     // Original contract glides in ALREADY signed with P.T Barnum; PAID stamps at 14:12.65–14:12.75!
@@ -905,6 +909,162 @@
     }
   }
 
+  // ACT 3 (9.35s -> 13.80s): Wooden plank split -> Museum hall push-through -> 3 visitors split -> Barnum + cheering crowd!
+  function drawGalleryFinale(ctx, w, h, sec, hallImg, visitorsImg, heroImg, crowdImg, capture) {
+    // 1. Museum hallway background with smooth dolly zoom & counter-clockwise Dutch roll
+    const hallScale = pw(sec, [[9.35, 1.06], [10.30, 1.12], [11.05, 1.21], [11.80, 1.32], [12.55, 1.44], [13.80, 1.56]]);
+    const hallRot = pw(sec, [[9.35, 0.0], [10.30, -1.2], [11.05, -3.5], [11.80, -6.8], [12.55, -10.8], [13.80, -13.0]]) * Math.PI / 180;
+    const hallPanX = w * pw(sec, [[9.35, 0.0], [11.55, -0.010], [12.55, -0.020], [13.80, -0.028]]);
+    const hallPanY = h * pw(sec, [[9.35, 0.0], [11.55, 0.025], [12.55, 0.068], [13.80, 0.105]]);
+    const hallBlur = pw(sec, [[9.35, 0.4], [11.05, 0.8], [12.30, 1.4], [13.80, 1.9]]);
+    const canFilter = typeof ctx.filter === 'string';
+
+    ctx.save();
+    ctx.fillStyle = '#18100a';
+    ctx.fillRect(0, 0, w, h);
+    if (ready(hallImg)) {
+      const fit = Math.max(w / hallImg.naturalWidth, h / hallImg.naturalHeight) * hallScale;
+      const hw = hallImg.naturalWidth * fit, hh = hallImg.naturalHeight * fit;
+      ctx.translate(w * 0.5 + hallPanX, h * 0.5 + hallPanY);
+      ctx.rotate(hallRot);
+      if (canFilter) ctx.filter = `contrast(1.06) brightness(0.96) saturate(1.08) blur(${hallBlur.toFixed(2)}px)`;
+      ctx.drawImage(hallImg, -hw * 0.5, -hh * 0.5, hw, hh);
+      if (canFilter) ctx.filter = 'none';
+    }
+    ctx.restore();
+
+    // 2. Warm skylight backlight bloom behind Barnum
+    const heroFade = smooth(span(sec, 10.95, 11.45));
+    const heroScale = pw(sec, [[11.00, 0.44], [11.55, 0.54], [11.80, 0.64], [12.05, 0.76], [12.30, 0.88], [12.55, 0.96], [13.00, 1.05], [13.65, 1.15]]);
+    const heroRot = pw(sec, [[11.00, -5.0], [11.80, -8.2], [12.30, -10.5], [13.00, -11.6], [13.80, -12.6]]) * Math.PI / 180;
+    const heroCx = w * pw(sec, [[11.00, 0.505], [11.80, 0.505], [12.55, 0.502], [13.80, 0.495]]);
+    const heroCy = h * pw(sec, [[11.00, 0.66], [11.80, 0.67], [12.55, 0.695], [13.00, 0.715], [13.65, 0.745]]);
+
+    if (heroFade > 0.01) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const hg = ctx.createRadialGradient(heroCx, heroCy - h * 0.10, w * 0.02, heroCx, heroCy - h * 0.10, w * 0.34);
+      hg.addColorStop(0.0, `rgba(255, 214, 148, ${(0.28 * heroFade).toFixed(3)})`);
+      hg.addColorStop(0.5, `rgba(255, 182, 92, ${(0.10 * heroFade).toFixed(3)})`);
+      hg.addColorStop(1.0, 'rgba(255, 160, 60, 0)');
+      ctx.fillStyle = hg;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
+
+    // 3. Barnum triumphant arms-outstretched cutout (behind 3 visitors, framed inside the skylight corridor!)
+    if (heroFade > 0.01 && ready(heroImg)) {
+      const fit = Math.max(w / heroImg.naturalWidth, h / heroImg.naturalHeight) * heroScale;
+      const bw = heroImg.naturalWidth * fit, bh = heroImg.naturalHeight * fit;
+      ctx.save();
+      ctx.globalAlpha = heroFade;
+      ctx.translate(heroCx, heroCy);
+      ctx.rotate(heroRot);
+      // Anchor on Barnum's chest/waist (0.49, 0.66) inside barnum-arms.webp (figure spans y=0.357..0.998)
+      if (canFilter) ctx.filter = 'contrast(1.08) brightness(0.98) saturate(1.05)';
+      ctx.drawImage(heroImg, -bw * 0.49, -bh * 0.66, bw, bh);
+      if (canFilter) ctx.filter = 'none';
+      ctx.restore();
+      if (capture) {
+        capture({ id: 'hero-barnum', label: 'Hero Barnum', x: heroCx, y: heroCy, width: bw * 0.38, height: bh * 0.62, visible: true });
+      }
+    }
+
+    // 4. Three Victorian visitors — splits smoothly into LEFT pair (man + brown dress) & RIGHT woman (cream dress)
+    // opening the gap cleanly onto Barnum just like the original After Effects multi-layer parallax comp!
+    const visScale = pw(sec, [[9.35, 1.00], [10.05, 1.04], [10.55, 1.14], [11.05, 1.40], [11.55, 1.88], [11.80, 2.26], [12.05, 2.68], [12.40, 3.25]]);
+    const visBlur = pw(sec, [[9.35, 0.0], [10.55, 0.4], [11.30, 1.3], [11.80, 2.6], [12.35, 4.0]]);
+    const visAlpha = 1 - smoother(span(sec, 12.10, 12.52));
+    if (visAlpha > 0.01 && ready(visitorsImg)) {
+      const iw = visitorsImg.naturalWidth, ih = visitorsImg.naturalHeight;
+      const fit = Math.max(w / iw, h / ih) * visScale;
+      const vw = iw * fit, vh = ih * fit;
+      const baseCx = w * pw(sec, [[9.35, 0.495], [10.05, 0.500], [10.55, 0.510], [11.05, 0.525], [12.20, 0.560]]);
+      const baseCy = h * pw(sec, [[9.35, 0.545], [10.55, 0.560], [11.55, 0.625], [12.20, 0.700]]);
+      const splitP = smoother(span(sec, 10.65, 12.25));
+      const leftDrift = -w * 0.34 * splitP;
+      const rightDrift = +w * 0.28 * splitP;
+      const splitU = 0.638; // exact narrowest gap between brown-dress sleeve & cream-dress shoulder
+
+      // Build cached left/right feathered cutout sprites once (only runs on first frame)
+      if (texCache.visSrc !== visitorsImg.src) {
+        const makeHalf = (isRight) => {
+          const oc = document.createElement('canvas'); oc.width = iw; oc.height = ih;
+          const og = oc.getContext('2d');
+          og.drawImage(visitorsImg, 0, 0);
+          og.globalCompositeOperation = 'destination-in';
+          const sx = iw * splitU, fpx = 18;
+          const mg = og.createLinearGradient(sx - fpx, 0, sx + fpx, 0);
+          if (!isRight) {
+            mg.addColorStop(0.0, 'rgba(255,255,255,1)');
+            mg.addColorStop(1.0, 'rgba(255,255,255,0)');
+          } else {
+            mg.addColorStop(0.0, 'rgba(255,255,255,0)');
+            mg.addColorStop(1.0, 'rgba(255,255,255,1)');
+          }
+          og.fillStyle = mg; og.fillRect(0, 0, iw, ih);
+          return oc;
+        };
+        texCache.visSrc = visitorsImg.src;
+        texCache.visLeft = makeHalf(false);
+        texCache.visRight = makeHalf(true);
+      }
+
+      ctx.save();
+      ctx.globalAlpha = visAlpha;
+      if (canFilter && visBlur > 0.1) ctx.filter = `blur(${visBlur.toFixed(2)}px)`;
+      if (splitP <= 0.01) {
+        ctx.drawImage(visitorsImg, baseCx - vw * 0.5, baseCy - vh * 0.5, vw, vh);
+      } else {
+        ctx.drawImage(texCache.visLeft, baseCx - vw * 0.5 + leftDrift, baseCy - vh * 0.5, vw, vh);
+        ctx.drawImage(texCache.visRight, baseCx - vw * 0.5 + rightDrift, baseCy - vh * 0.5, vw, vh);
+      }
+      if (canFilter) ctx.filter = 'none';
+      ctx.restore();
+      if (capture && visAlpha > 0.25) {
+        capture({ id: 'gallery-visitors', label: 'Gallery Visitors', x: w * 0.5, y: h * 0.56, width: vw * 0.85, height: vh * 0.85, visible: true });
+      }
+    }
+
+    // 5. Dark atmospheric theater floor shadow rising from bottom (t=12.15 -> 13.40)
+    const darkFloorP = smoother(span(sec, 12.12, 13.05));
+    if (darkFloorP > 0.01) {
+      const sg = ctx.createLinearGradient(0, h * mix(1.02, 0.54, darkFloorP), 0, h);
+      sg.addColorStop(0.00, 'rgba(4, 2, 1, 0)');
+      sg.addColorStop(0.45, `rgba(4, 2, 1, ${(0.56 * darkFloorP).toFixed(3)})`);
+      sg.addColorStop(0.78, `rgba(2, 1, 1, ${(0.90 * darkFloorP).toFixed(3)})`);
+      sg.addColorStop(1.00, `rgba(0, 0, 0, ${(0.98 * darkFloorP).toFixed(3)})`);
+      ctx.fillStyle = sg;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    // 6. Dark cheering crowd silhouette rising cleanly up from bottom edge (keeps Barnum's face & arms hero-clear!)
+    const crowdP = easeOutCubic(span(sec, 12.55, 13.55));
+    if (crowdP > 0.01 && ready(crowdImg)) {
+      const cScale = mix(1.02, 1.08, span(sec, 12.55, 13.80));
+      const fit = Math.max(w / crowdImg.naturalWidth, h / crowdImg.naturalHeight) * cScale;
+      const cw = crowdImg.naturalWidth * fit, ch = crowdImg.naturalHeight * fit;
+      const cx = (w - cw) * 0.5 + w * mix(0.06, 0.02, crowdP);
+      const cy = h - ch + h * mix(0.68, 0.09, crowdP);
+      ctx.save();
+      ctx.globalAlpha = clamp(crowdP * 1.45);
+      if (canFilter) ctx.filter = 'blur(1.4px) brightness(0.35)';
+      ctx.drawImage(crowdImg, cx, cy, cw, ch);
+      if (canFilter) ctx.filter = 'none';
+      ctx.restore();
+      if (capture) {
+        capture({ id: 'cheering-crowd', label: 'Cheering Crowd', x: w * 0.5, y: h * 0.72, width: w, height: h * 0.55, visible: true });
+      }
+    }
+
+    // Subtle warm documentary edge vignette keeping skylight luminous
+    const gv = ctx.createRadialGradient(w * 0.5, h * 0.44, Math.min(w, h) * 0.24, w * 0.5, h * 0.5, Math.hypot(w, h) * 0.65);
+    gv.addColorStop(0, 'rgba(0,0,0,0)');
+    gv.addColorStop(1, 'rgba(12,6,2,0.34)');
+    ctx.fillStyle = gv;
+    ctx.fillRect(0, 0, w, h);
+  }
+
   function draw(ctx, w, h, rawCfg, time, loadImage) {
     const c = rawCfg || {};
     const themeKey = Object.prototype.hasOwnProperty.call(THEMES, c.dcTheme) ? c.dcTheme : THEME_NAMES[0];
@@ -914,6 +1074,7 @@
     let sec = clamp(Number(time), 0, 1) * DURATION;
     if (mode === 'Bars Only (Extended Hold)') sec = clamp(Number(time), 0, 1) * 4.95;
     else if (mode === 'Contract Only Reveal') sec = mix(5.55, 9.35, clamp(Number(time), 0, 1));
+    else if (mode === 'Gallery Finale Only') sec = mix(9.35, 13.78, clamp(Number(time), 0, 1));
 
     const prefix = cleanText(c.dcPrefix ?? '$', 6);
     const b1Target = clamp(parseNumber(c.dcBar1Val, 10000), 1, 1e12);
@@ -932,23 +1093,66 @@
     const ghostImg = ghostOp > 0.01 ? loadImage(c.dcGhostImg || ASSET_ROOT + 'barnum-ghost.webp') : null;
     const woodImg = loadImage(c.dcCustomBg || ASSET_ROOT + 'wood-table.webp');
     const customDoc = c.dcCustomDoc ? loadImage(c.dcCustomDoc) : null;
+    const hallImg = sec >= 9.25 ? loadImage(c.dcHallImg || ASSET_ROOT + 'gallery-hall.webp') : null;
+    const visitorsImg = sec >= 9.25 ? loadImage(c.dcVisitorsImg || ASSET_ROOT + 'gallery-visitors.webp') : null;
+    const heroImg = sec >= 10.60 ? loadImage(c.dcHeroImg || ASSET_ROOT + 'barnum-arms.webp') : null;
+    const crowdImg = sec >= 12.10 ? loadImage(c.dcCrowdImg || ASSET_ROOT + 'cheering-crowd.webp') : null;
 
-    // 0. FULL-SCREEN WALNUT WOOD TABLE UNDERNEATH (revealed smoothly as sunburst fades out — NO vertical wipe!)
+    // 0a. ACT 3 GALLERY FINALE UNDERNEATH (revealed as wooden table splits apart at t=9.42s -> 10.12s!)
+    const woodSplitP = Math.pow(span(sec, 9.42, 10.12), 1.35);
+    if (sec >= 9.30) {
+      drawGalleryFinale(ctx, w, h, sec, hallImg, visitorsImg, heroImg, crowdImg, capture);
+    }
+
+    // 0b. FULL-SCREEN WALNUT WOOD TABLE (dissolves in under sunburst, then SPLITS apart top/bottom into Act 3!)
     const sunburstAlpha = sec < 5.75 ? 1.0 : pw(sec, [[5.75, 1.00], [6.00, 0.90], [6.25, 0.72], [6.50, 0.48], [6.75, 0.28], [7.00, 0.14], [7.25, 0.06], [7.50, 0.02], [7.72, 0.00]]);
-    if (sunburstAlpha < 0.995) {
-      if (ready(woodImg)) {
-        const fit = Math.max(w / woodImg.naturalWidth, h / woodImg.naturalHeight);
-        ctx.save();
-        ctx.filter = 'contrast(0.95) brightness(0.96) saturate(0.95)';
-        ctx.drawImage(woodImg, (w - woodImg.naturalWidth * fit) * 0.5, (h - woodImg.naturalHeight * fit) * 0.5, woodImg.naturalWidth * fit, woodImg.naturalHeight * fit);
-        ctx.filter = 'none';
-        ctx.restore();
+    if (sunburstAlpha < 0.995 && woodSplitP < 0.998) {
+      const paintWood = () => {
+        if (ready(woodImg)) {
+          const fit = Math.max(w / woodImg.naturalWidth, h / woodImg.naturalHeight);
+          ctx.save();
+          ctx.filter = 'contrast(0.95) brightness(0.96) saturate(0.95)';
+          ctx.drawImage(woodImg, (w - woodImg.naturalWidth * fit) * 0.5, (h - woodImg.naturalHeight * fit) * 0.5, woodImg.naturalWidth * fit, woodImg.naturalHeight * fit);
+          ctx.filter = 'none';
+          ctx.restore();
+        } else {
+          ctx.drawImage(getWoodFallback(themeKey, theme), 0, 0, w, h);
+        }
+        const twg = ctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.18, w * 0.5, h * 0.5, w * 0.72);
+        twg.addColorStop(0, 'rgba(0, 0, 0, 0)'); twg.addColorStop(1, 'rgba(0, 0, 0, 0.08)');
+        ctx.fillStyle = twg; ctx.fillRect(0, 0, w, h);
+      };
+
+      if (woodSplitP <= 0.002) {
+        paintWood();
       } else {
-        ctx.drawImage(getWoodFallback(themeKey, theme), 0, 0, w, h);
+        // Heavy tilted wood-plank barn-door split (-3.5° matching REF 14:14.55 -> 14:15.05!)
+        const splitRot = -0.062;
+        const gapHalf = h * 0.62 * woodSplitP;
+        const drawHalf = (dir) => {
+          ctx.save();
+          ctx.translate(w * 0.5, h * 0.48);
+          ctx.rotate(splitRot);
+          ctx.beginPath();
+          if (dir < 0) ctx.rect(-w * 1.2, -h * 1.6 - gapHalf, w * 2.4, h * 1.6);
+          else ctx.rect(-w * 1.2, gapHalf, w * 2.4, h * 1.6);
+          ctx.closePath();
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+          ctx.shadowBlur = Math.min(80, Math.max(12, h * 0.036));
+          ctx.shadowOffsetY = dir < 0 ? 6 : -6;
+          ctx.fillStyle = '#0a0502';
+          ctx.fill();
+          ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
+          ctx.clip();
+          ctx.translate(0, dir * gapHalf);
+          ctx.rotate(-splitRot);
+          ctx.translate(-w * 0.5, -h * 0.48);
+          paintWood();
+          ctx.restore();
+        };
+        drawHalf(-1);
+        drawHalf(+1);
       }
-      const twg = ctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.18, w * 0.5, h * 0.5, w * 0.72);
-      twg.addColorStop(0, 'rgba(0, 0, 0, 0)'); twg.addColorStop(1, 'rgba(0, 0, 0, 0.08)');
-      ctx.fillStyle = twg; ctx.fillRect(0, 0, w, h);
     }
 
     // 1. Spinning 19-arm sunburst curtain (ON TOP of wood table, smoothly dissolves out through t=7.55s!)
@@ -1160,8 +1364,8 @@
       }
     }
 
-    // 5. ACT 2 CONTRACT CARD (enters right->left ON TOP of dissolving sunburst & full-screen wood table!)
-    if (sec >= 5.50) {
+    // 5. ACT 2 CONTRACT CARD (enters right->left ON TOP of dissolving sunburst & splitting wood planks through 9.80s!)
+    if (sec >= 5.50 && sec <= 9.82) {
       drawContractCard(ctx, w, h, sec, {
         docTitle: c.dcDocTitle || 'CONTRACT',
         signature: c.dcSignature || 'P.T Barnum',
