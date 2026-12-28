@@ -5234,12 +5234,13 @@
       if (barnumImg?.naturalWidth) {
         const be = editOf('barnum-cutout');
         const bParallax = 1 + 0.06 * smooth(clamp((sTime - 4.0) / 1.0)) * depth;
-        const bBaseH = stageDrawBox.sh * (isWS ? 0.62 : isPR ? 0.64 : 0.535) * bParallax * be.sc;
+        const prClose = isPR ? smooth(clamp((sTime - 4.2) / 1.8)) : 0;
+        const bBaseH = stageDrawBox.sh * (isWS ? 0.62 : isPR ? fsMix(0.56, 0.60, prClose) : 0.535) * bParallax * be.sc;
         const bBaseW = bBaseH * (barnumImg.naturalWidth / barnumImg.naturalHeight);
         const eyeX = stageDrawBox.dx + stageDrawBox.sw * (isCustomStage ? 0.500 : 0.496);
-        const eyeY = stageDrawBox.dy + stageDrawBox.sh * (isWS ? 0.215 : isPR ? 0.275 : 0.204);
-        const bx = eyeX - bBaseW * (isWS ? 0.500 : isPR ? 0.488 : 0.503) + barnumPan * w + be.dx;
-        const by = eyeY - bBaseH * (isWS ? 0.124 : isPR ? 0.104 : 0.110) + be.dy;
+        const eyeY = stageDrawBox.dy + stageDrawBox.sh * (isWS ? 0.215 : isPR ? fsMix(0.305, 0.222, prClose) : 0.204);
+        const bx = eyeX - bBaseW * (isWS ? 0.500 : isPR ? 0.489 : 0.503) + barnumPan * w + be.dx;
+        const by = eyeY - bBaseH * (isWS ? 0.124 : isPR ? 0.226 : 0.110) + be.dy;
         if (!be.hidden) {
           ctx.save();
           ctx.globalAlpha = Math.max(0.06, roomReveal) * (1 - smooth(clamp((sTime - 8.28) / 0.26)));
@@ -5382,7 +5383,7 @@
           const ch = cw * (cfImg.naturalHeight / cfImg.naturalWidth);
           const bob = Math.sin(sTime * 7.8 + 0.6) * h * 0.004;
           const cx = (w - cw) * 0.5 + cfe.dx;
-          const cy = h - ch * fsMix(0.92, 0.72, clamp((sTime - 0.75) / 2.75)) + h * 0.44 * crowdFlyFar * crowdFlyFar + bob + cfe.dy;
+          const cy = h - ch * (isPR ? fsMix(0.80, 0.62, clamp((sTime - 0.75) / 2.75)) : fsMix(0.92, 0.72, clamp((sTime - 0.75) / 2.75))) + h * 0.44 * crowdFlyFar * crowdFlyFar + bob + cfe.dy;
           if (!cfe.hidden) {
             ctx.save();
             ctx.globalAlpha = 0.84 * (1 - smooth(clamp((crowdFlyFar - 0.70) / 0.30)));
@@ -5406,7 +5407,7 @@
           const ch = cw * (cmImg.naturalHeight / cmImg.naturalWidth);
           const bob = Math.sin(sTime * 7.0) * h * 0.005;
           const cx = (w - cw) * 0.5 + ce.dx;
-          const cy = h - ch * fsMix(0.80, 0.68, clamp((sTime - 0.75) / 2.75)) + h * 0.48 * crowdFlyMid * crowdFlyMid + bob + ce.dy;
+          const cy = h - ch * (isPR ? fsMix(0.70, 0.58, clamp((sTime - 0.75) / 2.75)) : fsMix(0.80, 0.68, clamp((sTime - 0.75) / 2.75))) + h * 0.48 * crowdFlyMid * crowdFlyMid + bob + ce.dy;
           if (!ce.hidden) {
             ctx.save();
             ctx.globalAlpha = 0.92 * (1 - smooth(clamp((crowdFlyMid - 0.70) / 0.30)));
@@ -5429,7 +5430,7 @@
           const fh = fw * (cfImg.naturalHeight / cfImg.naturalWidth);
           const bob = Math.sin(sTime * 6.4 + 1.1) * h * 0.006;
           const fx = (w - fw) * 0.5 + fe.dx;
-          const fy = h - fh * fsMix(0.60, 0.54, clamp((sTime - 0.75) / 2.75)) + bob + h * 0.56 * crowdFlyFront * crowdFlyFront + fe.dy;
+          const fy = h - fh * (isPR ? fsMix(0.56, 0.48, clamp((sTime - 0.75) / 2.75)) : fsMix(0.60, 0.54, clamp((sTime - 0.75) / 2.75))) + bob + h * 0.56 * crowdFlyFront * crowdFlyFront + fe.dy;
           if (!fe.hidden) {
             ctx.save();
             ctx.globalAlpha = 0.96 * (1 - smooth(clamp((crowdFlyFront - 0.72) / 0.28)));
