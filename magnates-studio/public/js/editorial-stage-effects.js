@@ -575,6 +575,7 @@
     photo('freakCrowdFar','Replace far crowd cutout'),
     photo('freakCrowdMid','Replace midground crowd cutout'),
     photo('freakCrowdFront','Replace foreground crowd cutout'),
+    photo('freakCrowdMacroFg','Replace macro foreground hand'),
     ['freakCrowdFrontColor','Front crowd silhouette color','#120e0d'],
     ['freakCrowdMidColor','Mid crowd silhouette color','#2b1610'],
     ['freakCrowdFarColor','Far crowd silhouette color','#522315'],
@@ -5033,9 +5034,10 @@
     const tentUrl = c.freakTentCeiling || '/assets/freak-show/tent-ceiling.webp';
     const stageEmptyUrl = c.freakStageEmpty || '/assets/freak-show/stage-empty.webp';
     const barnumUrl = c.freakBarnumCutout || '/assets/freak-show/barnum-cutout.webp';
-    const crowdFarUrl = c.freakCrowdFar || '/assets/freak-show/crowd-mid.webp';
+    const crowdFarUrl = c.freakCrowdFar || '/assets/freak-show/crowd-far.webp';
     const crowdMidUrl = c.freakCrowdMid || '/assets/freak-show/crowd-mid.webp';
     const crowdFrontUrl = c.freakCrowdFront || '/assets/freak-show/crowd-front.webp';
+    const crowdMacroFgUrl = c.freakCrowdMacroFg || '/assets/freak-show/crowd-macro-fg.webp';
     const crowdFrontColor = c.freakCrowdFrontColor || '#120e0d';
     const crowdMidColor = c.freakCrowdMidColor || '#2b1610';
     const crowdFarColor = c.freakCrowdFarColor || '#522315';
@@ -5318,27 +5320,27 @@
       }
 
       // --- ALL 3 CROWD SILHOUETTE ROWS NOW SIT PROPERLY IN FRONT OF THE PARTING CURTAINS! ---
-      // Plane 5a: FAR Backlit Crowd Silhouette (warm russet-brown #522315 near stage edge, full width!)
+      // Plane 5a: FAR Backlit Crowd Silhouette (dedicated crowd-far.webp with deep center dip!)
       const crowdFlyFar = smooth(clamp((sTime - 4.05) / 0.67));
       if (crowdFlyFar < 1) {
         const cfImg = loadImage(crowdFarUrl);
         if (cfImg?.naturalWidth) {
           const cfe = editOf('crowd-far');
-          const s = (1.06 + 0.14 * clamp((sTime - 0.6) / 3.4) * depth) * cfe.sc;
+          const s = (1.06 + 0.16 * clamp((sTime - 0.6) / 3.4) * depth) * cfe.sc;
           const cw = w * s;
           const ch = cw * (cfImg.naturalHeight / cfImg.naturalWidth);
           const bob = Math.sin(sTime * 7.8 + 0.6) * h * 0.004;
           const cx = (w - cw) * 0.5 + cfe.dx;
-          const cy = h - ch * fsMix(0.92, 0.78, clamp((sTime - 0.75) / 2.75)) + h * 0.44 * crowdFlyFar * crowdFlyFar + bob + cfe.dy;
+          const cy = h - ch * fsMix(0.92, 0.72, clamp((sTime - 0.75) / 2.75)) + h * 0.44 * crowdFlyFar * crowdFlyFar + bob + cfe.dy;
           if (!cfe.hidden) {
             ctx.save();
-            ctx.globalAlpha = 0.88 * (1 - smooth(clamp((crowdFlyFar - 0.70) / 0.30)));
-            ctx.filter = `blur(${(0.8 * (h / 720)).toFixed(1)}px)`;
+            ctx.globalAlpha = 0.84 * (1 - smooth(clamp((crowdFlyFar - 0.70) / 0.30)));
+            ctx.filter = `blur(${(0.7 * (h / 720)).toFixed(1)}px)`;
             const tinted = fsTintSilhouette(cfImg, crowdFarColor, clamp(crowdTintStr * (0.45 + 0.55 * roomReveal)));
             ctx.drawImage(tinted, cx, cy, cw, ch);
             ctx.restore();
           }
-          emit('crowd-far', 'Far Crowd Silhouettes', 'media', cx + cw * 0.5, cy + ch * 0.72, cw * 0.90, ch * 0.44, 7);
+          emit('crowd-far', 'Far Crowd Silhouettes', 'media', cx + cw * 0.5, cy + ch * 0.55, cw * 0.90, ch * 0.82, 7);
         }
       }
 
@@ -5389,6 +5391,30 @@
         }
       }
 
+      // Plane 5d: HERO MACRO FOREGROUND Lens Fly-Past (0.00s - 1.16s, peak 0.55-0.78s)
+      if (sTime < 1.16) {
+        const mfImg = loadImage(crowdMacroFgUrl);
+        if (mfImg?.naturalWidth) {
+          const me = editOf('crowd-macro-fg');
+          const mfFly = smooth(clamp((sTime - 0.36) / 0.80));
+          const mScale = (1.02 + 0.22 * mfFly * depth) * me.sc;
+          const mw = w * mScale;
+          const mh = mw * (mfImg.naturalHeight / mfImg.naturalWidth);
+          const mx = (w - mw) * 0.16 + me.dx;
+          const my = h - mh * (1.02 - 0.18 * mfFly) + Math.sin(sTime * 5.2) * h * 0.004 + me.dy;
+          const mAlpha = 0.92 * (1 - smooth(clamp((sTime - 0.78) / 0.36)));
+          if (!me.hidden && mAlpha > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = mAlpha;
+            ctx.filter = `blur(${(2.4 * (h / 720)).toFixed(1)}px)`;
+            const tinted = fsTintSilhouette(mfImg, crowdFrontColor, Math.min(0.92, crowdTintStr + 0.25));
+            ctx.drawImage(tinted, mx, my, mw, mh);
+            ctx.restore();
+          }
+          emit('crowd-macro-fg', 'Macro Foreground Hand', 'media', mx + mw * 0.36, my + mh * 0.58, mw * 0.62, mh * 0.72, 10);
+        }
+      }
+
       // Always-on dynamic chiaroscuro vignette framing the stage + bottom apron silhouette shadow
       {
         ctx.save();
@@ -5434,7 +5460,7 @@
             ctx.drawImage(lSingleImg, lx, ly, sw, sh);
             ctx.restore();
           }
-          emit('lights-single', 'Single String Lights', 'shape', lx + sw * 0.5, ly + sh * 0.11, sw * 0.9, sh * 0.22, 10);
+          emit('lights-single', 'Single String Lights', 'shape', lx + sw * 0.5, ly + sh * 0.11, sw * 0.9, sh * 0.22, 11);
         }
         if (lDoubleImg?.naturalWidth && lDoubleLift < 1) {
           const lde = editOf('lights-double');
@@ -5453,7 +5479,7 @@
             ctx.drawImage(lDoubleImg, lx, ly, dw, dh);
             ctx.restore();
           }
-          emit('lights-double', 'Double String Lights', 'shape', lx + dw * 0.5, ly + dh * 0.14, dw * 0.9, dh * 0.26, 11);
+          emit('lights-double', 'Double String Lights', 'shape', lx + dw * 0.5, ly + dh * 0.14, dw * 0.9, dh * 0.26, 12);
         }
       }
 
@@ -5502,7 +5528,7 @@
         ctx.drawImage(dAsset, dCx - dW / 2, dCy, dW, dH);
         ctx.restore();
       }
-      if (clipFrac < 0.75) emit('dark-showman', 'Dark Showman', 'media', dCx, dCy + dH * 0.35, dW * 0.65, dH * 0.65, 12);
+      if (clipFrac < 0.75) emit('dark-showman', 'Dark Showman', 'media', dCx, dCy + dH * 0.35, dW * 0.65, dH * 0.65, 13);
 
       const liesP = smooth(clamp((sTime - 11.1) / 0.55));
       if (liesP > 0 && c.freakTitle) {
@@ -5524,7 +5550,7 @@
           ctx.fillText(c.freakTitle, 0, 0);
           ctx.restore();
         }
-        emit('impact-word', 'Impact Word', 'text', tx, ty, w * 0.24 * te.sc, h * 0.14 * te.sc, 13);
+        emit('impact-word', 'Impact Word', 'text', tx, ty, w * 0.24 * te.sc, h * 0.14 * te.sc, 14);
       }
       ctx.restore();
     }
