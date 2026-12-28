@@ -28339,7 +28339,7 @@ const EFFECT_TEMPLATES_DATA = [
   },
   {
     id: 'freak-show-circus-25d',
-    title: 'Freak Show Circus 2.5D',
+    title: 'Grand Stage Reveal 2.5D',
     category: 'Cinematic',
     origCategory: 'Cinematic',
     badge: '2.5D Cutout',
@@ -28347,10 +28347,44 @@ const EFFECT_TEMPLATES_DATA = [
     timeToApply: '12 sec',
     duration: 12,
     previewDuration: 12,
-    description: '2.5D circus stage reveal with parting velvet curtains, cheering crowd silhouettes, fire burn-away transition, and sinister showman cut-in.',
-    tags: ['Circus', '2.5D', 'Cutout', 'Stop Motion', 'Fire', 'Documentary'],
+    description: '2.5D grand stage reveal with parting curtains or vault doors, layered crowd silhouettes, fire burn-away transition, and dark aftermath cut-in. Includes Circus Stage, Wall Street Crash, and Political Rally presets.',
+    tags: ['Grand Stage', 'Circus', 'Wall Street', 'Crash', 'Political Rally', 'Politics', 'Courthouse', 'Scandal', 'Election', '2.5D', 'Cutout', 'Stop Motion', 'Fire', 'Documentary'],
     defaultImage: '/assets/freak-show/stage-barnum.webp',
     previewGradient: 'linear-gradient(130deg, #3b0d0c, #b45309)'
+  },
+  {
+    id: 'grand-stage-wall-street',
+    title: 'Wall Street Crash 2.5D',
+    category: 'Cinematic',
+    origCategory: 'Cinematic',
+    badge: 'Grand Stage Preset',
+    difficulty: 'Editable',
+    timeToApply: '12 sec',
+    duration: 12,
+    previewDuration: 12,
+    presetOf: 'freak-show-circus-25d',
+    presetDefaults: { freakScene: 'Circus Stage', freakPreset: 'Wall Street Crash', freakTitle: 'CRASH', freakCrowdTintStrength: 0.42 },
+    description: 'Preset of Grand Stage Reveal 2.5D: marble ticker dome, parting vault doors, trading floor podium, cheering traders, and red crash ticker reveal.',
+    tags: ['Grand Stage', 'Wall Street', 'Crash', 'Finance', 'Stock Market', 'Bankrupt', 'Vault', '2.5D', 'Cutout', 'Documentary'],
+    defaultImage: '/assets/wall-street/preview.webp',
+    previewGradient: 'linear-gradient(130deg, #1c120b, #991b1b)'
+  },
+  {
+    id: 'grand-stage-political-rally',
+    title: 'Political Rally 2.5D',
+    category: 'Cinematic',
+    origCategory: 'Cinematic',
+    badge: 'Grand Stage Preset',
+    difficulty: 'Editable',
+    timeToApply: '12 sec',
+    duration: 12,
+    previewDuration: 12,
+    presetOf: 'freak-show-circus-25d',
+    presetDefaults: { freakScene: 'Circus Stage', freakPreset: 'Political Rally', freakTitle: 'GUILTY', freakCrowdTintStrength: 0.08 },
+    description: 'Preset of Grand Stage Reveal 2.5D: bunting chandeliers, flat navy curtains, presidential lectern with HD close-up push-in, press crowd, and courthouse reveal.',
+    tags: ['Grand Stage', 'Political Rally', 'Politics', 'Election', 'Scandal', 'Courthouse', 'Guilty', '2.5D', 'Cutout', 'Documentary'],
+    defaultImage: '/assets/political-rally/preview.webp',
+    previewGradient: 'linear-gradient(130deg, #0f172a, #7f1d1d)'
   },
   {
     id: 'freak-show-phoenix-rise',
@@ -37616,6 +37650,24 @@ function applySelectedHomepageTemplate(templateId) {
   if (templateId === 'hp-full-6m30s-documentary' && typeof openMagnatesPaperBlueprintSuite === 'function') {
     openMagnatesPaperBlueprintSuite('hp_full_6m30s_doc');
     return;
+  }
+
+  if (tpl.presetOf) {
+    const baseTpl = EFFECT_TEMPLATES_DATA.find(t => t.id === tpl.presetOf);
+    if (baseTpl) {
+      if (typeof window.tplSetContextualData === 'function' && tpl.presetDefaults) {
+        const cur = (typeof window.tplGetContextualData === 'function' && window.tplGetContextualData(baseTpl.id)) || {};
+        window.tplSetContextualData(baseTpl.id, {
+          ...cur,
+          motionEffect: { ...(cur.motionEffect || {}), ...tpl.presetDefaults }
+        });
+      }
+      openTopTemplateCustomizer({
+        ...baseTpl,
+        title: `${baseTpl.title} · ${tpl.presetDefaults?.freakPreset || tpl.title}`
+      });
+      return;
+    }
   }
 
   // Unified Studio Launch: route all templates through openTopTemplateCustomizer(tpl)
