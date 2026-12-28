@@ -932,9 +932,8 @@
       return z0 / (minDz + 0.5 * (d + Math.sqrt(d * d + 0.008)));
     };
 
-    // 1. Museum hallway background (deepest Z plane: zHall = 3.15 -> smooth 1.05x -> 1.56x dolly!)
-    const hallScale = 1.05 * camProj(3.15, 0.80);
-    const hallBlur = 0.35 + 1.55 * rollU;
+    // 1. Museum hallway background — RAZOR-SHARP in focus (cinema rack-focus onto hall & Barnum, bokeh on foreground only!)
+    const hallScale = 1.06 * camProj(2.90, 0.72);
     ctx.save();
     ctx.fillStyle = '#18100a';
     ctx.fillRect(0, 0, w, h);
@@ -943,17 +942,29 @@
       const hw = hallImg.naturalWidth * fit, hh = hallImg.naturalHeight * fit;
       ctx.translate(w * 0.50 + panX, h * 0.50 + panY);
       ctx.rotate(hallRot);
-      if (canFilter) ctx.filter = `contrast(1.06) brightness(0.96) saturate(1.08) blur(${hallBlur.toFixed(2)}px)`;
+      // Gentle 0.35px filmic anti-aliasing matches REF's smooth cinema optics (keeps paintings/busts crisp, zero harshness!)
+      if (canFilter) ctx.filter = 'contrast(1.06) brightness(0.94) saturate(1.06) blur(0.35px)';
       ctx.drawImage(hallImg, -hw * 0.5, -hh * 0.5, hw, hh);
       if (canFilter) ctx.filter = 'none';
     }
     ctx.restore();
 
-    // 2. Barnum arms-outstretched (mid-far Z plane: zHero = 2.08 -> smooth organic scale straight through hallway!)
-    const heroFade = smoother(span(sec, 10.80, 11.40));
-    const heroScale = 0.50 * camProj(2.08, 0.58);
+    // Subtle warm skylight atmospheric halation (matches REF skylight exposure without washing highlights!)
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    const skG = ctx.createRadialGradient(w * 0.49 + panX * 0.8, h * (0.20 + 0.08 * rollU), w * 0.03, w * 0.49 + panX * 0.8, h * (0.22 + 0.08 * rollU), w * 0.44);
+    skG.addColorStop(0.0, 'rgba(255, 218, 158, 0.06)');
+    skG.addColorStop(0.45, 'rgba(255, 190, 110, 0.02)');
+    skG.addColorStop(1.0, 'rgba(255, 172, 86, 0)');
+    ctx.fillStyle = skG;
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+
+    // 2. Barnum arms-outstretched (mid-far Z plane: zHero = 1.92 -> closer, crisper, framed cleanly in gap!)
+    const heroFade = smoother(span(sec, 10.75, 11.35));
+    const heroScale = 0.56 * camProj(1.92, 0.54);
     const heroCx = w * 0.498 + panX * 0.65;
-    const heroCy = h * (0.685 + 0.055 * rollU);
+    const heroCy = h * (0.680 + 0.060 * rollU);
 
     if (heroFade > 0.01) {
       ctx.save();
@@ -986,14 +997,14 @@
     // 3. ISOLATED FOREGROUND VISITORS — TRUE 3D CAMERA PASS-THROUGH!
     // Vanishing point sits cleanly right of the brown-dressed woman (vpX = 0.652, vpY = 0.49).
     // Both real isolated RGBA cutouts glide on ONE silky continuous 1/z curve (ZERO seam, ZERO wobble!).
-    const vpX = w * 0.652, vpY = h * 0.49;
-    const zPair = 0.91;   // closest foreground pair (man + brown-dressed woman) -> sweeps smoothly LEFT past camera!
+    const vpX = w * 0.665, vpY = h * 0.49;
+    const zPair = 0.89;   // closest foreground pair (man + brown-dressed woman) -> sweeps smoothly LEFT past camera!
     const zLady = 1.12;   // isolated cream lady deeper -> gently expands right without wobbling!
     const pairScale = camProj(zPair, 0.22);
     const ladyScale = camProj(zLady, 0.26);
-    const pairAlpha = 1 - smoother(span(sec, 12.05, 12.48));
-    const ladyAlpha = 1 - smoother(span(sec, 11.90, 12.35));
-    const visBlur = Math.min(4.2, Math.max(0, (pairScale - 1.08) * 1.45));
+    const pairAlpha = 1 - smoother(span(sec, 12.02, 12.44));
+    const ladyAlpha = 1 - smoother(span(sec, 11.88, 12.32));
+    const visBlur = Math.min(4.8, Math.max(0, (pairScale - 1.05) * 1.65));
 
     // Isolated RIGHT lady (drawn behind left pair — subtle deeper parallax plane, steady smooth exit right)
     if (ladyAlpha > 0.01 && ready(ladyImg)) {
