@@ -942,6 +942,8 @@
       const hw = hallImg.naturalWidth * fit, hh = hallImg.naturalHeight * fit;
       ctx.translate(w * 0.50 + panX, h * 0.50 + panY);
       ctx.rotate(hallRot);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       // Gentle 0.35px filmic anti-aliasing matches REF's smooth cinema optics (keeps paintings/busts crisp, zero harshness!)
       if (canFilter) ctx.filter = 'contrast(1.06) brightness(0.94) saturate(1.06) blur(0.35px)';
       ctx.drawImage(hallImg, -hw * 0.5, -hh * 0.5, hw, hh);
@@ -1015,6 +1017,8 @@
       const lY = vpY + (0.5 * h - vpY) * ladyScale + h * 0.02 * clamp(ladyScale - 1, 0, 2);
       ctx.save();
       ctx.globalAlpha = ladyAlpha;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       if (canFilter && visBlur > 0.15) ctx.filter = `blur(${(visBlur * 0.85).toFixed(2)}px)`;
       ctx.drawImage(ladyImg, lX - lw * 0.5, lY - lh * 0.5, lw, lh);
       if (canFilter) ctx.filter = 'none';
@@ -1033,6 +1037,8 @@
       const pY = vpY + (0.5 * h - vpY) * pairScale + h * 0.03 * clamp(pairScale - 1, 0, 2);
       ctx.save();
       ctx.globalAlpha = pairAlpha;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       if (canFilter && visBlur > 0.15) ctx.filter = `blur(${visBlur.toFixed(2)}px)`;
       ctx.drawImage(pairImg, pX - pw_ * 0.5, pY - ph_ * 0.5, pw_, ph_);
       if (canFilter) ctx.filter = 'none';
@@ -1110,8 +1116,8 @@
     const woodImg = loadImage(c.dcCustomBg || ASSET_ROOT + 'wood-table.webp');
     const customDoc = c.dcCustomDoc ? loadImage(c.dcCustomDoc) : null;
     const hallImg = sec >= 9.25 ? loadImage(c.dcHallImg || ASSET_ROOT + 'gallery-hall.webp') : null;
-    const pairImg = sec >= 9.25 ? loadImage(c.dcPairImg || ASSET_ROOT + 'visitors-pair.webp') : null;
-    const ladyImg = sec >= 9.25 ? loadImage(c.dcLadyImg || ASSET_ROOT + 'visitors-lady.webp') : null;
+    const pairImg = sec >= 9.25 ? loadImage(c.dcPairImg || ASSET_ROOT + 'visitors-pair.webp?v=2') : null;
+    const ladyImg = sec >= 9.25 ? loadImage(c.dcLadyImg || ASSET_ROOT + 'visitors-lady.webp?v=2') : null;
     const heroImg = sec >= 10.60 ? loadImage(c.dcHeroImg || ASSET_ROOT + 'barnum-arms.webp') : null;
     const crowdImg = sec >= 12.10 ? loadImage(c.dcCrowdImg || ASSET_ROOT + 'cheering-crowd.webp') : null;
 
