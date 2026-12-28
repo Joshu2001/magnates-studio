@@ -434,32 +434,53 @@
     ctx.restore();
   }
 
-  function drawSpiralSunburst(ctx, w, h, sec, theme, raySpeed) {
-    ctx.fillStyle = theme.bgDark;
-    ctx.fillRect(0, 0, w, h);
+  function drawSpiralSunburst(ctx, w, h, sec, theme, raySpeed, alpha = 1.0) {
+    if (alpha <= 0.005) return;
+    // Render onto a reusable offscreen layer when fading so bg + rays crossfade uniformly with zero double-alpha!
+    let target = ctx;
+    if (alpha < 0.995) {
+      if (!texCache.sunLayer || texCache.sunLayer.width !== w || texCache.sunLayer.height !== h) {
+        const oc = document.createElement('canvas'); oc.width = w; oc.height = h;
+        texCache.sunLayer = oc;
+      }
+      target = texCache.sunLayer.getContext('2d');
+      target.clearRect(0, 0, w, h);
+    }
+    target.fillStyle = theme.bgDark;
+    target.fillRect(0, 0, w, h);
     const cx = w * 0.50, cy = h * 0.50;
     const maxR = Math.hypot(w, h) * 0.78;
-    const count = 24, step = (Math.PI * 2) / count;
-    const rot = sec * 0.14 * raySpeed;
+    // Exact FFT-verified 19 lit mahogany arms (+ 19 dark gaps) from original 14:10.50–14:11.00 footage!
+    const count = 19, step = (Math.PI * 2) / count;
+    // Accelerates from gentle bar-race spin (0.14 rad/s) to brisk transition spin (~0.46 rad/s) at t=4.55s
+    const accelSec = Math.max(0, sec - 4.45);
+    const rot = (sec * 0.14 + accelSec * 0.34 * smooth(span(sec, 4.40, 5.20))) * raySpeed;
 
-    ctx.save();
-    ctx.translate(cx, cy);
+    target.save();
+    target.translate(cx, cy);
     for (let i = 0; i < count; i++) {
-      const a0 = rot + i * step, a1 = a0 + step * 0.52;
-      ctx.fillStyle = i % 2 === 0 ? theme.rayB : theme.rayA;
-      ctx.beginPath(); ctx.moveTo(0, 0);
-      const segs = 10;
+      const a0 = rot + i * step, a1 = a0 + step * 0.50;
+      target.fillStyle = theme.rayB;
+      target.beginPath(); target.moveTo(0, 0);
+      const segs = 12;
       for (let s = 1; s <= segs; s++) {
-        const f = s / segs, r = f * maxR, swirl = f * f * 0.28;
-        ctx.lineTo(Math.cos(a0 + swirl) * r, Math.sin(a0 + swirl) * r);
+        const f = s / segs, r = f * maxR, swirl = f * 0.14 + f * f * 0.18;
+        target.lineTo(Math.cos(a0 + swirl) * r, Math.sin(a0 + swirl) * r);
       }
       for (let s = segs; s >= 1; s--) {
-        const f = s / segs, r = f * maxR, swirl = f * f * 0.28;
-        ctx.lineTo(Math.cos(a1 + swirl) * r, Math.sin(a1 + swirl) * r);
+        const f = s / segs, r = f * maxR, swirl = f * 0.14 + f * f * 0.18;
+        target.lineTo(Math.cos(a1 + swirl) * r, Math.sin(a1 + swirl) * r);
       }
-      ctx.closePath(); ctx.fill();
+      target.closePath(); target.fill();
     }
-    ctx.restore();
+    target.restore();
+
+    if (alpha < 0.995) {
+      ctx.save();
+      ctx.globalAlpha = clamp(alpha, 0, 1);
+      ctx.drawImage(texCache.sunLayer, 0, 0);
+      ctx.restore();
+    }
   }
 
   // Reuses Regaarder Studio's shared window.drawEditableGridGeometry OR classic barrel-warped grid!
@@ -616,19 +637,22 @@
   }
 
   function drawContractCard(ctx, w, h, sec, cfg, themeKey, theme, customDoc, capture) {
-    const slideIn = easeOutCubic(span(sec, 5.58, 6.45));
+    const enterP = clamp(span(sec, 5.55, 7.60));
     const exitP = easeInCubic(span(sec, 9.06, 9.48));
     // Matches measured REF 14:13.54 -> 14:14.20 true 45° diagonal top-left corner peel!
     const peelP = Math.pow(span(sec, 8.45, 9.21), 1.50);
-    const sigDraw = span(sec, 5.95, 6.52);
-    const stampP = span(sec, 7.12, 7.50);
+    // Original contract glides in ALREADY signed with P.T Barnum; PAID stamps at 14:12.65–14:12.75!
+    const sigDraw = 1.0;
+    const stampP = span(sec, 7.60, 7.75);
 
     const cardH = h * 1.04;
     const cardW = w * 0.375;
-    const cx = w * mix(1.38, 0.482, slideIn) + w * mix(0, 0.48, exitP);
-    const cy = h * mix(0.50, 0.50, slideIn) + h * mix(0, 0.64, exitP);
-    const baseTilt = safeNum(cfg.tilt, 0.5, -12, 12) * Math.PI / 180;
-    const rot = mix(0.32, baseTilt, slideIn) + mix(0, 0.16, exitP);
+    // Measured original right->left sweeping arc trajectory (14:10.60 -> 14:12.60)
+    const cx = w * pw(sec, [[5.55, 1.32], [5.80, 1.03], [6.00, 0.895], [6.20, 0.778], [6.40, 0.678], [6.60, 0.608], [6.80, 0.558], [7.00, 0.524], [7.20, 0.503], [7.40, 0.491], [7.60, 0.482]]) + w * mix(0, 0.48, exitP);
+    const cy = h * pw(sec, [[5.55, 0.80], [5.80, 0.52], [6.00, 0.430], [6.20, 0.422], [6.40, 0.432], [6.60, 0.448], [6.80, 0.464], [7.00, 0.478], [7.20, 0.488], [7.40, 0.496], [7.60, 0.500]]) + h * mix(0, 0.64, exitP);
+    const baseTilt = safeNum(cfg.tilt, 0.5, -12, 12);
+    const rot = pw(sec, [[5.55, 28.0], [6.00, 24.0], [6.20, 19.2], [6.40, 14.4], [6.60, 10.2], [6.80, 6.8], [7.00, 4.0], [7.20, 1.8], [7.40, 0.4], [7.60, baseTilt]]) * Math.PI / 180 + mix(0, 0.16, exitP);
+    const slideIn = smoother(enterP);
     const safeTitle = cleanText(cfg.docTitle || 'CONTRACT', 28);
     const safeSig = cleanText(cfg.signature || 'P.T Barnum', 32);
     const safeStamp = cleanText(cfg.stamp || 'PAID', 16);
@@ -909,37 +933,66 @@
     const woodImg = loadImage(c.dcCustomBg || ASSET_ROOT + 'wood-table.webp');
     const customDoc = c.dcCustomDoc ? loadImage(c.dcCustomDoc) : null;
 
-    // 1. Curved spiral pinwheel sunburst (richer mahogany contrast!)
-    drawSpiralSunburst(ctx, w, h, sec, theme, raySpeed);
+    // 0. FULL-SCREEN WALNUT WOOD TABLE UNDERNEATH (revealed smoothly as sunburst fades out — NO vertical wipe!)
+    const sunburstAlpha = sec < 5.75 ? 1.0 : pw(sec, [[5.75, 1.00], [6.00, 0.90], [6.25, 0.72], [6.50, 0.48], [6.75, 0.28], [7.00, 0.14], [7.25, 0.06], [7.50, 0.02], [7.72, 0.00]]);
+    if (sunburstAlpha < 0.995) {
+      if (ready(woodImg)) {
+        const fit = Math.max(w / woodImg.naturalWidth, h / woodImg.naturalHeight);
+        ctx.save();
+        ctx.filter = 'contrast(0.95) brightness(0.96) saturate(0.95)';
+        ctx.drawImage(woodImg, (w - woodImg.naturalWidth * fit) * 0.5, (h - woodImg.naturalHeight * fit) * 0.5, woodImg.naturalWidth * fit, woodImg.naturalHeight * fit);
+        ctx.filter = 'none';
+        ctx.restore();
+      } else {
+        ctx.drawImage(getWoodFallback(themeKey, theme), 0, 0, w, h);
+      }
+      const twg = ctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.18, w * 0.5, h * 0.5, w * 0.72);
+      twg.addColorStop(0, 'rgba(0, 0, 0, 0)'); twg.addColorStop(1, 'rgba(0, 0, 0, 0.08)');
+      ctx.fillStyle = twg; ctx.fillRect(0, 0, w, h);
+    }
 
-    // 2. Subtle haunting Ghost Barnum Portrait (toned down & softly blurred so he never overpowers bars!)
-    if (sec < 5.75 && ready(ghostImg) && ghostOp > 0.01) {
-      const gScale = mix(1.48, 1.66, sec / 5.75);
+    // 1. Spinning 19-arm sunburst curtain (ON TOP of wood table, smoothly dissolves out through t=7.55s!)
+    if (sunburstAlpha > 0.005) {
+      drawSpiralSunburst(ctx, w, h, sec, theme, raySpeed, sunburstAlpha);
+    }
+
+    // 2. Subtle haunting Ghost Barnum Portrait (drifts LEFT with bars during whip-out!)
+    const whipOut = easeInCubic(span(sec, 3.92, 5.05));
+    if (sec < 5.55 && ready(ghostImg) && ghostOp > 0.01) {
+      const gScale = mix(1.48, 1.66, sec / 5.55);
       const fit = Math.max(w / ghostImg.naturalWidth, h / ghostImg.naturalHeight) * gScale;
       const gw = ghostImg.naturalWidth * fit, gh = ghostImg.naturalHeight * fit;
+      const gDriftX = -w * 0.78 * easeInCubic(span(sec, 3.95, 5.25));
       ctx.save();
-      ctx.globalAlpha = ghostOp * mix(0.28, 1.0, smoother(span(sec, 0.45, 2.0))) * (1 - smoother(span(sec, 4.9, 5.75)));
+      ctx.globalAlpha = ghostOp * mix(0.28, 1.0, smoother(span(sec, 0.45, 2.0))) * (1 - smoother(span(sec, 4.95, 5.52)));
       ctx.globalCompositeOperation = 'screen';
       ctx.filter = 'contrast(1.40) brightness(0.69) sepia(0.28) blur(2.6px)';
-      ctx.drawImage(ghostImg, (w - gw) * 0.48, (h - gh) * 0.30, gw, gh);
+      ctx.drawImage(ghostImg, (w - gw) * 0.48 + gDriftX, (h - gh) * 0.30, gw, gh);
       ctx.filter = 'none';
       ctx.restore();
     }
 
-    // 3. Selectable Regaarder Studio Backdrop Grid
-    drawBackdropGrid(ctx, w, h, gridStyle, gridColor, gridOpacity);
+    // 3. Selectable Regaarder Studio Backdrop Grid (fades cleanly ahead of sunburst by t=6.45s!)
+    const gridFade = 1 - smoother(span(sec, 5.82, 6.48));
+    if (gridFade > 0.01) {
+      drawBackdropGrid(ctx, w, h, gridStyle, gridColor, gridOpacity * gridFade);
+    }
 
-    // Subtle vignette keeping mahogany rays rich while curbing warm edge bleed
-    const vg = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.16, w * 0.5, h * 0.5, Math.hypot(w, h) * 0.62);
-    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.38)');
-    ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
+    // Vignette fades harmoniously with the sunburst curtain so the wood table stays natural!
+    if (sunburstAlpha > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = sunburstAlpha;
+      const vg = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.16, w * 0.5, h * 0.5, Math.hypot(w, h) * 0.62);
+      vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.38)');
+      ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
 
-    // 4. ACT 1 (0.0s -> 5.75s): Dual Comparison Bars + Piecewise Timed 2D Gaussian Flares + Dual-Beam Horizon!
-    if (sec < 5.75) {
+    // 4. ACT 1 (0.0s -> 6.20s): Dual Comparison Bars + Piecewise Timed 2D Gaussian Flares + Retracting Dual-Beam Horizon!
+    if (sec < 6.25) {
       const b1Rise = easeOutCubic(span(sec, 0.25, 1.48));
       const splitP = smoother(span(sec, 1.62, 2.38));
       const b2Rise = easeOutCubic(span(sec, 1.80, 3.25));
-      const whipOut = easeInCubic(span(sec, 3.92, 5.05));
       const beamIn = easeOutCubic(span(sec, 3.48, 3.88));
       const beamAtten = mix(1.0, 0.84, beamIn);
 
@@ -1010,23 +1063,36 @@
         drawAnamorphicCluster(ctx, w * 0.48, h * 0.755, w * 0.56, h * 0.050, theme.flare, 0.54 * lowAmb * beamAtten * flareAmt, 'twin');
       }
 
-      // Feathered Gaussian dual-beam horizon slash (exact sub-pixel beamY, cyOff, rot!)
-      const beamFade = 1 - smooth(span(sec, 5.30, 5.72));
-      if (beamIn > 0.01 && beamFade > 0.01 && flareAmt > 0.05) {
+      // Feathered Gaussian dual-beam horizon slash with soft-tapered right->left whip retract (14:10.30 -> 14:11.20!)
+      const beamFade = 1 - smooth(span(sec, 6.02, 6.28));
+      const beamRetract = smooth(span(sec, 5.28, 6.26));
+      if (beamIn > 0.01 && beamFade > 0.01 && beamRetract < 0.99 && flareAmt > 0.05) {
         const slashP = smooth(span(sec, 4.05, 5.15));
         const beamY = h * mix(0.455, 0.528, slashP);
         const beamRot = mix(0, -0.051, smooth(span(sec, 4.55, 5.45)));
         const cyOff = h * mix(0.088, -0.060, slashP);
 
-        ctx.save();
-        ctx.translate(w * 0.5, beamY);
-        ctx.rotate(beamRot);
-        ctx.globalCompositeOperation = 'screen';
-        ctx.globalAlpha = beamFade * Math.min(1.2, flareAmt);
+        // Use reusable offscreen beam canvas when retracting so right tip tapers smoothly (never a hard vertical chop!)
+        const useBeamOff = beamRetract > 0.01;
+        let bCtx = ctx;
+        if (useBeamOff) {
+          if (!texCache.beamLayer || texCache.beamLayer.width !== w || texCache.beamLayer.height !== h) {
+            const bc = document.createElement('canvas'); bc.width = w; bc.height = h;
+            texCache.beamLayer = bc;
+          }
+          bCtx = texCache.beamLayer.getContext('2d');
+          bCtx.clearRect(0, 0, w, h);
+        }
+
+        bCtx.save();
+        bCtx.translate(w * 0.5, beamY);
+        bCtx.rotate(beamRot);
+        bCtx.globalCompositeOperation = 'screen';
+        bCtx.globalAlpha = beamFade * Math.min(1.2, flareAmt);
         const bw = w * 1.48 * beamIn;
 
         const cH = h * mix(0.038, 0.044, slashP);
-        const cg = ctx.createLinearGradient(0, cyOff - cH * 0.5, 0, cyOff + cH * 0.5);
+        const cg = bCtx.createLinearGradient(0, cyOff - cH * 0.5, 0, cyOff + cH * 0.5);
         cg.addColorStop(0.00, `rgba(${theme.beam}, 0)`);
         cg.addColorStop(0.20, `rgba(${theme.beam}, 0.40)`);
         cg.addColorStop(0.38, `rgba(${theme.beam}, 0.86)`);
@@ -1034,66 +1100,68 @@
         cg.addColorStop(0.62, `rgba(${theme.beam}, 0.86)`);
         cg.addColorStop(0.80, `rgba(${theme.beam}, 0.40)`);
         cg.addColorStop(1.00, `rgba(${theme.beam}, 0)`);
-        ctx.fillStyle = cg; ctx.fillRect(-bw * 0.5, cyOff - cH * 0.5, bw, cH);
+        bCtx.fillStyle = cg; bCtx.fillRect(-bw * 0.5, cyOff - cH * 0.5, bw, cH);
 
         const fiH = cH * 0.30;
-        const fg2 = ctx.createLinearGradient(0, cyOff - fiH * 0.5, 0, cyOff + fiH * 0.5);
+        const fg2 = bCtx.createLinearGradient(0, cyOff - fiH * 0.5, 0, cyOff + fiH * 0.5);
         fg2.addColorStop(0.00, 'rgba(150, 232, 255, 0)');
         fg2.addColorStop(0.50, 'rgba(150, 232, 255, 0.52)');
         fg2.addColorStop(1.00, 'rgba(150, 232, 255, 0)');
-        ctx.fillStyle = fg2; ctx.fillRect(-bw * 0.5, cyOff - fiH * 0.5, bw, fiH);
+        bCtx.fillStyle = fg2; bCtx.fillRect(-bw * 0.5, cyOff - fiH * 0.5, bw, fiH);
 
         // Wide neutral pale-white atmospheric haze matching REF 5.15s beam-band luminosity without excess cyan
         const wBloomH = h * mix(0.11, 0.22, slashP);
-        const blg = ctx.createLinearGradient(0, -wBloomH * 0.5, 0, wBloomH * 0.5);
+        const blg = bCtx.createLinearGradient(0, -wBloomH * 0.5, 0, wBloomH * 0.5);
         blg.addColorStop(0.00, 'rgba(232, 230, 228, 0)');
         blg.addColorStop(0.32, 'rgba(232, 230, 228, 0.17)');
         blg.addColorStop(0.50, 'rgba(244, 242, 240, 0.36)');
         blg.addColorStop(0.68, 'rgba(232, 230, 228, 0.17)');
         blg.addColorStop(1.00, 'rgba(232, 230, 228, 0)');
-        ctx.fillStyle = blg; ctx.fillRect(-bw * 0.5, -wBloomH * 0.5, bw, wBloomH);
+        bCtx.fillStyle = blg; bCtx.fillRect(-bw * 0.5, -wBloomH * 0.5, bw, wBloomH);
 
         const wHaloH = h * mix(0.050, 0.060, slashP);
-        const hg = ctx.createLinearGradient(0, -wHaloH * 0.5, 0, wHaloH * 0.5);
+        const hg = bCtx.createLinearGradient(0, -wHaloH * 0.5, 0, wHaloH * 0.5);
         hg.addColorStop(0.00, `rgba(${theme.flare}, 0)`);
         hg.addColorStop(0.26, `rgba(${theme.flare}, 0.28)`);
         hg.addColorStop(0.50, `rgba(${theme.flare}, 0.64)`);
         hg.addColorStop(0.74, `rgba(${theme.flare}, 0.28)`);
         hg.addColorStop(1.00, `rgba(${theme.flare}, 0)`);
-        ctx.fillStyle = hg; ctx.fillRect(-bw * 0.5, -wHaloH * 0.5, bw, wHaloH);
+        bCtx.fillStyle = hg; bCtx.fillRect(-bw * 0.5, -wHaloH * 0.5, bw, wHaloH);
 
         const wCoreH = h * mix(0.028, 0.036, slashP);
-        const wg = ctx.createLinearGradient(0, -wCoreH * 0.5, 0, wCoreH * 0.5);
+        const wg = bCtx.createLinearGradient(0, -wCoreH * 0.5, 0, wCoreH * 0.5);
         wg.addColorStop(0.00, 'rgba(255, 255, 255, 0)');
         wg.addColorStop(0.24, 'rgba(255, 255, 255, 0.80)');
         wg.addColorStop(0.34, 'rgba(255, 255, 255, 1.00)');
         wg.addColorStop(0.66, 'rgba(255, 255, 255, 1.00)');
         wg.addColorStop(0.76, 'rgba(255, 255, 255, 0.80)');
         wg.addColorStop(1.00, 'rgba(255, 255, 255, 0)');
-        ctx.fillStyle = wg; ctx.fillRect(-bw * 0.5, -wCoreH * 0.5, bw, wCoreH);
-        ctx.restore();
+        bCtx.fillStyle = wg; bCtx.fillRect(-bw * 0.5, -wCoreH * 0.5, bw, wCoreH);
+        bCtx.restore();
+
+        if (useBeamOff) {
+          // Feather-erase the right tail smoothly matching original laser whip-retract!
+          const tipX = w * mix(1.08, 0.02, beamRetract);
+          const feather = w * 0.16;
+          bCtx.save();
+          bCtx.globalCompositeOperation = 'destination-in';
+          const mg = bCtx.createLinearGradient(tipX - feather, 0, tipX, 0);
+          mg.addColorStop(0.0, 'rgba(255,255,255,1)');
+          mg.addColorStop(0.55, 'rgba(255,255,255,0.65)');
+          mg.addColorStop(1.0, 'rgba(255,255,255,0)');
+          bCtx.fillStyle = mg;
+          bCtx.fillRect(0, 0, w, h);
+          bCtx.restore();
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          ctx.drawImage(texCache.beamLayer, 0, 0);
+          ctx.restore();
+        }
       }
     }
 
-    // 5. ACT 2 (5.45s -> 9.50s): Real wood table (neutral soft filter matching REF Lab dE 11.46!) + procedural CONTRACT!
-    if (sec >= 5.45) {
-      const tableIn = easeOutCubic(span(sec, 5.45, 6.28));
-      const tx = mix(w, 0, tableIn);
-      ctx.save();
-      ctx.beginPath(); ctx.rect(tx, 0, w - tx + 4, h); ctx.clip();
-      if (ready(woodImg)) {
-        const fit = Math.max(w / woodImg.naturalWidth, h / woodImg.naturalHeight);
-        ctx.filter = 'contrast(0.95) brightness(0.96) saturate(0.95)';
-        ctx.drawImage(woodImg, (w - woodImg.naturalWidth * fit) * 0.5, (h - woodImg.naturalHeight * fit) * 0.5, woodImg.naturalWidth * fit, woodImg.naturalHeight * fit);
-        ctx.filter = 'none';
-      } else {
-        ctx.drawImage(getWoodFallback(themeKey, theme), 0, 0, w, h);
-      }
-      const twg = ctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.18, w * 0.5, h * 0.5, w * 0.72);
-      twg.addColorStop(0, 'rgba(0, 0, 0, 0)'); twg.addColorStop(1, 'rgba(0, 0, 0, 0.08)');
-      ctx.fillStyle = twg; ctx.fillRect(0, 0, w, h);
-      ctx.restore();
-
+    // 5. ACT 2 CONTRACT CARD (enters right->left ON TOP of dissolving sunburst & full-screen wood table!)
+    if (sec >= 5.50) {
       drawContractCard(ctx, w, h, sec, {
         docTitle: c.dcDocTitle || 'CONTRACT',
         signature: c.dcSignature || 'P.T Barnum',
