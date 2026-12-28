@@ -567,6 +567,7 @@
   const tentCrowdParallax = window.TentCrowdParallax;
   const freakShowFields = [
     ['freakScene', 'Scene', ['Circus Stage', archive.scene, ...(phoenixRise ? [phoenixRise.scene] : [])]],
+    ['freakPreset', 'Stage Preset', ['Circus Stage', 'Wall Street Crash']],
     ['freakTitle','Impact word','LIES'],
     ['freakTextColor','Impact word color','#f5f0e6'],
     photo('freakStageEmpty','Replace empty wooden stage'),
@@ -5031,24 +5032,26 @@
     const lightMul = Number(c.freakLights ?? 1.0);
     const emberMul = Number(c.freakEmbers ?? 1.0);
 
-    const tentUrl = c.freakTentCeiling || '/assets/freak-show/tent-ceiling.webp';
-    const stageEmptyUrl = c.freakStageEmpty || '/assets/freak-show/stage-empty.webp';
-    const barnumUrl = c.freakBarnumCutout || '/assets/freak-show/barnum-cutout.webp';
-    const crowdFarUrl = c.freakCrowdFar || '/assets/freak-show/crowd-far.webp';
-    const crowdMidUrl = c.freakCrowdMid || '/assets/freak-show/crowd-mid.webp';
-    const crowdFrontUrl = c.freakCrowdFront || '/assets/freak-show/crowd-front.webp';
-    const crowdMacroFgUrl = c.freakCrowdMacroFg || '/assets/freak-show/crowd-macro-fg.webp';
-    const crowdFrontColor = c.freakCrowdFrontColor || '#120e0d';
-    const crowdMidColor = c.freakCrowdMidColor || '#2b1610';
-    const crowdFarColor = c.freakCrowdFarColor || '#522315';
-    const crowdTintStr = clamp(Number(c.freakCrowdTintStrength ?? 0.50));
-    const curtainArchUrl = c.freakCurtainArch || '/assets/freak-show/curtain-arch.webp';
-    const curtainLeftUrl = c.freakCurtainLeft || '/assets/freak-show/curtain-left.webp';
-    const curtainRightUrl = c.freakCurtainRight || '/assets/freak-show/curtain-right.webp';
-    const lightsDoubleUrl = c.freakLightsDouble || '/assets/freak-show/lights-double.webp';
-    const lightsSingleUrl = c.freakLightsSingle || '/assets/freak-show/lights-single.webp';
-    const darkBgUrl = c.freakDarkBackdrop || '/assets/freak-show/sinister-circus.webp';
-    const darkManUrl = c.freakDarkShowman || '/assets/freak-show/showman-dark.webp';
+    const isWS = c.freakPreset === 'Wall Street Crash';
+    const tentUrl = c.freakTentCeiling || (isWS ? '/assets/wall-street/dome-ceiling.webp' : '/assets/freak-show/tent-ceiling.webp');
+    const stageEmptyUrl = c.freakStageEmpty || (isWS ? '/assets/wall-street/stage-podium.webp' : '/assets/freak-show/stage-empty.webp');
+    const barnumUrl = c.freakBarnumCutout || (isWS ? '/assets/wall-street/financier-hero.webp' : '/assets/freak-show/barnum-cutout.webp');
+    const crowdFarUrl = c.freakCrowdFar || (isWS ? '/assets/wall-street/crowd-traders.webp' : '/assets/freak-show/crowd-far.webp');
+    const crowdMidUrl = c.freakCrowdMid || (isWS ? '/assets/wall-street/crowd-traders.webp' : '/assets/freak-show/crowd-mid.webp');
+    const crowdFrontUrl = c.freakCrowdFront || (isWS ? '/assets/wall-street/crowd-traders.webp' : '/assets/freak-show/crowd-front.webp');
+    const crowdMacroFgUrl = c.freakCrowdMacroFg || (isWS ? '' : '/assets/freak-show/crowd-macro-fg.webp');
+    const crowdFrontColor = c.freakCrowdFrontColor || (isWS ? '#110d0b' : '#120e0d');
+    const crowdMidColor = c.freakCrowdMidColor || (isWS ? '#261812' : '#2b1610');
+    const crowdFarColor = c.freakCrowdFarColor || (isWS ? '#4f2f1b' : '#522315');
+    const crowdTintStr = clamp(Number(c.freakCrowdTintStrength ?? (isWS ? 0.42 : 0.50)));
+    const curtainArchUrl = c.freakCurtainArch || (isWS ? '' : '/assets/freak-show/curtain-arch.webp');
+    const curtainLeftUrl = c.freakCurtainLeft || (isWS ? '/assets/wall-street/vault-left.webp' : '/assets/freak-show/curtain-left.webp');
+    const curtainRightUrl = c.freakCurtainRight || (isWS ? '/assets/wall-street/vault-right.webp' : '/assets/freak-show/curtain-right.webp');
+    const lightsDoubleUrl = c.freakLightsDouble || (isWS ? '' : '/assets/freak-show/lights-double.webp');
+    const lightsSingleUrl = c.freakLightsSingle || (isWS ? '' : '/assets/freak-show/lights-single.webp');
+    const darkBgUrl = c.freakDarkBackdrop || (isWS ? '/assets/wall-street/dark-ticker.webp' : '/assets/freak-show/sinister-circus.webp');
+    const darkManUrl = c.freakDarkShowman || (isWS ? '/assets/wall-street/financier-hero.webp' : '/assets/freak-show/showman-dark.webp');
+    const impactTitle = (c.freakTitle && c.freakTitle !== 'LIES') ? c.freakTitle : (isWS ? 'CRASH' : (c.freakTitle || 'LIES'));
 
     const capture = typeof c.captureImpactLayer === 'function' ? c.captureImpactLayer : null;
     const impactEdits = c.impactLayers || {};
@@ -5096,11 +5099,17 @@
       const sx = w * 0.5;
       const sy = h * screenY;
 
-      // Subtle warm dark circus atmosphere behind tent ceiling
-      const hallGrad = ctx.createRadialGradient(w * 0.5, h * 0.22, w * 0.04, w * 0.5, h * 0.45, w * 0.72);
-      hallGrad.addColorStop(0, `rgba(98, 52, 22, ${(0.34 * roomReveal * (1 - 0.45 * closeMood)).toFixed(3)})`);
-      hallGrad.addColorStop(0.55, `rgba(26, 13, 10, ${(0.88 * Math.max(0.25, roomReveal)).toFixed(3)})`);
-      hallGrad.addColorStop(1, '#090606');
+      // Subtle warm dark hall atmosphere bridging upper canopy/dome & floor
+      const hallGrad = ctx.createRadialGradient(w * 0.5, h * 0.28, w * 0.04, w * 0.5, h * 0.45, w * 0.72);
+      if (isWS) {
+        hallGrad.addColorStop(0, `rgba(128, 92, 52, ${(0.52 * roomReveal * (1 - 0.50 * closeMood)).toFixed(3)})`);
+        hallGrad.addColorStop(0.45, `rgba(48, 32, 20, ${(0.88 * Math.max(0.32, roomReveal)).toFixed(3)})`);
+        hallGrad.addColorStop(1, '#0d0907');
+      } else {
+        hallGrad.addColorStop(0, `rgba(98, 52, 22, ${(0.34 * roomReveal * (1 - 0.45 * closeMood)).toFixed(3)})`);
+        hallGrad.addColorStop(0.55, `rgba(26, 13, 10, ${(0.88 * Math.max(0.25, roomReveal)).toFixed(3)})`);
+        hallGrad.addColorStop(1, '#090606');
+      }
       ctx.fillStyle = hallGrad;
       ctx.fillRect(0, 0, w, h);
 
@@ -5120,7 +5129,7 @@
           ctx.drawImage(tentImg, tx, ty, tw, th);
           ctx.restore();
         }
-        emit('tent-ceiling', 'Big-Top Tent Ceiling', 'media', tx + tw * 0.5, ty + th * 0.30, tw, th * 0.56, 1);
+        emit('tent-ceiling', isWS ? 'Marble Dome & Ticker' : 'Big-Top Tent Ceiling', 'media', tx + tw * 0.5, ty + th * 0.30, tw, th * 0.56, 1);
       }
 
       // Warm central golden stage spotlight bloom behind Barnum
@@ -5160,7 +5169,7 @@
           ctx.drawImage(stageImg, dx, dy, sw, sh);
           ctx.restore();
         }
-        emit('stage-empty', 'Wooden Stage & Arch', 'media', dx + sw * 0.5, dy + sh * 0.62, sw * 0.92, sh * 0.68, 2);
+        emit('stage-empty', isWS ? 'Trading Floor & Podium' : 'Wooden Stage & Arch', 'media', dx + sw * 0.5, dy + sh * 0.62, sw * 0.92, sh * 0.68, 2);
       }
 
       // TRUE INTER-LAYER SOFT VOLUMETRIC BURN & RIGHT-BIASED FIRE PASS (between stage-empty & Barnum!)
@@ -5203,30 +5212,41 @@
         ctx.restore();
       }
 
-      // Plane 2: SEPARATED Razor-Sharp Ringmaster Cutout (exact eye-pivot anchoring + REF exit pan!)
+      // Plane 2: SEPARATED Razor-Sharp Hero Cutout (exact eye-pivot anchoring + REF exit pan!)
       const barnumImg = loadImage(barnumUrl);
       if (barnumImg?.naturalWidth) {
         const be = editOf('barnum-cutout');
         const bParallax = 1 + 0.06 * smooth(clamp((sTime - 4.0) / 1.0)) * depth;
-        const bBaseH = stageDrawBox.sh * 0.535 * bParallax * be.sc;
+        const bBaseH = stageDrawBox.sh * (isWS ? 0.62 : 0.535) * bParallax * be.sc;
         const bBaseW = bBaseH * (barnumImg.naturalWidth / barnumImg.naturalHeight);
-        const eyeX = stageDrawBox.dx + stageDrawBox.sw * 0.496;
-        const eyeY = stageDrawBox.dy + stageDrawBox.sh * 0.204;
-        const bx = eyeX - bBaseW * 0.503 + barnumPan * w + be.dx;
-        const by = eyeY - bBaseH * 0.110 + be.dy;
+        const eyeX = stageDrawBox.dx + stageDrawBox.sw * (isWS ? 0.500 : 0.496);
+        const eyeY = stageDrawBox.dy + stageDrawBox.sh * (isWS ? 0.215 : 0.204);
+        const bx = eyeX - bBaseW * (isWS ? 0.500 : 0.503) + barnumPan * w + be.dx;
+        const by = eyeY - bBaseH * (isWS ? 0.124 : 0.110) + be.dy;
         if (!be.hidden) {
           ctx.save();
           ctx.globalAlpha = Math.max(0.06, roomReveal) * (1 - smooth(clamp((sTime - 8.28) / 0.26)));
           ctx.imageSmoothingEnabled = true;
           ctx.imageSmoothingQuality = 'high';
-          ctx.filter = `contrast(${(1.06 + 0.08 * burnP).toFixed(2)}) brightness(${barnumBri.toFixed(2)}) saturate(0.78)`;
+          ctx.filter = `contrast(${(1.06 + 0.08 * burnP).toFixed(2)}) brightness(${barnumBri.toFixed(2)}) saturate(${isWS ? '0.88' : '0.78'})`;
           ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
           ctx.shadowBlur = (burnP > 0.1 ? 6 : 14) * h / 540;
           ctx.shadowOffsetY = 4 * h / 540;
           ctx.drawImage(barnumImg, bx, by, bBaseW, bBaseH);
           ctx.restore();
         }
-        emit('barnum-cutout', 'Ringmaster (Barnum)', 'media', bx + bBaseW * 0.503, by + bBaseH * 0.37, bBaseW * 0.44, bBaseH * 0.66, 3);
+        // Wall Street: composite podium front slice IN FRONT of financier's lower legs for true 2.5D depth!
+        if (isWS && stageImg?.naturalWidth && !editOf('stage-empty').hidden) {
+          const iw = stageImg.naturalWidth, ih = stageImg.naturalHeight;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0.06, roomReveal) * (1 - smooth(clamp((burnP - 0.65) / 0.35)) * 0.72);
+          ctx.filter = `brightness(${stageBri.toFixed(2)}) saturate(0.84) contrast(${(1.04 + 0.14 * burnP).toFixed(2)})`;
+          ctx.drawImage(stageImg, iw * 0.425, ih * 0.490, iw * 0.150, ih * 0.330,
+            stageDrawBox.dx + stageDrawBox.sw * 0.425, stageDrawBox.dy + stageDrawBox.sh * 0.490,
+            stageDrawBox.sw * 0.150, stageDrawBox.sh * 0.330);
+          ctx.restore();
+        }
+        emit('barnum-cutout', isWS ? 'Financier (Hero)' : 'Ringmaster (Barnum)', 'media', bx + bBaseW * 0.503, by + bBaseH * 0.37, bBaseW * 0.44, bBaseH * 0.66, 3);
       }
 
       // Single controlled bottom-up foreground fire sweep strictly after 8.15s
@@ -5243,9 +5263,9 @@
         ctx.restore();
       }
 
-      // Plane 3: Red Velvet Top Valance & Side Curtain Arch Frame (BEHIND the cheering crowd!)
+      // Plane 3: Red Velvet Top Valance & Side Curtain Arch Frame (skipped on Wall Street unless overridden)
       const archZoom = clamp((sTime - 0.45) / 2.95);
-      if (archZoom < 1) {
+      if (archZoom < 1 && curtainArchUrl) {
         const archImg = loadImage(curtainArchUrl);
         if (archImg?.naturalWidth) {
           const ae = editOf('curtain-arch');
@@ -5284,11 +5304,15 @@
           if (!le.hidden) {
             ctx.save();
             ctx.globalAlpha = cAlpha;
-            ctx.filter = `brightness(${cBri.toFixed(2)}) saturate(0.74)`;
-            ctx.drawImage(clImg, clImg.naturalWidth * 0.155, 0, clImg.naturalWidth * 0.211, clImg.naturalHeight, lx, py + le.dy, lw, lh);
+            ctx.filter = `brightness(${cBri.toFixed(2)}) saturate(${isWS ? '0.88' : '0.74'})`;
+            if (isWS && !c.freakCurtainLeft) {
+              ctx.drawImage(clImg, 0, clImg.naturalHeight * 0.032, clImg.naturalWidth, clImg.naturalHeight * 0.936, lx, py + le.dy, lw, lh);
+            } else {
+              ctx.drawImage(clImg, clImg.naturalWidth * 0.155, 0, clImg.naturalWidth * 0.211, clImg.naturalHeight, lx, py + le.dy, lw, lh);
+            }
             ctx.restore();
           }
-          emit('curtain-left', 'Left Velvet Curtain', 'media', lx + lw * 0.5, py + lh * 0.5 + le.dy, lw * 0.55, lh * 0.88, 5);
+          emit('curtain-left', isWS ? 'Left Vault Door' : 'Left Velvet Curtain', 'media', lx + lw * 0.5, py + lh * 0.5 + le.dy, lw * 0.55, lh * 0.88, 5);
         }
         if (crImg?.naturalWidth) {
           const re = editOf('curtain-right');
@@ -5298,11 +5322,15 @@
           if (!re.hidden) {
             ctx.save();
             ctx.globalAlpha = cAlpha;
-            ctx.filter = `brightness(${cBri.toFixed(2)}) saturate(0.74)`;
-            ctx.drawImage(crImg, crImg.naturalWidth * 0.631, 0, crImg.naturalWidth * 0.200, crImg.naturalHeight, rx, py + re.dy, rw, rh);
+            ctx.filter = `brightness(${cBri.toFixed(2)}) saturate(${isWS ? '0.88' : '0.74'})`;
+            if (isWS && !c.freakCurtainRight) {
+              ctx.drawImage(crImg, 0, crImg.naturalHeight * 0.032, crImg.naturalWidth, crImg.naturalHeight * 0.936, rx, py + re.dy, rw, rh);
+            } else {
+              ctx.drawImage(crImg, crImg.naturalWidth * 0.631, 0, crImg.naturalWidth * 0.200, crImg.naturalHeight, rx, py + re.dy, rw, rh);
+            }
             ctx.restore();
           }
-          emit('curtain-right', 'Right Velvet Curtain', 'media', rx + rw * 0.5, py + rh * 0.5 + re.dy, rw * 0.55, rh * 0.88, 6);
+          emit('curtain-right', isWS ? 'Right Vault Door' : 'Right Velvet Curtain', 'media', rx + rw * 0.5, py + rh * 0.5 + re.dy, rw * 0.55, rh * 0.88, 6);
         }
       }
 
@@ -5340,7 +5368,7 @@
             ctx.drawImage(tinted, cx, cy, cw, ch);
             ctx.restore();
           }
-          emit('crowd-far', 'Far Crowd Silhouettes', 'media', cx + cw * 0.5, cy + ch * 0.55, cw * 0.90, ch * 0.82, 7);
+          emit('crowd-far', isWS ? 'Far Traders' : 'Far Crowd Silhouettes', 'media', cx + cw * 0.5, cy + ch * 0.55, cw * 0.90, ch * 0.82, 7);
         }
       }
 
@@ -5363,7 +5391,7 @@
             ctx.drawImage(tinted, cx, cy, cw, ch);
             ctx.restore();
           }
-          emit('crowd-mid', 'Midground Crowd', 'media', cx + cw * 0.5, cy + ch * 0.72, cw * 0.90, ch * 0.48, 8);
+          emit('crowd-mid', isWS ? 'Midground Traders' : 'Midground Crowd', 'media', cx + cw * 0.5, cy + ch * 0.72, cw * 0.90, ch * 0.48, 8);
         }
       }
 
@@ -5387,12 +5415,12 @@
             ctx.drawImage(tinted, fx, fy, fw, fh);
             ctx.restore();
           }
-          emit('crowd-front', 'Foreground Crowd', 'media', fx + fw * 0.5, fy + fh * 0.66, fw * 0.88, fh * 0.48, 9);
+          emit('crowd-front', isWS ? 'Foreground Traders' : 'Foreground Crowd', 'media', fx + fw * 0.5, fy + fh * 0.66, fw * 0.88, fh * 0.48, 9);
         }
       }
 
       // Plane 5d: HERO MACRO FOREGROUND Lens Fly-Past (0.00s - 1.16s, peak 0.55-0.78s)
-      if (sTime < 1.16) {
+      if (sTime < 1.16 && crowdMacroFgUrl) {
         const mfImg = loadImage(crowdMacroFgUrl);
         if (mfImg?.naturalWidth) {
           const me = editOf('crowd-macro-fg');
@@ -5431,11 +5459,11 @@
         ctx.restore();
       }
 
-      // Plane 6a & 6b: Glowing V-Draped String Lights with diffused tungsten halation!
-      if (lightMul > 0) {
-        const lSingleImg = loadImage(lightsSingleUrl);
+      // Plane 6a & 6b: Glowing V-Draped String Lights (skipped on Wall Street unless overridden)
+      if (lightMul > 0 && (lightsSingleUrl || lightsDoubleUrl)) {
+        const lSingleImg = lightsSingleUrl ? loadImage(lightsSingleUrl) : null;
         const lSingleLift = smooth(clamp((sTime - 2.65) / 1.65));
-        const lDoubleImg = loadImage(lightsDoubleUrl);
+        const lDoubleImg = lightsDoubleUrl ? loadImage(lightsDoubleUrl) : null;
         const lDoubleLift = smooth(clamp((sTime - 0.65) / 1.85));
         if (lDoubleLift < 1 || lSingleLift < 1) {
           ctx.save();
@@ -5515,23 +5543,26 @@
 
       const dAsset = loadImage(darkManUrl);
       const de = editOf('dark-showman');
-      const dH = h * (1.14 + 0.14 * s2P * depth) * de.sc;
+      const wsFallbackHero = isWS && !c.freakDarkShowman;
+      const dH = h * (wsFallbackHero ? 1.85 + 0.22 * s2P * depth : 1.14 + 0.14 * s2P * depth) * de.sc;
       const dW = dH * (dAsset?.naturalWidth / dAsset?.naturalHeight || 0.55);
       const dCx = w * 0.5 + s2PanX + de.dx;
-      const dCy = h * 0.08 + de.dy;
+      const dCy = h * (wsFallbackHero ? 0.04 : 0.08) + de.dy;
       if (!de.hidden && dAsset?.naturalWidth) {
         ctx.save();
-        ctx.filter = 'sepia(34%) contrast(104%) brightness(62%) saturate(66%)';
+        ctx.filter = wsFallbackHero
+          ? 'contrast(118%) brightness(58%) saturate(52%) sepia(18%)'
+          : 'sepia(34%) contrast(104%) brightness(62%) saturate(66%)';
         ctx.shadowColor = 'rgba(0, 0, 0, 0.78)';
         ctx.shadowBlur = 24 * h / 540;
         ctx.shadowOffsetY = 6 * h / 540;
         ctx.drawImage(dAsset, dCx - dW / 2, dCy, dW, dH);
         ctx.restore();
       }
-      if (clipFrac < 0.75) emit('dark-showman', 'Dark Showman', 'media', dCx, dCy + dH * 0.35, dW * 0.65, dH * 0.65, 13);
+      if (clipFrac < 0.75) emit('dark-showman', isWS ? 'Dark Financier' : 'Dark Showman', 'media', dCx, dCy + dH * (wsFallbackHero ? 0.25 : 0.35), dW * (wsFallbackHero ? 0.38 : 0.65), dH * (wsFallbackHero ? 0.42 : 0.65), 13);
 
       const liesP = smooth(clamp((sTime - 11.1) / 0.55));
-      if (liesP > 0 && c.freakTitle) {
+      if (liesP > 0 && impactTitle) {
         const te = editOf('impact-word');
         const txtScale = (0.88 + 0.12 * liesP) * te.sc;
         const tx = w * 0.19 + te.dx;
@@ -5547,7 +5578,7 @@
           ctx.shadowColor = 'rgba(0, 0, 0, 0.94)';
           ctx.shadowBlur = 18 * h / 540;
           ctx.fillStyle = c.freakTextColor || '#f5f0e6';
-          ctx.fillText(c.freakTitle, 0, 0);
+          ctx.fillText(impactTitle, 0, 0);
           ctx.restore();
         }
         emit('impact-word', 'Impact Word', 'text', tx, ty, w * 0.24 * te.sc, h * 0.14 * te.sc, 14);
@@ -5574,7 +5605,11 @@
         if (cImg?.naturalWidth) {
           ctx.globalAlpha = 0.72;
           ctx.filter = 'brightness(52%) saturate(58%) hue-rotate(-14deg) contrast(105%)';
-          ctx.drawImage(cImg, cImg.naturalWidth * 0.155, 0, cImg.naturalWidth * 0.211, cImg.naturalHeight, coverLeft, 0, Math.max(0, coverWidth - feath * 0.3), h);
+          if (isWS && !c.freakCurtainLeft) {
+            ctx.drawImage(cImg, 0, cImg.naturalHeight * 0.032, cImg.naturalWidth, cImg.naturalHeight * 0.936, coverLeft, 0, Math.max(0, coverWidth - feath * 0.3), h);
+          } else {
+            ctx.drawImage(cImg, cImg.naturalWidth * 0.155, 0, cImg.naturalWidth * 0.211, cImg.naturalHeight, coverLeft, 0, Math.max(0, coverWidth - feath * 0.3), h);
+          }
         }
         ctx.restore();
       }
