@@ -28231,7 +28231,7 @@ const EFFECT_TEMPLATES_DATA = [
     previewGradient: 'linear-gradient(135deg, rgba(8, 14, 26, 0.95), rgba(2, 4, 8, 0.95))',
     description: 'The camera pulls back from a 3D magazine cover through rapid flashes and a wide horizontal light streak.',
     tags: ['Documentary Reveal', 'Forbes Cover', '3D Camera', 'Paparazzi Flash', 'Anamorphic Flare', 'Depth of Field', 'Tilt-Shift Blur'],
-    defaultImage: '/jani_forbes_cover_thumb.svg',
+    defaultImage: '/jani_forbes_cover_thumb.svg?v=2',
     secondaryImage: '/portrait_cutout_clean.png'
   },
   {

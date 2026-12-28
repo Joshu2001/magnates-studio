@@ -38,10 +38,10 @@
       bgDark: '#080403', rayA: '#0b0504', rayB: '#441d16',
       bar1Top: '#eb0708', bar1Bot: '#960507', bar1Glow: '234, 14, 18',
       bar2Top: '#3eff4a', bar2Bot: '#29db42', bar2Glow: '54, 248, 86',
-      flare: '40, 162, 248', beam: '18, 178, 255',
+      flare: '22, 146, 255', beam: '12, 164, 255',
       paperBase: '#e2cfab', paperEdge: '#c2a87b', ink: '#31291e',
       stamp: '#3b3222', woodA: '#3a2315', woodB: '#1d1109',
-      gridCol: '#d99e76', flareRGB: [40, 162, 248], beamRGB: [18, 178, 255]
+      gridCol: '#d99e76', flareRGB: [22, 146, 255], beamRGB: [12, 164, 255]
     },
     'Midnight Before vs After': {
       bgDark: '#060a12', rayA: '#0a111d', rayB: '#16253b',
@@ -97,9 +97,8 @@
     ['dcGridStyle', 'Backdrop grid style', GRID_STYLES],
     range('dcGridOpacity', 'Grid opacity', 0, 1.0, 0.34, 0.02),
     ['dcGridColor', 'Grid line color', '#d99e76'],
-    // Note: bundled barnum-ghost.webp has baked ~0.48 alpha, so 0.46 renders ~0.22 effective opacity
-    // (for full-alpha custom portraits, 0.28–0.32 gives the same subtle ghosted look).
-    range('dcGhostOpacity', 'Ghost portrait opacity', 0, 0.85, 0.46, 0.02),
+    // Note: bundled barnum-ghost.webp has baked ~0.48 alpha, so 0.28 renders ~0.135 subtle haunting depth
+    range('dcGhostOpacity', 'Ghost portrait opacity', 0, 0.85, 0.28, 0.02),
     ['dcGhostOn', 'Show ghost portrait', ['On', 'Off']],
     ['dcPrefix', 'Currency / prefix', '$'],
     ['dcBar1Val', 'Bar 1 target value', '10000'],
@@ -257,10 +256,37 @@
     '?': [[[0.20,0.34], [0.24,0.18, 0.82,0.18, 0.80,0.38], [0.78,0.52, 0.52,0.54, 0.50,0.66]], [[0.49,0.79], [0.50,0.80, 0.51,0.81, 0.51,0.82]]],
     "'": [[[0.50,0.20], [0.48,0.28, 0.46,0.34, 0.44,0.38]]],
     '(': [[[0.66,0.18], [0.36,0.32, 0.36,0.68, 0.66,0.86]]],
-    ')': [[[0.34,0.18], [0.64,0.32, 0.64,0.68, 0.34,0.86]]]
+    ')': [[[0.34,0.18], [0.64,0.32, 0.64,0.68, 0.34,0.86]]],
+    // Smooth hand-lettered lowercase a-z (x-height y=0.42..0.82, ascenders y=0.22, descenders y=0.97)
+    'a': [[[0.78,0.50], [0.66,0.38, 0.20,0.40, 0.16,0.64], [0.14,0.82, 0.56,0.86, 0.78,0.70]], [[0.80,0.44], [0.78,0.58, 0.78,0.72, 0.80,0.82]]],
+    'b': [[[0.20,0.22], [0.20,0.42, 0.20,0.62, 0.20,0.82]], [[0.20,0.52], [0.42,0.38, 0.86,0.40, 0.86,0.62], [0.86,0.82, 0.44,0.86, 0.20,0.74]]],
+    'c': [[[0.82,0.50], [0.66,0.38, 0.20,0.40, 0.18,0.62], [0.16,0.84, 0.64,0.86, 0.84,0.74]]],
+    'd': [[[0.80,0.22], [0.80,0.42, 0.80,0.62, 0.80,0.82]], [[0.80,0.52], [0.58,0.38, 0.14,0.40, 0.14,0.62], [0.14,0.82, 0.56,0.86, 0.80,0.74]]],
+    'e': [[[0.18,0.62], [0.42,0.61, 0.66,0.60, 0.84,0.58], [0.84,0.38, 0.20,0.36, 0.16,0.62], [0.14,0.84, 0.60,0.86, 0.84,0.76]]],
+    'f': [[[0.78,0.26], [0.64,0.18, 0.44,0.20, 0.42,0.38], [0.40,0.54, 0.40,0.68, 0.40,0.82]], [[0.18,0.46], [0.36,0.46, 0.54,0.46, 0.72,0.46]]],
+    'g': [[[0.80,0.48], [0.62,0.38, 0.18,0.40, 0.16,0.62], [0.14,0.82, 0.58,0.84, 0.80,0.70]], [[0.80,0.44], [0.80,0.62, 0.80,0.78, 0.76,0.90], [0.70,1.00, 0.34,1.00, 0.18,0.92]]],
+    'h': [[[0.20,0.22], [0.20,0.42, 0.20,0.62, 0.20,0.82]], [[0.20,0.56], [0.38,0.40, 0.82,0.38, 0.82,0.58], [0.82,0.68, 0.82,0.76, 0.82,0.82]]],
+    'i': [[[0.50,0.44], [0.50,0.58, 0.50,0.70, 0.50,0.82]], [[0.49,0.26], [0.50,0.27, 0.51,0.28, 0.52,0.28]]],
+    'j': [[[0.58,0.44], [0.58,0.62, 0.58,0.78, 0.54,0.90], [0.48,1.00, 0.26,1.00, 0.16,0.90]], [[0.57,0.26], [0.58,0.27, 0.59,0.28, 0.60,0.28]]],
+    'k': [[[0.22,0.22], [0.22,0.42, 0.22,0.62, 0.22,0.82]], [[0.78,0.44], [0.58,0.54, 0.40,0.60, 0.24,0.64]], [[0.38,0.60], [0.54,0.68, 0.68,0.76, 0.82,0.82]]],
+    'l': [[[0.48,0.22], [0.48,0.42, 0.48,0.62, 0.48,0.74], [0.48,0.82, 0.58,0.84, 0.72,0.80]]],
+    'm': [[[0.10,0.44], [0.10,0.58, 0.10,0.70, 0.10,0.82]], [[0.10,0.54], [0.24,0.40, 0.48,0.40, 0.50,0.56], [0.50,0.66, 0.50,0.74, 0.50,0.82]], [[0.50,0.54], [0.64,0.40, 0.88,0.40, 0.90,0.56], [0.90,0.66, 0.90,0.74, 0.90,0.82]]],
+    'n': [[[0.18,0.44], [0.18,0.58, 0.18,0.70, 0.18,0.82]], [[0.18,0.56], [0.36,0.40, 0.82,0.38, 0.82,0.58], [0.82,0.68, 0.82,0.76, 0.82,0.82]]],
+    'o': [[[0.50,0.42], [0.18,0.42, 0.14,0.62, 0.18,0.74], [0.24,0.84, 0.66,0.86, 0.80,0.76], [0.90,0.66, 0.86,0.44, 0.50,0.42]]],
+    'p': [[[0.20,0.44], [0.20,0.62, 0.20,0.80, 0.20,0.98]], [[0.20,0.52], [0.42,0.38, 0.86,0.40, 0.86,0.62], [0.86,0.82, 0.44,0.86, 0.20,0.74]]],
+    'q': [[[0.80,0.44], [0.80,0.62, 0.80,0.80, 0.80,0.98]], [[0.80,0.52], [0.58,0.38, 0.14,0.40, 0.14,0.62], [0.14,0.82, 0.56,0.86, 0.80,0.74]]],
+    'r': [[[0.22,0.44], [0.22,0.58, 0.22,0.70, 0.22,0.82]], [[0.22,0.58], [0.34,0.42, 0.62,0.38, 0.80,0.46]]],
+    's': [[[0.80,0.50], [0.64,0.38, 0.20,0.40, 0.18,0.54], [0.18,0.66, 0.84,0.62, 0.82,0.74], [0.78,0.86, 0.30,0.88, 0.16,0.76]]],
+    't': [[[0.48,0.28], [0.48,0.46, 0.48,0.64, 0.50,0.76], [0.52,0.84, 0.68,0.84, 0.80,0.78]], [[0.20,0.45], [0.40,0.44, 0.60,0.44, 0.78,0.44]]],
+    'u': [[[0.18,0.44], [0.18,0.58, 0.18,0.70, 0.26,0.78], [0.40,0.86, 0.68,0.84, 0.80,0.70]], [[0.80,0.44], [0.80,0.58, 0.80,0.70, 0.80,0.82]]],
+    'v': [[[0.14,0.44], [0.26,0.58, 0.38,0.72, 0.50,0.82], [0.62,0.72, 0.74,0.58, 0.86,0.44]]],
+    'w': [[[0.08,0.44], [0.16,0.60, 0.22,0.72, 0.28,0.82], [0.36,0.70, 0.44,0.60, 0.50,0.52], [0.56,0.60, 0.64,0.70, 0.72,0.82], [0.78,0.72, 0.86,0.60, 0.92,0.44]]],
+    'x': [[[0.16,0.44], [0.38,0.56, 0.62,0.70, 0.84,0.82]], [[0.84,0.44], [0.62,0.56, 0.38,0.70, 0.16,0.82]]],
+    'y': [[[0.18,0.44], [0.28,0.58, 0.40,0.70, 0.52,0.78]], [[0.84,0.44], [0.68,0.62, 0.50,0.82, 0.32,0.98]]],
+    'z': [[[0.16,0.45], [0.40,0.44, 0.62,0.44, 0.84,0.45], [0.62,0.58, 0.40,0.70, 0.16,0.82], [0.40,0.82, 0.62,0.82, 0.86,0.82]]]
   };
-  const GLYPH_BOX_W = { '$':0.70, '1':0.72, '4':0.80, 'I':0.46, 'M':0.94, 'W':0.98, ',':0.34, '.':0.30, ':':0.30, '!':0.32, "'":0.28, '(':0.36, ')':0.36, '%':0.86, '+':0.72, '-':0.72, '/':0.54, ' ':0.36 };
-  const GLYPH_ADV   = { '$':0.90, '1':0.80, '4':0.88, 'I':0.54, 'M':1.02, 'W':1.06, ',':0.34, '.':0.30, ':':0.34, '!':0.38, "'":0.32, '(':0.40, ')':0.40, '%':0.94, '+':0.80, '-':0.80, '/':0.60, ' ':0.36 };
+  const GLYPH_BOX_W = { '$':0.70, '1':0.72, '4':0.80, 'I':0.46, 'M':0.94, 'W':0.98, 'i':0.30, 'l':0.34, 'j':0.34, 'f':0.48, 'r':0.52, 't':0.48, 'm':0.96, 'w':0.96, ',':0.34, '.':0.30, ':':0.30, '!':0.32, "'":0.28, '(':0.36, ')':0.36, '%':0.86, '+':0.72, '-':0.72, '/':0.54, ' ':0.36 };
+  const GLYPH_ADV   = { '$':0.90, '1':0.80, '4':0.88, 'I':0.54, 'M':1.02, 'W':1.06, 'i':0.36, 'l':0.38, 'j':0.40, 'f':0.54, 'r':0.56, 't':0.54, 'm':1.02, 'w':1.02, ',':0.34, '.':0.30, ':':0.34, '!':0.38, "'":0.32, '(':0.40, ')':0.40, '%':0.94, '+':0.80, '-':0.80, '/':0.60, ' ':0.36 };
   const hasOwnGlyph = ch => Object.prototype.hasOwnProperty.call(GLYPHS, ch);
   const normGlyphKey = ch => hasOwnGlyph(ch) ? ch : (hasOwnGlyph(ch.toUpperCase()) ? ch.toUpperCase() : ch);
 
@@ -343,6 +369,68 @@
     renderPass(midCol, lw * 1.06, `rgba(${glowCss}, ${mix(0.22, 0.95, r).toFixed(3)})`, capH * mix(0.05, 0.24, r), bloomComp);
     // Pass 3: solid crisp core
     renderPass(coreCol, lw * 0.94, 'transparent', 0, 'source-over');
+    ctx.restore();
+  }
+
+  // Ink-mode renderer reusing the FULL A-Z, 0-9 & currency cubic-Bezier GLYPHS on the aged parchment contract!
+  function drawInkGlyphText(ctx, text, cx, cy, capH, color, opts = {}) {
+    if (!Number.isFinite(capH) || capH <= 0) return;
+    const str = cleanText(text, opts.maxLen || 28);
+    const chars = Array.from(str).map(normGlyphKey);
+    if (!chars.length) return;
+    const getBox = ch => (Object.prototype.hasOwnProperty.call(GLYPH_BOX_W, ch) ? GLYPH_BOX_W[ch] : 0.76) * capH;
+    const getAdv = ch => (Object.prototype.hasOwnProperty.call(GLYPH_ADV, ch) ? GLYPH_ADV[ch] : 0.86) * capH;
+    const track = Number.isFinite(opts.tracking) ? opts.tracking * capH : 0;
+    const totalW = Math.max(0.01, chars.reduce((s, ch) => s + getAdv(ch) + track, -track));
+    const hasCustom = chars.every(ch => ch === ' ' || hasOwnGlyph(ch));
+    const maxW = opts.maxWidth || 0;
+    const sx = maxW > 0 && totalW > maxW ? maxW / totalW : 1;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(opts.rot || 0);
+    // Preserve uniform italic slant regardless of horizontal maxWidth fit!
+    ctx.transform(1, 0, -0.17, 1, 0, 0);
+    ctx.scale(sx, 1);
+    if (!hasCustom) {
+      ctx.font = `italic 700 ${(capH * 0.72).toFixed(1)}px "Segoe Print", "Georgia", cursive`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = color; ctx.fillText(str, 0, 0, maxW || capH * 12);
+      ctx.restore();
+      return;
+    }
+    const lw = Math.max(1.3, capH * (opts.weight || 0.118));
+    let px = -totalW * 0.5;
+    const py = -capH * 0.5;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lw;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    if (opts.shadowColor) {
+      ctx.shadowColor = opts.shadowColor;
+      ctx.shadowBlur = Math.min(80, opts.shadowBlur || 2);
+    }
+    for (const ch of chars) {
+      const advW = getAdv(ch);
+      const boxW = getBox(ch);
+      const ox = (advW - boxW) * 0.5;
+      if (hasOwnGlyph(ch)) {
+        for (const segs of GLYPHS[ch]) {
+          ctx.beginPath();
+          ctx.moveTo(px + ox + segs[0][0] * boxW, py + segs[0][1] * capH);
+          for (let i = 1; i < segs.length; i++) {
+            const s = segs[i];
+            ctx.bezierCurveTo(
+              px + ox + s[0] * boxW, py + s[1] * capH,
+              px + ox + s[2] * boxW, py + s[3] * capH,
+              px + ox + s[4] * boxW, py + s[5] * capH
+            );
+          }
+          ctx.stroke();
+        }
+      }
+      px += advW + track;
+    }
     ctx.restore();
   }
 
@@ -445,12 +533,12 @@
       drawEllip(0, width * 1.08, scaleH * 1.68, a * 0.30, rgb);
       drawEllip(-scaleH * 0.34, width * 0.96, Math.max(2.2, scaleH * 0.48), a * 0.86, rgb);
       drawEllip(+scaleH * 0.32, width * 0.92, Math.max(2.2, scaleH * 0.46), a * 0.80, rgb);
-      drawEllip(-scaleH * 0.34, width * 0.54, Math.max(1.6, scaleH * 0.20), a * 0.34, '176, 226, 255');
+      drawEllip(-scaleH * 0.34, width * 0.54, Math.max(1.6, scaleH * 0.20), a * 0.34, '120, 206, 255');
     } else {
       drawEllip(0, width * 1.10, scaleH * 1.74, a * 0.32, rgb);
       drawEllip(-scaleH * 0.36, width * 0.86, Math.max(2.0, scaleH * 0.34), a * 0.66, rgb);
       drawEllip(-scaleH * 0.13, width * 1.00, Math.max(2.2, scaleH * 0.38), a * 0.86, rgb);
-      drawEllip(0, width * 0.82, Math.max(2.0, scaleH * 0.24), a * 0.50, '176, 226, 255');
+      drawEllip(0, width * 0.82, Math.max(2.0, scaleH * 0.24), a * 0.50, '120, 206, 255');
       drawEllip(+scaleH * 0.17, width * 0.96, Math.max(2.0, scaleH * 0.36), a * 0.78, rgb);
       drawEllip(+scaleH * 0.40, width * 0.80, Math.max(1.8, scaleH * 0.30), a * 0.56, rgb);
     }
@@ -531,7 +619,7 @@
     const slideIn = easeOutCubic(span(sec, 5.58, 6.45));
     const exitP = easeInCubic(span(sec, 9.06, 9.48));
     // Matches measured REF 14:13.54 -> 14:14.20 true 45° diagonal top-left corner peel!
-    const peelP = Math.pow(span(sec, 8.38, 9.20), 1.05);
+    const peelP = Math.pow(span(sec, 8.45, 9.21), 1.50);
     const sigDraw = span(sec, 5.95, 6.52);
     const stampP = span(sec, 7.12, 7.50);
 
@@ -575,54 +663,71 @@
     ctx.translate(cx, cy);
     ctx.rotate(rot);
 
-    // 1. TRUE 3D DROP SHADOW CAST STRICTLY BY THE REMAINING SHEET (warm brown-black, never crushed!)
+    // 1. TRUE 3D DROP SHADOW CAST STRICTLY BY THE REMAINING SHEET (balanced walnut depth matching REF!)
     const lift = 1.0 + Math.abs(1 - slideIn) * 0.45 + exitP * 0.65;
     ctx.save();
     buildRemainPath();
-    ctx.shadowColor = 'rgba(18, 10, 4, 0.56)';
-    ctx.shadowBlur = Math.min(80, Math.max(18, h * 0.052 * lift));
-    ctx.shadowOffsetX = mix(w * 0.018, -w * 0.008, slideIn) + exitP * w * 0.025;
-    ctx.shadowOffsetY = mix(h * 0.026, h * 0.012, slideIn) + exitP * h * 0.032;
+    ctx.shadowColor = 'rgba(14, 8, 3, 0.68)';
+    ctx.shadowBlur = Math.min(80, Math.max(24, h * 0.068 * lift));
+    ctx.shadowOffsetX = mix(w * 0.020, -w * 0.010, slideIn) + exitP * w * 0.032;
+    ctx.shadowOffsetY = mix(h * 0.028, h * 0.015, slideIn) + exitP * h * 0.038;
     ctx.fillStyle = '#000000';
     ctx.fill();
-    ctx.shadowColor = 'rgba(18, 10, 4, 0.30)';
-    ctx.shadowBlur = Math.min(80, Math.max(6, h * 0.016));
-    ctx.shadowOffsetX = -w * 0.003;
-    ctx.shadowOffsetY = h * 0.004;
+    ctx.shadowColor = 'rgba(14, 8, 3, 0.42)';
+    ctx.shadowBlur = Math.min(80, Math.max(8, h * 0.022));
+    ctx.shadowOffsetX = -w * 0.005;
+    ctx.shadowOffsetY = h * 0.006;
     ctx.fill();
     ctx.restore();
 
-    // 2. REMAINING PARCHMENT SHEET (strictly clipped — pure wood shows cleanly behind the peel!)
+    // Left-edge optical cyan shimmer strictly during beam handoff (5.58s -> 5.74s, never a 4-sided sticker border!)
+    const rimFade = (1 - smooth(span(sec, 5.58, 5.74))) * (1 - clamp(slideIn / 0.48));
+    if (rimFade > 0.01) {
+      ctx.save();
+      buildRemainPath();
+      ctx.clip();
+      const rgBeam = ctx.createLinearGradient(x0, 0, x0 + cardW * 0.045, 0);
+      rgBeam.addColorStop(0.00, `rgba(38, 212, 245, ${(rimFade * 0.48).toFixed(3)})`);
+      rgBeam.addColorStop(0.40, `rgba(20, 188, 255, ${(rimFade * 0.18).toFixed(3)})`);
+      rgBeam.addColorStop(1.00, 'rgba(20, 188, 255, 0)');
+      ctx.globalCompositeOperation = 'screen';
+      ctx.fillStyle = rgBeam;
+      ctx.fillRect(x0, y0, cardW * 0.045, cardH);
+      ctx.restore();
+    }
+
+    // 2. REMAINING PARCHMENT SHEET (soft cinema blur on parchment grain ONLY — keeps ink & uploads crisp!)
     ctx.save();
     buildRemainPath();
     ctx.clip();
+    const canFilter = typeof ctx.filter === 'string';
 
     if (ready(customDoc)) {
       const fit = Math.max(cardW / customDoc.naturalWidth, cardH / customDoc.naturalHeight);
+      if (canFilter && slideIn < 0.85) ctx.filter = 'blur(0.28px)';
       ctx.drawImage(customDoc, -customDoc.naturalWidth * fit * 0.5, -customDoc.naturalHeight * fit * 0.5, customDoc.naturalWidth * fit, customDoc.naturalHeight * fit);
+      if (canFilter) ctx.filter = 'none';
     } else {
+      if (canFilter) ctx.filter = slideIn < 0.85 ? 'blur(0.55px)' : 'blur(0.35px)';
       ctx.drawImage(getPaperTexture(themeKey, theme), x0, y0, cardW, cardH);
+      if (canFilter) ctx.filter = 'none';
 
       // Subtle warm horizontal paper mid-crease line
       ctx.save();
       const creaseY = y0 + cardH * 0.505;
       const crG = ctx.createLinearGradient(0, creaseY - h * 0.016, 0, creaseY + h * 0.018);
       crG.addColorStop(0.00, 'rgba(92, 66, 30, 0)');
-      crG.addColorStop(0.45, 'rgba(92, 66, 30, 0.15)');
-      crG.addColorStop(0.56, 'rgba(255, 246, 224, 0.18)');
+      crG.addColorStop(0.45, 'rgba(92, 66, 30, 0.16)');
+      crG.addColorStop(0.56, 'rgba(255, 246, 224, 0.20)');
       crG.addColorStop(1.00, 'rgba(92, 66, 30, 0)');
       ctx.fillStyle = crG; ctx.fillRect(x0, creaseY - h * 0.016, cardW, h * 0.034);
       ctx.restore();
 
-      ctx.save();
-      ctx.translate(x0 + cardW * 0.16, y0 + cardH * 0.12);
-      ctx.rotate(-0.035);
-      ctx.fillStyle = theme.ink;
-      ctx.font = `italic 800 ${(cardW * 0.125).toFixed(1)}px "Segoe Print", "Georgia", serif`;
-      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.shadowColor = 'rgba(180, 72, 42, 0.16)'; ctx.shadowBlur = 3;
-      ctx.fillText(safeTitle, 0, 0, cardW * 0.78);
-      ctx.restore();
+      // Title rendered with FULL A-Z/a-z hand-lettered Bezier GLYPHS (never mismatches on edit!)
+      drawInkGlyphText(ctx, safeTitle, 0, y0 + cardH * 0.132, cardW * 0.128, theme.ink, {
+        maxLen: 28, maxWidth: cardW * 0.80, rot: -0.035, weight: 0.122, tracking: -0.02,
+        shadowColor: 'rgba(180, 72, 42, 0.22)', shadowBlur: 2
+      });
 
       let sSeed = 70978;
       const sr = () => { sSeed = (sSeed * 1664525 + 1013904223) >>> 0; return sSeed / 4294967296; };
@@ -647,15 +752,15 @@
       if (sigDraw > 0.02) {
         ctx.save();
         ctx.beginPath();
-        ctx.rect(x0 + cardW * 0.22, sigY - cardH * 0.11, cardW * 0.72 * smoother(sigDraw), cardH * 0.16);
+        ctx.rect(x0 + cardW * 0.14, sigY - cardH * 0.12, cardW * 0.80 * smoother(sigDraw), cardH * 0.18);
         ctx.clip();
-        ctx.fillStyle = theme.ink;
-        ctx.font = `italic 700 ${(cardW * 0.105).toFixed(1)}px "Segoe Script", "Brush Script MT", "Georgia", cursive`;
-        ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
-        ctx.fillText(safeSig, x0 + cardW * 0.27, sigY - cardH * 0.012, cardW * 0.64);
+        drawInkGlyphText(ctx, safeSig, x0 + cardW * 0.54, sigY - cardH * 0.048, cardW * 0.128, theme.ink, {
+          maxLen: 32, maxWidth: cardW * 0.72, rot: -0.018, weight: 0.100, tracking: -0.01
+        });
+        ctx.strokeStyle = theme.ink;
         ctx.lineWidth = Math.max(1.8, cardW * 0.0085);
         ctx.beginPath();
-        ctx.moveTo(x0 + cardW * 0.26, sigY + cardH * 0.006);
+        ctx.moveTo(x0 + cardW * 0.24, sigY + cardH * 0.006);
         ctx.lineTo(x0 + cardW * 0.90, sigY - cardH * 0.002);
         ctx.stroke();
         ctx.restore();
@@ -676,33 +781,35 @@
       if (stampP > 0.01 && safeStamp) {
         const sp = easeOutBack(stampP);
         ctx.save();
-        ctx.translate(-cardW * 0.02, y0 + cardH * 0.855);
-        ctx.rotate(-0.04);
+        ctx.translate(-cardW * 0.06, y0 + cardH * 0.840);
+        ctx.rotate(-0.085);
         ctx.scale(mix(1.75, 1.0, clamp(sp)), mix(1.75, 1.0, clamp(sp)));
         ctx.globalAlpha = clamp(stampP * 2.2) * 0.92;
-        ctx.fillStyle = theme.stamp;
-        ctx.font = `900 ${(cardW * 0.15).toFixed(1)}px "Georgia", serif`;
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(safeStamp, 0, 0, cardW * 0.80);
+        // Stamp rendered with FULL A-Z/a-z hand-lettered Bezier GLYPHS!
+        drawInkGlyphText(ctx, safeStamp, 0, 0, cardW * 0.195, theme.stamp, {
+          maxLen: 16, maxWidth: cardW * 0.78, weight: 0.128, tracking: -0.02,
+          shadowColor: 'rgba(180, 62, 30, 0.24)', shadowBlur: 2
+        });
         ctx.restore();
       }
 
       // Subtle warm edge rim glow along left & right edges matching REF
       const lg = ctx.createLinearGradient(x0, 0, x0 + cardW * 0.03, 0);
-      lg.addColorStop(0, 'rgba(182, 82, 34, 0.24)'); lg.addColorStop(1, 'rgba(182, 82, 34, 0)');
+      lg.addColorStop(0, 'rgba(182, 82, 34, 0.26)'); lg.addColorStop(1, 'rgba(182, 82, 34, 0)');
       ctx.fillStyle = lg; ctx.fillRect(x0, y0, cardW * 0.03, cardH);
       const rg = ctx.createLinearGradient(x0 + cardW * 0.96, 0, x0 + cardW, 0);
-      rg.addColorStop(0, 'rgba(182, 82, 34, 0)'); rg.addColorStop(1, 'rgba(182, 82, 34, 0.28)');
+      rg.addColorStop(0, 'rgba(182, 82, 34, 0)'); rg.addColorStop(1, 'rgba(182, 82, 34, 0.30)');
       ctx.fillStyle = rg; ctx.fillRect(x0 + cardW * 0.96, y0, cardW * 0.04, cardH);
     }
+    if (canFilter) ctx.filter = 'none';
 
-    // 3. SOFT FLAP CAST SHADOW ONTO THE REMAINING PAPER (STRICTLY CLIPPED — ZERO GREY EARS!)
+    // 3. SOFT FLAP CAST SHADOW ONTO THE REMAINING PAPER (richer 3D depth, strictly clipped!)
     if (f > 1.0) {
-      const shSpan = Math.min(cardW * 0.22, f * 0.34);
+      const shSpan = Math.min(cardW * 0.28, f * 0.40);
       const sg = ctx.createLinearGradient(x0 + f * 0.50, y0 + f * 0.50, x0 + f * 0.50 + shSpan * 0.72, y0 + f * 0.50 + shSpan * 0.72);
-      sg.addColorStop(0.00, 'rgba(72, 50, 26, 0.30)');
-      sg.addColorStop(0.45, 'rgba(72, 50, 26, 0.12)');
-      sg.addColorStop(1.00, 'rgba(72, 50, 26, 0)');
+      sg.addColorStop(0.00, 'rgba(38, 24, 12, 0.46)');
+      sg.addColorStop(0.45, 'rgba(48, 32, 16, 0.20)');
+      sg.addColorStop(1.00, 'rgba(48, 32, 16, 0)');
       ctx.fillStyle = sg;
       ctx.fillRect(x0, y0, cardW, cardH);
     }
@@ -734,21 +841,22 @@
       ctx.beginPath();
       flapPts.forEach(([px, py], i) => { if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
       ctx.closePath();
-      ctx.shadowColor = 'rgba(48, 32, 16, 0.34)';
-      ctx.shadowBlur = Math.min(80, Math.max(14, f * 0.22));
-      ctx.shadowOffsetX = Math.max(3, f * 0.03);
-      ctx.shadowOffsetY = Math.max(4, f * 0.04);
-      const fg = ctx.createLinearGradient(x0 + f * 0.50, y0 + f * 0.50, x0 + f, y0 + f);
-      fg.addColorStop(0.00, '#c9b28a');
-      fg.addColorStop(0.24, '#e4d2b1');
-      fg.addColorStop(0.72, '#ebdcc0');
-      fg.addColorStop(1.00, '#dfd0b2');
+      ctx.shadowColor = 'rgba(28, 16, 6, 0.52)';
+      ctx.shadowBlur = Math.min(80, Math.max(16, f * 0.24));
+      ctx.shadowOffsetX = Math.max(4, f * 0.035);
+      ctx.shadowOffsetY = Math.max(5, f * 0.045);
+      const gSpan = Math.min(cardW * 0.62, f * 0.52);
+      const fg = ctx.createLinearGradient(x0 + f * 0.50, y0 + f * 0.50, x0 + f * 0.50 + gSpan * 0.72, y0 + f * 0.50 + gSpan * 0.72);
+      fg.addColorStop(0.00, '#d4be96');
+      fg.addColorStop(0.28, '#e9dabf');
+      fg.addColorStop(0.75, '#f0e3ca');
+      fg.addColorStop(1.00, '#e6d6b8');
       ctx.fillStyle = fg;
       ctx.fill();
 
       ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
       ctx.clip();
-      ctx.globalAlpha = 0.22;
+      ctx.globalAlpha = 0.12;
       ctx.drawImage(getPaperTexture(themeKey, theme), x0, y0, cardW, cardH);
 
       // Reflected VERTICAL mid-crease on curled back face (only visible once f crosses cardH*0.505!)
@@ -793,7 +901,7 @@
     const gridStyle = c.dcGridStyle || GRID_STYLES[0];
     const gridOpacity = safeNum(c.dcGridOpacity, 0.34, 0, 1.0);
     const gridColor = c.dcGridColor || theme.gridCol;
-    const ghostOp = c.dcGhostOn === 'Off' ? 0 : safeNum(c.dcGhostOpacity, 0.46, 0, 0.85);
+    const ghostOp = c.dcGhostOn === 'Off' ? 0 : safeNum(c.dcGhostOpacity, 0.28, 0, 0.85);
     const capture = typeof c.captureImpactLayer === 'function' ? c.captureImpactLayer : null;
     const layers = c.impactLayers || {};
 
@@ -804,15 +912,15 @@
     // 1. Curved spiral pinwheel sunburst (richer mahogany contrast!)
     drawSpiralSunburst(ctx, w, h, sec, theme, raySpeed);
 
-    // 2. Zoomed-in Ghost Barnum Portrait (gScale 1.48 -> 1.66, ax=0.48, ay=0.30, effective alpha ~0.22!)
+    // 2. Subtle haunting Ghost Barnum Portrait (toned down & softly blurred so he never overpowers bars!)
     if (sec < 5.75 && ready(ghostImg) && ghostOp > 0.01) {
       const gScale = mix(1.48, 1.66, sec / 5.75);
       const fit = Math.max(w / ghostImg.naturalWidth, h / ghostImg.naturalHeight) * gScale;
       const gw = ghostImg.naturalWidth * fit, gh = ghostImg.naturalHeight * fit;
       ctx.save();
-      ctx.globalAlpha = ghostOp * mix(0.32, 1.0, smoother(span(sec, 0.45, 2.0))) * (1 - smoother(span(sec, 4.9, 5.75)));
+      ctx.globalAlpha = ghostOp * mix(0.28, 1.0, smoother(span(sec, 0.45, 2.0))) * (1 - smoother(span(sec, 4.9, 5.75)));
       ctx.globalCompositeOperation = 'screen';
-      ctx.filter = 'contrast(1.42) brightness(0.78) sepia(0.24)';
+      ctx.filter = 'contrast(1.40) brightness(0.69) sepia(0.28) blur(2.6px)';
       ctx.drawImage(ghostImg, (w - gw) * 0.48, (h - gh) * 0.30, gw, gh);
       ctx.filter = 'none';
       ctx.restore();
@@ -823,7 +931,7 @@
 
     // Subtle vignette keeping mahogany rays rich while curbing warm edge bleed
     const vg = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.16, w * 0.5, h * 0.5, Math.hypot(w, h) * 0.62);
-    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.46)');
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.38)');
     ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
 
     // 4. ACT 1 (0.0s -> 5.75s): Dual Comparison Bars + Piecewise Timed 2D Gaussian Flares + Dual-Beam Horizon!
@@ -917,7 +1025,7 @@
         ctx.globalAlpha = beamFade * Math.min(1.2, flareAmt);
         const bw = w * 1.48 * beamIn;
 
-        const cH = h * mix(0.042, 0.052, slashP);
+        const cH = h * mix(0.038, 0.044, slashP);
         const cg = ctx.createLinearGradient(0, cyOff - cH * 0.5, 0, cyOff + cH * 0.5);
         cg.addColorStop(0.00, `rgba(${theme.beam}, 0)`);
         cg.addColorStop(0.20, `rgba(${theme.beam}, 0.40)`);
@@ -934,6 +1042,16 @@
         fg2.addColorStop(0.50, 'rgba(150, 232, 255, 0.52)');
         fg2.addColorStop(1.00, 'rgba(150, 232, 255, 0)');
         ctx.fillStyle = fg2; ctx.fillRect(-bw * 0.5, cyOff - fiH * 0.5, bw, fiH);
+
+        // Wide neutral pale-white atmospheric haze matching REF 5.15s beam-band luminosity without excess cyan
+        const wBloomH = h * mix(0.11, 0.22, slashP);
+        const blg = ctx.createLinearGradient(0, -wBloomH * 0.5, 0, wBloomH * 0.5);
+        blg.addColorStop(0.00, 'rgba(232, 230, 228, 0)');
+        blg.addColorStop(0.32, 'rgba(232, 230, 228, 0.17)');
+        blg.addColorStop(0.50, 'rgba(244, 242, 240, 0.36)');
+        blg.addColorStop(0.68, 'rgba(232, 230, 228, 0.17)');
+        blg.addColorStop(1.00, 'rgba(232, 230, 228, 0)');
+        ctx.fillStyle = blg; ctx.fillRect(-bw * 0.5, -wBloomH * 0.5, bw, wBloomH);
 
         const wHaloH = h * mix(0.050, 0.060, slashP);
         const hg = ctx.createLinearGradient(0, -wHaloH * 0.5, 0, wHaloH * 0.5);
