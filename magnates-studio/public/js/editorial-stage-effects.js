@@ -559,6 +559,11 @@
   const sideshowScroll = window.SideshowArchiveScroll;
   const empireHall = window.EmpireHallTraverse;
   const dualBars = window.DualComparisonBars;
+  const gridTimeline = window.GridTimelineCallout;
+  const sunburstTrain = window.SunburstMapTrain;
+  const dollarCarousel = window.FramedDollarCarousel;
+  const splitPartners = window.DiagonalSplitPartners;
+  const storefrontSky = window.StorefrontSkyDrop;
   const tentCrowdParallax = window.TentCrowdParallax;
   const freakShowFields = [
     ['freakScene', 'Scene', ['Circus Stage', archive.scene, ...(phoenixRise ? [phoenixRise.scene] : [])]],
@@ -605,6 +610,11 @@
     'sideshow-archive-scroll': [...(sideshowScroll?.fields || [])],
     'empire-hall-traverse': [...(empireHall?.fields || [])],
     'dual-comparison-bars': [...(dualBars?.fields || [])],
+    'grid-timeline-callout': [...(gridTimeline?.fields || [])],
+    'sunburst-map-train': [...(sunburstTrain?.fields || [])],
+    'framed-dollar-carousel': [...(dollarCarousel?.fields || [])],
+    'diagonal-split-partners': [...(splitPartners?.fields || [])],
+    'storefront-sky-drop': [...(storefrontSky?.fields || [])],
     'tent-crowd-parallax': [...(tentCrowdParallax?.fields || [])],
     'carnival-archive-reveal': [...archive.fields],
     'cinematic-parallax-reveal': [...(window.CinematicParallaxReveal?.fields || [])],
@@ -5207,6 +5217,16 @@
       empireHall.draw(ctx, w, h, c, time, loadImage);
     } else if (dualBars && tpl.id === 'dual-comparison-bars') {
       dualBars.draw(ctx, w, h, c, time, loadImage);
+    } else if (gridTimeline && tpl.id === 'grid-timeline-callout') {
+      gridTimeline.draw(ctx, w, h, c, time, loadImage);
+    } else if (sunburstTrain && tpl.id === 'sunburst-map-train') {
+      sunburstTrain.draw(ctx, w, h, c, time, loadImage);
+    } else if (dollarCarousel && tpl.id === 'framed-dollar-carousel') {
+      dollarCarousel.draw(ctx, w, h, c, time, loadImage);
+    } else if (splitPartners && tpl.id === 'diagonal-split-partners') {
+      splitPartners.draw(ctx, w, h, c, time, loadImage);
+    } else if (storefrontSky && tpl.id === 'storefront-sky-drop') {
+      storefrontSky.draw(ctx, w, h, c, time, loadImage);
     } else if (tentCrowdParallax && tpl.id === 'tent-crowd-parallax') {
       tentCrowdParallax.draw(ctx, w, h, c, time, loadImage);
     } else if (tpl.id === 'cinematic-parallax-reveal' && window.CinematicParallaxReveal) {
