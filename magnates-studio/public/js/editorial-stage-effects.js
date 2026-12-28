@@ -558,6 +558,7 @@
   const bethelOriginReveal = window.BethelOriginReveal;
   const sideshowScroll = window.SideshowArchiveScroll;
   const empireHall = window.EmpireHallTraverse;
+  const dualBars = window.DualComparisonBars;
   const tentCrowdParallax = window.TentCrowdParallax;
   const freakShowFields = [
     ['freakScene', 'Scene', ['Circus Stage', archive.scene, ...(phoenixRise ? [phoenixRise.scene] : [])]],
@@ -603,6 +604,7 @@
     'bethel-origin-reveal': [...(bethelOriginReveal?.fields || [])],
     'sideshow-archive-scroll': [...(sideshowScroll?.fields || [])],
     'empire-hall-traverse': [...(empireHall?.fields || [])],
+    'dual-comparison-bars': [...(dualBars?.fields || [])],
     'tent-crowd-parallax': [...(tentCrowdParallax?.fields || [])],
     'carnival-archive-reveal': [...archive.fields],
     'cinematic-parallax-reveal': [...(window.CinematicParallaxReveal?.fields || [])],
@@ -5203,6 +5205,8 @@
       sideshowScroll.draw(ctx, w, h, c, time, loadImage);
     } else if (empireHall && tpl.id === 'empire-hall-traverse') {
       empireHall.draw(ctx, w, h, c, time, loadImage);
+    } else if (dualBars && tpl.id === 'dual-comparison-bars') {
+      dualBars.draw(ctx, w, h, c, time, loadImage);
     } else if (tentCrowdParallax && tpl.id === 'tent-crowd-parallax') {
       tentCrowdParallax.draw(ctx, w, h, c, time, loadImage);
     } else if (tpl.id === 'cinematic-parallax-reveal' && window.CinematicParallaxReveal) {

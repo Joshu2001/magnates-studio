@@ -28426,6 +28426,21 @@ const EFFECT_TEMPLATES_DATA = [
     previewGradient: 'linear-gradient(130deg, #1b222c, #c0913d)'
   },
   {
+    id: 'dual-comparison-bars',
+    title: 'Dual Comparison Bars + Contract',
+    category: 'Finance',
+    origCategory: 'Finance',
+    badge: 'Procedural',
+    difficulty: '1-Click',
+    timeToApply: '9.5 sec',
+    duration: 9.5,
+    previewDuration: 9.5,
+    description: 'Two glowing comparison bars race upward over a spiral sunburst with anamorphic laser streaks, snapping into a tilted aged-parchment contract with animated signature, stamp slam, and diagonal corner page peel. 100% procedural with 4 color presets.',
+    tags: ['Bars', 'Comparison', 'Contract', 'Finance', 'Before After', 'Procedural', 'Documentary'],
+    defaultImage: '/assets/dual-comparison-bars/preview.webp',
+    previewGradient: 'linear-gradient(130deg, #2d1512, #127a24)'
+  },
+  {
     id: 'tent-crowd-parallax',
     title: 'Tent Crowd Parallax 2.5D',
     category: 'Cinematic',
