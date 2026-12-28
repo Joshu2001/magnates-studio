@@ -28411,6 +28411,21 @@ const EFFECT_TEMPLATES_DATA = [
     previewGradient: 'linear-gradient(130deg, #2d1b0e, #6e4522)'
   },
   {
+    id: 'empire-hall-traverse',
+    title: 'Empire Hall Traverse 2.5D',
+    category: 'Cinematic',
+    origCategory: 'Cinematic',
+    badge: '2.5D One-Take',
+    difficulty: 'Editable',
+    timeToApply: '10.6 sec',
+    duration: 10.63,
+    previewDuration: 10.63,
+    description: 'Continuous 3-room whip-traverse from a cheering crown silhouette crowd past a sunlit tree and reused bookcase pillar into an arched-window desk, ending inside a vaulted museum pullback triptych.',
+    tags: ['One-Take', 'Whip Pan', '2.5D', 'Crowd', 'Office', 'Museum', 'Documentary'],
+    defaultImage: '/assets/empire-hall-traverse/preview.webp',
+    previewGradient: 'linear-gradient(130deg, #1b222c, #c0913d)'
+  },
+  {
     id: 'tent-crowd-parallax',
     title: 'Tent Crowd Parallax 2.5D',
     category: 'Cinematic',
