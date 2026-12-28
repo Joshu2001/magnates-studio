@@ -5052,7 +5052,7 @@
     const lightsDoubleUrl = c.freakLightsDouble || (isCustomStage ? '' : '/assets/freak-show/lights-double.webp');
     const lightsSingleUrl = c.freakLightsSingle || (isCustomStage ? '' : '/assets/freak-show/lights-single.webp');
     const darkBgUrl = c.freakDarkBackdrop || (isWS ? '/assets/wall-street/dark-ticker.webp' : isPR ? '/assets/political-rally/dark-courthouse.webp' : '/assets/freak-show/sinister-circus.webp');
-    const darkManUrl = c.freakDarkShowman || (isWS ? '/assets/wall-street/financier-hero.webp' : isPR ? '/assets/political-rally/speaker-hero.webp' : '/assets/freak-show/showman-dark.webp');
+    const darkManUrl = c.freakDarkShowman || (isWS ? '/assets/wall-street/financier-hero.webp' : isPR ? '/assets/political-rally/dark-speaker.webp' : '/assets/freak-show/showman-dark.webp');
     const impactTitle = (c.freakTitle && c.freakTitle !== 'LIES') ? c.freakTitle : (isWS ? 'CRASH' : isPR ? 'GUILTY' : (c.freakTitle || 'LIES'));
 
     const capture = typeof c.captureImpactLayer === 'function' ? c.captureImpactLayer : null;
@@ -5118,6 +5118,17 @@
       }
       ctx.fillStyle = hallGrad;
       ctx.fillRect(0, 0, w, h);
+
+      if (isPR) {
+        const bwImg = loadImage('/assets/political-rally/back-wall.webp');
+        if (bwImg?.naturalWidth) {
+          ctx.save();
+          ctx.globalAlpha = 0.35 + 0.65 * roomReveal;
+          ctx.filter = `brightness(${(stageBri * 0.92).toFixed(2)}) contrast(1.06)`;
+          image(ctx, '/assets/political-rally/back-wall.webp', w, h, { scale: 1.02 + 0.14 * clamp((zoom - 0.5) / 2.5) * depth });
+          ctx.restore();
+        }
+      }
 
       // Plane 0: Striped Big-Top Tent Ceiling (exact PhD linear Y fit, zero overshoot gap!)
       const tentImg = loadImage(tentUrl);
@@ -5555,23 +5566,26 @@
 
       const dAsset = loadImage(darkManUrl);
       const de = editOf('dark-showman');
-      const wsFallbackHero = isCustomStage && !c.freakDarkShowman;
-      const dH = h * (wsFallbackHero ? 1.85 + 0.22 * s2P * depth : 1.14 + 0.14 * s2P * depth) * de.sc;
+      const wsFallbackHero = isWS && !c.freakDarkShowman;
+      const prPortrait = isPR && !c.freakDarkShowman;
+      const dH = h * (wsFallbackHero ? 1.85 + 0.22 * s2P * depth : prPortrait ? 0.96 + 0.10 * s2P * depth : 1.14 + 0.14 * s2P * depth) * de.sc;
       const dW = dH * (dAsset?.naturalWidth / dAsset?.naturalHeight || 0.55);
       const dCx = w * 0.5 + s2PanX + de.dx;
-      const dCy = h * (wsFallbackHero ? 0.04 : 0.08) + de.dy;
+      const dCy = (prPortrait ? h - dH + h * 0.02 : h * (wsFallbackHero ? 0.04 : 0.08)) + de.dy;
       if (!de.hidden && dAsset?.naturalWidth) {
         ctx.save();
         ctx.filter = wsFallbackHero
-          ? (isPR ? 'contrast(118%) brightness(64%) saturate(46%)' : 'contrast(118%) brightness(58%) saturate(52%) sepia(18%)')
-          : 'sepia(34%) contrast(104%) brightness(62%) saturate(66%)';
+          ? 'contrast(118%) brightness(58%) saturate(52%) sepia(18%)'
+          : prPortrait
+            ? 'contrast(116%) brightness(82%) saturate(78%)'
+            : 'sepia(34%) contrast(104%) brightness(62%) saturate(66%)';
         ctx.shadowColor = 'rgba(0, 0, 0, 0.78)';
         ctx.shadowBlur = 24 * h / 540;
         ctx.shadowOffsetY = 6 * h / 540;
         ctx.drawImage(dAsset, dCx - dW / 2, dCy, dW, dH);
         ctx.restore();
       }
-      if (clipFrac < 0.75) emit('dark-showman', isWS ? 'Dark Financier' : isPR ? 'Dark Speaker' : 'Dark Showman', 'media', dCx, dCy + dH * (wsFallbackHero ? 0.25 : 0.35), dW * (wsFallbackHero ? 0.38 : 0.65), dH * (wsFallbackHero ? 0.42 : 0.65), 13);
+      if (clipFrac < 0.75) emit('dark-showman', isWS ? 'Dark Financier' : isPR ? 'Dark Speaker' : 'Dark Showman', 'media', dCx, dCy + dH * (wsFallbackHero ? 0.25 : prPortrait ? 0.45 : 0.35), dW * (wsFallbackHero ? 0.38 : prPortrait ? 0.52 : 0.65), dH * (wsFallbackHero ? 0.42 : prPortrait ? 0.80 : 0.65), 13);
 
       const liesP = smooth(clamp((sTime - 11.1) / 0.55));
       if (liesP > 0 && impactTitle) {
