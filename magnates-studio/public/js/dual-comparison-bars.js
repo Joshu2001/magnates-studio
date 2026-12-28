@@ -187,63 +187,87 @@
     texCache.grain = c; return c;
   }
 
-  // Smooth cubic-Bezier upright hand-lettered marker glyphs (slanted uniformly via -0.19 shear!)
-  // Box: digits y=0.22..0.82 (0.60*capH), '$' y=0.02..0.99, ',' y=0.74..0.88.
+  // Smooth cubic-Bezier upright hand-lettered marker glyphs — FULL A-Z, 0-9 & punctuation!
+  // Box: digits & caps y=0.22..0.82 (0.60*capH), '$' y=0.02..0.99, ',' y=0.72..0.84.
   const GLYPHS = {
     '$': [
       [[0.84,0.28], [0.76,0.14, 0.22,0.14, 0.18,0.33], [0.15,0.48, 0.88,0.48, 0.84,0.68], [0.80,0.84, 0.24,0.88, 0.12,0.72]],
       [[0.52,0.02], [0.51,0.34, 0.49,0.66, 0.48,0.99]]
     ],
-    '0': [
-      [[0.52,0.22], [0.16,0.22, 0.10,0.52, 0.14,0.68], [0.18,0.82, 0.46,0.84, 0.62,0.80], [0.84,0.75, 0.90,0.46, 0.84,0.32], [0.79,0.23, 0.66,0.22, 0.52,0.22]]
+    '€': [
+      [[0.84,0.30], [0.64,0.18, 0.24,0.20, 0.22,0.52], [0.20,0.82, 0.62,0.86, 0.84,0.74]],
+      [[0.10,0.44], [0.34,0.44, 0.54,0.44, 0.72,0.44]],
+      [[0.10,0.60], [0.34,0.60, 0.54,0.60, 0.70,0.60]]
     ],
-    '1': [
-      [[0.22,0.36], [0.34,0.30, 0.46,0.24, 0.54,0.22], [0.52,0.42, 0.50,0.62, 0.48,0.82]],
-      [[0.16,0.82], [0.38,0.81, 0.62,0.81, 0.84,0.80]]
+    '£': [
+      [[0.82,0.32], [0.74,0.18, 0.36,0.18, 0.34,0.44], [0.32,0.62, 0.26,0.74, 0.14,0.82], [0.36,0.80, 0.62,0.82, 0.86,0.80]],
+      [[0.16,0.52], [0.36,0.52, 0.54,0.52, 0.72,0.52]]
     ],
-    '2': [
-      [[0.14,0.37], [0.18,0.18, 0.78,0.16, 0.84,0.35], [0.88,0.50, 0.40,0.66, 0.12,0.82], [0.36,0.80, 0.64,0.81, 0.88,0.80]]
+    '¥': [
+      [[0.16,0.22], [0.30,0.32, 0.42,0.40, 0.50,0.48]],
+      [[0.84,0.22], [0.70,0.32, 0.58,0.40, 0.50,0.48]],
+      [[0.50,0.48], [0.50,0.60, 0.50,0.72, 0.50,0.82]],
+      [[0.22,0.56], [0.40,0.56, 0.60,0.56, 0.78,0.56]],
+      [[0.24,0.73], [0.40,0.73, 0.60,0.73, 0.76,0.73]]
     ],
-    '3': [
-      [[0.16,0.30], [0.38,0.18, 0.82,0.18, 0.82,0.36], [0.82,0.46, 0.58,0.50, 0.40,0.50], [0.64,0.50, 0.88,0.56, 0.86,0.70], [0.84,0.84, 0.34,0.86, 0.12,0.75]]
-    ],
-    '4': [
-      [[0.66,0.22], [0.46,0.36, 0.24,0.50, 0.10,0.62], [0.36,0.61, 0.64,0.60, 0.92,0.60]],
-      [[0.68,0.22], [0.66,0.42, 0.65,0.62, 0.64,0.82]]
-    ],
-    '5': [
-      [[0.84,0.23], [0.62,0.22, 0.40,0.22, 0.20,0.23], [0.18,0.33, 0.18,0.42, 0.18,0.50], [0.42,0.42, 0.86,0.44, 0.86,0.64], [0.86,0.82, 0.38,0.86, 0.12,0.76]]
-    ],
-    '6': [
-      [[0.76,0.22], [0.44,0.22, 0.16,0.40, 0.14,0.64], [0.12,0.84, 0.48,0.85, 0.72,0.78], [0.88,0.72, 0.88,0.52, 0.64,0.48], [0.42,0.45, 0.22,0.52, 0.16,0.63]]
-    ],
-    '7': [
-      [[0.12,0.25], [0.38,0.21, 0.64,0.21, 0.88,0.22], [0.70,0.42, 0.50,0.64, 0.34,0.82]]
-    ],
-    '8': [
-      [[0.52,0.48], [0.16,0.42, 0.14,0.22, 0.50,0.22], [0.84,0.22, 0.86,0.42, 0.52,0.48], [0.14,0.56, 0.12,0.82, 0.50,0.82], [0.88,0.82, 0.88,0.56, 0.52,0.48]]
-    ],
-    '9': [
-      [[0.82,0.40], [0.68,0.54, 0.28,0.56, 0.16,0.42], [0.08,0.32, 0.22,0.20, 0.52,0.22], [0.82,0.23, 0.90,0.36, 0.74,0.58], [0.62,0.70, 0.46,0.78, 0.28,0.83]]
-    ],
+    '0': [[[0.52,0.22], [0.16,0.22, 0.10,0.52, 0.14,0.68], [0.18,0.82, 0.46,0.84, 0.62,0.80], [0.84,0.75, 0.90,0.46, 0.84,0.32], [0.79,0.23, 0.66,0.22, 0.52,0.22]]],
+    '1': [[[0.22,0.36], [0.34,0.30, 0.46,0.24, 0.54,0.22], [0.52,0.42, 0.50,0.62, 0.48,0.82]], [[0.16,0.82], [0.38,0.81, 0.62,0.81, 0.84,0.80]]],
+    '2': [[[0.14,0.37], [0.18,0.18, 0.78,0.16, 0.84,0.35], [0.88,0.50, 0.40,0.66, 0.12,0.82], [0.36,0.80, 0.64,0.81, 0.88,0.80]]],
+    '3': [[[0.16,0.30], [0.38,0.18, 0.82,0.18, 0.82,0.36], [0.82,0.46, 0.58,0.50, 0.40,0.50], [0.64,0.50, 0.88,0.56, 0.86,0.70], [0.84,0.84, 0.34,0.86, 0.12,0.75]]],
+    '4': [[[0.66,0.22], [0.46,0.36, 0.24,0.50, 0.10,0.62], [0.36,0.61, 0.64,0.60, 0.92,0.60]], [[0.68,0.22], [0.66,0.42, 0.65,0.62, 0.64,0.82]]],
+    '5': [[[0.84,0.23], [0.62,0.22, 0.40,0.22, 0.20,0.23], [0.18,0.33, 0.18,0.42, 0.18,0.50], [0.42,0.42, 0.86,0.44, 0.86,0.64], [0.86,0.82, 0.38,0.86, 0.12,0.76]]],
+    '6': [[[0.76,0.22], [0.44,0.22, 0.16,0.40, 0.14,0.64], [0.12,0.84, 0.48,0.85, 0.72,0.78], [0.88,0.72, 0.88,0.52, 0.64,0.48], [0.42,0.45, 0.22,0.52, 0.16,0.63]]],
+    '7': [[[0.12,0.25], [0.38,0.21, 0.64,0.21, 0.88,0.22], [0.70,0.42, 0.50,0.64, 0.34,0.82]]],
+    '8': [[[0.52,0.48], [0.16,0.42, 0.14,0.22, 0.50,0.22], [0.84,0.22, 0.86,0.42, 0.52,0.48], [0.14,0.56, 0.12,0.82, 0.50,0.82], [0.88,0.82, 0.88,0.56, 0.52,0.48]]],
+    '9': [[[0.82,0.40], [0.68,0.54, 0.28,0.56, 0.16,0.42], [0.08,0.32, 0.22,0.20, 0.52,0.22], [0.82,0.23, 0.90,0.36, 0.74,0.58], [0.62,0.70, 0.46,0.78, 0.28,0.83]]],
+    'A': [[[0.12,0.82], [0.24,0.56, 0.38,0.34, 0.50,0.22], [0.64,0.36, 0.78,0.58, 0.88,0.82]], [[0.24,0.58], [0.42,0.57, 0.60,0.57, 0.76,0.58]]],
+    'B': [[[0.20,0.22], [0.20,0.42, 0.20,0.62, 0.20,0.82]], [[0.20,0.22], [0.58,0.20, 0.82,0.24, 0.80,0.38], [0.78,0.48, 0.54,0.51, 0.22,0.51], [0.60,0.51, 0.88,0.56, 0.86,0.70], [0.84,0.82, 0.52,0.84, 0.20,0.82]]],
+    'C': [[[0.84,0.32], [0.68,0.18, 0.22,0.18, 0.16,0.52], [0.12,0.82, 0.62,0.88, 0.86,0.72]]],
+    'D': [[[0.20,0.22], [0.20,0.42, 0.20,0.62, 0.20,0.82]], [[0.20,0.22], [0.66,0.20, 0.90,0.34, 0.88,0.54], [0.86,0.74, 0.62,0.84, 0.20,0.82]]],
+    'E': [[[0.82,0.22], [0.58,0.22, 0.36,0.22, 0.18,0.23], [0.18,0.44, 0.18,0.64, 0.18,0.82], [0.42,0.82, 0.64,0.82, 0.86,0.81]], [[0.20,0.52], [0.40,0.52, 0.58,0.52, 0.74,0.52]]],
+    'F': [[[0.82,0.22], [0.58,0.22, 0.36,0.22, 0.18,0.23], [0.18,0.44, 0.18,0.64, 0.18,0.82]], [[0.20,0.52], [0.40,0.52, 0.58,0.52, 0.74,0.52]]],
+    'G': [[[0.84,0.32], [0.68,0.18, 0.20,0.18, 0.15,0.52], [0.11,0.82, 0.62,0.86, 0.84,0.74], [0.86,0.66, 0.86,0.58, 0.84,0.54], [0.70,0.54, 0.58,0.54, 0.48,0.54]]],
+    'H': [[[0.18,0.22], [0.18,0.42, 0.18,0.62, 0.18,0.82]], [[0.82,0.22], [0.82,0.42, 0.82,0.62, 0.82,0.82]], [[0.18,0.52], [0.40,0.52, 0.60,0.52, 0.82,0.52]]],
+    'I': [[[0.26,0.22], [0.44,0.22, 0.60,0.22, 0.74,0.22]], [[0.50,0.22], [0.50,0.42, 0.50,0.62, 0.50,0.82]], [[0.24,0.82], [0.44,0.82, 0.60,0.82, 0.76,0.82]]],
+    'J': [[[0.74,0.22], [0.74,0.42, 0.74,0.60, 0.72,0.72], [0.68,0.84, 0.28,0.88, 0.18,0.72]]],
+    'K': [[[0.18,0.22], [0.18,0.42, 0.18,0.62, 0.18,0.82]], [[0.82,0.22], [0.60,0.36, 0.38,0.48, 0.22,0.54]], [[0.34,0.48], [0.52,0.60, 0.68,0.72, 0.86,0.82]]],
+    'L': [[[0.20,0.22], [0.20,0.44, 0.20,0.64, 0.20,0.82], [0.44,0.82, 0.66,0.82, 0.86,0.82]]],
+    'M': [[[0.12,0.82], [0.14,0.58, 0.16,0.36, 0.20,0.22], [0.30,0.38, 0.42,0.52, 0.50,0.64], [0.60,0.52, 0.70,0.38, 0.80,0.22], [0.84,0.38, 0.86,0.60, 0.88,0.82]]],
+    'N': [[[0.16,0.82], [0.16,0.58, 0.18,0.38, 0.18,0.22], [0.40,0.42, 0.60,0.62, 0.82,0.82], [0.82,0.62, 0.84,0.42, 0.84,0.22]]],
+    'O': [[[0.50,0.22], [0.14,0.22, 0.10,0.52, 0.16,0.70], [0.22,0.84, 0.54,0.85, 0.76,0.78], [0.90,0.70, 0.90,0.36, 0.76,0.26], [0.68,0.22, 0.60,0.22, 0.50,0.22]]],
+    'P': [[[0.20,0.82], [0.20,0.60, 0.20,0.40, 0.20,0.22], [0.62,0.20, 0.88,0.26, 0.86,0.42], [0.84,0.56, 0.56,0.58, 0.22,0.56]]],
+    'Q': [[[0.50,0.22], [0.14,0.22, 0.10,0.52, 0.16,0.70], [0.22,0.84, 0.54,0.85, 0.76,0.78], [0.90,0.70, 0.90,0.36, 0.76,0.26], [0.68,0.22, 0.60,0.22, 0.50,0.22]], [[0.56,0.66], [0.68,0.74, 0.80,0.80, 0.90,0.86]]],
+    'R': [[[0.20,0.82], [0.20,0.60, 0.20,0.40, 0.20,0.22], [0.62,0.20, 0.86,0.24, 0.84,0.40], [0.82,0.54, 0.54,0.56, 0.22,0.54]], [[0.46,0.55], [0.60,0.66, 0.74,0.74, 0.88,0.82]]],
+    'S': [[[0.84,0.30], [0.70,0.16, 0.20,0.18, 0.18,0.36], [0.16,0.50, 0.88,0.48, 0.86,0.68], [0.84,0.84, 0.30,0.88, 0.14,0.72]]],
+    'T': [[[0.10,0.23], [0.36,0.22, 0.64,0.22, 0.90,0.23]], [[0.50,0.23], [0.50,0.44, 0.50,0.64, 0.49,0.82]]],
+    'U': [[[0.16,0.22], [0.16,0.46, 0.14,0.68, 0.24,0.76], [0.36,0.86, 0.66,0.86, 0.78,0.74], [0.86,0.66, 0.84,0.46, 0.84,0.22]]],
+    'V': [[[0.12,0.22], [0.24,0.44, 0.38,0.64, 0.50,0.82], [0.62,0.64, 0.76,0.44, 0.88,0.22]]],
+    'W': [[[0.08,0.22], [0.14,0.48, 0.20,0.68, 0.28,0.82], [0.36,0.66, 0.44,0.50, 0.50,0.38], [0.56,0.50, 0.64,0.66, 0.72,0.82], [0.80,0.68, 0.86,0.48, 0.92,0.22]]],
+    'X': [[[0.14,0.22], [0.38,0.42, 0.62,0.62, 0.86,0.82]], [[0.86,0.22], [0.62,0.42, 0.38,0.62, 0.14,0.82]]],
+    'Y': [[[0.14,0.22], [0.28,0.36, 0.40,0.46, 0.50,0.54]], [[0.86,0.22], [0.72,0.36, 0.60,0.46, 0.50,0.54]], [[0.50,0.54], [0.50,0.64, 0.50,0.74, 0.49,0.82]]],
+    'Z': [[[0.14,0.23], [0.40,0.22, 0.64,0.22, 0.86,0.23], [0.62,0.44, 0.38,0.64, 0.14,0.82], [0.40,0.82, 0.64,0.82, 0.88,0.82]]],
     ',': [[[0.56,0.72], [0.54,0.77, 0.49,0.81, 0.43,0.84]]],
     '.': [[[0.48,0.79], [0.50,0.80, 0.51,0.81, 0.52,0.82]]],
-    '%': [
-      [[0.82,0.23], [0.60,0.43, 0.38,0.63, 0.18,0.82]],
-      [[0.26,0.24], [0.12,0.24, 0.12,0.42, 0.26,0.42], [0.40,0.42, 0.40,0.24, 0.26,0.24]],
-      [[0.74,0.62], [0.60,0.62, 0.60,0.80, 0.74,0.80], [0.88,0.80, 0.88,0.62, 0.74,0.62]]
-    ],
+    ':': [[[0.48,0.38], [0.50,0.39, 0.51,0.40, 0.52,0.41]], [[0.48,0.76], [0.50,0.77, 0.51,0.78, 0.52,0.79]]],
+    '/': [[[0.78,0.20], [0.58,0.42, 0.40,0.64, 0.22,0.84]]],
+    '%': [[[0.82,0.23], [0.60,0.43, 0.38,0.63, 0.18,0.82]], [[0.26,0.24], [0.12,0.24, 0.12,0.42, 0.26,0.42], [0.40,0.42, 0.40,0.24, 0.26,0.24]], [[0.74,0.62], [0.60,0.62, 0.60,0.80, 0.74,0.80], [0.88,0.80, 0.88,0.62, 0.74,0.62]]],
     '+': [[[0.18,0.52], [0.40,0.52, 0.62,0.52, 0.82,0.52]], [[0.50,0.28], [0.50,0.44, 0.50,0.60, 0.50,0.76]]],
-    '-': [[[0.20,0.52], [0.40,0.52, 0.60,0.52, 0.80,0.52]]]
+    '-': [[[0.20,0.52], [0.40,0.52, 0.60,0.52, 0.80,0.52]]],
+    '!': [[[0.50,0.22], [0.50,0.40, 0.50,0.54, 0.50,0.66]], [[0.49,0.79], [0.50,0.80, 0.51,0.81, 0.51,0.82]]],
+    '?': [[[0.20,0.34], [0.24,0.18, 0.82,0.18, 0.80,0.38], [0.78,0.52, 0.52,0.54, 0.50,0.66]], [[0.49,0.79], [0.50,0.80, 0.51,0.81, 0.51,0.82]]],
+    "'": [[[0.50,0.20], [0.48,0.28, 0.46,0.34, 0.44,0.38]]],
+    '(': [[[0.66,0.18], [0.36,0.32, 0.36,0.68, 0.66,0.86]]],
+    ')': [[[0.34,0.18], [0.64,0.32, 0.64,0.68, 0.34,0.86]]]
   };
-  const GLYPH_BOX_W = { '$':0.70, '1':0.72, '4':0.80, ',':0.34, '.':0.30, '%':0.86, '+':0.72, '-':0.72, ' ':0.36 };
-  const GLYPH_ADV   = { '$':0.90, '1':0.80, '4':0.88, ',':0.34, '.':0.30, '%':0.94, '+':0.80, '-':0.80, ' ':0.36 };
+  const GLYPH_BOX_W = { '$':0.70, '1':0.72, '4':0.80, 'I':0.46, 'M':0.94, 'W':0.98, ',':0.34, '.':0.30, ':':0.30, '!':0.32, "'":0.28, '(':0.36, ')':0.36, '%':0.86, '+':0.72, '-':0.72, '/':0.54, ' ':0.36 };
+  const GLYPH_ADV   = { '$':0.90, '1':0.80, '4':0.88, 'I':0.54, 'M':1.02, 'W':1.06, ',':0.34, '.':0.30, ':':0.34, '!':0.38, "'":0.32, '(':0.40, ')':0.40, '%':0.94, '+':0.80, '-':0.80, '/':0.60, ' ':0.36 };
   const hasOwnGlyph = ch => Object.prototype.hasOwnProperty.call(GLYPHS, ch);
+  const normGlyphKey = ch => hasOwnGlyph(ch) ? ch : (hasOwnGlyph(ch.toUpperCase()) ? ch.toUpperCase() : ch);
 
   function drawMarkerCounter(ctx, text, cx, cy, capH, flareRamp) {
     if (!Number.isFinite(capH) || capH <= 0) return;
     const str = cleanText(text, MAX_COUNTER_LEN);
-    const chars = Array.from(str);
+    const chars = Array.from(str).map(normGlyphKey);
     if (!chars.length) return;
     const r = clamp(flareRamp, 0, 1);
 
@@ -495,65 +519,100 @@
       drawMarkerCounter(ctx, counterText, topX, cy, capH, flareRamp);
     }
     if (labelText) {
-      const ls = Math.max(11, barW * 0.22);
-      ctx.save(); ctx.font = `700 ${ls.toFixed(1)}px Inter, system-ui, sans-serif`;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
-      ctx.fillStyle = 'rgba(255,255,255,0.88)'; ctx.shadowColor = 'rgba(0,0,0,0.75)'; ctx.shadowBlur = 6;
-      ctx.fillText(cleanText(labelText, 32).toUpperCase(), x, bottomY - ls * 0.65, barW * 2.2); ctx.restore();
+      const ls = Math.max(11, barW * 0.24);
+      ctx.save();
+      drawMarkerCounter(ctx, cleanText(labelText, 24).toUpperCase(), x, bottomY - ls * 1.1, ls, 0.0);
+      ctx.restore();
     }
     ctx.restore();
   }
 
   function drawContractCard(ctx, w, h, sec, cfg, themeKey, theme, customDoc, capture) {
     const slideIn = easeOutCubic(span(sec, 5.58, 6.45));
-    const exitP = easeInCubic(span(sec, 8.78, 9.48));
-    const peelP = smoother(span(sec, 8.05, 8.88));
+    const exitP = easeInCubic(span(sec, 9.06, 9.48));
+    // Matches measured REF 14:13.54 -> 14:14.20 true 45° diagonal top-left corner peel!
+    const peelP = Math.pow(span(sec, 8.38, 9.20), 1.05);
     const sigDraw = span(sec, 5.95, 6.52);
     const stampP = span(sec, 7.12, 7.50);
 
-    const cardH = h * 1.02;
+    const cardH = h * 1.04;
     const cardW = w * 0.375;
-    const cx = w * mix(1.38, 0.482, slideIn) + w * mix(0, 0.52, exitP);
-    const cy = h * mix(0.50, 0.50, slideIn) + h * mix(0, 0.62, exitP);
+    const cx = w * mix(1.38, 0.482, slideIn) + w * mix(0, 0.48, exitP);
+    const cy = h * mix(0.50, 0.50, slideIn) + h * mix(0, 0.64, exitP);
     const baseTilt = safeNum(cfg.tilt, 0.5, -12, 12) * Math.PI / 180;
-    const rot = mix(0.32, baseTilt, slideIn) + mix(0, 0.22, exitP);
+    const rot = mix(0.32, baseTilt, slideIn) + mix(0, 0.16, exitP);
     const safeTitle = cleanText(cfg.docTitle || 'CONTRACT', 28);
     const safeSig = cleanText(cfg.signature || 'P.T Barnum', 32);
     const safeStamp = cleanText(cfg.stamp || 'PAID', 16);
+
+    const x0 = -cardW * 0.5, y0 = -cardH * 0.5;
+    // Unclamped diagonal fold sweep matching REF 8.98s (0.525*cardH) & 9.20s (0.92*cardH)!
+    const f = cardH * 0.92 * peelP;
+    const buildRemainPath = () => {
+      ctx.beginPath();
+      if (f > 0.5) {
+        const ax = Math.min(cardW, f), by = Math.min(cardH, f);
+        if (f <= cardW) {
+          ctx.moveTo(x0 + ax, y0);
+          ctx.lineTo(x0 + cardW, y0);
+        } else {
+          ctx.moveTo(x0 + cardW, y0 + (f - cardW));
+        }
+        ctx.lineTo(x0 + cardW, y0 + cardH);
+        ctx.lineTo(x0, y0 + cardH);
+        if (f <= cardH) {
+          ctx.lineTo(x0, y0 + by);
+        } else {
+          ctx.lineTo(x0 + (f - cardH), y0 + cardH);
+        }
+      } else {
+        ctx.rect(x0, y0, cardW, cardH);
+      }
+      ctx.closePath();
+    };
 
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(rot);
 
-    const lift = 1 - Math.abs(slideIn - 1) * 0.6 + exitP * 0.8;
+    // 1. TRUE 3D DROP SHADOW CAST STRICTLY BY THE REMAINING SHEET (warm brown-black, never crushed!)
+    const lift = 1.0 + Math.abs(1 - slideIn) * 0.45 + exitP * 0.65;
     ctx.save();
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
-    ctx.shadowBlur = Math.min(80, Math.max(20, h * 0.068 * lift));
-    ctx.shadowOffsetX = mix(w * 0.032, w * 0.008, slideIn) + exitP * w * 0.04;
-    ctx.shadowOffsetY = mix(h * 0.042, h * 0.016, slideIn) + exitP * h * 0.05;
-    ctx.fillStyle = theme.paperBase;
-    ctx.fillRect(-cardW * 0.5, -cardH * 0.5, cardW, cardH);
+    buildRemainPath();
+    ctx.shadowColor = 'rgba(18, 10, 4, 0.56)';
+    ctx.shadowBlur = Math.min(80, Math.max(18, h * 0.052 * lift));
+    ctx.shadowOffsetX = mix(w * 0.018, -w * 0.008, slideIn) + exitP * w * 0.025;
+    ctx.shadowOffsetY = mix(h * 0.026, h * 0.012, slideIn) + exitP * h * 0.032;
+    ctx.fillStyle = '#000000';
+    ctx.fill();
+    ctx.shadowColor = 'rgba(18, 10, 4, 0.30)';
+    ctx.shadowBlur = Math.min(80, Math.max(6, h * 0.016));
+    ctx.shadowOffsetX = -w * 0.003;
+    ctx.shadowOffsetY = h * 0.004;
+    ctx.fill();
     ctx.restore();
 
-    const x0 = -cardW * 0.5, y0 = -cardH * 0.5;
-    const foldSize = cardW * 0.56 * peelP;
-
+    // 2. REMAINING PARCHMENT SHEET (strictly clipped — pure wood shows cleanly behind the peel!)
     ctx.save();
-    ctx.beginPath();
-    if (foldSize > 1) {
-      ctx.moveTo(x0 + foldSize, y0);
-      ctx.lineTo(x0 + cardW, y0); ctx.lineTo(x0 + cardW, y0 + cardH);
-      ctx.lineTo(x0, y0 + cardH); ctx.lineTo(x0, y0 + foldSize);
-    } else {
-      ctx.rect(x0, y0, cardW, cardH);
-    }
-    ctx.closePath(); ctx.clip();
+    buildRemainPath();
+    ctx.clip();
 
     if (ready(customDoc)) {
       const fit = Math.max(cardW / customDoc.naturalWidth, cardH / customDoc.naturalHeight);
       ctx.drawImage(customDoc, -customDoc.naturalWidth * fit * 0.5, -customDoc.naturalHeight * fit * 0.5, customDoc.naturalWidth * fit, customDoc.naturalHeight * fit);
     } else {
       ctx.drawImage(getPaperTexture(themeKey, theme), x0, y0, cardW, cardH);
+
+      // Subtle warm horizontal paper mid-crease line
+      ctx.save();
+      const creaseY = y0 + cardH * 0.505;
+      const crG = ctx.createLinearGradient(0, creaseY - h * 0.016, 0, creaseY + h * 0.018);
+      crG.addColorStop(0.00, 'rgba(92, 66, 30, 0)');
+      crG.addColorStop(0.45, 'rgba(92, 66, 30, 0.15)');
+      crG.addColorStop(0.56, 'rgba(255, 246, 224, 0.18)');
+      crG.addColorStop(1.00, 'rgba(92, 66, 30, 0)');
+      ctx.fillStyle = crG; ctx.fillRect(x0, creaseY - h * 0.016, cardW, h * 0.034);
+      ctx.restore();
 
       ctx.save();
       ctx.translate(x0 + cardW * 0.16, y0 + cardH * 0.12);
@@ -602,9 +661,8 @@
         ctx.restore();
       }
 
-      // Softer terracotta double-ring seal matching REF
       ctx.save();
-      ctx.globalAlpha = 0.22;
+      ctx.globalAlpha = 0.24;
       ctx.strokeStyle = '#b55d47';
       ctx.lineWidth = Math.max(1.4, cardW * 0.008);
       const sealX = x0 + cardW * 0.84, sealY = y0 + cardH * 0.95;
@@ -629,34 +687,84 @@
         ctx.restore();
       }
 
-      // Softer terracotta edge rim matching REF
+      // Subtle warm edge rim glow along left & right edges matching REF
+      const lg = ctx.createLinearGradient(x0, 0, x0 + cardW * 0.03, 0);
+      lg.addColorStop(0, 'rgba(182, 82, 34, 0.24)'); lg.addColorStop(1, 'rgba(182, 82, 34, 0)');
+      ctx.fillStyle = lg; ctx.fillRect(x0, y0, cardW * 0.03, cardH);
       const rg = ctx.createLinearGradient(x0 + cardW * 0.96, 0, x0 + cardW, 0);
-      rg.addColorStop(0, 'rgba(168, 92, 52, 0)'); rg.addColorStop(1, 'rgba(168, 92, 52, 0.14)');
+      rg.addColorStop(0, 'rgba(182, 82, 34, 0)'); rg.addColorStop(1, 'rgba(182, 82, 34, 0.28)');
       ctx.fillStyle = rg; ctx.fillRect(x0 + cardW * 0.96, y0, cardW * 0.04, cardH);
+    }
+
+    // 3. SOFT FLAP CAST SHADOW ONTO THE REMAINING PAPER (STRICTLY CLIPPED — ZERO GREY EARS!)
+    if (f > 1.0) {
+      const shSpan = Math.min(cardW * 0.22, f * 0.34);
+      const sg = ctx.createLinearGradient(x0 + f * 0.50, y0 + f * 0.50, x0 + f * 0.50 + shSpan * 0.72, y0 + f * 0.50 + shSpan * 0.72);
+      sg.addColorStop(0.00, 'rgba(72, 50, 26, 0.30)');
+      sg.addColorStop(0.45, 'rgba(72, 50, 26, 0.12)');
+      sg.addColorStop(1.00, 'rgba(72, 50, 26, 0)');
+      ctx.fillStyle = sg;
+      ctx.fillRect(x0, y0, cardW, cardH);
     }
     ctx.restore();
 
-    if (foldSize > 1) {
-      ctx.save();
-      const sg = ctx.createLinearGradient(x0 + foldSize * 0.42, y0 + foldSize * 0.42, x0 + foldSize * 1.15, y0 + foldSize * 1.05);
-      sg.addColorStop(0, 'rgba(0,0,0,0.52)'); sg.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = sg;
-      ctx.beginPath();
-      ctx.moveTo(x0 + foldSize, y0);
-      ctx.lineTo(x0 + foldSize * 1.18, y0 + foldSize * 0.06);
-      ctx.lineTo(x0 + foldSize * 0.06, y0 + foldSize * 1.12);
-      ctx.lineTo(x0, y0 + foldSize);
-      ctx.closePath(); ctx.fill();
-      ctx.restore();
+    // 4. EXACT 45° REFLECTION OF CLIPPED CUT-OFF CORNER POLYGON (zero spikes when f > cardW!)
+    if (f > 1.0) {
+      const refl = (u, v) => [x0 + (f - v), y0 + (f - u)];
+      const cutPts = [[0, 0]];
+      if (f <= cardW) {
+        cutPts.push([f, 0]);
+      } else {
+        cutPts.push([cardW, 0]);
+        cutPts.push([cardW, f - cardW]);
+      }
+      if (f <= cardH) {
+        cutPts.push([0, f]);
+      } else {
+        cutPts.push([f - cardH, cardH]);
+        cutPts.push([0, cardH]);
+      }
+      const flapPts = cutPts.map(([u, v], idx) => {
+        const [rx, ry] = refl(u, v);
+        // Subtle 2% curl lift at reflected apex (0,0) only — preserves exact straight right edge!
+        return idx === 0 ? [rx + f * 0.02, ry - f * 0.015] : [rx, ry];
+      });
 
-      const fg = ctx.createLinearGradient(x0, y0, x0 + foldSize, y0 + foldSize);
-      fg.addColorStop(0.00, '#9a7d58'); fg.addColorStop(0.48, '#e8d7bd'); fg.addColorStop(0.90, '#fcf5e8'); fg.addColorStop(1.00, '#b59369');
-      ctx.fillStyle = fg;
+      ctx.save();
       ctx.beginPath();
-      ctx.moveTo(x0 + foldSize, y0);
-      ctx.lineTo(x0 + foldSize * 0.90, y0 + foldSize * 0.88);
-      ctx.lineTo(x0, y0 + foldSize);
-      ctx.closePath(); ctx.fill();
+      flapPts.forEach(([px, py], i) => { if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
+      ctx.closePath();
+      ctx.shadowColor = 'rgba(48, 32, 16, 0.34)';
+      ctx.shadowBlur = Math.min(80, Math.max(14, f * 0.22));
+      ctx.shadowOffsetX = Math.max(3, f * 0.03);
+      ctx.shadowOffsetY = Math.max(4, f * 0.04);
+      const fg = ctx.createLinearGradient(x0 + f * 0.50, y0 + f * 0.50, x0 + f, y0 + f);
+      fg.addColorStop(0.00, '#c9b28a');
+      fg.addColorStop(0.24, '#e4d2b1');
+      fg.addColorStop(0.72, '#ebdcc0');
+      fg.addColorStop(1.00, '#dfd0b2');
+      ctx.fillStyle = fg;
+      ctx.fill();
+
+      ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
+      ctx.clip();
+      ctx.globalAlpha = 0.22;
+      ctx.drawImage(getPaperTexture(themeKey, theme), x0, y0, cardW, cardH);
+
+      // Reflected VERTICAL mid-crease on curled back face (only visible once f crosses cardH*0.505!)
+      const creasePos = cardH * 0.505;
+      if (f > creasePos) {
+        const cxCrease = x0 + (f - creasePos);
+        const bcG = ctx.createLinearGradient(cxCrease - h * 0.009, 0, cxCrease + h * 0.009, 0);
+        bcG.addColorStop(0.00, 'rgba(110, 78, 40, 0)');
+        bcG.addColorStop(0.45, 'rgba(110, 78, 40, 0.14)');
+        bcG.addColorStop(0.58, 'rgba(255, 246, 228, 0.12)');
+        bcG.addColorStop(1.00, 'rgba(110, 78, 40, 0)');
+        ctx.globalAlpha = 1.0;
+        ctx.fillStyle = bcG;
+        ctx.fillRect(cxCrease - h * 0.009, y0, h * 0.018, cardH);
+      }
+      ctx.restore();
     }
     ctx.restore();
 
@@ -727,11 +835,11 @@
       const beamIn = easeOutCubic(span(sec, 3.48, 3.88));
       const beamAtten = mix(1.0, 0.84, beamIn);
 
-      // Non-compounding piecewise flare envelopes (0.00% cyan @ 0.70s, never collapses @ 3.25s!)
-      const b1NumEnv = pw(sec, [[0.73, 0], [0.95, 0.85], [1.20, 0.76], [1.50, 1.00], [2.10, 0.98], [2.50, 0.82], [3.25, 0.70], [3.88, 0.70], [4.42, 0]]);
-      const b1MidEnv = pw(sec, [[0.75, 0], [0.95, 0.82], [1.20, 0.84], [1.50, 1.00], [2.10, 0.68], [2.50, 0.65], [3.15, 0]]);
+      // Exact 10fps-measured sharp flare ignition: 0.00% cyan through 0.80s -> 4.54% flash by 0.95s!
+      const b1NumEnv = pw(sec, [[0.80, 0], [0.94, 0.90], [1.20, 0.84], [1.50, 1.00], [2.10, 0.98], [2.50, 0.82], [3.25, 0.70], [3.88, 0.70], [4.42, 0]]);
+      const b1MidEnv = pw(sec, [[0.81, 0], [0.95, 0.88], [1.20, 0.86], [1.50, 1.00], [2.10, 0.68], [2.50, 0.65], [3.15, 0]]);
       const b2NumEnv = pw(sec, [[1.84, 0], [2.08, 1.00], [2.50, 0.80], [3.25, 0.64], [3.88, 0.64], [4.40, 0]]);
-      const textGlowRamp = smooth(span(sec, 0.74, 1.02));
+      const textGlowRamp = smooth(span(sec, 0.80, 1.00));
 
       const maxVal = Math.max(b1Target, b2Target);
       const maxH = h * 0.78;
