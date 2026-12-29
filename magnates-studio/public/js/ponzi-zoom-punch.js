@@ -742,6 +742,69 @@
     ctx.restore();
   }
 
+  // Clean individual dollar bill sprite bounding boxes sliced straight from falling-bills.webp (1024x575)
+  const BILL_RECTS = [
+    [395, 0, 51, 72], [431, 88, 140, 65], [0, 190, 69, 95], [744, 202, 130, 101],
+    [183, 205, 99, 54], [508, 214, 123, 40], [869, 215, 133, 114], [278, 243, 105, 51],
+    [366, 283, 69, 107], [0, 306, 46, 137], [447, 423, 153, 71], [713, 490, 97, 61],
+    [446, 493, 51, 82],
+  ];
+
+  // Continuous 3D tumbling dollar-bill rain across born?rich and Enjoy a life of leisure
+  function drawTumblingBills(ctx, bills, w, h, tSec, alphaMul = 1, layer = 'back', whipShiftX = 0) {
+    if (!ready(bills) || alphaMul <= 0.01) return;
+    const canFilter = typeof ctx.filter === 'string';
+    const isFront = layer === 'front';
+    const count = isFront ? 5 : 15;
+    ctx.save();
+    setHQ(ctx);
+    for (let i = 0; i < count; i++) {
+      const seed = i * 7.13 + (isFront ? 93.7 : 2.3);
+      const rect = BILL_RECTS[(i + (isFront ? 4 : 0)) % BILL_RECTS.length];
+      const depth = isFront ? (1.15 + hash(seed + 1) * 0.45) : (0.55 + hash(seed + 1) * 0.65);
+      const speedY = (0.28 + hash(seed + 2) * 0.24) * depth;
+      const speedX = (0.04 + hash(seed + 3) * 0.08) * depth;
+      const phaseY = ((hash(seed + 4) + tSec * speedY) % 1.35) - 0.18;
+      const phaseX = (((hash(seed + 5) + tSec * speedX + Math.sin(tSec * (1.1 + hash(seed + 6)) + seed) * 0.03) % 1.24) + 1.24) % 1.24 - 0.12;
+      const px = phaseX * w + whipShiftX * depth;
+      const py = phaseY * h;
+      const scale = (h / 575) * (1.16 + depth * 0.48) * (isFront ? 1.32 : 1.04);
+      const dw = rect[2] * scale;
+      const dh = rect[3] * scale;
+      const rot = hash(seed + 8) * Math.PI * 2 + tSec * ((hash(seed + 9) - 0.5) * 2.2);
+      const tumbleX = 0.48 + 0.52 * Math.abs(Math.cos(tSec * (1.4 + hash(seed + 10)) + seed));
+      const blurPx = isFront ? 3.2 : (depth < 0.78 ? 2.2 : 0.8);
+      ctx.save();
+      ctx.globalAlpha = clamp((isFront ? 0.68 : (0.74 + depth * 0.24)) * alphaMul);
+      if (canFilter && blurPx > 0.4) ctx.filter = `blur(${blurPx.toFixed(1)}px)`;
+      ctx.translate(px, py);
+      ctx.rotate(rot);
+      ctx.scale(tumbleX, 1.0);
+      ctx.drawImage(bills, rect[0], rect[1], rect[2], rect[3], -dw * 0.5, -dh * 0.5, dw, dh);
+      if (canFilter) ctx.filter = 'none';
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  // Authentic 180-degree directional shutter smear using a single offscreen bitmap (vivid center, zero washed-out alpha!)
+  function drawDirectionalSmear(ctx, w, h, amtX, amtY, drawFn, bufKey = 'smearBuf') {
+    const mag = Math.hypot(amtX, amtY);
+    if (mag < 0.004) { drawFn(ctx); return; }
+    const sb = getBuf(bufKey, w, h);
+    sb.ctx.clearRect(0, 0, w, h);
+    drawFn(sb.ctx);
+    const steps = mag > 0.06 ? 9 : 5;
+    ctx.save();
+    for (let i = 0; i < steps; i++) {
+      const f = (i / (steps - 1)) - 0.5;
+      const dist = Math.abs(f) * 2;
+      ctx.globalAlpha = i === Math.floor(steps / 2) ? 0.72 : (0.34 * (1 - dist * 0.45));
+      ctx.drawImage(sb.c, f * amtX * w, f * amtY * h);
+    }
+    ctx.restore();
+  }
+
   function drawBillsDepthPass(ctx, bills, w, h, p, cx, layer, alphaMul = 1) {
     if (!ready(bills)) return;
     if (layer === 'back') drawCutoutBottom(ctx, bills, w, h, cx, 1.04, 1.12, mix(0.98, 1.14, smooth(p)), 0.84 * alphaMul, 1.6);
@@ -956,26 +1019,32 @@
     // === STAGE B — CONTINUOUS YOUNG PONZI + COLLISION HANDOFF (12.12 -> 20.40s) ===
     if (sec < 20.40) {
       const local = sec - 12.12; // tC = 0.00 maps to ref 1:18.56 collision start!
-      const isRightSmoke = local >= 4.53;
-      const isLeisure = local >= 5.93;
-      drawMoodyCrimsonStage(ctx, w, h, sec, local >= 1.68 && local < 4.53 ? 1.45 : 1.18, local >= 1.68 && local < 4.53);
+      // EXACT 90-FRAME WHIP TIMELINE (ref 82.60s -> 86.20s mapped to local = ref_sec - 78.56):
+      // Whip #1: local 4.68 -> 5.24s (ref 83.24 -> 83.80s): Suffer whips RIGHT ->, smoking Young Ponzi + "born ? rich" whips IN from LEFT!
+      // Whip #2: local 6.08 -> 6.44s (ref 84.64 -> 85.00s): "born ? rich" whips RIGHT ->, smoking Ponzi slides to RIGHT edge, "Enjoy..." types LEFT!
+      const easeInOutCubic = t => { const x = clamp(t); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+      const whip1P = easeInOutCubic(span(local, 4.62, 5.20));
+      const whip2P = easeInOutCubic(span(local, 6.06, 6.38));
+      const pullBack = easeOutExpo(span(local, 7.82, 8.18));
+      const isRightSmoke = local >= 4.62;
+      const isLeisure = local >= 6.24;
+      const whip1Active = local >= 4.58 && local <= 5.26;
+      const whip2Active = local >= 6.02 && local <= 6.44;
+      const whip1Vel = whip1Active ? Math.sin(span(local, 4.62, 5.20) * Math.PI) : 0;
+      const whip2Vel = whip2Active ? Math.sin(span(local, 6.06, 6.38) * Math.PI) : 0;
+
+      drawMoodyCrimsonStage(ctx, w, h, sec, local >= 1.68 && local < 4.70 ? 1.45 : 1.18, local >= 1.68 && local < 4.70);
       drawDustMotes(ctx, w, h, sec, 20, isRightSmoke);
 
       let panBlurX = 0, zoomBlur = 0, hazeAmt = 0, overlayFn = null;
 
-      if (!isRightSmoke) {
-        // EXACT 71-FRAME 2-STAGE CAMERA TILT RIG (79.60s -> 82.40s mapped to local = ref_sec - 78.56):
-        // Phase A (local 1.28 -> 1.80): Zoom IN + tilt CCW (0 -> -11.2 deg), sweeping "Made him / bitter" off bottom-left
-        // Phase B (local 1.80 -> 2.72): HOLD -11.2 deg tilt! Blurred Δ stays in bottom-left; upright "Why he had to suffer" types right of Young Ponzi!
-        // Phase C (local 2.72 -> 3.12): Second whip counter-tilt (-11.2 -> 0 deg), panning Young Ponzi left into close-up & straightening text horizontally!
-        // Exact measured face/nose pivot inside young-ponzi-r1.webp (1024x597, face=[0.501..0.725], center=0.613 -> canvas 0.667w)
-        // TRUE 3D CAMERA RIG: genuine depth planes (BG z=-460, Act4 z=-210, Hero z=0, Text z=+85, Particles z=-0.4..+0.75)
-        // + exact 25fps phaseCorrelate handheld vertical bounce (~3.2%h pk-pk @ 0.46Hz, down->up->down across 80.44..82.76s!)
+      // Helper to render the outgoing Suffer hero (used both solo AND during Whip #1 simultaneous overlap!)
+      const renderSufferWorld = (targetCtx, shiftXFrac = 0, shiftYFrac = 0, smearAmt = 0) => {
         const facePx = 0.667, facePy = 0.285;
         const bounceOn = smooth(span(local, 1.55, 2.05));
         const bounceY = pw(local, [
           [1.88, 0.000], [2.48, 0.022], [2.76, 0.015], [3.00, 0.026],
-          [3.56, -0.012], [3.84, 0.002], [4.20, 0.032], [4.40, 0.028]
+          [3.56, -0.012], [3.84, 0.002], [4.20, 0.032], [4.68, 0.028]
         ], smooth) * bounceOn;
         const swayZ = (Math.sin(local * 2.85 + 0.4) * 0.009 + Math.sin(local * 1.15) * 0.006) * bounceOn;
         const rotX3D = Math.sin(local * 2.55) * 0.032 * bounceOn;
@@ -984,161 +1053,186 @@
 
         const camRot = pw(local, [
           [0.00, 0.000], [1.28, 0.000], [1.52, -0.080], [1.64, -0.155], [1.84, -0.192],
-          [2.16, -0.170], [2.72, -0.150], [2.88, -0.095], [3.08, -0.065], [3.56, -0.055], [4.40, -0.052]
+          [2.16, -0.170], [2.72, -0.150], [2.88, -0.095], [3.08, -0.065], [3.56, -0.055], [4.68, -0.052]
         ], smooth) + swayZ;
         const camZoom = pw(local, [
           [0.00, 1.00], [1.28, 1.00], [1.52, 1.15], [1.64, 1.44], [1.84, 1.62],
-          [2.16, 1.58], [2.72, 1.60], [2.88, 1.88], [3.08, 2.08], [3.56, 2.20], [4.40, 2.24]
+          [2.16, 1.58], [2.72, 1.60], [2.88, 1.88], [3.08, 2.08], [3.56, 2.20], [4.68, 2.24]
         ], smooth) * (1 + Math.sin(local * 1.9) * 0.014 * bounceOn);
-        // Pushed left on 2nd zoom pause (0.025 -> -0.024) so Young Ponzi's ear sits cleanly LEFT of "Why"!
         const camTx = pw(local, [
           [0.00, facePx], [1.28, facePx], [1.52, 0.48], [1.64, 0.30], [1.84, 0.195],
-          [2.16, 0.192], [2.72, 0.185], [2.88, 0.090], [3.08, 0.018], [3.56, -0.022], [4.40, -0.026]
-        ], smooth) + cam3D.x;
+          [2.16, 0.192], [2.72, 0.185], [2.88, 0.090], [3.08, 0.018], [3.56, -0.022], [4.68, -0.026]
+        ], smooth) + cam3D.x + shiftXFrac;
         const camTy = pw(local, [
           [0.00, facePy], [1.28, facePy], [1.52, 0.36], [1.64, 0.43], [1.84, 0.495],
-          [2.16, 0.490], [2.72, 0.495], [2.88, 0.505], [3.08, 0.515], [3.56, 0.525], [4.40, 0.530]
-        ], smooth) + bounceY;
-        const whipToBorn = smooth(span(local, 4.26, 4.53));
+          [2.16, 0.490], [2.72, 0.495], [2.88, 0.505], [3.08, 0.515], [3.56, 0.525], [4.68, 0.530]
+        ], smooth) + bounceY + shiftYFrac;
+
         const tilt1Blur = Math.sin(span(local, 1.24, 1.82) * Math.PI) * 0.55;
         const tilt2Blur = Math.sin(span(local, 2.62, 3.20) * Math.PI) * 0.95;
-        panBlurX = whipToBorn * -0.95 + tilt2Blur * -0.25;
-        zoomBlur = Math.max(tilt1Blur, tilt2Blur);
-        hazeAmt = Math.max(tilt1Blur * 0.30, tilt2Blur * 0.42);
-
-        // Apply true 3D perspective camera transform for hero plane (z = 0)
-        const pHero = plane3DTransform(0, cam3D, w, h);
-        const pMid = plane3DTransform(-h * 0.28, cam3D, w, h);
-        const pTxt = plane3DTransform(h * 0.14, cam3D, w, h);
-        ctx.save();
-        ctx.translate(w * camTx + pHero.dx * 0.2, h * camTy + pHero.dy * 0.2);
-        ctx.rotate(camRot);
-        ctx.transform(1, Math.sin(rotX3D) * 0.18, Math.sin(rotY3D) * 0.12, 1, 0, 0);
-        ctx.scale(camZoom * pHero.scale, camZoom * pHero.scale);
-        ctx.translate(-w * facePx, -h * facePy);
-
-        // Layer 1 (z = -210): Persistent blurred Act 4 background group with real 3D parallax offset
-        if (local < 2.95) {
-          ctx.save();
-          ctx.translate(pMid.dx * 0.28, pMid.dy * 0.28);
-          drawFireStreaks(ctx, w, h, sec, (1 - smooth(span(local, 0, 0.55))) * 0.45, 'back');
-          drawAct4Group(ctx, 3.32 + local, local);
-          ctx.restore();
+        if (local < 4.68) {
+          panBlurX = tilt2Blur * -0.25;
+          zoomBlur = Math.max(tilt1Blur, tilt2Blur);
+          hazeAmt = Math.max(tilt1Blur * 0.30, tilt2Blur * 0.42);
         }
 
-        // Layer 2: Incoming Young Ponzi gliding right -> center -> tilted left close-up -> far-left extreme close-up!
-        const ypCx = pw(local, [[0.00, 1.08], [0.25, 0.74], [0.52, 0.585], [0.90, 0.545], [4.40, 0.545]], smooth);
-        const ypBot = pw(local, [[0.00, 1.30], [0.25, 1.22], [0.52, 1.08], [0.90, 1.07], [4.40, 1.07]], smooth);
-        const ypH = pw(local, [[0.00, 1.45], [0.25, 1.34], [0.52, 1.15], [0.90, 1.12], [4.40, 1.12]], smooth);
-        const ypBlur = pw(local, [[0.00, 9.0], [0.25, 4.2], [0.52, 0.8], [0.90, 0.0]], smooth);
-        const yp = local > 0.72 && local < 1.42 ? ypR2 : ypR1;
-        drawCutoutBottom(ctx, yp, w, h, ypCx, ypBot, ypH, 1.0, 1.0, ypBlur);
+        const drawWorld = (g) => {
+          const pHero = plane3DTransform(0, cam3D, w, h);
+          const pMid = plane3DTransform(-h * 0.28, cam3D, w, h);
+          g.save();
+          g.translate(w * camTx + pHero.dx * 0.2, h * camTy + pHero.dy * 0.2);
+          g.rotate(camRot);
+          g.transform(1, Math.sin(rotX3D) * 0.18, Math.sin(rotY3D) * 0.12, 1, 0, 0);
+          g.scale(camZoom * pHero.scale, camZoom * pHero.scale);
+          g.translate(-w * facePx, -h * facePy);
 
-        // Layer 3: "Made him" HUGE tilted CCW slam -> settles straight -> pushed cleanly off bottom-left by Phase A camera tilt!
-        if (local < 2.02) {
-          const mCx = pw(local, [[0.00, 0.69], [0.16, 0.57], [0.32, 0.48], [0.52, 0.415], [0.88, 0.375], [1.28, 0.375]], smooth);
-          const mY = pw(local, [[0.00, 0.540], [0.16, 0.555], [0.32, 0.575], [0.52, 0.568], [0.88, 0.555], [1.28, 0.545]], smooth);
-          const mScale = pw(local, [[0.00, 1.62], [0.16, 1.42], [0.32, 1.26], [0.52, 1.08], [0.88, 1.00]], smooth);
-          const mRot = pw(local, [[0.00, -0.175], [0.16, -0.125], [0.32, -0.075], [0.52, -0.022], [0.88, 0.000]], smooth);
-          const mAlpha = pw(local, [[0.00, 0.45], [0.16, 0.94], [0.32, 1.00], [1.65, 0.96], [1.98, 0.0]], smooth);
-          const mBlur = pw(local, [[0.00, 5.5], [0.16, 2.2], [0.32, 1.2], [0.52, 0.4], [0.88, 0.0]], smooth);
-          const canF = typeof ctx.filter === 'string';
+          if (local < 2.95) {
+            g.save();
+            g.translate(pMid.dx * 0.28, pMid.dy * 0.28);
+            drawFireStreaks(g, w, h, sec, (1 - smooth(span(local, 0, 0.55))) * 0.45, 'back');
+            drawAct4Group(g, 3.32 + local, local);
+            g.restore();
+          }
 
-          ctx.save();
-          if (canF && mBlur > 0.3) ctx.filter = `blur(${mBlur.toFixed(1)}px)`;
-          ctx.translate(w * mCx, h * mY);
-          ctx.rotate(mRot);
-          ctx.scale(mScale, mScale);
-          drawBurnishedGoldSerif(ctx, 'Made him', 0, 0, h * 0.195, 'center', mAlpha, { scaleX: 0.91, weight: 400, accent });
-          if (canF) ctx.filter = 'none';
-          ctx.restore();
+          const ypCx = pw(local, [[0.00, 1.08], [0.25, 0.74], [0.52, 0.585], [0.90, 0.545], [4.70, 0.545]], smooth);
+          const ypBot = pw(local, [[0.00, 1.30], [0.25, 1.22], [0.52, 1.08], [0.90, 1.07], [4.70, 1.07]], smooth);
+          const ypH = pw(local, [[0.00, 1.45], [0.25, 1.34], [0.52, 1.15], [0.90, 1.12], [4.70, 1.12]], smooth);
+          const ypBlur = pw(local, [[0.00, 9.0], [0.25, 4.2], [0.52, 0.8], [0.90, 0.0]], smooth);
+          const yp = local > 0.72 && local < 1.42 ? ypR2 : ypR1;
+          drawCutoutBottom(g, yp, w, h, ypCx, ypBot, ypH, 1.0, 1.0, ypBlur);
 
-          // Layer 4: Smooth organic distressed yellow highlighters (gap BELOW baseline!) + "bitter and resentful"
-          const bRevP = span(local, 0.44, 0.66);
-          drawBrushHighlight(ctx, w * 0.080, h * 0.796, w * 0.244, h * 0.078, '#f8fc04', span(local, 0.62, 0.92), 1.2);
-          drawBrushHighlight(ctx, w * 0.502, h * 0.795, w * 0.398, h * 0.080, '#f8fc04', span(local, 0.66, 0.96), 3.7);
-          drawVerticalRevealText(
-            ctx,
-            (gc, oy) => drawCrispWhiteSerif(gc, 'bitter and resentful', w * 0.079, h * 0.714 + oy, h * 0.172, 'left', 1, { scaleX: 0.96, weight: 400 }),
-            w, h * 0.714, h * 0.172, bRevP
-          );
-        }
+          if (local < 2.02) {
+            const mCx = pw(local, [[0.00, 0.69], [0.16, 0.57], [0.32, 0.48], [0.52, 0.415], [0.88, 0.375], [1.28, 0.375]], smooth);
+            const mY = pw(local, [[0.00, 0.540], [0.16, 0.555], [0.32, 0.575], [0.52, 0.568], [0.88, 0.555], [1.28, 0.545]], smooth);
+            const mScale = pw(local, [[0.00, 1.62], [0.16, 1.42], [0.32, 1.26], [0.52, 1.08], [0.88, 1.00]], smooth);
+            const mRot = pw(local, [[0.00, -0.175], [0.16, -0.125], [0.32, -0.075], [0.52, -0.022], [0.88, 0.000]], smooth);
+            const mAlpha = pw(local, [[0.00, 0.45], [0.16, 0.94], [0.32, 1.00], [1.65, 0.96], [1.98, 0.0]], smooth);
+            const mBlur = pw(local, [[0.00, 5.5], [0.16, 2.2], [0.32, 1.2], [0.52, 0.4], [0.88, 0.0]], smooth);
+            const canF = typeof g.filter === 'string';
+            g.save();
+            if (canF && mBlur > 0.3) g.filter = `blur(${mBlur.toFixed(1)}px)`;
+            g.translate(w * mCx, h * mY); g.rotate(mRot); g.scale(mScale, mScale);
+            drawBurnishedGoldSerif(g, 'Made him', 0, 0, h * 0.195, 'center', mAlpha, { scaleX: 0.91, weight: 400, accent });
+            if (canF) g.filter = 'none';
+            g.restore();
 
-        // 3D depth-projected ash/bokeh particles inside unified camera rig
-        drawDustMotes(ctx, w, h, sec, 84, true, cam3D);
-        ctx.restore();
+            const bRevP = span(local, 0.44, 0.66);
+            drawBrushHighlight(g, w * 0.080, h * 0.796, w * 0.244, h * 0.078, '#f8fc04', span(local, 0.62, 0.92), 1.2);
+            drawBrushHighlight(g, w * 0.502, h * 0.795, w * 0.398, h * 0.080, '#f8fc04', span(local, 0.66, 0.96), 3.7);
+            drawVerticalRevealText(g, (gc, oy) => drawCrispWhiteSerif(gc, 'bitter and resentful', w * 0.079, h * 0.714 + oy, h * 0.172, 'left', 1, { scaleX: 0.96, weight: 400 }), w, h * 0.714, h * 0.172, bRevP);
+          }
 
-        // Layer 5 (z = +85): suffer text rides in TRUE 3D foreground plane (bounces + parallaxes gently vs ear!)
-        // Clean dark gap between Young Ponzi's ear and "Why" on the 2nd zoom pause (sX = 0.244w!)
+          drawDustMotes(g, w, h, sec, 84, true, cam3D);
+          g.restore();
+        };
+
+        drawDirectionalSmear(targetCtx, w, h, smearAmt, -smearAmt * 0.08, drawWorld, 'smearSuffer');
+
         if (local >= 1.90) {
-          overlayFn = (ctx) => {
-          const sX = pw(local, [[1.90, 0.405], [2.72, 0.400], [2.94, 0.300], [3.20, 0.244], [4.40, 0.240]], smooth);
-          const sY1 = pw(local, [[1.90, 0.460], [2.72, 0.456], [2.94, 0.440], [3.20, 0.428], [4.40, 0.424]], smooth);
-          const sLine = pw(local, [[1.90, 0.072], [3.20, 0.084], [4.40, 0.086]], smooth);
-          const sSize = pw(local, [[1.90, 0.082], [2.72, 0.085], [3.04, 0.094], [3.34, 0.100], [4.40, 0.102]], smooth);
-          const sRot = pw(local, [[1.90, -0.082], [2.72, -0.086], [3.20, -0.068], [4.40, -0.065]], smooth) + swayZ * 1.15;
-          const yaw = pw(local, [[1.90, 0.16], [2.72, 0.12], [3.40, -0.02], [4.40, -0.03]], smooth) + Math.sin(rotY3D) * 0.65;
-          const pad = w * 0.02, bw = Math.ceil(w * 0.96), bh = Math.ceil(h * 0.40);
-          const sb = getBuf('sufferBuf', bw, bh);
-          sb.ctx.clearRect(0, 0, bw, bh);
-          const baseY = h * 0.12;
-          drawCrispWhiteSerif(sb.ctx, typeOn('Why he had to suffer', span(local, 1.92, 2.40)), pad, baseY, h * sSize, 'left', 1, { weight: 400, scaleX: 1.00, ls: -0.035 });
-          drawCrispWhiteSerif(sb.ctx, typeOn("for his family's failing fortunes?", span(local, 2.42, 3.36)), pad, baseY + h * sLine, h * sSize, 'left', 1, { weight: 400, scaleX: 0.90, ls: -0.035 });
-          ctx.save();
-          ctx.translate(w * sX + pTxt.dx * 0.55 - pad, h * sY1 + pTxt.dy * 0.55 + bounceY * h * 0.78 - baseY);
-          ctx.translate(pad, baseY);
-          ctx.rotate(sRot);
-          ctx.scale(pTxt.scale, pTxt.scale);
-          ctx.translate(-pad, -baseY);
-          const N = 56, sliceW = bw / N;
-          for (let i = 0; i < N; i++) {
-            const u = (i + 0.5) / N;
-            const sc = 1 + yaw * (0.5 - u);
-            const dh = bh * sc;
-            ctx.drawImage(sb.c, i * sliceW, 0, sliceW + 1, bh, i * sliceW, baseY - baseY * sc, sliceW + 1, dh);
-          }
-          ctx.restore();
+          const pTxt = plane3DTransform(h * 0.14, cam3D, w, h);
+          const drawSufferTxt = (tctx) => {
+            const sX = pw(local, [[1.90, 0.405], [2.72, 0.400], [2.94, 0.300], [3.20, 0.244], [4.68, 0.240]], smooth) + shiftXFrac;
+            const sY1 = pw(local, [[1.90, 0.460], [2.72, 0.456], [2.94, 0.440], [3.20, 0.428], [4.68, 0.424]], smooth) + shiftYFrac;
+            const sLine = pw(local, [[1.90, 0.072], [3.20, 0.084], [4.68, 0.086]], smooth);
+            const sSize = pw(local, [[1.90, 0.082], [2.72, 0.085], [3.04, 0.094], [3.34, 0.100], [4.68, 0.102]], smooth);
+            const sRot = pw(local, [[1.90, -0.082], [2.72, -0.086], [3.20, -0.068], [4.68, -0.065]], smooth) + swayZ * 1.15;
+            const yaw = pw(local, [[1.90, 0.16], [2.72, 0.12], [3.40, -0.02], [4.68, -0.03]], smooth) + Math.sin(rotY3D) * 0.65;
+            const pad = w * 0.02, bw = Math.ceil(w * 0.96), bh = Math.ceil(h * 0.40);
+            const sb = getBuf('sufferBuf', bw, bh);
+            sb.ctx.clearRect(0, 0, bw, bh);
+            const baseY = h * 0.12;
+            drawCrispWhiteSerif(sb.ctx, typeOn('Why he had to suffer', span(local, 1.92, 2.40)), pad, baseY, h * sSize, 'left', 1, { weight: 400, scaleX: 1.00, ls: -0.035 });
+            drawCrispWhiteSerif(sb.ctx, typeOn("for his family's failing fortunes?", span(local, 2.42, 3.36)), pad, baseY + h * sLine, h * sSize, 'left', 1, { weight: 400, scaleX: 0.90, ls: -0.035 });
+            tctx.save();
+            tctx.translate(w * sX + pTxt.dx * 0.55 - pad, h * sY1 + pTxt.dy * 0.55 + bounceY * h * 0.78 - baseY);
+            tctx.translate(pad, baseY); tctx.rotate(sRot); tctx.scale(pTxt.scale, pTxt.scale); tctx.translate(-pad, -baseY);
+            const N = 56, sliceW = bw / N;
+            for (let i = 0; i < N; i++) {
+              const u = (i + 0.5) / N;
+              const sc = 1 + yaw * (0.5 - u);
+              tctx.drawImage(sb.c, i * sliceW, 0, sliceW + 1, bh, i * sliceW, baseY - baseY * sc, sliceW + 1, bh * sc);
+            }
+            tctx.restore();
           };
-        }
-
-        if (capture) capture({ id: local < 1.8 ? 'young-ponzi-bitter' : 'young-ponzi-suffer', label: 'Young Ponzi Pipe', x: w * 0.5, y: h * 0.52, width: w * 0.48, height: h * 0.90, visible: true });
-      } else {
-        // Sub-beat 6A & 6B: continuous whip-pan sliding SAME Young Ponzi center -> right edge -> pullback smoke!
-        const slideRight = easeInOutExpo(span(local, 5.83, 6.28));
-        const pullBack = easeOutExpo(span(local, 7.73, 8.13));
-        const billsLocal = local - 4.53;
-        const ypCx = mix(0.511, 1.00, slideRight) - pullBack * 0.14;
-        const ypScale = mix(1.0, 1.06, slideRight) * mix(1.0, 0.90, pullBack);
-        const whipBorn = 1 - easeOutCubic(span(local, 4.53, 4.86));
-        const whipLeis = smooth(span(local, 5.80, 6.06)) * (1 - smooth(span(local, 6.06, 6.32)));
-        const exitSlam = smooth(span(local, 8.08, 8.28));
-        panBlurX = whipBorn * -0.90 + whipLeis * 0.95;
-        zoomBlur = exitSlam * 0.85;
-
-        drawBillsDepthPass(ctx, bills, w, h, clamp(billsLocal / 3.5), mix(0.48, 0.34, slideRight), 'back', 0.95);
-        drawCutoutBottom(ctx, ypC1, w, h, ypCx, 1.015, 1.12, ypScale, 1.0);
-        const smokeP = smooth(span(local, 4.73, 5.38));
-        drawCutoutBottom(ctx, ypC2, w, h, ypCx, 1.015, 1.12, ypScale, Math.max(smokeP, pullBack));
-        drawPipeSmokePlume(ctx, w * (ypCx + 0.01), h * 0.52, w, h, sec, Math.max(smokeP * (1 - slideRight), pullBack));
-
-        if (slideRight < 0.95) {
-          const bOffX = -slideRight * w * 0.65;
-          const qIn = easeOutExpo(span(local, 4.68, 5.13));
-          drawBurnishedGoldSerif(ctx, '?', w * 0.750 + bOffX, h * 0.585, h * 0.39 * mix(0.62, 1.0, qIn), 'center', qIn, { weight: 900, scaleX: 0.95, ambientGlow: 'rgba(255,215,35,0.28)' });
-          drawVerticalRevealText(ctx, (gc, oy) => drawCrispWhiteSerif(gc, 'born', w * 0.700 + bOffX, h * 0.655 + oy, h * 0.142, 'right', 1, { scaleX: 0.92 }), w, h * 0.655, h * 0.142, span(local, 4.58, 4.78));
-          drawVerticalRevealText(ctx, (gc, oy) => drawCrispWhiteSerif(gc, 'rich', w * 0.790 + bOffX, h * 0.655 + oy, h * 0.142, 'left', 1, { scaleX: 0.92 }), w, h * 0.655, h * 0.142, span(local, 4.72, 4.92));
-        }
-
-        if (local >= 6.03) {
-          const dIn = easeOutExpo(span(local, 7.20, 7.63));
-          const textSc = mix(1.0, 0.86, pullBack);
-          if (dIn > 0.01) {
-            drawBurnishedGoldSerif(ctx, '$', w * mix(0.572, 0.535, pullBack), h * mix(0.465, 0.50, pullBack), h * 0.60 * mix(0.65, 1.0, dIn) * textSc, 'center', dIn, { weight: 900, scaleX: 0.95, ambientGlow: 'rgba(255,215,35,0.26)' });
+          if (smearAmt > 0.005) {
+            drawDirectionalSmear(targetCtx, w, h, smearAmt * 1.15, -smearAmt * 0.10, drawSufferTxt, 'smearSufTxt');
+          } else {
+            overlayFn = drawSufferTxt;
           }
-          drawCrispWhiteSerif(ctx, typeOn('Enjoy a life of leisure without having', span(local, 6.08, 6.83)), w * 0.125, h * 0.515, h * 0.075 * textSc, 'left', 1, { weight: 500, italic: true, scaleX: 0.92 });
-          drawCrispWhiteSerif(ctx, typeOn('to worry about a job or money?', span(local, 6.73, 7.43)), w * 0.125, h * 0.595, h * 0.075 * textSc, 'left', 1, { weight: 500, italic: true, scaleX: 0.92 });
         }
-        drawBillsDepthPass(ctx, bills, w, h, clamp(billsLocal / 3.5), 0.22, 'front', 0.20);
+      };
+
+      // Helper to render the continuous smoking Young Ponzi + "born ? rich" -> "Enjoy a life of leisure" world
+      const renderBornLeisureWorld = (targetCtx, worldShiftX = 0, smearAmt = 0) => {
+        const billsLocal = Math.max(0, local - 4.72);
+        // Exact nose-locked alignment (face sits left of bbox center due to pipe hand): 0.625 -> 0.995
+        const figCx = mix(0.625, 0.995, whip2P) - pullBack * 0.14 + worldShiftX;
+        const ypDrawCx = figCx - 0.102;
+        const ypScale = mix(1.06, 1.12, whip2P) * mix(1.0, 0.90, pullBack);
+        const bobY = Math.sin(local * 2.15) * 0.010 * h;
+        const settleScale = 1.0 + (1 - easeOutCubic(span(local, 4.90, 5.36))) * 0.07;
+
+        const drawWorld = (g) => {
+          // Continuous 3D tumbling dollar-bill rain (back pass)
+          drawTumblingBills(g, bills, w, h, billsLocal, smooth(span(local, 4.76, 5.10)), 'back', worldShiftX * w * 0.45);
+
+          g.save();
+          g.translate(0, bobY);
+          drawCutoutBottom(g, ypC1, w, h, ypDrawCx, 1.03, 1.06 * settleScale, ypScale, 1.0);
+          const smokeP = smooth(span(local, 4.80, 5.34));
+          drawCutoutBottom(g, ypC2, w, h, ypDrawCx, 1.03, 1.06 * settleScale, ypScale, Math.max(smokeP, pullBack));
+          drawPipeSmokePlume(g, w * (figCx + 0.02), h * 0.55, w, h, sec, Math.max(smokeP * (1 - whip2P * 0.45), pullBack));
+          g.restore();
+
+          // "born ? rich" arrives ALREADY FORMED inside Whip #1, holds tightly around ?, then whips off RIGHT in Whip #2!
+          const bGroupX = (0.618 + worldShiftX + whip2P * 1.18) * w;
+          if (bGroupX < w * 1.65 && bGroupX > -w * 0.65) {
+            const bY = h * 0.695 + bobY * 1.15;
+            drawBurnishedGoldSerif(g, '?', bGroupX, h * 0.595 + bobY, h * 0.48, 'center', 1.0, { weight: 700, scaleX: 0.90, accent: '#fff014', ambientGlow: 'rgba(255,215,35,0.28)' });
+            drawCrispWhiteSerif(g, 'born', bGroupX - w * 0.011, bY, h * 0.195, 'right', 1.0, { weight: 400, scaleX: 0.90 });
+            drawCrispWhiteSerif(g, 'rich', bGroupX + w * 0.011, bY, h * 0.195, 'left', 1.0, { weight: 400, scaleX: 0.90 });
+          }
+
+          // Continuous 3D tumbling dollar-bill rain (front blurred pass)
+          drawTumblingBills(g, bills, w, h, billsLocal, smooth(span(local, 4.84, 5.18)) * 0.95, 'front', worldShiftX * w * 0.85);
+        };
+
+        drawDirectionalSmear(targetCtx, w, h, smearAmt, 0, drawWorld, 'smearBorn');
+
+        // "Enjoy a life of leisure without having / to worry about a job or money?" types upright on the LEFT after Whip #2!
+        // REF timing: line 1 finishes at 85.88s (local 7.32), line 2 starts at 85.92s (local 7.36), $ slams after 86.28s (local 7.72)!
+        if (local >= 6.26) {
+          const textSc = mix(1.0, 0.88, pullBack);
+          const dIn = easeOutExpo(span(local, 7.72, 8.10));
+          const enjoyOffX = (1 - easeOutCubic(span(local, 6.26, 6.50))) * -w * 0.12;
+          if (dIn > 0.01) {
+            drawBurnishedGoldSerif(targetCtx, '$', w * mix(0.56, 0.52, pullBack), h * mix(0.46, 0.50, pullBack), h * 0.54 * mix(0.65, 1.0, dIn) * textSc, 'center', dIn, { weight: 400, scaleX: 0.94, ambientGlow: 'rgba(255,215,35,0.24)' });
+          }
+          drawCrispWhiteSerif(targetCtx, typeOn('Enjoy a life of leisure without having', span(local, 6.26, 7.18)), w * 0.105 + enjoyOffX, h * 0.452, h * 0.070 * textSc, 'left', 1, { weight: 400, italic: false, scaleX: 0.88 });
+          if (local >= 7.36) {
+            drawCrispWhiteSerif(targetCtx, typeOn('to worry about a job or money?', span(local, 7.36, 8.02)), w * 0.105 + enjoyOffX, h * 0.520, h * 0.070 * textSc, 'left', 1, { weight: 400, italic: false, scaleX: 0.88 });
+          }
+        }
+      };
+
+      if (local < 4.62) {
+        renderSufferWorld(ctx, 0, 0, 0);
+        if (capture) capture({ id: local < 1.8 ? 'young-ponzi-bitter' : 'young-ponzi-suffer', label: 'Young Ponzi Pipe', x: w * 0.5, y: h * 0.52, width: w * 0.48, height: h * 0.90, visible: true });
+      } else if (local <= 5.18) {
+        // WHIP #1 (simultaneous continuous overlap — zero fade cut!):
+        const outShiftX = whip1P * 1.42;
+        const inShiftX = (whip1P - 1.0) * 1.08;
+        const smear = whip1Vel * 0.14;
+        panBlurX = whip1Vel * 0.52;
+        renderSufferWorld(ctx, outShiftX, -whip1P * 0.05, smear);
+        renderBornLeisureWorld(ctx, inShiftX, smear * 0.88);
+        if (capture) capture({ id: 'ponzi-whip-1', label: 'Whip Transition 1', x: w * 0.5, y: h * 0.50, width: w * 0.56, height: h * 0.88, visible: true });
+      } else {
+        const smear2 = whip2Vel * 0.14;
+        const exitSlam = smooth(span(local, 8.08, 8.28));
+        panBlurX = whip2Vel * 0.58;
+        zoomBlur = exitSlam * 0.85;
+        renderBornLeisureWorld(ctx, 0, smear2);
         if (capture) capture({ id: isLeisure ? 'ponzi-dollar-slam' : 'ponzi-born-rich', label: 'Young Ponzi Finale', x: w * 0.55, y: h * 0.50, width: w * 0.48, height: h * 0.88, visible: true });
       }
       return { zoomBlur, panBlurX, haze: hazeAmt, overlay: overlayFn, vigInner: 0.26, vigAlpha: 0.56 };
