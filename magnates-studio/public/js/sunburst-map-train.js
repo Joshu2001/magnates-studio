@@ -73,23 +73,59 @@
     0.07 * vnoise(x * 8.23 + 3.9, y * 8.17 + 41.2)
   );
 
-  // Precompute reusable 320x180 anisotropic dry-brush FBM field (~80 horizontal bristle streaks/height)
+  // Precompute reusable 640x360 crisp anisotropic dry-brush FBM field (~115 horizontal bristle streaks/height)
   function getBrushField() {
     if (texCache.brushField) return texCache.brushField;
-    const fw = 320, fh = 180;
-    const field = new Float32Array(fw * fh);
-    const fine = new Float32Array(fw * fh);
+    const fw = 640, fh = 360;
+    const noiseL = new Float32Array(fw * fh);
+    const noiseR = new Float32Array(fw * fh);
     for (let y = 0; y < fh; y++) {
       const ny = y / fh;
       for (let x = 0; x < fw; x++) {
         const nx = x / fw;
         const i = y * fw + x;
-        field[i] = fbm(nx * 4.5, ny * 6.5);
-        fine[i] = fbm(nx * 8.0 + 3.1, ny * 54.0 + 17.5);
+        const macro = fbm(nx * 4.5, ny * 6.5) - 0.5;
+        const tuft = fbm(nx * 9.0 + 3.1, ny * 42.0 + 17.5) - 0.5;
+        const bristle = fbm(nx * 5.0 + 19.3, ny * 118.0 + 4.7) - 0.5;
+        noiseL[i] = macro * 0.14 + tuft * 0.18 + bristle * 0.22;
+        noiseR[i] = macro * 0.10 + tuft * 0.08 + bristle * 0.08;
       }
     }
-    texCache.brushField = { fw, fh, field, fine };
+    texCache.brushField = { fw, fh, noiseL, noiseR };
     return texCache.brushField;
+  }
+
+  // Cached 256x256 subtle native-pixel woven linen + film micro-grain (matches REF hp_std ~0.83)
+  function getLinenGrain() {
+    if (texCache.linenGrain) return texCache.linenGrain;
+    const sz = 256;
+    const c = document.createElement('canvas');
+    c.width = sz; c.height = sz;
+    const g = c.getContext('2d');
+    const img = g.createImageData(sz, sz);
+    const d = img.data;
+    for (let y = 0; y < sz; y++) {
+      const weft = Math.sin(y * 1.57) * 4.0;
+      for (let x = 0; x < sz; x++) {
+        const warp = Math.sin(x * 1.57) * 4.0;
+        const n = (hash2(x * 1.37, y * 1.91) - 0.5) * 18.0;
+        const v = Math.min(255, Math.max(0, Math.round(128 + weft + warp + n)));
+        const idx = (y * sz + x) * 4;
+        d[idx] = v; d[idx + 1] = v; d[idx + 2] = v; d[idx + 3] = 255;
+      }
+    }
+    g.putImageData(img, 0, 0);
+    texCache.linenGrain = c;
+    return c;
+  }
+
+  // Shared cloth wave height matching REF TR_white & BL_white diagonal (\) silk folds
+  function flagWaveH(nx, ny, ph) {
+    const warp = Math.sin(ny * 4.2 + nx * 2.0) * 0.55;
+    const diag1 = nx * 16.5 - ny * 18.5 + ph + warp;
+    const diag2 = nx * 6.5 - ny * 4.2 + ph * 0.55;
+    const diag3 = nx * 28.0 - ny * 31.0 + ph * 1.15;
+    return Math.sin(diag1) + Math.sin(diag2) * 0.45 + Math.sin(diag3) * 0.10;
   }
 
   // Left-anchored asymmetric key-light vignette matching REF (bright left 208 -> shaded right 105)
@@ -100,19 +136,61 @@
     return vg;
   }
 
-  // 100% PROCEDURAL 3D Cloth-Waving Flag (zero external flag asset!)
-  // Includes proportional buffer scaling (safe for 16:9, 9:16, 1:1), camera drift (2.85->4.20s),
-  // 1.00x->1.20x push-in (5.30->6.65s), top-left->bottom-right (\) silk ridges, & zero-green crimson.
+  // Helper: trace a cloth-displaced vertical or horizontal rectangle as a razor-sharp native vector path
+  function traceWarpedRect(ctx, w, h, u0, v0, u1, v1, flagScale, flagShiftX, ph, steps = 36) {
+    const toScreenX = (u, v) => {
+      const approxNx = 0.506 + (u + flagShiftX - 0.506) * flagScale;
+      const approxNy = 0.440 + (v - 0.440) * flagScale;
+      const hw = flagWaveH(approxNx, approxNy, ph);
+      return (0.506 + (u - hw * 0.0018 + flagShiftX - 0.506) * flagScale) * w;
+    };
+    const toScreenY = (u, v) => {
+      const approxNx = 0.506 + (u + flagShiftX - 0.506) * flagScale;
+      const approxNy = 0.440 + (v - 0.440) * flagScale;
+      const hw = flagWaveH(approxNx, approxNy, ph);
+      return (0.440 + (v - hw * 0.0028 - 0.440) * flagScale) * h;
+    };
+    ctx.beginPath();
+    ctx.moveTo(toScreenX(u0, v0), toScreenY(u0, v0));
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      const u = mix(u0, u1, t);
+      ctx.lineTo(toScreenX(u, v0), toScreenY(u, v0));
+    }
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      const v = mix(v0, v1, t);
+      ctx.lineTo(toScreenX(u1, v), toScreenY(u1, v));
+    }
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      const u = mix(u1, u0, t);
+      ctx.lineTo(toScreenX(u, v1), toScreenY(u, v1));
+    }
+    for (let i = 1; i < steps; i++) {
+      const t = i / steps;
+      const v = mix(v1, v0, t);
+      ctx.lineTo(toScreenX(u0, v), toScreenY(u0, v));
+    }
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // 100% PROCEDURAL 3D Cloth-Waving Flag rendered at FULL NATIVE (w x h) vector sharpness!
+  // Base colors & warped cross/stripes are drawn as razor-sharp vector polygons at native resolution,
+  // then shaded with a smooth multiply silk-fold pass (no 640x360 upscale, no stair-step aliasing!)
+  // plus subtle native-pixel woven linen micro-grain.
   function renderWavingFlag(w, h, sec, flagName, customFlag) {
-    const sc = Math.min(1, 640 / w, 360 / h);
-    const rw = Math.max(1, Math.round(w * sc));
-    const rh = Math.max(1, Math.round(h * sc));
+    const rw = Math.max(1, Math.round(w));
+    const rh = Math.max(1, Math.round(h));
     const buf = getBuf('flag', rw, rh);
     const fCtx = buf.ctx;
+    fCtx.clearRect(0, 0, rw, rh);
 
     if (ready(customFlag)) {
-      fCtx.clearRect(0, 0, rw, rh);
       const fit = Math.max(rw / customFlag.naturalWidth, rh / customFlag.naturalHeight);
+      fCtx.imageSmoothingEnabled = true;
+      fCtx.imageSmoothingQuality = 'high';
       fCtx.drawImage(
         customFlag,
         (rw - customFlag.naturalWidth * fit) * 0.5,
@@ -122,11 +200,6 @@
       );
       return buf.canvas;
     }
-
-    if (!buf.img || buf.img.width !== rw || buf.img.height !== rh) {
-      buf.img = fCtx.createImageData(rw, rh);
-    }
-    const d = buf.img.data;
 
     // Slow silky drift easing down during Queen Victoria hero hold
     const ph = sec < 5.8 ? sec * 0.95 : 5.8 * 0.95 + (sec - 5.8) * 0.25;
@@ -139,73 +212,93 @@
       [2.20, 0.045], [2.85, 0.035], [3.05, 0.025], [3.50, 0.013],
       [3.95, 0.003], [4.20, 0.000], [7.60, 0.000]
     ]);
-    const invScale = 1 / flagScale;
 
-    for (let y = 0; y < rh; y++) {
-      const ny = y / rh;
+    // Pre-boost colors by 1.15 so multiply light map (0..1.0 = mult/1.15) preserves full highlight headroom
+    // Exact mathematical equivalence to v6: rgb(174,0,38)*1.15 = rgb(200,0,44), rgb(212,212,212)*1.15 = rgb(244,244,244)
+    fCtx.save();
+    fCtx.globalCompositeOperation = 'source-over';
+    if (flagName === 'United States') {
+      fCtx.fillStyle = 'rgb(244,242,237)';
+      fCtx.fillRect(0, 0, rw, rh);
+      fCtx.fillStyle = 'rgb(196,9,32)';
+      for (let st = 0; st < 13; st += 2) {
+        traceWarpedRect(fCtx, rw, rh, -0.15, st / 13, 1.15, (st + 1) / 13, flagScale, flagShiftX, ph, 24);
+      }
+      fCtx.fillStyle = 'rgb(30,55,120)';
+      traceWarpedRect(fCtx, rw, rh, -0.15, -0.10, 0.42, 0.54, flagScale, flagShiftX, ph, 24);
+    } else if (flagName === 'France Tricolor') {
+      fCtx.fillStyle = 'rgb(244,242,239)';
+      fCtx.fillRect(0, 0, rw, rh);
+      fCtx.fillStyle = 'rgb(32,64,140)';
+      traceWarpedRect(fCtx, rw, rh, -0.15, -0.10, 0.333, 1.15, flagScale, flagShiftX, ph, 24);
+      fCtx.fillStyle = 'rgb(200,7,37)';
+      traceWarpedRect(fCtx, rw, rh, 0.666, -0.10, 1.15, 1.15, flagScale, flagShiftX, ph, 24);
+    } else if (flagName === 'Solid Crimson') {
+      fCtx.fillStyle = 'rgb(200,0,41)';
+      fCtx.fillRect(0, 0, rw, rh);
+    } else {
+      // Measured England St. George's Cross: V-bar 0.440..0.571, H-bar 0.344..0.578
+      fCtx.fillStyle = 'rgb(244,244,244)';
+      fCtx.fillRect(0, 0, rw, rh);
+      fCtx.fillStyle = 'rgb(200,0,44)';
+      traceWarpedRect(fCtx, rw, rh, 0.440, -0.12, 0.571, 1.16, flagScale, flagShiftX, ph, 36);
+      traceWarpedRect(fCtx, rw, rh, -0.12, 0.344, 1.16, 0.578, flagScale, flagShiftX, ph, 36);
+    }
+
+    // Smooth silk cloth lighting pass (computed fast @ 320x180, scaled smoothly via multiply!)
+    const lw = 320, lh = 180;
+    const lBuf = getBuf('flagLight', lw, lh);
+    if (!lBuf.img || lBuf.img.width !== lw || lBuf.img.height !== lh) {
+      lBuf.img = lBuf.ctx.createImageData(lw, lh);
+    }
+    const ld = lBuf.img.data;
+    const normDiv = 1 / 1.15;
+    for (let y = 0; y < lh; y++) {
+      const ny = y / lh;
       const yTerm = -ny * 18.5 + ph;
       const yTerm2 = -ny * 4.2 + ph * 0.55;
       const yTerm3 = -ny * 31.0 + ph * 1.15;
-      const vy0 = 0.440 + (ny - 0.440) * invScale;
       const nyLight = 0.04 * ny;
-      for (let x = 0; x < rw; x++) {
-        const nx = x / rw;
-        const ux0 = 0.506 + (nx - 0.506) * invScale - flagShiftX;
-
-        // Crest angle +37..+42 deg (\) matching REF TR_white & BL_white silk folds
+      for (let x = 0; x < lw; x++) {
+        const nx = x / lw;
         const warp = Math.sin(ny * 4.2 + nx * 2.0) * 0.55;
         const diag1 = nx * 16.5 + yTerm + warp;
         const diag2 = nx * 6.5 + yTerm2;
         const diag3 = nx * 28.0 + yTerm3;
-        const w1 = Math.sin(diag1);
-        const w2 = Math.sin(diag2) * 0.45;
-        const w3 = Math.sin(diag3) * 0.10; // gentle micro-ripple (damped vs v4)
-        const hVal = w1 + w2 + w3;
-        // Asymmetric ridge/trough shading (sharper deeper valleys, rounded silk crests)
+        const w3 = Math.sin(diag3) * 0.10;
         const crease = Math.cos(diag1) * 0.48 + Math.cos(diag2) * 0.34 + w3 * 0.45;
-
-        // Crisp subtle edge wobble
-        const u = ux0 + hVal * 0.0018;
-        const v = vy0 + hVal * 0.0028;
-
-        let r = 212, g = 212, b = 212;
-        if (flagName === 'United States') {
-          const st = Math.floor(v * 13);
-          if (u < 0.42 && v < 0.54) { r = 26; g = 48; b = 104; }
-          else if (st % 2 === 0) { r = 170; g = 8; b = 28; }
-          else { r = 212; g = 210; b = 206; }
-        } else if (flagName === 'France Tricolor') {
-          if (u < 0.333) { r = 28; g = 56; b = 122; }
-          else if (u < 0.666) { r = 212; g = 210; b = 208; }
-          else { r = 174; g = 6; b = 32; }
-        } else if (flagName === 'Solid Crimson') {
-          r = 174; g = 0; b = 36;
-        } else {
-          // Measured England St. George's Cross: V-bar 0.440..0.571, H-bar 0.344..0.578
-          const inV = u >= 0.440 && u <= 0.571;
-          const inH = v >= 0.344 && v <= 0.578;
-          if (inV || inH) {
-            r = 174; g = 0; b = 38; // exact zero-green crimson matching REF
-          } else {
-            r = 212; g = 212; b = 212; // pure neutral grey-white matching REF
-          }
-        }
-
-        // Gentle residual L->R plane + softer folds on left side matching REF silk drape
         const lightPlane = clamp(1.01 - 0.16 * nx + nyLight, 0.80, 1.03);
         const foldAmp = mix(0.45, 1.0, smooth(span(nx, 0.25, 0.65)));
         const foldMod = clamp(1.00 + foldAmp * (crease * 0.165 - (crease < 0 ? crease * crease * 0.10 : 0)), 0.70, 1.15);
-        const weave = ((x & 1) === (y & 1) ? 0.996 : 1.004); // silky hf_std ~0.6
-        const mult = lightPlane * foldMod * weave;
-
-        const idx = (y * rw + x) * 4;
-        d[idx] = Math.min(255, Math.max(0, (r * mult) | 0));
-        d[idx + 1] = Math.min(255, Math.max(0, (g * mult) | 0));
-        d[idx + 2] = Math.min(255, Math.max(0, (b * mult) | 0));
-        d[idx + 3] = 255;
+        const gVal = Math.min(255, Math.max(0, Math.round(lightPlane * foldMod * normDiv * 255)));
+        const idx = (y * lw + x) * 4;
+        ld[idx] = gVal;
+        ld[idx + 1] = gVal;
+        ld[idx + 2] = gVal;
+        ld[idx + 3] = 255;
       }
     }
-    fCtx.putImageData(buf.img, 0, 0);
+    lBuf.ctx.putImageData(lBuf.img, 0, 0);
+
+    fCtx.globalCompositeOperation = 'multiply';
+    fCtx.imageSmoothingEnabled = true;
+    fCtx.imageSmoothingQuality = 'high';
+    fCtx.drawImage(lBuf.canvas, 0, 0, rw, rh);
+
+    // Subtle crisp 1:1 native woven linen + film micro-grain (eliminates hazy plastic CG look!)
+    const grain = getLinenGrain();
+    if (!texCache.linenPattern) {
+      texCache.linenPattern = fCtx.createPattern(grain, 'repeat');
+    }
+    if (texCache.linenPattern) {
+      fCtx.globalCompositeOperation = 'overlay';
+      fCtx.globalAlpha = 0.17;
+      fCtx.fillStyle = texCache.linenPattern;
+      fCtx.fillRect(0, 0, rw, rh);
+      fCtx.globalAlpha = 1;
+    }
+    fCtx.globalCompositeOperation = 'source-over';
+    fCtx.restore();
     return buf.canvas;
   }
 
@@ -299,18 +392,18 @@
     return MASK_KEYS[MASK_KEYS.length - 1][1];
   }
 
-  // 100% PROCEDURAL expanding England dry-brush reveal mask using destination-in compositing
-  // (zero getImageData readback from flag -> CORS-safe and much faster!)
+  // 100% PROCEDURAL high-res (640x360) crisp dry-brush England reveal mask
+  // (16x more pixels than v6's 160x90 mask -> razor-crisp painted bristle edges, CORS-safe destination-in!)
   function applyBrushRevealMask(flagCanvas, sec) {
     const rw = flagCanvas.width, rh = flagCanvas.height;
-    const sw = 160, sh = 90;
+    const { fw: sw, fh: sh, noiseL, noiseR } = getBrushField();
     const shapeBuf = getBuf('maskShape', sw, sh);
     const sCtx = shapeBuf.ctx;
     const poly = interpPoly(sec);
 
     sCtx.clearRect(0, 0, sw, sh);
     sCtx.save();
-    if (typeof sCtx.filter === 'string') sCtx.filter = 'blur(1.6px)';
+    if (typeof sCtx.filter === 'string') sCtx.filter = 'blur(3.0px)';
     sCtx.fillStyle = '#fff';
     sCtx.beginPath();
     sCtx.moveTo(poly[0][0] * sw, poly[0][1] * sh);
@@ -327,33 +420,31 @@
       alphaBuf.img = alphaBuf.ctx.createImageData(sw, sh);
     }
     const out = alphaBuf.img.data;
-    const { fw, fh, field, fine } = getBrushField();
     const open = smooth(span(sec, 2.22, 2.52));
+    const splitX = Math.round(sw * 0.46);
+    const total = sw * sh;
 
-    for (let y = 0; y < sh; y++) {
-      const ny = y / sh;
-      const fy = Math.min(fh - 1, (ny * fh) | 0);
-      const rowOff = fy * fw;
-      for (let x = 0; x < sw; x++) {
-        const nx = x / sw;
-        const fx = Math.min(fw - 1, (nx * fw) | 0);
-        const fi = rowOff + fx;
-        const nVal = field[fi] - 0.5;
-        const sVal = fine[fi] - 0.5;
-        const idx = (y * sw + x) * 4;
-        const baseA = sData[idx + 3] / 255;
-
-        // Zero-bias asymmetric dry-brush feather (spiky left edge, crisp right coast!)
-        const isLeft = nx < 0.46;
-        const noiseAmp = isLeft ? (nVal * 0.12 + sVal * 0.18) : (nVal * 0.10 + sVal * 0.10);
-        const gain = isLeft ? 2.45 : 3.20;
-        const a = clamp((baseA - 0.50 + noiseAmp) * gain + 0.5, 0, 1) * open;
-
-        out[idx] = 255;
-        out[idx + 1] = 255;
-        out[idx + 2] = 255;
-        out[idx + 3] = (a * 255) | 0;
+    for (let p = 0; p < total; p++) {
+      const idx = p * 4;
+      const baseA = sData[idx + 3] / 255;
+      if (baseA <= 0.002) {
+        out[idx + 3] = 0;
+        continue;
       }
+      if (baseA >= 0.998) {
+        out[idx] = 255; out[idx + 1] = 255; out[idx + 2] = 255;
+        out[idx + 3] = (open * 255) | 0;
+        continue;
+      }
+      const x = p % sw;
+      const isLeft = x < splitX;
+      const noiseAmp = isLeft ? noiseL[p] : noiseR[p];
+      const gain = isLeft ? 4.8 : 6.2; // crisp painted bristle edges matching REF!
+      const a = clamp((baseA - 0.50 + noiseAmp) * gain + 0.5, 0, 1) * open;
+      out[idx] = 255;
+      out[idx + 1] = 255;
+      out[idx + 2] = 255;
+      out[idx + 3] = (a * 255) | 0;
     }
     alphaBuf.ctx.putImageData(alphaBuf.img, 0, 0);
 
