@@ -22,9 +22,18 @@
     return pts[pts.length - 1][1];
   };
 
-  const FLAGS = ['England Cross', 'United States', 'France Tricolor', 'Solid Crimson'];
+  const FLAGS = [
+    'England Cross', 'United Kingdom', 'United States', 'France Tricolor',
+    'Germany', 'Italy', 'Spain', 'Japan', 'Canada', 'Russia',
+    'Netherlands', 'Ireland', 'Switzerland', 'Sweden', 'Scotland',
+    'Brazil', 'Ukraine', 'Poland', 'Diagonal Split', 'Solid Color'
+  ];
   const fields = [
     ['smtFlag', 'Destination flag', FLAGS],
+    ['smtFlagColorMode', 'Flag palette', ['Flag preset', 'Custom colors']],
+    ['smtFlagColor1', 'Flag color 1 (primary)', '#ae0026'],
+    ['smtFlagColor2', 'Flag color 2 (secondary)', '#d4d4d4'],
+    ['smtFlagColor3', 'Flag color 3 (accent)', '#1c387a'],
     ['smtCardTitle', 'Milestone stat card', '500,000'],
     ['smtCardNote', 'Card note', 'people had come to see General Tom Thumb'],
     ['smtCardSub', 'Card caption', 'by 1844'],
@@ -36,6 +45,41 @@
     ['smtPortrait', 'Replace card portrait', 'image', null, null, ''],
     ['smtCustomFlag', 'Replace flag / map photo', 'image', null, null, '']
   ];
+
+  // Convert hex color to multiply-headroom boosted RGB string (1.15x so cloth crests never clip)
+  function boostHex(hex, fb, factor = 1.15) {
+    let s = (typeof hex === 'string' ? hex.trim() : '');
+    if (!/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(s)) s = fb;
+    if (s.length === 4) s = '#' + s[1] + s[1] + s[2] + s[2] + s[3] + s[3];
+    const r = Math.min(255, Math.round(parseInt(s.slice(1, 3), 16) * factor));
+    const g = Math.min(255, Math.round(parseInt(s.slice(3, 5), 16) * factor));
+    const b = Math.min(255, Math.round(parseInt(s.slice(5, 7), 16) * factor));
+    return `rgb(${r},${g},${b})`;
+  }
+
+  // Default authentic documentary palettes [primary, secondary, accent] for each flag preset
+  const FLAG_PALETTES = {
+    'England Cross':    ['#ae0026', '#d4d4d4', '#1c387a'],
+    'United Kingdom':   ['#ae0026', '#d8d8d8', '#142a63'],
+    'United States':    ['#aa081c', '#d4d2ce', '#1a3068'],
+    'France Tricolor':  ['#ae0620', '#d4d2d0', '#1c387a'],
+    'Germany':          ['#b8161a', '#d8ab18', '#1a1918'],
+    'Italy':            ['#b61b24', '#d6d4d0', '#146b38'],
+    'Spain':            ['#9e0c18', '#d8a614', '#6c1614'],
+    'Japan':            ['#b40a24', '#d8d6d2', '#7a0a1a'],
+    'Canada':           ['#b80d1f', '#d8d6d2', '#820b16'],
+    'Russia':           ['#b61b24', '#d6d6d6', '#1c3c8c'],
+    'Netherlands':      ['#9f1826', '#d6d6d6', '#1c3e7c'],
+    'Ireland':          ['#1a6d3f', '#d6d4d0', '#d4741c'],
+    'Switzerland':      ['#be141b', '#dadada', '#8a1014'],
+    'Sweden':           ['#19528e', '#dcaf1e', '#103b6b'],
+    'Scotland':         ['#144a8e', '#d8d8d8', '#0e3668'],
+    'Brazil':           ['#1c6e38', '#d8ae16', '#1c3576'],
+    'Ukraine':          ['#1858a4', '#dcb418', '#103f7a'],
+    'Poland':           ['#b8142b', '#dad8d4', '#8e0e20'],
+    'Diagonal Split':   ['#ae0026', '#d4d4d4', '#1c387a'],
+    'Solid Color':      ['#ae0026', '#d4d4d4', '#1c387a']
+  };
 
   const ready = im => !!(im && im.complete && im.naturalWidth > 0 && im.naturalHeight > 0);
   const texCache = {};
@@ -73,7 +117,8 @@
     0.07 * vnoise(x * 8.23 + 3.9, y * 8.17 + 41.2)
   );
 
-  // Precompute reusable 640x360 crisp anisotropic dry-brush FBM field (~115 horizontal bristle streaks/height)
+  // Precompute reusable 640x360 crisp tapered horizontal dry-brush FBM field
+  // (elongated brush hairs along X so edges read as real painted bristles, never soft fog or hard paper!)
   function getBrushField() {
     if (texCache.brushField) return texCache.brushField;
     const fw = 640, fh = 360;
@@ -84,11 +129,13 @@
       for (let x = 0; x < fw; x++) {
         const nx = x / fw;
         const i = y * fw + x;
-        const macro = fbm(nx * 4.5, ny * 6.5) - 0.5;
-        const tuft = fbm(nx * 9.0 + 3.1, ny * 42.0 + 17.5) - 0.5;
-        const bristle = fbm(nx * 5.0 + 19.3, ny * 118.0 + 4.7) - 0.5;
-        noiseL[i] = macro * 0.14 + tuft * 0.18 + bristle * 0.22;
-        noiseR[i] = macro * 0.10 + tuft * 0.08 + bristle * 0.08;
+        const macro = fbm(nx * 3.8, ny * 6.8) - 0.5;
+        // Strongly horizontally elongated paint tufts & fine bristles
+        const tuft = fbm(nx * 4.5 + 3.1, ny * 38.0 + 17.5) - 0.5;
+        const bristle = fbm(nx * 2.2 + 19.3, ny * 108.0 + 4.7) - 0.5;
+        const env = 0.72 + 0.56 * vnoise(nx * 2.0 + 1.1, ny * 14.0 + 5.2);
+        noiseL[i] = macro * 0.14 + (tuft * 0.22 + bristle * 0.34) * env;
+        noiseR[i] = macro * 0.09 + tuft * 0.10 + bristle * 0.12;
       }
     }
     texCache.brushField = { fw, fh, noiseL, noiseR };
@@ -136,51 +183,98 @@
     return vg;
   }
 
-  // Helper: trace a cloth-displaced vertical or horizontal rectangle as a razor-sharp native vector path
-  function traceWarpedRect(ctx, w, h, u0, v0, u1, v1, flagScale, flagShiftX, ph, steps = 36) {
-    const toScreenX = (u, v) => {
-      const approxNx = 0.506 + (u + flagShiftX - 0.506) * flagScale;
-      const approxNy = 0.440 + (v - 0.440) * flagScale;
-      const hw = flagWaveH(approxNx, approxNy, ph);
-      return (0.506 + (u - hw * 0.0018 + flagShiftX - 0.506) * flagScale) * w;
-    };
-    const toScreenY = (u, v) => {
-      const approxNx = 0.506 + (u + flagShiftX - 0.506) * flagScale;
-      const approxNy = 0.440 + (v - 0.440) * flagScale;
-      const hw = flagWaveH(approxNx, approxNy, ph);
-      return (0.440 + (v - hw * 0.0028 - 0.440) * flagScale) * h;
-    };
+  // Helper: map flag UV (u, v) through cloth displacement into screen pixel coords
+  function flagPt(w, h, u, v, flagScale, flagShiftX, ph) {
+    const approxNx = 0.506 + (u + flagShiftX - 0.506) * flagScale;
+    const approxNy = 0.440 + (v - 0.440) * flagScale;
+    const hw = flagWaveH(approxNx, approxNy, ph);
+    return [
+      (0.506 + (u - hw * 0.0018 + flagShiftX - 0.506) * flagScale) * w,
+      (0.440 + (v - hw * 0.0028 - 0.440) * flagScale) * h
+    ];
+  }
+
+  // Helper: trace a cloth-displaced polygon (subdivided along every edge for smooth silky warp)
+  function traceWarpedPoly(ctx, w, h, pts, flagScale, flagShiftX, ph, steps = 16, mode = 'fill', lineW = 0) {
     ctx.beginPath();
-    ctx.moveTo(toScreenX(u0, v0), toScreenY(u0, v0));
-    for (let i = 1; i <= steps; i++) {
-      const t = i / steps;
-      const u = mix(u0, u1, t);
-      ctx.lineTo(toScreenX(u, v0), toScreenY(u, v0));
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i];
+      const b = pts[(i + 1) % pts.length];
+      for (let s = (i === 0 ? 0 : 1); s <= steps; s++) {
+        const t = s / steps;
+        const [sx, sy] = flagPt(w, h, mix(a[0], b[0], t), mix(a[1], b[1], t), flagScale, flagShiftX, ph);
+        if (i === 0 && s === 0) ctx.moveTo(sx, sy);
+        else ctx.lineTo(sx, sy);
+      }
     }
-    for (let i = 1; i <= steps; i++) {
-      const t = i / steps;
-      const v = mix(v0, v1, t);
-      ctx.lineTo(toScreenX(u1, v), toScreenY(u1, v));
+    if (mode === 'stroke') {
+      ctx.lineWidth = lineW;
+      ctx.lineCap = 'butt';
+      ctx.stroke();
+    } else {
+      ctx.closePath();
+      ctx.fill();
     }
-    for (let i = 1; i <= steps; i++) {
+  }
+
+  function traceWarpedRect(ctx, w, h, u0, v0, u1, v1, flagScale, flagShiftX, ph, steps = 32) {
+    traceWarpedPoly(ctx, w, h, [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], flagScale, flagShiftX, ph, steps);
+  }
+
+  function drawWarpedLine(ctx, w, h, u0, v0, u1, v1, lineW, color, flagScale, flagShiftX, ph, steps = 28) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lineW;
+    ctx.lineCap = 'butt';
+    ctx.beginPath();
+    for (let i = 0; i <= steps; i++) {
       const t = i / steps;
-      const u = mix(u1, u0, t);
-      ctx.lineTo(toScreenX(u, v1), toScreenY(u, v1));
+      const [sx, sy] = flagPt(w, h, mix(u0, u1, t), mix(v0, v1, t), flagScale, flagShiftX, ph);
+      if (i === 0) ctx.moveTo(sx, sy);
+      else ctx.lineTo(sx, sy);
     }
-    for (let i = 1; i < steps; i++) {
-      const t = i / steps;
-      const v = mix(v1, v0, t);
-      ctx.lineTo(toScreenX(u0, v), toScreenY(u0, v));
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawWarpedStar(ctx, cx, cy, rOuter, rInner, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const ang = -Math.PI * 0.5 + i * Math.PI * 0.2;
+      const r = i % 2 === 0 ? rOuter : rInner;
+      const x = cx + Math.cos(ang) * r;
+      const y = cy + Math.sin(ang) * r;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Stylized crisp vector maple leaf for Canada flag preset
+  function drawWarpedMapleLeaf(ctx, w, h, cx, cy, sz, color, flagScale, flagShiftX, ph) {
+    const raw = [
+      [0, -1.0], [0.16, -0.58], [0.36, -0.68], [0.28, -0.22], [0.62, -0.34],
+      [0.54, -0.10], [0.88, -0.02], [0.66, 0.20], [0.76, 0.36], [0.34, 0.34],
+      [0.36, 0.58], [0.05, 0.54], [0.05, 0.96], [-0.05, 0.96], [-0.05, 0.54],
+      [-0.36, 0.58], [-0.34, 0.34], [-0.76, 0.36], [-0.66, 0.20], [-0.88, -0.02],
+      [-0.54, -0.10], [-0.62, -0.34], [-0.28, -0.22], [-0.36, -0.68], [-0.16, -0.58]
+    ];
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    for (let i = 0; i < raw.length; i++) {
+      const [px, py] = flagPt(w, h, cx + raw[i][0] * sz * 0.72, cy + raw[i][1] * sz, flagScale, flagShiftX, ph);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
     }
     ctx.closePath();
     ctx.fill();
   }
 
   // 100% PROCEDURAL 3D Cloth-Waving Flag rendered at FULL NATIVE (w x h) vector sharpness!
-  // Base colors & warped cross/stripes are drawn as razor-sharp vector polygons at native resolution,
-  // then shaded with a smooth multiply silk-fold pass (no 640x360 upscale, no stair-step aliasing!)
-  // plus subtle native-pixel woven linen micro-grain.
-  function renderWavingFlag(w, h, sec, flagName, customFlag) {
+  // Supports 20 documentary flag presets + full Custom 3-Color override (c1 primary, c2 secondary, c3 accent).
+  function renderWavingFlag(w, h, sec, flagName, customFlag, palette) {
     const rw = Math.max(1, Math.round(w));
     const rh = Math.max(1, Math.round(h));
     const buf = getBuf('flag', rw, rh);
@@ -201,9 +295,14 @@
       return buf.canvas;
     }
 
+    const useCustom = palette && palette.custom;
+    const def = FLAG_PALETTES[flagName] || FLAG_PALETTES['England Cross'];
+    const c1 = boostHex(useCustom ? palette.c1 : def[0], def[0]); // primary (crimson/red/etc.)
+    const c2 = boostHex(useCustom ? palette.c2 : def[1], def[1]); // secondary (white/gold/etc.)
+    const c3 = boostHex(useCustom ? palette.c3 : def[2], def[2]); // accent (navy/black/green/etc.)
+
     // Slow silky drift easing down during Queen Victoria hero hold
     const ph = sec < 5.8 ? sec * 0.95 : 5.8 * 0.95 + (sec - 5.8) * 0.25;
-    // Measured camera drift (2.85->4.20s) + push-in zoom (5.30->6.65s, 1.00x->1.20x about 0.506, 0.440)
     const flagScale = pw(sec, [
       [2.20, 1.00], [5.30, 1.00], [5.55, 1.06], [5.75, 1.10],
       [6.00, 1.125], [6.20, 1.16], [6.65, 1.198], [7.60, 1.202]
@@ -213,34 +312,115 @@
       [3.95, 0.003], [4.20, 0.000], [7.60, 0.000]
     ]);
 
-    // Pre-boost colors by 1.15 so multiply light map (0..1.0 = mult/1.15) preserves full highlight headroom
-    // Exact mathematical equivalence to v6: rgb(174,0,38)*1.15 = rgb(200,0,44), rgb(212,212,212)*1.15 = rgb(244,244,244)
     fCtx.save();
     fCtx.globalCompositeOperation = 'source-over';
-    if (flagName === 'United States') {
-      fCtx.fillStyle = 'rgb(244,242,237)';
-      fCtx.fillRect(0, 0, rw, rh);
-      fCtx.fillStyle = 'rgb(196,9,32)';
+    const minDim = Math.min(rw, rh);
+    if (flagName === 'United Kingdom') {
+      fCtx.fillStyle = c3; fCtx.fillRect(0, 0, rw, rh);
+      drawWarpedLine(fCtx, rw, rh, -0.1, -0.1, 1.1, 1.1, minDim * 0.19, c2, flagScale, flagShiftX, ph);
+      drawWarpedLine(fCtx, rw, rh, -0.1, 1.1, 1.1, -0.1, minDim * 0.19, c2, flagScale, flagShiftX, ph);
+      drawWarpedLine(fCtx, rw, rh, -0.1, -0.1, 1.1, 1.1, minDim * 0.085, c1, flagScale, flagShiftX, ph);
+      drawWarpedLine(fCtx, rw, rh, -0.1, 1.1, 1.1, -0.1, minDim * 0.085, c1, flagScale, flagShiftX, ph);
+      fCtx.fillStyle = c2;
+      traceWarpedRect(fCtx, rw, rh, 0.405, -0.12, 0.605, 1.16, flagScale, flagShiftX, ph, 28);
+      traceWarpedRect(fCtx, rw, rh, -0.12, 0.295, 1.16, 0.625, flagScale, flagShiftX, ph, 28);
+      fCtx.fillStyle = c1;
+      traceWarpedRect(fCtx, rw, rh, 0.440, -0.12, 0.571, 1.16, flagScale, flagShiftX, ph, 28);
+      traceWarpedRect(fCtx, rw, rh, -0.12, 0.344, 1.16, 0.578, flagScale, flagShiftX, ph, 28);
+    } else if (flagName === 'United States') {
+      fCtx.fillStyle = c2; fCtx.fillRect(0, 0, rw, rh);
+      fCtx.fillStyle = c1;
       for (let st = 0; st < 13; st += 2) {
-        traceWarpedRect(fCtx, rw, rh, -0.15, st / 13, 1.15, (st + 1) / 13, flagScale, flagShiftX, ph, 24);
+        traceWarpedRect(fCtx, rw, rh, -0.15, st / 13, 1.15, (st + 1) / 13, flagScale, flagShiftX, ph, 20);
       }
-      fCtx.fillStyle = 'rgb(30,55,120)';
-      traceWarpedRect(fCtx, rw, rh, -0.15, -0.10, 0.42, 0.54, flagScale, flagShiftX, ph, 24);
-    } else if (flagName === 'France Tricolor') {
-      fCtx.fillStyle = 'rgb(244,242,239)';
-      fCtx.fillRect(0, 0, rw, rh);
-      fCtx.fillStyle = 'rgb(32,64,140)';
+      fCtx.fillStyle = c3;
+      traceWarpedRect(fCtx, rw, rh, -0.15, -0.10, 0.44, 7 / 13, flagScale, flagShiftX, ph, 20);
+      for (let row = 0; row < 5; row++) {
+        for (let col = 0; col < 6; col++) {
+          const su = 0.045 + col * 0.068 + (row % 2 ? 0.025 : 0);
+          const sv = 0.055 + row * 0.095;
+          if (su < 0.41) {
+            const [sx, sy] = flagPt(rw, rh, su, sv, flagScale, flagShiftX, ph);
+            drawWarpedStar(fCtx, sx, sy, minDim * 0.022 * flagScale, minDim * 0.009 * flagScale, c2);
+          }
+        }
+      }
+    } else if (flagName === 'France Tricolor' || flagName === 'Italy' || flagName === 'Ireland') {
+      fCtx.fillStyle = c2; fCtx.fillRect(0, 0, rw, rh);
+      fCtx.fillStyle = flagName === 'Ireland' ? c1 : c3;
       traceWarpedRect(fCtx, rw, rh, -0.15, -0.10, 0.333, 1.15, flagScale, flagShiftX, ph, 24);
-      fCtx.fillStyle = 'rgb(200,7,37)';
+      fCtx.fillStyle = flagName === 'Ireland' ? c3 : c1;
       traceWarpedRect(fCtx, rw, rh, 0.666, -0.10, 1.15, 1.15, flagScale, flagShiftX, ph, 24);
-    } else if (flagName === 'Solid Crimson') {
-      fCtx.fillStyle = 'rgb(200,0,41)';
+    } else if (flagName === 'Germany') {
+      fCtx.fillStyle = c1; fCtx.fillRect(0, 0, rw, rh);
+      fCtx.fillStyle = c3;
+      traceWarpedRect(fCtx, rw, rh, -0.15, -0.10, 1.15, 0.333, flagScale, flagShiftX, ph, 24);
+      fCtx.fillStyle = c2;
+      traceWarpedRect(fCtx, rw, rh, -0.15, 0.666, 1.15, 1.15, flagScale, flagShiftX, ph, 24);
+    } else if (flagName === 'Russia' || flagName === 'Netherlands') {
+      fCtx.fillStyle = flagName === 'Russia' ? c3 : c2; fCtx.fillRect(0, 0, rw, rh);
+      fCtx.fillStyle = flagName === 'Russia' ? c2 : c1;
+      traceWarpedRect(fCtx, rw, rh, -0.15, -0.10, 1.15, 0.333, flagScale, flagShiftX, ph, 24);
+      fCtx.fillStyle = flagName === 'Russia' ? c1 : c3;
+      traceWarpedRect(fCtx, rw, rh, -0.15, 0.666, 1.15, 1.15, flagScale, flagShiftX, ph, 24);
+    } else if (flagName === 'Spain') {
+      fCtx.fillStyle = c2; fCtx.fillRect(0, 0, rw, rh);
+      fCtx.fillStyle = c1;
+      traceWarpedRect(fCtx, rw, rh, -0.15, -0.10, 1.15, 0.25, flagScale, flagShiftX, ph, 24);
+      traceWarpedRect(fCtx, rw, rh, -0.15, 0.75, 1.15, 1.15, flagScale, flagShiftX, ph, 24);
+    } else if (flagName === 'Japan') {
+      fCtx.fillStyle = c2; fCtx.fillRect(0, 0, rw, rh);
+      const [cx, cy] = flagPt(rw, rh, 0.506, 0.46, flagScale, flagShiftX, ph);
+      fCtx.fillStyle = c1;
+      fCtx.beginPath();
+      fCtx.arc(cx, cy, minDim * 0.285 * flagScale, 0, Math.PI * 2);
+      fCtx.fill();
+    } else if (flagName === 'Canada') {
+      fCtx.fillStyle = c2; fCtx.fillRect(0, 0, rw, rh);
+      fCtx.fillStyle = c1;
+      traceWarpedRect(fCtx, rw, rh, -0.15, -0.10, 0.25, 1.15, flagScale, flagShiftX, ph, 24);
+      traceWarpedRect(fCtx, rw, rh, 0.75, -0.10, 1.15, 1.15, flagScale, flagShiftX, ph, 24);
+      drawWarpedMapleLeaf(fCtx, rw, rh, 0.50, 0.48, 0.28, c1, flagScale, flagShiftX, ph);
+    } else if (flagName === 'Switzerland') {
+      fCtx.fillStyle = c1; fCtx.fillRect(0, 0, rw, rh);
+      fCtx.fillStyle = c2;
+      traceWarpedRect(fCtx, rw, rh, 0.445, 0.20, 0.555, 0.76, flagScale, flagShiftX, ph, 24);
+      traceWarpedRect(fCtx, rw, rh, 0.34, 0.38, 0.66, 0.58, flagScale, flagShiftX, ph, 24);
+    } else if (flagName === 'Sweden') {
+      fCtx.fillStyle = c1; fCtx.fillRect(0, 0, rw, rh);
+      fCtx.fillStyle = c2;
+      traceWarpedRect(fCtx, rw, rh, 0.34, -0.12, 0.47, 1.16, flagScale, flagShiftX, ph, 24);
+      traceWarpedRect(fCtx, rw, rh, -0.12, 0.38, 1.16, 0.58, flagScale, flagShiftX, ph, 24);
+    } else if (flagName === 'Scotland') {
+      fCtx.fillStyle = c1; fCtx.fillRect(0, 0, rw, rh);
+      drawWarpedLine(fCtx, rw, rh, -0.1, -0.1, 1.1, 1.1, minDim * 0.20, c2, flagScale, flagShiftX, ph);
+      drawWarpedLine(fCtx, rw, rh, -0.1, 1.1, 1.1, -0.1, minDim * 0.20, c2, flagScale, flagShiftX, ph);
+    } else if (flagName === 'Brazil') {
+      fCtx.fillStyle = c1; fCtx.fillRect(0, 0, rw, rh);
+      fCtx.fillStyle = c2;
+      traceWarpedPoly(fCtx, rw, rh, [[0.50, 0.14], [0.88, 0.48], [0.50, 0.82], [0.12, 0.48]], flagScale, flagShiftX, ph, 20);
+      const [cx, cy] = flagPt(rw, rh, 0.50, 0.48, flagScale, flagShiftX, ph);
+      fCtx.fillStyle = c3;
+      fCtx.beginPath(); fCtx.arc(cx, cy, minDim * 0.195 * flagScale, 0, Math.PI * 2); fCtx.fill();
+      fCtx.strokeStyle = c2; fCtx.lineWidth = minDim * 0.028 * flagScale;
+      fCtx.beginPath(); fCtx.arc(cx - minDim * 0.05 * flagScale, cy + minDim * 0.22 * flagScale, minDim * 0.29 * flagScale, -1.95, -0.82); fCtx.stroke();
+    } else if (flagName === 'Ukraine' || flagName === 'Poland') {
+      fCtx.fillStyle = flagName === 'Ukraine' ? c1 : c2; fCtx.fillRect(0, 0, rw, rh);
+      fCtx.fillStyle = flagName === 'Ukraine' ? c2 : c1;
+      traceWarpedRect(fCtx, rw, rh, -0.15, 0.48, 1.15, 1.15, flagScale, flagShiftX, ph, 24);
+    } else if (flagName === 'Diagonal Split') {
+      fCtx.fillStyle = c2; fCtx.fillRect(0, 0, rw, rh);
+      fCtx.fillStyle = c1;
+      traceWarpedPoly(fCtx, rw, rh, [[-0.15, -0.15], [1.15, -0.15], [0.25, 1.15], [-0.15, 1.15]], flagScale, flagShiftX, ph, 24);
+      drawWarpedLine(fCtx, rw, rh, 1.12, -0.12, 0.24, 1.12, minDim * 0.06, c3, flagScale, flagShiftX, ph);
+    } else if (flagName === 'Solid Color' || flagName === 'Solid Crimson') {
+      fCtx.fillStyle = c1;
       fCtx.fillRect(0, 0, rw, rh);
     } else {
       // Measured England St. George's Cross: V-bar 0.440..0.571, H-bar 0.344..0.578
-      fCtx.fillStyle = 'rgb(244,244,244)';
+      fCtx.fillStyle = c2;
       fCtx.fillRect(0, 0, rw, rh);
-      fCtx.fillStyle = 'rgb(200,0,44)';
+      fCtx.fillStyle = c1;
       traceWarpedRect(fCtx, rw, rh, 0.440, -0.12, 0.571, 1.16, flagScale, flagShiftX, ph, 36);
       traceWarpedRect(fCtx, rw, rh, -0.12, 0.344, 1.16, 0.578, flagScale, flagShiftX, ph, 36);
     }
@@ -403,7 +583,7 @@
 
     sCtx.clearRect(0, 0, sw, sh);
     sCtx.save();
-    if (typeof sCtx.filter === 'string') sCtx.filter = 'blur(3.0px)';
+    if (typeof sCtx.filter === 'string') sCtx.filter = 'blur(4.6px)';
     sCtx.fillStyle = '#fff';
     sCtx.beginPath();
     sCtx.moveTo(poly[0][0] * sw, poly[0][1] * sh);
@@ -439,7 +619,7 @@
       const x = p % sw;
       const isLeft = x < splitX;
       const noiseAmp = isLeft ? noiseL[p] : noiseR[p];
-      const gain = isLeft ? 4.8 : 6.2; // crisp painted bristle edges matching REF!
+      const gain = isLeft ? 3.1 : 4.8; // tapered crisp horizontal dry-brush strokes (zero fog, zero paper-cut!)
       const a = clamp((baseA - 0.50 + noiseAmp) * gain + 0.5, 0, 1) * open;
       out[idx] = 255;
       out[idx + 1] = 255;
@@ -728,9 +908,15 @@
     }
     ctx.restore();
 
-    // 2. 100% PROCEDURAL Cloth-Waving Flag + Exact England Dry-Brush Reveal Mask (2.22s -> 7.60s)
+    // 2. 100% PROCEDURAL Cloth-Waving Flag + Crisp Tapered Dry-Brush Reveal Mask (2.22s -> 7.60s)
     if (sec >= 2.22) {
-      const flagBuf = renderWavingFlag(w, h, sec, typeof c.smtFlag === 'string' ? c.smtFlag : FLAGS[0], customFlag);
+      const palette = {
+        custom: c.smtFlagColorMode === 'Custom colors',
+        c1: c.smtFlagColor1,
+        c2: c.smtFlagColor2,
+        c3: c.smtFlagColor3
+      };
+      const flagBuf = renderWavingFlag(w, h, sec, typeof c.smtFlag === 'string' ? c.smtFlag : FLAGS[0], customFlag, palette);
       const masked = applyBrushRevealMask(flagBuf, sec);
       ctx.save();
       ctx.imageSmoothingEnabled = true;
