@@ -567,6 +567,7 @@
   const splitPartners = window.DiagonalSplitPartners;
   const storefrontSky = window.StorefrontSkyDrop;
   const storefrontCloud = window.StorefrontCloudWipe;
+  const ponziZoomPunch = window.PonziZoomPunch;
   const tentCrowdParallax = window.TentCrowdParallax;
   const freakShowFields = [
     ['freakScene', 'Scene', ['Circus Stage', archive.scene, ...(phoenixRise ? [phoenixRise.scene] : [])]],
@@ -634,6 +635,7 @@
     'diagonal-split-partners': [...(splitPartners?.fields || [])],
     'storefront-sky-drop': [...(storefrontSky?.fields || [])],
     'storefront-cloud-wipe': [...(storefrontCloud?.fields || [])],
+    'ponzi-zoom-punch': [...(ponziZoomPunch?.fields || [])],
     'tent-crowd-parallax': [...(tentCrowdParallax?.fields || [])],
     'carnival-archive-reveal': [...archive.fields],
     'cinematic-parallax-reveal': [...(window.CinematicParallaxReveal?.fields || [])],
@@ -5812,6 +5814,8 @@
       splitPartners.draw(ctx, w, h, c, time, loadImage);
     } else if (storefrontSky && tpl.id === 'storefront-sky-drop') {
       storefrontSky.draw(ctx, w, h, c, time, loadImage);
+    } else if (ponziZoomPunch && tpl.id === 'ponzi-zoom-punch') {
+      ponziZoomPunch.draw(ctx, w, h, c, time, loadImage);
     } else if (storefrontCloud && tpl.id === 'storefront-cloud-wipe') {
       storefrontCloud.draw(ctx, w, h, c, time, loadImage);
     } else if (tentCrowdParallax && tpl.id === 'tent-crowd-parallax') {

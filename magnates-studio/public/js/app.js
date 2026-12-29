@@ -28567,6 +28567,21 @@ const EFFECT_TEMPLATES_DATA = [
     previewGradient: 'linear-gradient(130deg, #9c0908, #d6a418)'
   },
   {
+    id: 'ponzi-zoom-punch',
+    title: 'Ponzi Documentary Zoom-Punch Montage',
+    category: 'Documentary',
+    origCategory: 'Documentary',
+    badge: 'Real Assets',
+    difficulty: '1-Click',
+    timeToApply: '22.0 sec',
+    duration: 22.0,
+    previewDuration: 22.0,
+    description: 'High-impact 7-act documentary sequence with radial zoom motion blur, gold script callouts, neon yellow highlights, falling banknotes, pipe smoke crossfade, and a crimson stone-arch finale.',
+    tags: ['Ponzi', 'Documentary', 'Zoom Punch', 'Motion Blur', 'Typography', 'Biography'],
+    defaultImage: '/assets/ponzi-zoom-punch/preview.webp',
+    previewGradient: 'linear-gradient(130deg, #5e0808, #f4d324)'
+  },
+  {
     id: 'storefront-sky-drop',
     title: 'Storefront Sky-Drop Pullback',
     category: 'Cinematic',
