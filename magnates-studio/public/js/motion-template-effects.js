@@ -175,7 +175,7 @@
     if (id === 'price-tag-persuasion') return window.PriceTagPersuasion?.duration || 26.0;
     if (id === 'framed-dollar-carousel') return window.FramedDollarCarousel?.duration || 6.5;
     if (id === 'diagonal-split-partners') return window.DiagonalSplitPartners?.duration || 6.5;
-    if (id === 'storefront-sky-drop') return window.StorefrontSkyDrop?.duration || 6.2;
+    if (id === 'storefront-sky-drop') return window.StorefrontSkyDrop?.duration || 8.2;
     if (id === 'storefront-cloud-wipe') return window.StorefrontCloudWipe?.duration || 4.2;
     if (id === 'ponzi-zoom-punch') return window.PonziZoomPunch?.duration || 22.8;
     if (id === 'tent-crowd-parallax') return window.TentCrowdParallax?.duration || 11.4;
