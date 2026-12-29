@@ -28511,14 +28511,14 @@ const EFFECT_TEMPLATES_DATA = [
     title: 'Framed Dollar Carousel + Hand Money Pop',
     category: 'Finance',
     origCategory: 'Finance',
-    badge: 'Placeholder Ready',
+    badge: 'Real Assets',
     difficulty: '1-Click',
     timeToApply: '6.5 sec',
     duration: 6.5,
     previewDuration: 6.5,
-    description: 'Four ornate gold-framed dollar plaques glide above a foreground palm cutout before splitting wide to reveal a giant yellow total slamming behind a held banknote. Swap hand & bill anytime.',
+    description: 'Three ornate wooden dollar plaques angle in 2.5D above a monochrome palm cutout before the center plaque drops and splits to reveal a glossy 3D total behind a floating $100 banknote. Swap frame, hand & bill anytime.',
     tags: ['Dollar', 'Carousel', 'Frames', 'Money', 'Hand', 'Counter', 'Finance'],
-    defaultImage: '/assets/framed-dollar-carousel/preview.webp',
+    defaultImage: '/assets/framed-dollar-carousel/preview.webp?v=2',
     previewGradient: 'linear-gradient(130deg, #b85028, #e2ac78)'
   },
   {
