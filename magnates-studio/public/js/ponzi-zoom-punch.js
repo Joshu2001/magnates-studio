@@ -220,17 +220,49 @@
     ctx.restore();
   }
 
+  // Crisp snowy/ash floating dust flakes (60%) + soft out-of-focus bokeh (40%) matching REF frames
   function drawDustMotes(ctx, w, h, sec, count, warm = true) {
+    const n = Math.max(count, 72);
     ctx.save();
-    ctx.globalCompositeOperation = 'screen';
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < n; i++) {
       const seed = i * 3.71 + 1.1;
-      const x = ((hash(seed) * 1.1 - 0.05) * w + Math.sin(sec * 0.6 + seed) * 26 + w) % w;
-      const y = ((hash(seed + 19.3) * h) - sec * (10 + (i % 4) * 7) + h * 10) % h;
-      const r = Math.max(0.9, (0.0018 + hash(seed + 7.7) * 0.0038) * h);
-      const a = 0.25 + 0.55 * Math.pow(Math.sin(sec * (1.2 + (i % 3) * 0.5) + seed) * 0.5 + 0.5, 2);
-      ctx.fillStyle = warm ? `rgba(255,212,130,${(a * 0.62).toFixed(3)})` : `rgba(255,244,238,${(a * 0.40).toFixed(3)})`;
-      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      const isCrisp = hash(seed + 41.2) < 0.60;
+      const xBase = hash(seed) * 1.16 - 0.08;
+      const xDrift = sec * (0.004 + hash(seed + 3.3) * 0.010);
+      const flutter = Math.sin(sec * (0.45 + hash(seed + 5.1) * 0.45) + seed) * 0.012;
+      const x = (((xBase + xDrift + flutter) % 1.16) + 1.16) % 1.16 * w - w * 0.08;
+      const ySpeed = 0.018 + hash(seed + 11.7) * 0.030;
+      const y = (((hash(seed + 19.3) - sec * ySpeed) % 1.12) + 1.12) % 1.12 * h - h * 0.06;
+      const twinkle = 0.62 + 0.38 * Math.sin(sec * (0.8 + (i % 4) * 0.35) + seed * 1.7);
+
+      if (isCrisp) {
+        const r = Math.max(0.8, (0.0011 + hash(seed + 7.7) * 0.0014) * h);
+        const asp = 1.0 + hash(seed + 23.1) * 0.85;
+        const a = (0.42 + hash(seed + 29.4) * 0.46) * twinkle;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(hash(seed + 31.8) * Math.PI);
+        ctx.fillStyle = warm && (i % 11 === 0)
+          ? `rgba(255,222,160,${(a * 0.82).toFixed(3)})`
+          : `rgba(255,253,248,${a.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, r * asp, r, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else {
+        const r = Math.max(3.0, (0.0038 + hash(seed + 7.7) * 0.0085) * h);
+        const a = (0.11 + hash(seed + 29.4) * 0.19) * twinkle;
+        const rg = ctx.createRadialGradient(x, y, 0, x, y, r);
+        rg.addColorStop(0.0, warm && (i % 9 === 0)
+          ? `rgba(255,205,130,${a.toFixed(3)})`
+          : `rgba(246,247,252,${a.toFixed(3)})`);
+        rg.addColorStop(0.6, `rgba(242,244,250,${(a * 0.35).toFixed(3)})`);
+        rg.addColorStop(1.0, 'rgba(242,244,250,0)');
+        ctx.fillStyle = rg;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
     ctx.restore();
   }
@@ -326,30 +358,60 @@
     ctx.restore();
   }
 
+  // Distressed dry-brush yellow paint highlighter with bristle tapers & interior ink-gap scratches
   function drawBrushHighlight(ctx, x, y, width, height, color, progress, seed = 1) {
     if (progress <= 0.01) return;
     const drawW = width * clamp(progress);
-    const strokePass = (yOff, alpha) => {
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      ctx.fillStyle = color;
-      if (alpha >= 0.9) { ctx.shadowColor = 'rgba(244,232,18,0.32)'; ctx.shadowBlur = 7; }
-      ctx.beginPath();
-      ctx.moveTo(x, y + yOff + height * 0.16);
-      for (let i = 0; i <= 14; i++) {
-        const px = x + (i / 14) * drawW;
-        ctx.lineTo(px, y + yOff + Math.sin(i * 2.1 + seed) * height * 0.12);
-      }
-      for (let i = 14; i >= 0; i--) {
-        const px = x + (i / 14) * drawW;
-        ctx.lineTo(px, y + yOff + height + Math.cos(i * 1.9 + seed * 2) * height * 0.14);
-      }
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-    };
-    strokePass(0, 0.95);
-    strokePass(2.5, 0.42);
+    const col = color || '#f8fd04';
+    const bw = Math.max(4, Math.ceil(width + 16));
+    const bh = Math.max(4, Math.ceil(height + 12));
+    const buf = getBuf(`brush_${seed.toFixed(1)}`, bw, bh);
+    const g = buf.ctx;
+    g.clearRect(0, 0, bw, bh);
+    g.save();
+    g.fillStyle = col;
+    const ox = 8, oy = 6;
+    // Main uneven body with ragged bristle edges
+    g.beginPath();
+    g.moveTo(ox, oy + height * 0.18);
+    for (let i = 0; i <= 20; i++) {
+      const f = i / 20;
+      const taper = f < 0.06 ? (0.28 - f * 3) : (f > 0.94 ? (f - 0.94) * 3 : 0);
+      g.lineTo(ox + f * width, oy + height * (taper + Math.sin(i * 2.4 + seed) * 0.09 + hash(seed * 17 + i) * 0.08));
+    }
+    for (let i = 20; i >= 0; i--) {
+      const f = i / 20;
+      const taper = f < 0.06 ? (0.22 - f * 2.5) : (f > 0.94 ? (f - 0.94) * 2.5 : 0);
+      g.lineTo(ox + f * width, oy + height * (1 - taper + Math.cos(i * 2.1 + seed * 1.9) * 0.09 - hash(seed * 31 + i) * 0.08));
+    }
+    g.closePath();
+    g.fill();
+
+    // Horizontal dry-brush bristle flicks extending off ends
+    for (let b = 0; b < 9; b++) {
+      const by = oy + height * (0.10 + (b / 8) * 0.80);
+      const bLen = width * (0.04 + hash(seed * 7 + b) * 0.07);
+      const bTh = Math.max(1.2, height * (0.04 + hash(seed * 11 + b) * 0.05));
+      g.fillRect(ox - bLen * 0.45, by, bLen, bTh);
+      g.fillRect(ox + width - bLen * 0.35, by, bLen * 0.85, bTh);
+    }
+
+    // Punch realistic interior dark dropout scratches/holes via destination-out
+    g.globalCompositeOperation = 'destination-out';
+    for (let s = 0; s < 28; s++) {
+      const sx = ox + width * (0.04 + hash(seed * 53 + s * 1.7) * 0.92);
+      const sy = oy + height * (0.12 + hash(seed * 67 + s * 2.3) * 0.76);
+      const sw = 3 + hash(seed * 71 + s) * (width * 0.095);
+      const sh = Math.max(1.0, height * (0.03 + hash(seed * 89 + s) * 0.09));
+      g.fillRect(sx, sy, sw, sh);
+    }
+    g.restore();
+
+    ctx.save();
+    ctx.shadowColor = 'rgba(248,253,4,0.22)';
+    ctx.shadowBlur = 6;
+    ctx.drawImage(buf.c, 0, 0, Math.min(bw, ox + drawW + 4), bh, x - ox, y - oy, Math.min(bw, ox + drawW + 4), bh);
+    ctx.restore();
   }
 
   // Burnished metallic gold serif renderer (works for ANY A-Z / a-z / 0-9 / punctuation!)
@@ -357,14 +419,15 @@
   function drawBurnishedGoldSerif(ctx, text, x, y, size, align = 'left', alpha = 1, opts = {}) {
     if (alpha <= 0.01 || !text) return;
     const scaleX = opts.scaleX ?? 0.90;
-    const weight = opts.weight ?? 700;
+    const weight = opts.weight ?? 400;
     const italic = opts.italic ? 'italic ' : '';
     const customAccent = opts.accent || '#f4d324';
     const isDefaultGold = customAccent.toLowerCase() === '#f4d324';
     const [ar, ag, ab] = parseHex(customAccent, [244, 211, 36]);
+    const fontStr = `${italic}${weight} ${size.toFixed(1)}px "Georgia", "Libre Baskerville", "Times New Roman", serif`;
 
     ctx.save();
-    ctx.font = `${italic}${weight} ${size.toFixed(1)}px "Playfair Display", "Libre Baskerville", "Georgia", "Times New Roman", serif`;
+    ctx.font = fontStr;
     const met = ctx.measureText(text);
     const estW = Math.max(size * 0.8, (met.width || size * 0.55 * text.length) * scaleX);
     const pad = Math.ceil(size * 0.35);
@@ -378,7 +441,7 @@
     const ox = align === 'center' ? bw * 0.5 : (align === 'right' ? bw - pad : pad);
     sctx.translate(ox, bh * 0.5);
     sctx.scale(scaleX, 1.0);
-    sctx.font = `${italic}${weight} ${size.toFixed(1)}px "Playfair Display", "Libre Baskerville", "Georgia", "Times New Roman", serif`;
+    sctx.font = fontStr;
     sctx.textAlign = align;
     sctx.textBaseline = 'middle';
 
@@ -438,17 +501,17 @@
     ctx.restore();
   }
 
-  // Crisp editorial warm-white serif renderer with subtle vertical shading & dark grounding shadow
+  // Crisp editorial warm-white serif renderer with sleek weight-400 contrast & dark grounding shadow
   function drawCrispWhiteSerif(ctx, text, x, y, size, align = 'left', alpha = 1, opts = {}) {
     if (alpha <= 0.01 || !text) return;
-    const scaleX = opts.scaleX ?? 0.90;
-    const weight = opts.weight ?? 700;
+    const scaleX = opts.scaleX ?? 0.94;
+    const weight = opts.weight ?? 400;
     const italic = opts.italic ? 'italic ' : '';
     ctx.save();
     ctx.globalAlpha = clamp(alpha);
     ctx.translate(x, y);
     ctx.scale(scaleX, 1.0);
-    ctx.font = `${italic}${weight} ${size.toFixed(1)}px "Playfair Display", "Libre Baskerville", "Georgia", "Times New Roman", serif`;
+    ctx.font = `${italic}${weight} ${size.toFixed(1)}px "Georgia", "Libre Baskerville", "Times New Roman", serif`;
     ctx.textAlign = align;
     ctx.textBaseline = 'middle';
 
@@ -752,45 +815,59 @@
       return { zoomBlur: (1 - easeOutCubic(span(local, 0, 0.28))) * 0.42, panBlurX, vigInner: mix(0.32, 0.26, darkMix), vigAlpha: mix(0.34, 0.56, darkMix) };
     }
 
-    // Helper rendering grouped Act 4 (bearded-man + Δ + Ponzi + from a young age) so it smoothly tilts/recedes during collision!
+    // Helper rendering grouped Act 4 (bearded-man + Δ + Ponzi + from a young age)
+    // Persists blurred & scaled down on the left throughout Stage B (NEVER disappears randomly!)
     const drawAct4Group = (targetCtx, localA4, tC) => {
       const canFilter = typeof targetCtx.filter === 'string';
-      const outP = tC > 0 ? easeOutCubic(clamp(tC / 0.64)) : 0;
-      const bScale = mix(0.985, 1.065, smoother(span(localA4, 0, 3.20))) * mix(1.0, 0.66, outP);
-      const bRot = mix(-0.018, 0.020, smoother(span(localA4, 0, 2.85))) + Math.sin(localA4 * 1.15) * 0.006 - outP * 0.045;
-      const bDx = mix(0.010, -0.008, smoother(span(localA4, 0, 2.85))) - outP * 0.36;
-      const gAlpha = tC > 0 ? mix(1.0, 0.16, smooth(span(tC, 0, 0.75))) : 1.0;
-      const gBlur = outP * 11;
+      const inStageB = tC >= 0 && tC > 0.001;
+      const gScale = inStageB
+        ? pw(tC, [[0.00, 0.90], [0.25, 0.70], [0.55, 0.63], [0.90, 0.61], [1.65, 0.61]], smooth)
+        : mix(0.985, 1.055, smoother(span(localA4, 0, 3.20)));
+      const gDx = inStageB
+        ? pw(tC, [[0.00, -0.05], [0.25, -0.15], [0.55, -0.19], [0.90, -0.20], [1.65, -0.20]], smooth)
+        : mix(0.010, -0.008, smoother(span(localA4, 0, 2.85)));
+      const gDy = inStageB
+        ? pw(tC, [[0.00, 0.01], [0.25, 0.04], [0.55, 0.05], [0.90, 0.03], [1.65, 0.03]], smooth)
+        : 0;
+      const gRot = inStageB
+        ? 0.0
+        : (mix(-0.014, 0.014, smoother(span(localA4, 0, 2.85))) + Math.sin(localA4 * 1.15) * 0.005);
+      const gAlpha = inStageB
+        ? pw(tC, [[0.00, 0.92], [0.25, 0.78], [0.55, 0.68], [0.90, 0.65], [1.65, 0.62]], smooth)
+        : 1.0;
+      const gBlur = inStageB
+        ? pw(tC, [[0.00, 2.0], [0.25, 5.5], [0.55, 8.5], [0.90, 8.5], [1.65, 8.8]], smooth)
+        : 0;
 
       targetCtx.save();
       targetCtx.globalAlpha = gAlpha;
       if (canFilter && gBlur > 0.3) targetCtx.filter = `blur(${gBlur.toFixed(1)}px)`;
-      targetCtx.translate(w * (0.562 + bDx), h * 0.62);
-      targetCtx.rotate(bRot);
-      targetCtx.scale(bScale, bScale);
+      targetCtx.translate(w * (0.562 + gDx), h * (0.62 + gDy));
+      targetCtx.rotate(gRot);
+      targetCtx.scale(gScale, gScale);
       targetCtx.translate(-w * 0.562, -h * 0.62);
 
       // Layer 1: Bearded man cutout
       drawCutoutBottom(targetCtx, beard, w, h, 0.562, 1.035, 1.055, 1.0);
 
-      // Layer 2: Neon chartreuse-yellow triangle Δ (trimPath BL -> left leg + bottom bar -> close!)
+      // Layer 2: Neon chartreuse-yellow triangle Δ positioned so "age" overlaps cleanly across it!
       const triTrimP = easeOutCubic(span(localA4, 0.96, 1.18));
-      drawNeonTriangleTrim(targetCtx, w * 0.715, h * 0.650, h, triTrimP, 1.0);
+      drawNeonTriangleTrim(targetCtx, w * 0.679, h * 0.677, h * 0.89, triTrimP, 1.0);
 
       // Layer 3: Fire streaks crossing cleanly in front of triangle lower hem (punchy burst on Δ close!)
       const burstP = Math.sin(span(localA4, 1.14, 1.56) * Math.PI);
       drawFireStreaks(targetCtx, w, h, sec, smooth(span(localA4, 0.15, 0.65)) * 0.34 + burstP * 0.95, 'front');
 
-      // Layer 4: Vertical top->bottom feathered mask reveal text (IN FRONT of Δ!)
+      // Layer 4: Sleek weight-400 editorial serif text IN FRONT of Δ ("age" overlaps inside triangle!)
       drawVerticalRevealText(
         targetCtx,
-        (gc, oy) => drawBurnishedGoldSerif(gc, 'Ponzi', w * 0.125, h * 0.555 + oy, h * 0.135, 'left', 1, { scaleX: 0.90, accent }),
-        w, h * 0.555, h * 0.135, span(localA4, 0.40, 0.58)
+        (gc, oy) => drawBurnishedGoldSerif(gc, 'Ponzi', w * 0.140, h * 0.562 + oy, h * 0.165, 'left', 1, { scaleX: 0.90, weight: 400, accent }),
+        w, h * 0.562, h * 0.165, span(localA4, 0.40, 0.58)
       );
       drawVerticalRevealText(
         targetCtx,
-        (gc, oy) => drawCrispWhiteSerif(gc, 'from a young age', w * 0.095, h * 0.715 + oy, h * 0.116, 'left', 1, { scaleX: 0.91 }),
-        w, h * 0.715, h * 0.116, span(localA4, 0.64, 0.82)
+        (gc, oy) => drawCrispWhiteSerif(gc, 'from a young age', w * 0.140, h * 0.718 + oy, h * 0.162, 'left', 1, { scaleX: 0.94, weight: 400 }),
+        w, h * 0.718, h * 0.162, span(localA4, 0.64, 0.82)
       );
 
       if (canFilter) targetCtx.filter = 'none';
@@ -807,10 +884,15 @@
 
       drawAct4Group(ctx, local, 0);
 
-      // Final 0.08s overlap: "Made him" glides in translucently from right edge right before collision!
+      // Final 0.08s overlap: "Made him" slams in tilted & huge right before collision!
       const preC = span(local, 3.24, 3.32);
       if (preC > 0.01) {
-        drawBurnishedGoldSerif(ctx, 'Made him', w * mix(0.92, 0.68, preC), h * 0.565, h * 0.158, 'left', mix(0.25, 0.45, preC), { scaleX: 0.90, accent });
+        ctx.save();
+        ctx.translate(w * 0.71, h * 0.54);
+        ctx.rotate(-0.175);
+        ctx.scale(1.62, 1.62);
+        drawBurnishedGoldSerif(ctx, 'Made him', 0, 0, h * 0.195, 'center', mix(0.18, 0.45, preC), { scaleX: 0.91, weight: 400, accent });
+        ctx.restore();
       }
 
       if (capture) capture({ id: 'ponzi-beard', label: 'Bearded Man Portrait', x: w * 0.58, y: h * 0.52, width: w * 0.46, height: h * 0.92, visible: true });
@@ -828,59 +910,76 @@
       let panBlurX = 0, zoomBlur = 0;
 
       if (!isRightSmoke) {
-        // Grouped receding Act 4 tail (smooth blur + shrink + CCW drift behind Young Ponzi!)
-        if (local < 0.88) {
-          drawFireStreaks(ctx, w, h, sec, (1 - smooth(span(local, 0, 0.55))) * 0.65, 'back');
+        // Unified Image 9 CCW camera zoom-tilt punch affecting Act 4 BG + Young Ponzi + text stack together!
+        const tiltP = smooth(span(local, 1.18, 1.82));
+        const sufferPanP = smoother(span(local, 1.65, 2.25));
+        const camRot = mix(0.0, -0.220, tiltP) * (1 - sufferPanP * 0.92);  // 0 -> -12.6 deg CCW -> straightens into Suffer
+        const camZoom = mix(1.0, 1.62, tiltP) * mix(1.0, 0.65, sufferPanP);
+        const camPanX = mix(0.0, -w * 0.145, tiltP) * (1 - sufferPanP * 0.90);
+        const camPanY = mix(0.0, h * 0.135, tiltP) * (1 - sufferPanP * 0.90);
+        const whipToBorn = smooth(span(local, 4.26, 4.53));
+        panBlurX = whipToBorn * -0.95;
+        zoomBlur = Math.sin(tiltP * Math.PI) * 0.42;
+
+        ctx.save();
+        ctx.translate(w * 0.56 + camPanX, h * 0.52 + camPanY);
+        ctx.rotate(camRot);
+        ctx.scale(camZoom, camZoom);
+        ctx.translate(-w * 0.56, -h * 0.52);
+
+        // Layer 1: Persistent blurred Act 4 background group (stays visible behind Young Ponzi even during exit tilt!)
+        if (local < 2.20) {
+          drawFireStreaks(ctx, w, h, sec, (1 - smooth(span(local, 0, 0.55))) * 0.45, 'back');
           drawAct4Group(ctx, 3.32 + local, local);
         }
 
-        // Smooth incoming Young Ponzi glide + subtle shoulder-pivoted tilt settle + rotated zoom-punch!
-        const inP = easeOutCubic(span(local, 0.00, 0.48));
-        const zp = smoother(span(local, 1.33, 1.93));
-        const idleRot = Math.sin(local * 0.95) * 0.009;
-        const ypCx = mix(1.08, 0.498, inP) + mix(0, -0.543, zp);
-        const ypBot = mix(1.015, 1.20, zp);
-        const ypH = mix(1.10, 1.40, zp) * mix(1.0, 1.07, span(local, 1.93, 4.43)) * mix(1.0, 1.028, smoother(span(local, 0.25, 1.33)));
-        const ypRot = mix(0.032, 0.0, inP) + idleRot + Math.sin(zp * Math.PI) * -0.115;
-
-        const whipToBorn = smooth(span(local, 4.26, 4.53));
-        panBlurX = whipToBorn * -0.95;
-        zoomBlur = Math.sin(zp * Math.PI) * 0.48;
-
-        ctx.save();
-        ctx.translate(w * ypCx, h * 0.62);
-        ctx.rotate(ypRot);
-        ctx.translate(-w * ypCx, -h * 0.62);
+        // Layer 2: Incoming Young Ponzi gliding right -> center -> sweeps LEFT into close-up for "Why he had to suffer"!
+        const ypCx = pw(local, [[0.00, 1.08], [0.25, 0.79], [0.52, 0.64], [0.90, 0.615], [1.62, 0.615], [2.15, 0.045], [4.40, 0.03]], smooth);
+        const ypBot = pw(local, [[0.00, 1.28], [0.25, 1.20], [0.52, 1.05], [0.90, 1.03], [1.62, 1.04], [2.15, 1.26], [4.40, 1.30]], smooth);
+        const ypH = pw(local, [[0.00, 1.38], [0.25, 1.28], [0.52, 1.07], [0.90, 1.04], [1.62, 1.05], [2.15, 1.50], [4.40, 1.54]], smooth);
+        const ypBlur = pw(local, [[0.00, 9.0], [0.25, 4.2], [0.52, 0.8], [0.90, 0.0]], smooth);
         const yp = local > 0.72 && local < 1.42 ? ypR2 : ypR1;
-        drawCutoutBottom(ctx, yp, w, h, ypCx, ypBot, ypH, 1.0);
-        ctx.restore();
+        drawCutoutBottom(ctx, yp, w, h, ypCx, ypBot, ypH, 1.0, 1.0, ypBlur);
 
-        // "Made him" glides smoothly IN from right during collision, then sweeps off bottom-left on zoom-punch!
-        const mOffX = -zp * w * 0.55;
-        const mOffY = zp * h * 0.25;
-        if (zp < 0.98) {
-          const mSlide = easeOutCubic(span(local, 0.00, 0.34));
-          const mX = mix(0.68, 0.125, mSlide) * w + mOffX;
-          const mAlpha = mix(0.42, 1.0, smooth(span(local, 0.00, 0.24)));
-          drawBurnishedGoldSerif(ctx, 'Made him', mX, h * 0.565 + mOffY, h * 0.158, 'left', mAlpha, { scaleX: 0.90, accent });
+        // Layer 3: "Made him" HUGE tilted CCW slam in front of BOTH characters -> settles straight above "bitter and resentful"!
+        if (local < 2.05) {
+          const mCx = pw(local, [[0.00, 0.69], [0.16, 0.57], [0.32, 0.48], [0.52, 0.415], [0.88, 0.375], [1.28, 0.375]], smooth);
+          const mY = pw(local, [[0.00, 0.540], [0.16, 0.555], [0.32, 0.575], [0.52, 0.568], [0.88, 0.555], [1.28, 0.545]], smooth);
+          const mScale = pw(local, [[0.00, 1.62], [0.16, 1.42], [0.32, 1.26], [0.52, 1.08], [0.88, 1.00]], smooth);
+          const mRot = pw(local, [[0.00, -0.175], [0.16, -0.125], [0.32, -0.075], [0.52, -0.022], [0.88, 0.000]], smooth);
+          const mAlpha = pw(local, [[0.00, 0.45], [0.16, 0.94], [0.32, 1.00], [1.65, 0.96], [1.98, 0.0]], smooth);
+          const mBlur = pw(local, [[0.00, 5.5], [0.16, 2.2], [0.32, 1.2], [0.52, 0.4], [0.88, 0.0]], smooth);
+          const canF = typeof ctx.filter === 'string';
 
-          // "bitter and resentful" vertical reveal starts at tC = 0.40, highlighter AFTER 0.64!
-          const bRevP = span(local, 0.40, 0.58);
-          const hiP = span(local, 0.64, 1.02);
-          drawBrushHighlight(ctx, w * 0.068 + mOffX, h * 0.748 + mOffY, w * 0.236, h * 0.056, '#f4e812', hiP, 1.2);
-          drawBrushHighlight(ctx, w * 0.494 + mOffX, h * 0.748 + mOffY, w * 0.376, h * 0.056, '#f4e812', span(local, 0.72, 1.08), 3.7);
+          ctx.save();
+          if (canF && mBlur > 0.3) ctx.filter = `blur(${mBlur.toFixed(1)}px)`;
+          ctx.translate(w * mCx, h * mY);
+          ctx.rotate(mRot);
+          ctx.scale(mScale, mScale);
+          drawBurnishedGoldSerif(ctx, 'Made him', 0, 0, h * 0.195, 'center', mAlpha, { scaleX: 0.91, weight: 400, accent });
+          if (canF) ctx.filter = 'none';
+          ctx.restore();
+
+          // Layer 4: Distressed yellow brush highlighters (clear gap BELOW baseline!) + "bitter and resentful"
+          const bRevP = span(local, 0.44, 0.66);
+          drawBrushHighlight(ctx, w * 0.080, h * 0.795, w * 0.245, h * 0.082, '#f8fd04', span(local, 0.62, 0.92), 1.2);
+          drawBrushHighlight(ctx, w * 0.502, h * 0.794, w * 0.399, h * 0.084, '#f8fd04', span(local, 0.66, 0.96), 3.7);
           drawVerticalRevealText(
             ctx,
-            (gc, oy) => drawCrispWhiteSerif(gc, 'bitter and resentful', w * 0.072 + mOffX, h * 0.735 + mOffY + oy, h * 0.125, 'left', 1, { scaleX: 0.91 }),
-            w, h * 0.735 + mOffY, h * 0.125, bRevP
+            (gc, oy) => drawCrispWhiteSerif(gc, 'bitter and resentful', w * 0.079, h * 0.714 + oy, h * 0.172, 'left', 1, { scaleX: 0.96, weight: 400 }),
+            w, h * 0.714, h * 0.172, bRevP
           );
         }
 
-        if (local >= 1.83) {
-          drawCrispWhiteSerif(ctx, typeOn('Why he had to suffer', span(local, 1.88, 2.58)), w * 0.205, h * 0.390, h * 0.092, 'left', 1, { weight: 500, italic: true, scaleX: 0.90 });
-          drawCrispWhiteSerif(ctx, typeOn("for his family's failing fortunes?", span(local, 2.48, 3.53)), w * 0.205, h * 0.485, h * 0.092, 'left', 1, { weight: 500, italic: true, scaleX: 0.90 });
+        // Floating ash/bokeh particles inside unified camera rig
+        drawDustMotes(ctx, w, h, sec, 80, true);
+        ctx.restore();
+
+        if (local >= 1.92) {
+          drawCrispWhiteSerif(ctx, typeOn('Why he had to suffer', span(local, 1.96, 2.58)), w * 0.225, h * 0.390, h * 0.095, 'left', 1, { weight: 400, italic: true, scaleX: 0.90 });
+          drawCrispWhiteSerif(ctx, typeOn("for his family's failing fortunes?", span(local, 2.48, 3.45)), w * 0.225, h * 0.485, h * 0.095, 'left', 1, { weight: 400, italic: true, scaleX: 0.90 });
         }
-        if (capture) capture({ id: zp < 0.5 ? 'young-ponzi-bitter' : 'young-ponzi-suffer', label: 'Young Ponzi Pipe', x: w * 0.5, y: h * 0.52, width: w * 0.48, height: h * 0.90, visible: true });
+        if (capture) capture({ id: tiltP < 0.5 ? 'young-ponzi-bitter' : 'young-ponzi-suffer', label: 'Young Ponzi Pipe', x: w * 0.5, y: h * 0.52, width: w * 0.48, height: h * 0.90, visible: true });
       } else {
         // Sub-beat 6A & 6B: continuous whip-pan sliding SAME Young Ponzi center -> right edge -> pullback smoke!
         const slideRight = easeInOutExpo(span(local, 5.83, 6.28));
