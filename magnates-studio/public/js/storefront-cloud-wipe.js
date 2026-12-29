@@ -87,6 +87,37 @@
     return c;
   }
 
+  // Cache horizontally feathered cloud sprites so tiled/drifting copies NEVER show a vertical seam!
+  function getFeatheredCloudH(img, key) {
+    if (!ready(img)) return null;
+    if (cache[key] && cache[key].src === img.src) return cache[key].canvas;
+    const cw = Math.max(1, img.naturalWidth), ch = Math.max(1, img.naturalHeight);
+    const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+    const gc = c.getContext('2d');
+    gc.drawImage(img, 0, 0, cw, ch);
+    gc.globalCompositeOperation = 'destination-in';
+    const hg = gc.createLinearGradient(0, 0, cw, 0);
+    hg.addColorStop(0.00, 'rgba(0,0,0,0)');
+    hg.addColorStop(0.18, 'rgba(0,0,0,1)');
+    hg.addColorStop(0.82, 'rgba(0,0,0,1)');
+    hg.addColorStop(1.00, 'rgba(0,0,0,0)');
+    gc.fillStyle = hg;
+    gc.fillRect(0, 0, cw, ch);
+    gc.globalCompositeOperation = 'source-over';
+    cache[key] = { src: img.src, canvas: c };
+    return c;
+  }
+
+  // Helper: draw cloud sprite (optionally horizontally flipped for seamless variety)
+  function drawCloudTile(ctx, sprite, x, y, cw, ch, flip = false) {
+    if (!flip) { ctx.drawImage(sprite, x, y, cw, ch); return; }
+    ctx.save();
+    ctx.translate(x + cw, y);
+    ctx.scale(-1, 1);
+    ctx.drawImage(sprite, 0, 0, cw, ch);
+    ctx.restore();
+  }
+
   // Precomputed 320x180 smoke-edge FBM field (cached once for crisp 60fps wipe mask)
   function getWipeNoise() {
     if (cache.wipeNoise) return cache.wipeNoise;
@@ -296,50 +327,62 @@
         if (canFilter) ctx.filter = 'none';
         ctx.restore();
       }
-      // Warm golden dusk gradient (bright sunlit cream-gold horizon blending into muted blue zenith)
+      // Warm golden dusk gradient (bright sky zenith showing crisp moving clouds -> warm horizon)
       const skyWash = ctx.createLinearGradient(0, 0, 0, h * 0.78);
-      skyWash.addColorStop(0.0, 'rgba(92, 114, 142, 0.24)');
-      skyWash.addColorStop(0.42, 'rgba(182, 174, 162, 0.28)');
-      skyWash.addColorStop(0.78, 'rgba(232, 198, 152, 0.42)');
-      skyWash.addColorStop(1.0, 'rgba(218, 174, 122, 0.34)');
+      skyWash.addColorStop(0.0, 'rgba(72, 102, 138, 0.20)');
+      skyWash.addColorStop(0.38, 'rgba(148, 160, 172, 0.16)');
+      skyWash.addColorStop(0.75, 'rgba(226, 192, 148, 0.34)');
+      skyWash.addColorStop(1.0, 'rgba(218, 174, 122, 0.30)');
       ctx.fillStyle = skyWash;
       ctx.fillRect(0, 0, w, h);
 
-      // 2. Layered Real Clouds (warm sunlit wispy upper sky + dramatic storm edge kept lower/softer)
+      // 2. Clearly Visible Moving Layered Clouds (2x parallax drift so sky unmistakably glides!)
       if (cloudInt > 0.01) {
-        if (ready(cloudWispy)) {
-          const drift = mix(w * 0.05, -w * 0.05, span(sec, 1.55, DURATION));
-          const cw = w * 1.22, ch = h * 1.20;
-          ctx.save();
-          setHQ(ctx);
-          ctx.globalAlpha = clamp(0.92 * cloudInt, 0, 1);
-          if (canFilter) ctx.filter = 'brightness(1.08) blur(0.6px)';
-          ctx.drawImage(cloudWispy, (w - cw) * 0.5 + drift, -h * 0.08, cw, ch);
-          if (canFilter) ctx.filter = 'none';
-          ctx.restore();
-        }
-        if (ready(cloudWarm)) {
-          const drift = mix(w * 0.07, -w * 0.05, span(sec, 1.55, DURATION));
-          const cw = w * 1.26, ch = h * 1.26;
-          ctx.save();
-          setHQ(ctx);
-          ctx.globalAlpha = clamp(0.88 * cloudInt, 0, 1);
-          if (canFilter) ctx.filter = 'brightness(1.12)';
-          ctx.drawImage(cloudWarm, (w - cw) * 0.5 + drift, -h * 0.04, cw, ch);
-          if (canFilter) ctx.filter = 'none';
-          ctx.restore();
-        }
+        const tCloud = span(sec, 1.60, DURATION);
+        // Layer A: Dramatic cool-grey storm cloud bank sweeping visibly right -> left behind roofline!
         const softStorm = getFeatheredCloud(cloudStorm);
         if (softStorm) {
-          // Keep storm bank softly feathered and tucked behind storefront (zero hard borders!)
-          const sx = w * pw(sec, [[1.62, 0.24], [2.15, -0.02], [2.85, -0.10], [4.20, -0.18]]);
-          const sy = h * pw(sec, [[1.62, 0.14], [2.45, 0.04], [4.20, -0.02]]);
-          const cw = w * 1.32, ch = h * 1.12;
+          const sx = w * mix(0.36, -0.24, tCloud);
+          const sy = h * mix(0.06, -0.10, tCloud);
+          const cw = w * 1.42, ch = h * 0.92;
           ctx.save();
           setHQ(ctx);
-          ctx.globalAlpha = clamp(mix(0.46, 0.36, extSettled) * cloudInt, 0, 1);
-          if (canFilter) ctx.filter = 'blur(2.0px) brightness(0.95)';
+          ctx.globalAlpha = clamp(mix(0.62, 0.50, extSettled) * cloudInt, 0, 1);
+          if (canFilter) ctx.filter = 'blur(1.2px) brightness(0.92) contrast(1.08)';
           ctx.drawImage(softStorm, (w - cw) * 0.5 + sx, sy, cw, ch);
+          if (canFilter) ctx.filter = 'none';
+          ctx.restore();
+        }
+        // Layer B: Crisp wispy clouds (horizontally feathered + mirrored tiles -> zero seams!)
+        const softWispy = getFeatheredCloudH(cloudWispy, 'featheredWispy');
+        if (softWispy) {
+          const cw = w * 1.18, ch = h * 0.86;
+          const drift = mix(w * 0.24, -w * 0.24, tCloud);
+          const x0 = (w - cw) * 0.5 + drift;
+          ctx.save();
+          setHQ(ctx);
+          ctx.globalAlpha = clamp(0.94 * cloudInt, 0, 1);
+          if (canFilter) ctx.filter = 'brightness(1.08) contrast(1.16)';
+          drawCloudTile(ctx, softWispy, x0, -h * 0.04, cw, ch, false);
+          drawCloudTile(ctx, softWispy, x0 + cw * 0.64, -h * 0.02, cw * 0.96, ch * 0.96, true);
+          ctx.globalAlpha = clamp(0.72 * cloudInt, 0, 1);
+          drawCloudTile(ctx, softWispy, x0 - cw * 0.60, -h * 0.02, cw, ch, true);
+          if (canFilter) ctx.filter = 'none';
+          ctx.restore();
+        }
+        // Layer C: Sunlit warm-gold puffs (horizontally feathered + mirrored tiles -> zero seams!)
+        const softWarm = getFeatheredCloudH(cloudWarm, 'featheredWarm');
+        if (softWarm) {
+          const cw = w * 1.18, ch = h * 0.78;
+          const drift = mix(w * 0.30, -w * 0.20, tCloud);
+          const x0 = (w - cw) * 0.5 + drift;
+          ctx.save();
+          setHQ(ctx);
+          ctx.globalAlpha = clamp(0.96 * cloudInt, 0, 1);
+          if (canFilter) ctx.filter = 'brightness(1.14) contrast(1.20)';
+          drawCloudTile(ctx, softWarm, x0, -h * 0.06, cw, ch, false);
+          drawCloudTile(ctx, softWarm, x0 - cw * 0.58, -h * 0.04, cw, ch, true);
+          drawCloudTile(ctx, softWarm, x0 + cw * 0.58, -h * 0.05, cw, ch, true);
           if (canFilter) ctx.filter = 'none';
           ctx.restore();
         }
@@ -347,51 +390,66 @@
 
       // 3. Exterior Vintage STOREFRONT Building — rises cleanly from bottom behind Barnum!
       if (ready(storeImg)) {
-        // Wider span & higher settled cornice match REF porch pillars flanking Barnum
-        const bWFrac = pw(sec, [[1.85, 0.99], [2.25, 1.02], [2.75, 1.05], [3.50, 1.05], [4.20, 1.085]]);
+        const bWFrac = pw(sec, [[1.85, 0.96], [2.25, 0.98], [2.75, 1.00], [3.50, 1.00], [4.20, 1.035]]);
         const bw = w * bWFrac;
         const bh = bw * (storeImg.naturalHeight / Math.max(1, storeImg.naturalWidth));
         const corniceTopOffset = (76 / 577) * bh;
+        // Leave ~18% open sky above the cornice so the moving clouds remain prominently visible!
         const corniceY = h * pw(sec, [
-          [1.82, 1.04], [2.00, 0.72], [2.25, 0.46], [2.50, 0.30],
-          [2.75, 0.175], [3.05, 0.135], [3.50, 0.125], [4.20, 0.115]
+          [1.82, 1.04], [2.00, 0.74], [2.25, 0.49], [2.50, 0.33],
+          [2.75, 0.22], [3.05, 0.195], [3.50, 0.185], [4.20, 0.175]
         ]);
         const bx = (w - bw) * 0.50;
         const by = corniceY - corniceTopOffset;
 
-        // Warm dark dusk horizon fill sealing bottom-left/right sky corners behind steps!
-        const duskSides = ctx.createLinearGradient(0, h * 0.18, 0, h);
+        // Soft full-height horizon gradient (strictly 0 alpha in top 0..0.34h — zero hard sky seam!)
+        const duskSides = ctx.createLinearGradient(0, h * 0.34, 0, h);
         duskSides.addColorStop(0.0, 'rgba(60, 48, 36, 0)');
-        duskSides.addColorStop(0.45, `rgba(54, 42, 30, ${mix(0.28, 0.36, extSettled).toFixed(3)})`);
-        duskSides.addColorStop(0.80, `rgba(34, 26, 18, ${mix(0.68, 0.72, extSettled).toFixed(3)})`);
-        duskSides.addColorStop(1.0, `rgba(20, 14, 10, ${mix(0.88, 0.92, extSettled).toFixed(3)})`);
+        duskSides.addColorStop(0.45, `rgba(48, 36, 26, ${mix(0.28, 0.38, extSettled).toFixed(3)})`);
+        duskSides.addColorStop(0.82, `rgba(28, 20, 14, ${mix(0.68, 0.74, extSettled).toFixed(3)})`);
+        duskSides.addColorStop(1.0, `rgba(18, 12, 8, ${mix(0.90, 0.94, extSettled).toFixed(3)})`);
         ctx.fillStyle = duskSides;
         ctx.fillRect(0, 0, w, h);
 
         ctx.save();
         setHQ(ctx);
-        if (canFilter) ctx.filter = 'brightness(0.76) contrast(1.06) saturate(0.84) sepia(0.22)';
+        if (canFilter) ctx.filter = 'brightness(0.78) contrast(1.05) saturate(0.84) sepia(0.20)';
         ctx.drawImage(storeImg, bx, by, bw, bh);
         if (canFilter) ctx.filter = 'none';
         ctx.restore();
 
-        // Warm dark dusk side framing matching REF neighboring shadows flanking storefront
-        const sideL = ctx.createLinearGradient(0, 0, w * 0.24, 0);
-        sideL.addColorStop(0.0, `rgba(20, 14, 10, ${(0.56 * extSettled).toFixed(3)})`);
-        sideL.addColorStop(1.0, 'rgba(20, 14, 10, 0)');
+        // Soft full-height elliptical corner dusk shadows (ZERO horizontal seam at y=0.12h!)
+        const sideL = ctx.createRadialGradient(0, h * 0.78, w * 0.02, 0, h * 0.72, w * 0.44);
+        sideL.addColorStop(0.0, `rgba(18, 12, 8, ${(0.62 * extSettled).toFixed(3)})`);
+        sideL.addColorStop(0.6, `rgba(18, 12, 8, ${(0.24 * extSettled).toFixed(3)})`);
+        sideL.addColorStop(1.0, 'rgba(18, 12, 8, 0)');
         ctx.fillStyle = sideL;
-        ctx.fillRect(0, h * 0.12, w * 0.24, h * 0.88);
-        const sideR = ctx.createLinearGradient(w, 0, w * 0.76, 0);
-        sideR.addColorStop(0.0, `rgba(20, 14, 10, ${(0.62 * extSettled).toFixed(3)})`);
-        sideR.addColorStop(1.0, 'rgba(20, 14, 10, 0)');
+        ctx.fillRect(0, 0, w, h);
+        const sideR = ctx.createRadialGradient(w, h * 0.78, w * 0.02, w, h * 0.72, w * 0.44);
+        sideR.addColorStop(0.0, `rgba(18, 12, 8, ${(0.66 * extSettled).toFixed(3)})`);
+        sideR.addColorStop(0.6, `rgba(18, 12, 8, ${(0.26 * extSettled).toFixed(3)})`);
+        sideR.addColorStop(1.0, 'rgba(18, 12, 8, 0)');
         ctx.fillStyle = sideR;
-        ctx.fillRect(w * 0.76, h * 0.12, w * 0.24, h * 0.88);
+        ctx.fillRect(0, 0, w, h);
 
         const atm = ctx.createLinearGradient(0, h * 0.55, 0, h);
         atm.addColorStop(0.0, 'rgba(28, 20, 12, 0)');
-        atm.addColorStop(1.0, `rgba(24, 16, 10, ${(0.34 * extSettled).toFixed(3)})`);
+        atm.addColorStop(1.0, `rgba(24, 16, 10, ${(0.32 * extSettled).toFixed(3)})`);
         ctx.fillStyle = atm;
         ctx.fillRect(0, 0, w, h);
+
+        // Subtle atmospheric drifting cloud mist gliding right->left past upper porch flanks during hold
+        const softMist = getFeatheredCloud(cloudStorm);
+        if (softMist && cloudInt > 0.01 && extSettled > 0.05) {
+          const mx = w * mix(0.55, -0.55, span(sec, 2.20, DURATION));
+          ctx.save();
+          setHQ(ctx);
+          ctx.globalAlpha = clamp(0.18 * extSettled * cloudInt, 0, 0.30);
+          if (canFilter) ctx.filter = 'brightness(1.22) blur(6px)';
+          ctx.drawImage(softMist, w * 0.5 + mx - w * 0.52, -h * 0.22, w * 1.04, h * 0.76);
+          if (canFilter) ctx.filter = 'none';
+          ctx.restore();
+        }
 
         if (capture && corniceY < h * 0.92) {
           const lx = clamp(bx + bw * 0.06, 0, w), rx = clamp(bx + bw * 0.94, 0, w);
