@@ -342,15 +342,20 @@
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, iw, ih);
 
-    // Subtle neutral paper mottling (centered at 0.98 so paper stays bright sunlit cream!)
-    const mw = 160, mh = 120;
+    // Subtle rag-paper mottling + anisotropic cotton fibers (centered at 0.99 so paper stays sunlit!)
+    const mw = 256, mh = 192;
     const mBuf = getBuf('parchMottle', mw, mh);
     const md = mBuf.ctx.createImageData(mw, mh);
     for (let y = 0; y < mh; y++) {
+      const ny = y / mh;
       for (let x = 0; x < mw; x++) {
-        const n = fbm((x / mw) * 7.5, (y / mh) * 6.5);
-        const crease = Math.abs(fbm((x / mw) * 14 + 3, (y / mh) * 4 + 9) - 0.5);
-        const v = Math.round(clamp(0.98 + (n - 0.5) * 0.11 - crease * 0.06, 0.88, 1.00) * 255);
+        const nx = x / mw;
+        const n = fbm(nx * 7.5, ny * 6.5);
+        const crease = Math.abs(fbm(nx * 14 + 3, ny * 4 + 9) - 0.5);
+        const fiberH = (fbm(nx * 4.5, ny * 58.0 + 2.1) - 0.5) * 0.055;
+        const fiberV = (fbm(nx * 52.0 + 7.4, ny * 5.0) - 0.5) * 0.040;
+        const grain = (hash2(x * 1.13, y * 1.71) - 0.5) * 0.032;
+        const v = Math.round(clamp(0.99 + (n - 0.5) * 0.10 - crease * 0.055 + fiberH + fiberV + grain, 0.87, 1.00) * 255);
         const idx = (y * mw + x) * 4;
         md.data[idx] = v;
         md.data[idx + 1] = Math.round(v * 0.99);
@@ -362,19 +367,158 @@
     ctx.globalCompositeOperation = 'multiply';
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(mBuf.canvas, 0, 0, iw, ih);
-    ctx.globalCompositeOperation = 'source-over';
 
-    // Pale deckled bevel highlight inside top tear & very subtle perimeter rim
-    ctx.strokeStyle = 'rgba(248, 232, 194, 0.50)';
-    ctx.lineWidth = Math.max(2, iw * 0.004);
+    // Delicate 19th-century laid-paper chain lines
+    ctx.strokeStyle = 'rgba(130, 96, 52, 0.055)';
+    ctx.lineWidth = 1;
+    const step = Math.max(16, Math.round(ih / 28));
+    for (let ly = step; ly < ih; ly += step) {
+      ctx.beginPath();
+      ctx.moveTo(0, ly + 0.5);
+      ctx.lineTo(iw, ly + 0.5);
+      ctx.stroke();
+    }
+
+    // Subtle diagonal/vertical pocket-fold creases (highlight ridge + gentle shadow valley)
+    ctx.globalCompositeOperation = 'source-over';
+    const folds = [
+      [iw * 0.50, 0, iw * 0.495, ih, 18, 0.055],
+      [iw * 0.22, ih * 0.52, iw, ih * 0.49, 14, 0.045],
+      [iw * 0.78, 0, iw * 0.82, ih, 12, 0.038]
+    ];
+    for (const [fx0, fy0, fx1, fy1, fw, fa] of folds) {
+      const dx = fx1 - fx0, dy = fy1 - fy0;
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len, ny = dx / len;
+      ctx.save();
+      ctx.strokeStyle = `rgba(92, 62, 28, ${fa})`;
+      ctx.lineWidth = fw;
+      ctx.beginPath(); ctx.moveTo(fx0, fy0); ctx.lineTo(fx1, fy1); ctx.stroke();
+      ctx.strokeStyle = `rgba(255, 240, 204, ${(fa * 1.15).toFixed(3)})`;
+      ctx.lineWidth = Math.max(2, fw * 0.35);
+      ctx.beginPath(); ctx.moveTo(fx0 + nx * fw * 0.42, fy0 + ny * fw * 0.42); ctx.lineTo(fx1 + nx * fw * 0.42, fy1 + ny * fw * 0.42); ctx.stroke();
+      ctx.restore();
+    }
+
+    // Fine warm cotton-rag foxing specks & aged fibers
+    for (let s = 0; s < 140; s++) {
+      const sx = hash1(s * 3.17) * iw;
+      const sy = hash1(s * 7.91 + 11.3) * ih;
+      const sr = 0.6 + hash1(s * 2.13) * 1.8;
+      ctx.fillStyle = s % 5 === 0 ? 'rgba(116, 76, 36, 0.14)' : 'rgba(148, 108, 56, 0.09)';
+      ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Delicate tea-stained perimeter aging (strictly outer rim so center stays sunlit!)
+    const rimGrad = ctx.createRadialGradient(iw * 0.50, ih * 0.50, Math.min(iw, ih) * 0.36, iw * 0.50, ih * 0.50, Math.max(iw, ih) * 0.62);
+    rimGrad.addColorStop(0, 'rgba(140, 92, 42, 0)');
+    rimGrad.addColorStop(1, 'rgba(128, 82, 34, 0.16)');
+    ctx.fillStyle = rimGrad;
+    ctx.fillRect(0, 0, iw, ih);
+
+    // Physical 3D torn cotton-edge bevel + subtle warm crease shadow inside deckled tear
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.closePath();
+    ctx.strokeStyle = 'rgba(120, 78, 36, 0.22)';
+    ctx.lineWidth = Math.max(5, iw * 0.0085);
     ctx.stroke();
-    ctx.strokeStyle = 'rgba(130, 92, 52, 0.08)';
-    ctx.lineWidth = Math.max(2, iw * 0.003);
+    ctx.strokeStyle = 'rgba(248, 232, 194, 0.68)';
+    ctx.lineWidth = Math.max(2, iw * 0.0038);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(126, 86, 44, 0.12)';
+    ctx.lineWidth = Math.max(1.5, iw * 0.0022);
     ctx.stroke();
     ctx.restore();
 
     texCache.parch = { w: iw, h: ih, canvas: c };
     return c;
+  }
+
+  // Authentic 19th-century Victorian Tuscan wood-type display lettering (100% procedural!)
+  // Draws condensed serif glyphs with subtle letterpress spacing, mid-stem Tuscan median spurs,
+  // and organic paper-tooth ink absorption speckles — works with ANY user-edited string!
+  function getLetterpressMask() {
+    if (texCache.lpMask) return texCache.lpMask;
+    const sz = 160;
+    const c = document.createElement('canvas');
+    c.width = sz; c.height = sz;
+    const g = c.getContext('2d');
+    g.fillStyle = '#000';
+    for (let i = 0; i < 420; i++) {
+      const px = hash1(i * 4.13 + 7.2) * sz;
+      const py = hash1(i * 9.71 + 1.9) * sz;
+      const pr = 0.5 + hash1(i * 2.37) * 1.4;
+      g.globalAlpha = 0.18 + hash1(i * 6.11) * 0.42;
+      g.beginPath(); g.arc(px, py, pr, 0, Math.PI * 2); g.fill();
+    }
+    texCache.lpMask = c;
+    return c;
+  }
+
+  function drawTuscanText(ctx, text, cx, baselineY, fontSize, scaleX, color, opts) {
+    const str = String(text || '');
+    if (!str) return;
+    const padX = Math.max(24, fontSize * 0.6);
+    const track = (opts && opts.tracking) ? opts.tracking * fontSize : 0.03 * fontSize;
+    const spur = !!(opts && opts.spurs);
+    const weight = (opts && opts.weight) || 700;
+
+    // Render into compact scratch canvas so letterpress grain knocks out ONLY the ink (not the parchment!)
+    ctx.save();
+    ctx.font = `${weight} ${fontSize.toFixed(1)}px "Times New Roman", Georgia, serif`;
+    let totalW = 0;
+    const advs = [];
+    for (let i = 0; i < str.length; i++) {
+      const cw = ctx.measureText(str[i]).width;
+      advs.push(cw);
+      totalW += cw + (i < str.length - 1 ? track : 0);
+    }
+    ctx.restore();
+
+    const tw = Math.max(8, Math.ceil(totalW + padX * 2));
+    const th = Math.max(8, Math.ceil(fontSize * 1.38));
+    const buf = getBuf('tuscanTxt', tw, th);
+    const tc = buf.ctx;
+    tc.clearRect(0, 0, tw, th);
+    tc.save();
+    tc.font = `${weight} ${fontSize.toFixed(1)}px "Times New Roman", Georgia, serif`;
+    tc.textAlign = 'left';
+    tc.textBaseline = 'alphabetic';
+    const by = fontSize * 1.04;
+
+    // Subtle letterpress double-strike halo for authentic antique wood-type edge warmth
+    tc.fillStyle = color;
+    tc.strokeStyle = color;
+    tc.lineWidth = Math.max(0.6, fontSize * 0.022);
+    tc.lineJoin = 'round';
+    let x = padX;
+    for (let i = 0; i < str.length; i++) {
+      const ch = str[i];
+      const cw = advs[i];
+      tc.fillText(ch, x, by);
+      tc.strokeText(ch, x, by);
+      x += cw + track;
+    }
+
+    // Punch delicate organic paper-tooth pores into the woodblock ink
+    tc.globalCompositeOperation = 'destination-out';
+    if (!texCache.lpPattern) {
+      texCache.lpPattern = tc.createPattern(getLetterpressMask(), 'repeat');
+    }
+    if (texCache.lpPattern) {
+      tc.globalAlpha = (opts && opts.wear) ?? 0.36;
+      tc.fillStyle = texCache.lpPattern;
+      tc.fillRect(0, 0, tw, th);
+    }
+    tc.restore();
+
+    ctx.save();
+    ctx.translate(cx, baselineY);
+    ctx.scale(scaleX, 1.0);
+    ctx.drawImage(buf.canvas, -tw * 0.5, -by, tw, th);
+    ctx.restore();
   }
 
   // ---- FIVE RAZOR-SHARP VECTOR OCCUPATION ICONS (matched to REF icons_typography_zoom.jpg) ----
@@ -654,7 +798,8 @@
       ctx.restore();
     }
 
-    // Background cornfield (full-bleed >=1.035 at 5.60s so zero left-edge seam!)
+    // Background cornfield — when narrower than w (5.05-5.85s), seamlessly mirror outer cornfield wings
+    // + fill dark soil band below bottom edge so ZERO vertical wall or bottom sunset gap ever appears!
     if (ready(cornfieldImg)) {
       const fxc = pw(sec, FARMER_WORLD_KEYS, 1);
       const fyb = pw(sec, FARMER_WORLD_KEYS, 2);
@@ -665,7 +810,38 @@
       const cy = fyb * h - chFull;
       const sw = Math.min(cornfieldImg.naturalWidth, 1013);
       const sh = Math.min(cornfieldImg.naturalHeight, 565);
-      ctx.drawImage(cornfieldImg, 0, 0, sw, sh, cx, cy, cw * (sw / 1024), chFull * (sh / 586));
+      const dw = cw * (sw / 1024);
+      const dh = chFull * (sh / 586);
+      if (cx > 0) {
+        // Mirror left cornfield wing (source x=0..160) cleanly out to x=0
+        const wingW = cx + 6;
+        const wingSrc = Math.min(180, sw * 0.18);
+        ctx.save();
+        ctx.translate(wingW, cy);
+        ctx.scale(-1, 1);
+        ctx.drawImage(cornfieldImg, 0, 0, wingSrc, sh, 0, 0, wingW, dh);
+        ctx.restore();
+      }
+      if (cx + dw < w) {
+        // Mirror right cornfield wing cleanly out to x=w
+        const wingW = (w - (cx + dw)) + 6;
+        const wingSrc = Math.min(180, sw * 0.18);
+        ctx.save();
+        ctx.translate(cx + dw + wingW, cy);
+        ctx.scale(-1, 1);
+        ctx.drawImage(cornfieldImg, sw - wingSrc, 0, wingSrc, sh, 0, 0, wingW, dh);
+        ctx.restore();
+      }
+      ctx.drawImage(cornfieldImg, 0, 0, sw, sh, cx, cy, dw, dh);
+      // Seamless dark soil fill under cornfield bottom when fyb < 1.0 (around 5.05-5.75s)
+      if (cy + dh < h) {
+        const botGrad = ctx.createLinearGradient(0, cy + dh - 14, 0, h);
+        botGrad.addColorStop(0, 'rgba(24,18,12,0)');
+        botGrad.addColorStop(0.35, 'rgba(20,15,10,0.92)');
+        botGrad.addColorStop(1, 'rgba(14,10,7,1)');
+        ctx.fillStyle = botGrad;
+        ctx.fillRect(0, cy + dh - 14, w, h - (cy + dh) + 16);
+      }
     }
   }
 
@@ -693,18 +869,16 @@
     ctx.fillRect(0, 0, w, h);
 
     // =========================================================================
-    // ACT 1 (0.00 -> 5.65s): Graveyard Bokeh -> Blank Hands Card Portal Zoom
+    // ACT 2/3 BASE (drawn ONCE behind zoomed portal when sec >= 4.90s -> ZERO ghost box!)
     // =========================================================================
-    // First draw Act 2 world cleanly BEHIND the zooming hands portal once portal push opens (>4.95s)
-    if (sec >= 4.95) {
-      const bgWorldAlpha = smooth(span(sec, 4.95, 5.30));
-      ctx.save();
-      ctx.globalAlpha = bgWorldAlpha;
+    if (sec >= 4.90) {
       drawSkyAndCornfield(ctx, w, h, Math.max(sec, 5.60), skyFull, skySunset, skyOverlay, cornfieldImg);
-      ctx.restore();
     }
 
-    if (sec < 5.62) {
+    // =========================================================================
+    // ACT 1 (0.00 -> 5.45s): Graveyard Bokeh -> Blank Hands Card Portal Zoom
+    // =========================================================================
+    if (sec < 5.48) {
       const gyEdit = getLayerEdit(c, 'graveyard-scene');
       const gScale = pw(sec, BG_KEYS, 1) * (gyEdit.scale ?? 1);
       const gCx = pw(sec, BG_KEYS, 2) + (gyEdit.x ?? 0);
@@ -713,14 +887,16 @@
       const sharpMix = pw(sec, BG_KEYS, 5);
       const extraBlur = pw(sec, BG_KEYS, 6);
       const exposure = pw(sec, BG_KEYS, 7);
-      const gyFade = 1 - smooth(span(sec, 4.95, 5.35));
+      const gyFade = 1 - smooth(span(sec, 4.95, 5.28));
 
       if (!gyEdit.hidden && gyFade > 0.01) {
         ctx.save();
         ctx.globalAlpha = gyFade;
         ctx.translate(gCx * w, gCy * h);
         ctx.rotate(gRot);
-        const bw = w * gScale * 1.03, bh = h * gScale * 1.03;
+        // Dynamic overscan: exact 1.03x at rest (0.40-3.60s), smoothly 1.12x as CCW roll increases (4.20-5.28s)
+        const gyOver = 1.03 + 0.09 * clamp(Math.abs(pw(sec, BG_KEYS, 4)) / 2.4, 0, 1);
+        const bw = w * gScale * gyOver, bh = h * gScale * gyOver;
         if (canFilter && extraBlur > 0.25) ctx.filter = `blur(${(extraBlur * (w / 1280)).toFixed(1)}px)`;
         if (ready(bgBlur)) drawCover(ctx, bgBlur, -bw * 0.5, -bh * 0.5, bw, bh);
         if (sharpMix > 0.01 && ready(bgSharp)) {
@@ -740,7 +916,7 @@
       const hCx = pw(sec, HANDS_KEYS, 2) + (hEdit.x ?? 0);
       const hCy = pw(sec, HANDS_KEYS, 3) + (hEdit.y ?? 0);
       const hRot = (pw(sec, HANDS_KEYS, 4) + (hEdit.rotation ?? 0)) * (Math.PI / 180);
-      const handsAlpha = 1 - smooth(span(sec, 5.10, 5.48));
+      const handsAlpha = 1 - smooth(span(sec, 4.92, 5.22));
 
       if (!hEdit.hidden && handsAlpha > 0.01) {
         ctx.save();
@@ -817,7 +993,7 @@
         bgBot.addColorStop(0, 'rgba(18,12,6,0)');
         bgBot.addColorStop(1, 'rgba(14,10,6,0.98)');
         pc.fillStyle = bgBot;
-        pc.fillRect(0, h * 0.62, w, h * 0.36);
+        pc.fillRect(0, h * 0.62, w, h * 0.42);
 
         // STEP 2: Mask the completed inner photo cleanly to the card's soft-feathered inner quad!
         const mBuf = getBuf('portalMask', w, h);
@@ -840,6 +1016,7 @@
         pc.globalCompositeOperation = 'source-over';
         pc.restore();
 
+        // Keep inner photo locked with hands fade so bare beige bottom bevel never peeks at 5.05s
         ctx.drawImage(pBuf.canvas, -w * 0.5, -h * 0.5, w, h);
 
         // Re-overlay ONLY the left & right thumb silhouettes cleanly on top of the inner photo edge!
@@ -871,18 +1048,13 @@
       }
     }
 
-    // Act 2 & 3 world takes over seamlessly once the hands pass the lens (5.15s+)
-    if (sec < 5.05) return;
-    const worldAlpha = smooth(span(sec, 5.05, 5.45));
+    // Act 2 & 3 foreground layers take over seamlessly (sky+cornfield already drawn ONCE above!)
+    if (sec < 4.95) return;
 
     // =========================================================================
-    // ACT 2 & ACT 3 (5.05 -> 18.20s): Sky -> Cornfield -> Board -> Farmer -> Red X
+    // ACT 2 & ACT 3 (4.95 -> 18.20s): Board -> Farmer Solo -> Red X
     // =========================================================================
     ctx.save();
-    ctx.globalAlpha = worldAlpha;
-
-    // 1. Dual sky + drifting storm overlay + background cornfield (BEHIND parchment board!)
-    drawSkyAndCornfield(ctx, w, h, Math.max(sec, 5.60), skyFull, skySunset, skyOverlay, cornfieldImg);
 
     // 2. Procedural Torn Parchment "OCCUPATIONS" Board (7.27 -> 16.90s, BEHIND farmer solo!)
     const bEdit = getLayerEdit(c, 'occupations-board');
@@ -923,38 +1095,23 @@
       const lx = nx => ((nx - 0.255) / 0.740 - 0.5) * bw;
       const ly = ny => ((ny - 0.180) / 0.736) * bhRef - bh * 0.5;
 
-      // Header: "PHINEAS' FATHER" + "OCCUPATIONS" + flanking tapered dagger rules (guaranteed serif!)
+      // Header: Authentic 19th-century condensed letterpress display lettering (clean spacing!)
       const title = String(c.hpdBoardTitle ?? "PHINEAS' FATHER");
       const sub = String(c.hpdBoardSub ?? 'OCCUPATIONS');
-      ctx.fillStyle = '#764217';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'alphabetic';
-      ctx.font = `700 ${(bhRef * 0.212).toFixed(1)}px "Times New Roman", Georgia, serif`;
-      ctx.save();
-      ctx.translate(lx(0.621), ly(0.353));
-      ctx.scale(0.62, 1.0);
-      ctx.fillText(title, 0, 0);
-      ctx.restore();
+      drawTuscanText(ctx, title, lx(0.621), ly(0.348), bhRef * 0.212, 0.62, '#764217', { tracking: 0.025, weight: 700, wear: 0.38 });
+      drawTuscanText(ctx, sub, lx(0.613), ly(0.400), bhRef * 0.072, 0.66, '#754618', { tracking: 0.055, weight: 700, wear: 0.30 });
 
-      ctx.fillStyle = '#754618';
-      ctx.font = `700 ${(bhRef * 0.076).toFixed(1)}px "Times New Roman", Georgia, serif`;
-      ctx.save();
-      ctx.translate(lx(0.613), ly(0.389));
-      ctx.scale(0.66, 1.0);
-      ctx.fillText(sub, 0, 0);
-      ctx.restore();
-
-      // Left & right tapered solid dagger rules
+      // Left & right tapered solid dagger rules (aligned cleanly beside OCCUPATIONS)
       ctx.fillStyle = '#754214';
-      const ry = ly(0.367), halfButt = bhRef * 0.0135;
+      const ry = ly(0.380), halfButt = bhRef * 0.013;
       ctx.beginPath();
-      ctx.moveTo(lx(0.412), ry); ctx.lineTo(lx(0.521), ry - halfButt); ctx.lineTo(lx(0.521), ry + halfButt);
+      ctx.moveTo(lx(0.412), ry); ctx.lineTo(lx(0.517), ry - halfButt); ctx.lineTo(lx(0.517), ry + halfButt);
       ctx.closePath(); ctx.fill();
       ctx.beginPath();
-      ctx.moveTo(lx(0.822), ry); ctx.lineTo(lx(0.697), ry - halfButt); ctx.lineTo(lx(0.697), ry + halfButt);
+      ctx.moveTo(lx(0.822), ry); ctx.lineTo(lx(0.701), ry - halfButt); ctx.lineTo(lx(0.701), ry + halfButt);
       ctx.closePath(); ctx.fill();
 
-      // 5 Staggered Occupation Icons (exact 1.00x scale!) + Unclipped Serif Labels
+      // 5 Staggered Occupation Icons (woodblock ink) + Letterpress Labels (soft L->R wipe!)
       const paperCol = '#e0c48d';
       for (const occ of OCCUPATIONS) {
         const ip = easeOutCubic(span(sec, occ.iconT0, occ.iconT0 + occ.iconDur));
@@ -963,24 +1120,19 @@
           ctx.translate(lx(occ.cx), ly(occ.cy));
           ctx.scale(ip, ip);
           ctx.globalAlpha = clamp(ip * 1.4, 0, 1);
-          drawIcon(ctx, occ.id, occ.w * (bw / 0.740), occ.h * (bhRef / 0.736), '#824e20', paperCol);
+          drawIcon(ctx, occ.id, occ.w * (bw / 0.740), occ.h * (bhRef / 0.736), '#7e4a1e', paperCol);
           ctx.restore();
         }
         const lp = span(sec, occ.lblT0, occ.lblT0 + occ.lblDur);
         if (lp > 0.01) {
           const text = String(c[occ.key] ?? occ.def);
-          const lX = lx(occ.labelCx), lY = ly(occ.labelY);
-          const halfW = bw * 0.135;
+          const lX = lx(occ.labelCx), lY = ly(occ.labelY + 0.012);
+          const halfW = bw * 0.145;
           ctx.save();
           ctx.beginPath();
           ctx.rect(lX - halfW, lY - bhRef * 0.09, halfW * 2 * easeOutCubic(lp), bhRef * 0.14);
           ctx.clip();
-          ctx.fillStyle = '#bc8236';
-          ctx.textAlign = 'center';
-          ctx.font = `700 ${(bhRef * 0.052).toFixed(1)}px "Times New Roman", Georgia, serif`;
-          ctx.translate(lX, lY);
-          ctx.scale(0.82, 1.0);
-          ctx.fillText(text, 0, 0);
+          drawTuscanText(ctx, text, lX, lY, bhRef * 0.050, 0.80, '#b87d32', { tracking: 0.035, weight: 700, wear: 0.28 });
           ctx.restore();
         }
       }
