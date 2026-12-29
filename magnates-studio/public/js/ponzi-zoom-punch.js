@@ -945,31 +945,30 @@
       drawMoodyCrimsonStage(ctx, w, h, sec, local >= 1.68 && local < 4.53 ? 1.45 : 1.18, local >= 1.68 && local < 4.53);
       drawDustMotes(ctx, w, h, sec, 20, isRightSmoke);
 
-      let panBlurX = 0, zoomBlur = 0, hazeAmt = 0;
+      let panBlurX = 0, zoomBlur = 0, hazeAmt = 0, overlayFn = null;
 
       if (!isRightSmoke) {
         // EXACT 71-FRAME 2-STAGE CAMERA TILT RIG (79.60s -> 82.40s mapped to local = ref_sec - 78.56):
         // Phase A (local 1.28 -> 1.80): Zoom IN + tilt CCW (0 -> -11.2 deg), sweeping "Made him / bitter" off bottom-left
         // Phase B (local 1.80 -> 2.72): HOLD -11.2 deg tilt! Blurred Δ stays in bottom-left; upright "Why he had to suffer" types right of Young Ponzi!
         // Phase C (local 2.72 -> 3.12): Second whip counter-tilt (-11.2 -> 0 deg), panning Young Ponzi left into close-up & straightening text horizontally!
-        // PASS 2: FACE-PIVOT RIG. Pivot = Young Ponzi's face (0.61w, 0.30h); T = where the face lands on screen.
-        // Measured from 25fps ref: tilt -11deg while zoom grows 1.0 -> 1.95, then tilt eases to -3deg WHILE zoom keeps growing to 2.35.
-        const facePx = 0.62, facePy = 0.27;
+        // Exact measured face/nose pivot inside young-ponzi-r1.webp (1024x597, alpha face=[0.501..0.725], center=0.613 -> canvas 0.667w)
+        const facePx = 0.667, facePy = 0.285;
         const camRot = pw(local, [
-          [0.00, 0.000], [1.28, 0.000], [1.52, -0.070], [1.64, -0.157], [1.84, -0.192],
-          [2.16, -0.140], [2.72, -0.122], [2.88, -0.070], [3.08, -0.052], [3.56, -0.050], [4.40, -0.050]
+          [0.00, 0.000], [1.28, 0.000], [1.52, -0.080], [1.64, -0.155], [1.84, -0.192],
+          [2.16, -0.170], [2.72, -0.150], [2.88, -0.095], [3.08, -0.065], [3.56, -0.055], [4.40, -0.052]
         ], smooth);
         const camZoom = pw(local, [
-          [0.00, 1.00], [1.28, 1.00], [1.52, 1.15], [1.64, 1.60], [1.84, 1.95],
-          [2.16, 1.88], [2.72, 1.90], [2.88, 2.10], [3.08, 2.25], [3.56, 2.35], [4.40, 2.38]
+          [0.00, 1.00], [1.28, 1.00], [1.52, 1.15], [1.64, 1.44], [1.84, 1.62],
+          [2.16, 1.58], [2.72, 1.60], [2.88, 1.88], [3.08, 2.08], [3.56, 2.22], [4.40, 2.26]
         ], smooth);
         const camTx = pw(local, [
-          [0.00, facePx], [1.28, facePx], [1.52, 0.46], [1.64, 0.26], [1.84, 0.06],
-          [2.16, 0.10], [2.72, 0.07], [2.88, 0.04], [3.08, -0.04], [3.56, -0.08], [4.40, -0.09]
+          [0.00, facePx], [1.28, facePx], [1.52, 0.48], [1.64, 0.30], [1.84, 0.195],
+          [2.16, 0.192], [2.72, 0.185], [2.88, 0.115], [3.08, 0.055], [3.56, 0.025], [4.40, 0.020]
         ], smooth);
         const camTy = pw(local, [
-          [0.00, facePy], [1.28, facePy], [1.52, 0.35], [1.64, 0.40], [1.84, 0.50],
-          [2.16, 0.45], [2.72, 0.47], [2.88, 0.50], [3.08, 0.52], [3.56, 0.56], [4.40, 0.56]
+          [0.00, facePy], [1.28, facePy], [1.52, 0.36], [1.64, 0.43], [1.84, 0.495],
+          [2.16, 0.490], [2.72, 0.495], [2.88, 0.505], [3.08, 0.515], [3.56, 0.525], [4.40, 0.530]
         ], smooth);
         const whipToBorn = smooth(span(local, 4.26, 4.53));
         const tilt1Blur = Math.sin(span(local, 1.24, 1.82) * Math.PI) * 0.55;
@@ -991,7 +990,7 @@
         ctx.scale(camZoom * breathe, camZoom * breathe);
         ctx.translate(-w * facePx, -h * facePy);
 
-        // Layer 1: Persistent blurred Act 4 background group (visible behind Young Ponzi AND stays as blurred Δ corner during Phase B tilt hold!)
+        // Layer 1: Persistent blurred Act 4 background group + warm subtle background fire ember glow behind Young Ponzi
         if (local < 2.95) {
           drawFireStreaks(ctx, w, h, sec, (1 - smooth(span(local, 0, 0.55))) * 0.45, 'back');
           drawAct4Group(ctx, 3.32 + local, local);
@@ -1044,11 +1043,12 @@
         // Layer 5 (PASS 5): suffer text in SCREEN space, tilted ~-5deg the WHOLE time (matches ref), faux-3D yaw (perspective strips),
         // starts beside the ear/neck (x~0.42w,y~0.44h), grows + slides left as the 2nd zoom punch pushes the face toward camera.
         if (local >= 1.90) {
-          const sX = pw(local, [[1.90, 0.425], [2.72, 0.415], [3.00, 0.330], [3.30, 0.245], [4.40, 0.240]], smooth);
-          const sY1 = pw(local, [[1.90, 0.452], [2.72, 0.445], [3.00, 0.430], [3.30, 0.425], [4.40, 0.420]], smooth);
-          const sLine = pw(local, [[1.90, 0.068], [3.30, 0.082], [4.40, 0.084]], smooth);
-          const sSize = pw(local, [[1.90, 0.080], [2.72, 0.084], [3.08, 0.092], [3.40, 0.098], [4.40, 0.100]], smooth);
-          const sRot = pw(local, [[1.90, -0.080], [2.72, -0.092], [3.40, -0.090], [4.40, -0.088]], smooth) + Math.sin(sec * 1.7) * 0.004;
+          overlayFn = (ctx) => {
+          const sX = pw(local, [[1.90, 0.405], [2.72, 0.400], [2.94, 0.285], [3.20, 0.220], [4.40, 0.215]], smooth);
+          const sY1 = pw(local, [[1.90, 0.460], [2.72, 0.456], [2.94, 0.436], [3.20, 0.422], [4.40, 0.418]], smooth);
+          const sLine = pw(local, [[1.90, 0.072], [3.20, 0.084], [4.40, 0.086]], smooth);
+          const sSize = pw(local, [[1.90, 0.082], [2.72, 0.085], [3.04, 0.094], [3.34, 0.100], [4.40, 0.102]], smooth);
+          const sRot = pw(local, [[1.90, -0.082], [2.72, -0.086], [3.20, -0.068], [4.40, -0.065]], smooth) + Math.sin(sec * 1.7) * 0.004;
           const yaw = pw(local, [[1.90, 0.16], [2.72, 0.12], [3.40, -0.02], [4.40, -0.03]], smooth);
           const pad = w * 0.02, bw = Math.ceil(w * 0.96), bh = Math.ceil(h * 0.40);
           const sb = getBuf('sufferBuf', bw, bh);
@@ -1069,6 +1069,7 @@
             ctx.drawImage(sb.c, i * sliceW, 0, sliceW + 1, bh, i * sliceW, baseY - baseY * sc, sliceW + 1, dh);
           }
           ctx.restore();
+          };
         }
 
         if (capture) capture({ id: local < 1.8 ? 'young-ponzi-bitter' : 'young-ponzi-suffer', label: 'Young Ponzi Pipe', x: w * 0.5, y: h * 0.52, width: w * 0.48, height: h * 0.90, visible: true });
@@ -1111,7 +1112,7 @@
         drawBillsDepthPass(ctx, bills, w, h, clamp(billsLocal / 3.5), 0.22, 'front', 0.20);
         if (capture) capture({ id: isLeisure ? 'ponzi-dollar-slam' : 'ponzi-born-rich', label: 'Young Ponzi Finale', x: w * 0.55, y: h * 0.50, width: w * 0.48, height: h * 0.88, visible: true });
       }
-      return { zoomBlur, panBlurX, haze: hazeAmt, vigInner: 0.26, vigAlpha: 0.56 };
+      return { zoomBlur, panBlurX, haze: hazeAmt, overlay: overlayFn, vigInner: 0.26, vigAlpha: 0.56 };
     }
 
     // === ACT 7: TEENAGER Epic Rotated Zoom-Slam Finale (20.40 -> 22.80s) ===
@@ -1163,7 +1164,8 @@
       ctx.filter = 'none';
       ctx.restore();
     }
-
+    // Crisp text overlay stays sharp (original keeps text crisp while the scene smears during zoom punches)
+    if (typeof meta.overlay === 'function') meta.overlay(ctx);
     const vi = meta.vigInner ?? 0.28;
     const va = meta.vigAlpha ?? 0.48;
     const vig = ctx.createRadialGradient(w * 0.5, h * 0.48, w * vi, w * 0.5, h * 0.5, Math.hypot(w, h) * 0.62);
