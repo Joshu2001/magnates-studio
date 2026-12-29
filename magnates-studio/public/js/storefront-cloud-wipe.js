@@ -25,8 +25,8 @@
 
   const fields = [
     ['scwOpening', 'Opening style', ['Fire Burn Reveal', 'Clean Start']],
-    ['scwFireIntensity', 'Fire burn intensity', 0, 1.5, 1.0, 0.05],
-    ['scwCloudDensity', 'Cloud & smoke density', 0, 1.5, 1.0, 0.05],
+    ['scwFireIntensity', 'Fire burn intensity', 0, 1.5, 0.05, 1.0],
+    ['scwCloudDensity', 'Cloud & smoke density', 0, 1.5, 0.05, 1.0],
     ['scwHeroImg', 'Replace foreground subject', 'image', null, null, ''],
     ['scwInteriorImg', 'Replace interior room', 'image', null, null, ''],
     ['scwStorefrontImg', 'Replace storefront cutout', 'image', null, null, ''],
@@ -400,6 +400,17 @@
           [3.75, -0.164], [4.00, -0.172], [4.20, -0.182]
         ]);
 
+        // Solid warm sandstone/wood boardwalk foundation sealing underneath the house (ZERO sky gap!)
+        const stepBottomY = by + bh * (584 / 637);
+        if (stepBottomY < h + 2) {
+          const gGrad = ctx.createLinearGradient(0, Math.max(0, stepBottomY - 4), 0, h);
+          gGrad.addColorStop(0.00, '#72593b');
+          gGrad.addColorStop(0.32, '#5a452d');
+          gGrad.addColorStop(1.00, '#362819');
+          ctx.fillStyle = gGrad;
+          ctx.fillRect(0, Math.max(0, stepBottomY - 4), w, h - Math.max(0, stepBottomY - 4) + 2);
+        }
+
         ctx.save();
         setHQ(ctx);
         if (canFilter) ctx.filter = 'brightness(0.92) contrast(1.04) saturate(0.95)';
@@ -427,10 +438,10 @@
           ctx.restore();
         }
 
-        const corniceY = by + bh * (116 / 637);
+        const corniceY = by + bh * (127 / 637);
         if (capture && corniceY < h * 0.92) {
           const lx = clamp(bx, 0, w), rx = clamp(bx + bw, 0, w);
-          const ty = clamp(corniceY, 0, h), bty = clamp(by + bh, 0, h);
+          const ty = clamp(corniceY, 0, h), bty = clamp(stepBottomY, 0, h);
           if (rx - lx > 10 && bty - ty > 10) {
             capture({ id: 'storefront-building', label: 'Storefront Building', x: (lx + rx) * 0.5, y: (ty + bty) * 0.5, width: rx - lx, height: bty - ty, visible: true });
           }
