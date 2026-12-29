@@ -65,9 +65,9 @@
     ? `rgb(${Math.round(clamp(r, 0, 255))},${Math.round(clamp(g, 0, 255))},${Math.round(clamp(b, 0, 255))})`
     : `rgba(${Math.round(clamp(r, 0, 255))},${Math.round(clamp(g, 0, 255))},${Math.round(clamp(b, 0, 255))},${clamp(a, 0, 1).toFixed(3)})`;
 
-  // Pre-rendered subtle vintage paper grain tile
+  // Pre-rendered organic vintage mottled paper/linen grain tile (adds tactile realism to borders & sunburst)
   function ensureGrainTile() {
-    const sz = 160;
+    const sz = 200;
     const g = getBuf('grain', sz, sz);
     if (g.sig === 'ready') return g.c;
     const img = g.ctx.createImageData(sz, sz);
@@ -75,11 +75,28 @@
     let seed = 133791;
     const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
     for (let i = 0; i < d.length; i += 4) {
-      const v = rand() > 0.5 ? 245 : 22;
-      d[i] = v; d[i + 1] = v * 0.96; d[i + 2] = v * 0.88;
-      d[i + 3] = Math.round(rand() * 20);
+      const r = rand();
+      const v = r > 0.5 ? 248 : 28;
+      d[i] = v; d[i + 1] = v * 0.94; d[i + 2] = v * 0.84;
+      d[i + 3] = Math.round(rand() * 24);
     }
     g.ctx.putImageData(img, 0, 0);
+    // Soft seamless toroidal mottling blotches (wrapped across edges so zero tile seams appear!)
+    for (let i = 0; i < 40; i++) {
+      const bx = rand() * sz, by = rand() * sz, br = 10 + rand() * 28;
+      const dark = rand() > 0.45;
+      for (let ox = -sz; ox <= sz; ox += sz) {
+        for (let oy = -sz; oy <= sz; oy += sz) {
+          const px = bx + ox, py = by + oy;
+          if (px + br < 0 || px - br > sz || py + br < 0 || py - br > sz) continue;
+          const bg = g.ctx.createRadialGradient(px, py, 1, px, py, br);
+          bg.addColorStop(0, dark ? 'rgba(92,62,32,0.065)' : 'rgba(255,248,225,0.06)');
+          bg.addColorStop(1, 'rgba(0,0,0,0)');
+          g.ctx.fillStyle = bg;
+          g.ctx.beginPath(); g.ctx.arc(px, py, br, 0, Math.PI * 2); g.ctx.fill();
+        }
+      }
+    }
     g.sig = 'ready';
     return g.c;
   }
@@ -268,61 +285,81 @@
     ctx.restore();
   }
 
-  // Layered vintage circus proscenium border (matching Freak Show 30:12.50 - organic scalloped arches, zero boxy corners)
+  // Photorealistic vintage circus proscenium border matching Freak Show 30:10-30:16.5:
+  // textured crimson velvet, wavy felt inner lip, aged mottled parchment cartouche, painted ear-scalloped gold frame,
+  // directional warm-gold -> ochre-brown bevel shading, and subtle cinema DOF softness.
   function getCarnivalBorderCanvas(w, h, trimHex) {
-    const sig = `${w}x${h}|${trimHex}`;
+    const sig = `${w}x${h}|${trimHex}|v6`;
     const entry = getBuf('border', w, h);
     if (entry.sig === sig) return entry.c;
-    const bctx = entry.ctx;
+    const work = getBuf('borderWork', w, h);
+    const bctx = work.ctx;
     bctx.clearRect(0, 0, w, h);
 
     const [tr, tg, tb] = parseHex(trimHex, [185, 24, 27]);
-    const trimDeep = rgbStr(tr * 0.58, tg * 0.45, tb * 0.48);
-    const trimMid = rgbStr(tr, tg, tb);
-    const trimBright = rgbStr(tr * 1.14 + 14, tg * 1.05 + 8, tb * 1.05 + 8);
+    const trimDeep = rgbStr(tr * 0.52, tg * 0.34, tb * 0.38);
+    const trimMid = rgbStr(tr * 0.96, tg * 0.82, tb * 0.82);
+    const trimBright = rgbStr(tr * 1.18 + 16, tg * 1.05 + 6, tb * 1.05 + 6);
+    const grain = ensureGrainTile();
+    const grainPat = bctx.createPattern(grain, 'repeat');
 
-    // Smooth wavy inner ribbon profile lining the sunburst stage opening
+    // Measured wavy crimson inner ribbon profile lining top & bottom stage opening
     const ribbonY = (x, isTop) => {
       const u = x / w;
-      const arch = Math.sin(u * Math.PI) * h * 0.042;
+      // Gently lifted near x=0.35..0.65, dipping slightly around x=0.14 & 0.86
+      const centerArch = Math.sin(u * Math.PI) * h * 0.028;
       const wave =
-        Math.sin(u * Math.PI * 5.6 + (isTop ? 0.4 : 1.5)) * h * 0.011 +
-        Math.sin(u * Math.PI * 10.4 + (isTop ? 2.1 : 0.7)) * h * 0.004;
-      const y = h * (isTop ? 0.128 : 0.124) - arch + wave;
-      return isTop ? y : h - y;
+        Math.sin(u * Math.PI * 5.2 + (isTop ? 0.5 : 1.7)) * h * 0.0115 +
+        Math.sin(u * Math.PI * 9.8 + (isTop ? 2.2 : 0.6)) * h * 0.0052 +
+        Math.cos(u * Math.PI * 16.0 + (isTop ? 0.4 : 1.2)) * h * 0.0020;
+      const base = h * (isTop ? 0.122 : 0.118) - centerArch + wave;
+      return isTop ? base : h - base;
     };
 
-    // Smooth flowing cream/gold scalloped marquee plaque contour (flush to top/bottom edge, rounded ears at sides)
-    const buildScallopPath = (ctx2, isTop, insetY = 0, insetX = 0) => {
-      const edgeY = isTop ? -4 : h + 4;
-      const xL = w * 0.072 + insetX;
-      const xR = w * 0.928 - insetX;
-      const s = isTop ? 1 : -1;
-      const yBase = (f) => isTop ? (f * h + insetY) : (h - f * h - insetY);
-
+    // Authentic ear-scalloped gold cartouche path (matching ref_zoom_top_banner.jpg & ref_zoom_bot_banner.jpg!)
+    const buildCartouchePath = (ctx2, isTop) => {
+      const yE = isTop ? -12 : h + 12;
+      const yF = (f) => isTop ? (f * h) : (h - f * h);
       ctx2.beginPath();
-      ctx2.moveTo(xL, edgeY);
-      // Left rounded outer scallop ear descending smoothly into lower wave
-      ctx2.bezierCurveTo(xL - w * 0.012, yBase(0.055), xL + w * 0.018, yBase(0.085), xL + w * 0.058, yBase(0.082));
-      // Smooth curved swoop into left-mid dip
-      ctx2.bezierCurveTo(xL + w * 0.115, yBase(0.078), w * 0.21, yBase(0.052), w * 0.255, yBase(0.048));
-      // Smooth wide center vintage marquee dip -> peak -> dip
-      ctx2.bezierCurveTo(w * 0.31, yBase(0.044), w * 0.36, yBase(0.068), w * 0.415, yBase(0.060));
-      ctx2.bezierCurveTo(w * 0.455, yBase(0.054), w * 0.478, yBase(0.070), w * 0.500, yBase(0.070));
-      ctx2.bezierCurveTo(w * 0.522, yBase(0.070), w * 0.545, yBase(0.054), w * 0.585, yBase(0.060));
-      ctx2.bezierCurveTo(w * 0.64, yBase(0.068), w * 0.69, yBase(0.044), w * 0.745, yBase(0.048));
-      ctx2.bezierCurveTo(w * 0.79, yBase(0.052), xR - w * 0.115, yBase(0.078), xR - w * 0.058, yBase(0.082));
-      ctx2.bezierCurveTo(xR - w * 0.018, yBase(0.085), xR + w * 0.012, yBase(0.055), xR, edgeY);
+      ctx2.moveTo(w * 0.068, yF(0.088));
+      // Rounded outer left ear curving up/in
+      ctx2.bezierCurveTo(w * 0.056, yF(0.044), w * 0.086, yF(0.024), w * 0.118, yF(0.026));
+      // Concave step notch into wide main arch
+      ctx2.bezierCurveTo(w * 0.124, yF(0.006), w * 0.138, yF(-0.008), w * 0.156, yF(-0.012));
+      ctx2.lineTo(w * 0.156, yE);
+      ctx2.lineTo(w * 0.844, yE);
+      ctx2.lineTo(w * 0.844, yF(-0.012));
+      // Mirror right ear notch
+      ctx2.bezierCurveTo(w * 0.862, yF(-0.008), w * 0.876, yF(0.006), w * 0.882, yF(0.026));
+      ctx2.bezierCurveTo(w * 0.914, yF(0.024), w * 0.944, yF(0.044), w * 0.932, yF(0.088));
+      // Inner lower scalloped dip hugging above the wavy red lip
+      ctx2.bezierCurveTo(w * 0.86, yF(0.066), w * 0.72, yF(0.072), w * 0.50, yF(0.070));
+      ctx2.bezierCurveTo(w * 0.28, yF(0.072), w * 0.14, yF(0.066), w * 0.068, yF(0.088));
       ctx2.closePath();
     };
 
-    const steps = 160;
+    const steps = 180;
     const drawEdge = (isTop) => {
-      // 1. Full-width draped velvet crimson backing with soft drop shadow onto stage
+      // 1. Wide soft cast shadow from the proscenium ribbon onto the sunburst rays behind
       bctx.save();
-      bctx.shadowColor = 'rgba(0,0,0,0.44)';
-      bctx.shadowBlur = Math.max(10, h * 0.024);
-      bctx.shadowOffsetY = isTop ? h * 0.012 : -h * 0.012;
+      bctx.beginPath();
+      bctx.moveTo(0, isTop ? 0 : h);
+      for (let i = 0; i <= steps; i++) {
+        const x = (i / steps) * w;
+        bctx.lineTo(x, ribbonY(x, isTop) + (isTop ? h * 0.014 : -h * 0.014));
+      }
+      bctx.lineTo(w, isTop ? 0 : h);
+      bctx.closePath();
+      const sg = bctx.createLinearGradient(0, isTop ? 0 : h, 0, isTop ? h * 0.20 : h * 0.80);
+      sg.addColorStop(0.0, 'rgba(35,6,4,0.48)');
+      sg.addColorStop(0.62, 'rgba(42,8,4,0.32)');
+      sg.addColorStop(1.0, 'rgba(42,8,4,0.0)');
+      bctx.fillStyle = sg;
+      bctx.fill();
+      bctx.restore();
+
+      // 2. Draped velvet crimson outer border filling cleanly to left/right/top/bottom edges
+      bctx.save();
       bctx.beginPath();
       bctx.moveTo(0, isTop ? 0 : h);
       for (let i = 0; i <= steps; i++) {
@@ -332,61 +369,120 @@
       bctx.lineTo(w, isTop ? 0 : h);
       bctx.closePath();
       const rg = bctx.createLinearGradient(0, isTop ? 0 : h, 0, isTop ? h * 0.16 : h * 0.84);
-      rg.addColorStop(0, trimDeep);
-      rg.addColorStop(0.50, trimMid);
-      rg.addColorStop(0.85, trimBright);
-      rg.addColorStop(1, trimMid);
+      rg.addColorStop(0.0, trimDeep);
+      rg.addColorStop(0.45, trimMid);
+      rg.addColorStop(0.88, trimBright);
+      rg.addColorStop(1.0, trimMid);
       bctx.fillStyle = rg;
       bctx.fill();
+
+      // Subtle velvet corner darkening & fold highlights on left/right sides
+      bctx.clip();
+      const lf = bctx.createRadialGradient(0, isTop ? 0 : h, w * 0.02, w * 0.04, isTop ? h * 0.04 : h * 0.96, w * 0.22);
+      lf.addColorStop(0, 'rgba(45,2,4,0.45)');
+      lf.addColorStop(1, 'rgba(0,0,0,0)');
+      bctx.fillStyle = lf; bctx.fillRect(0, 0, w, h);
+      const rf = bctx.createRadialGradient(w, isTop ? 0 : h, w * 0.02, w * 0.96, isTop ? h * 0.04 : h * 0.96, w * 0.22);
+      rf.addColorStop(0, 'rgba(45,2,4,0.45)');
+      rf.addColorStop(1, 'rgba(0,0,0,0)');
+      bctx.fillStyle = rf; bctx.fillRect(0, 0, w, h);
       bctx.restore();
 
-      // 2. Crisp dark-red outer scallop backing cream area (flush top/bottom, organic rounded sides)
+      // 3. Soft warm-cream aged parchment scalloped panel nestled behind the wavy red lip
       bctx.save();
+      // Clip cream strictly above/below the wavy red felt inner border lip!
       bctx.beginPath();
-      const xL0 = w * 0.048, xR0 = w * 0.952;
-      const edgeY = isTop ? -2 : h + 2;
-      bctx.moveTo(xL0, edgeY);
-      bctx.quadraticCurveTo(w * 0.095, ribbonY(w * 0.10, isTop) - (isTop ? h * 0.012 : -h * 0.012), w * 0.15, ribbonY(w * 0.15, isTop) - (isTop ? h * 0.018 : -h * 0.018));
-      for (let i = 0; i <= 80; i++) {
-        const x = mix(w * 0.15, w * 0.85, i / 80);
-        const y = ribbonY(x, isTop) - (isTop ? h * 0.020 : -h * 0.020);
-        bctx.lineTo(x, y);
+      bctx.moveTo(0, isTop ? 0 : h);
+      for (let i = 0; i <= steps; i++) {
+        const x = (i / steps) * w;
+        const inset = isTop ? -h * 0.017 : h * 0.017;
+        bctx.lineTo(x, ribbonY(x, isTop) + inset);
       }
-      bctx.quadraticCurveTo(w * 0.905, ribbonY(w * 0.90, isTop) - (isTop ? h * 0.012 : -h * 0.012), xR0, edgeY);
+      bctx.lineTo(w, isTop ? 0 : h);
       bctx.closePath();
-      const cg = bctx.createLinearGradient(0, isTop ? 0 : h, 0, isTop ? h * 0.12 : h * 0.88);
-      cg.addColorStop(0, '#eee8d6');
-      cg.addColorStop(0.65, '#f6f2e6');
-      cg.addColorStop(1, '#dfd6bf');
+      bctx.clip();
+
+      // Draw scalloped ear-lobed parchment cartouche
+      buildCartouchePath(bctx, isTop);
+      const cg = bctx.createLinearGradient(0, isTop ? 0 : h, 0, isTop ? h * 0.11 : h * 0.89);
+      cg.addColorStop(0.0, '#eae3cf');
+      cg.addColorStop(0.55, '#f6f2e4');
+      cg.addColorStop(1.0, '#ddd3b8');
       bctx.fillStyle = cg;
       bctx.fill();
-      bctx.restore();
 
-      // 3. Organic golden-yellow marquee scalloped contour (no boxy walls, soft inner shadow!)
+      // Aged mottled parchment texture over cream panel only
+      if (grainPat) {
+        bctx.save();
+        bctx.globalCompositeOperation = 'source-atop';
+        bctx.globalAlpha = 0.72;
+        bctx.fillStyle = grainPat;
+        bctx.fillRect(0, 0, w, h);
+        bctx.restore();
+      }
+
+      // Soft warm gold-yellow painted frame contour shaded bright-yellow (left) -> warm ochre-brown (right bottom!)
+      buildCartouchePath(bctx, isTop);
       bctx.save();
-      buildScallopPath(bctx, isTop, -h * 0.008, 0);
-      bctx.shadowColor = 'rgba(0,0,0,0.22)';
-      bctx.shadowBlur = Math.max(4, h * 0.010);
-      bctx.strokeStyle = '#9c7812';
-      bctx.lineWidth = Math.max(3, h * 0.017);
+      bctx.shadowColor = 'rgba(42,18,6,0.34)';
+      bctx.shadowBlur = Math.max(5, h * 0.012);
+      const gg = bctx.createLinearGradient(w * 0.08, isTop ? 0 : h * 0.90, w * 0.92, isTop ? h * 0.10 : h);
+      if (isTop) {
+        gg.addColorStop(0.0, '#e5b828');
+        gg.addColorStop(0.28, '#f4e032');
+        gg.addColorStop(0.58, '#e8d028');
+        gg.addColorStop(0.85, '#f0d82e');
+        gg.addColorStop(1.0, '#c89b1c');
+      } else {
+        gg.addColorStop(0.0, '#df8f20');
+        gg.addColorStop(0.25, '#e8ae28');
+        gg.addColorStop(0.55, '#eed234');
+        gg.addColorStop(0.82, '#c87c20');
+        gg.addColorStop(1.0, '#8f3f1c');
+      }
+      bctx.strokeStyle = gg;
+      bctx.lineWidth = Math.max(6, h * 0.022);
       bctx.lineJoin = 'round';
       bctx.stroke();
-      bctx.strokeStyle = '#efd232';
-      bctx.lineWidth = Math.max(2, h * 0.010);
+      // Very soft inner warm highlight along gold bevel
+      bctx.strokeStyle = 'rgba(255,250,185,0.42)';
+      bctx.lineWidth = Math.max(2, h * 0.006);
       bctx.stroke();
       bctx.restore();
+      bctx.restore();
 
-      // 4. Subtle inner glossy highlight on the wavy red ribbon lip
+      // 4. Center double-dip gold filigree arch peak right at the top/bottom frame edge (iconic Freak Show detail!)
+      bctx.save();
+      const peakY = isTop ? h * 0.016 : h - h * 0.016;
+      const archFn = (x0, x1) => {
+        const mx = (x0 + x1) * 0.5;
+        bctx.beginPath();
+        bctx.moveTo(x0, isTop ? -4 : h + 4);
+        bctx.quadraticCurveTo(mx, peakY + (isTop ? h * 0.024 : -h * 0.024), x1, isTop ? -4 : h + 4);
+        bctx.stroke();
+      };
+      bctx.lineWidth = Math.max(5, h * 0.018);
+      bctx.strokeStyle = isTop ? '#9e7c14' : '#945218';
+      bctx.lineCap = 'round';
+      archFn(w * 0.30, w * 0.49);
+      archFn(w * 0.51, w * 0.70);
+      bctx.lineWidth = Math.max(3, h * 0.011);
+      bctx.strokeStyle = isTop ? '#f2dc32' : '#e8c42a';
+      archFn(w * 0.30, w * 0.49);
+      archFn(w * 0.51, w * 0.70);
+      bctx.restore();
+
+      // 5. Soft inner velvety highlight tracing the wavy red ribbon lip
       bctx.save();
       bctx.beginPath();
       for (let i = 0; i <= steps; i++) {
         const x = (i / steps) * w;
-        const y = ribbonY(x, isTop) - (isTop ? h * 0.004 : -h * 0.004);
+        const y = ribbonY(x, isTop) + (isTop ? -h * 0.004 : h * 0.004);
         if (i === 0) bctx.moveTo(x, y);
         else bctx.lineTo(x, y);
       }
-      bctx.strokeStyle = rgbStr(tr * 1.2 + 22, tg * 1.05 + 14, tb * 1.05 + 14, 0.55);
-      bctx.lineWidth = Math.max(1.5, h * 0.004);
+      bctx.strokeStyle = rgbStr(tr * 1.24 + 24, tg * 1.05 + 14, tb * 1.05 + 14, 0.55);
+      bctx.lineWidth = Math.max(1.8, h * 0.0045);
       bctx.stroke();
       bctx.restore();
     };
@@ -394,17 +490,25 @@
     drawEdge(true);
     drawEdge(false);
 
-    // Subtle vintage grain across border only
-    const grain = ensureGrainTile();
-    const pat = bctx.createPattern(grain, 'repeat');
-    if (pat) {
+    // Subtle film/felt texture across entire border
+    if (grainPat) {
       bctx.save();
       bctx.globalCompositeOperation = 'source-atop';
-      bctx.globalAlpha = 0.38;
-      bctx.fillStyle = pat;
+      bctx.globalAlpha = 0.28;
+      bctx.fillStyle = grainPat;
       bctx.fillRect(0, 0, w, h);
       bctx.restore();
     }
+
+    // Apply gentle camera DOF softness (ONLY on border, never on hero frames/hand/bill!)
+    const octx = entry.ctx;
+    octx.clearRect(0, 0, w, h);
+    const canFilter = typeof octx.filter === 'string';
+    octx.save();
+    if (canFilter) octx.filter = `blur(${Math.max(1.2, h * 0.0022).toFixed(2)}px)`;
+    octx.drawImage(work.c, 0, 0);
+    if (canFilter) octx.filter = 'none';
+    octx.restore();
 
     entry.sig = sig;
     return entry.c;
@@ -436,34 +540,35 @@
     const cx = w * 0.5;
     const cy = h * 0.465;
 
-    // 1. Soft outer golden marquee glow
+    // 1. Soft outer golden marquee halation bloom (bleeds warmly across sunburst behind letters!)
     tctx.save();
     tctx.translate(cx, cy);
     tctx.scale(scaleX, scaleY);
-    tctx.shadowColor = rgbStr(cr, cg * 0.92, cb * 0.35, 0.72);
-    tctx.shadowBlur = Math.min(48, h * 0.068);
-    tctx.fillStyle = rgbStr(cr, cg, cb, 0.45);
+    tctx.shadowColor = rgbStr(cr, cg * 0.94, cb * 0.25, 0.85);
+    tctx.shadowBlur = Math.min(64, h * 0.095);
+    tctx.fillStyle = rgbStr(cr, cg, cb, 0.55);
     tctx.fillText(text, 0, 0);
     tctx.restore();
 
     // 2. Crisp 3D recessed extrusion layers receding down-right
-    const depth = Math.max(5, Math.round(h * 0.016));
+    const depth = Math.max(6, Math.round(h * 0.017));
     tctx.save();
     tctx.translate(cx, cy);
     tctx.scale(scaleX, scaleY);
     for (let i = depth; i >= 1; i--) {
       const f = i / depth;
       tctx.fillStyle = rgbStr(
-        mix(cr * 0.42, 16, f),
-        mix(cg * 0.34, 14, f),
-        mix(cb * 0.14, 10, f),
-        0.95
+        mix(cr * 0.38, 12, f),
+        mix(cg * 0.32, 10, f),
+        mix(cb * 0.12, 8, f),
+        0.96
       );
       tctx.fillText(text, i * 0.95 / scaleX, i * 1.15 / scaleY);
     }
     tctx.restore();
 
-    // 3. Main glossy face with diagonal key light (bright warm canary top-left -> deep glossy shadow bottom-right)
+    // 3. Main glossy face with measured Freak Show 30:16.50 diagonal key lighting:
+    // Left ($9) vivid canary-yellow -> Right (00) bright top arch fading into deep glossy obsidian-black base!
     const face = getBuf('totalFace', w, h);
     const fctx = face.ctx;
     fctx.clearRect(0, 0, w, h);
@@ -478,35 +583,47 @@
     fctx.globalCompositeOperation = 'source-in';
     fctx.setTransform(1, 0, 0, 1, 0, 0);
 
-    // Base rich vivid canary-gold vertical gradient (matching Freak Show 30:16.50 punch!)
+    // Base rich vivid canary-gold vertical gradient
     const vg = fctx.createLinearGradient(0, h * 0.16, 0, h * 0.78);
-    vg.addColorStop(0.0, rgbStr(Math.min(255, cr + 20), Math.min(255, cg + 28), Math.min(255, cb + 58)));
-    vg.addColorStop(0.18, rgbStr(Math.min(255, cr + 8), Math.min(255, cg + 12), cb * 0.75));
-    vg.addColorStop(0.56, rgbStr(cr * 0.90, cg * 0.86, cb * 0.35));
-    vg.addColorStop(0.92, rgbStr(cr * 0.56, cg * 0.50, cb * 0.12));
-    vg.addColorStop(1.0, rgbStr(cr * 0.30, cg * 0.26, cb * 0.06));
+    vg.addColorStop(0.0, rgbStr(Math.min(255, cr + 18), Math.min(255, cg + 28), Math.min(255, cb + 28)));
+    vg.addColorStop(0.24, rgbStr(Math.min(255, cr + 4), Math.min(255, cg + 10), cb * 0.72));
+    vg.addColorStop(0.62, rgbStr(cr * 0.88, cg * 0.84, cb * 0.25));
+    vg.addColorStop(0.95, rgbStr(cr * 0.62, cg * 0.56, cb * 0.12));
+    vg.addColorStop(1.0, rgbStr(cr * 0.44, cg * 0.38, cb * 0.08));
     fctx.fillStyle = vg;
     fctx.fillRect(0, 0, w, h);
 
     // Switch to source-atop so shading overlays preserve the filled glyph alpha!
     fctx.globalCompositeOperation = 'source-atop';
 
-    // Dramatic diagonal right-bottom shadow falloff matching Freak Show 30:16.50 ("000" fading dark!)
-    const dg = fctx.createLinearGradient(w * 0.38, h * 0.22, w * 0.96, h * 0.74);
-    dg.addColorStop(0.0, 'rgba(255,255,195,0.18)');
-    dg.addColorStop(0.45, 'rgba(0,0,0,0.0)');
-    dg.addColorStop(0.76, 'rgba(18,16,6,0.42)');
-    dg.addColorStop(1.0, 'rgba(8,7,3,0.86)');
+    // Dramatic diagonal right-bottom glossy shadow falloff matching measured REF RGB probes:
+    // $(0.10): low=(203,196,30) | 0_r1(0.77): low=(57,48,19) | 0_r2(0.91): low=(39,30,31)
+    const dg = fctx.createLinearGradient(w * 0.42, h * 0.24, w * 0.94, h * 0.69);
+    dg.addColorStop(0.0, 'rgba(255,255,205,0.20)');
+    dg.addColorStop(0.42, 'rgba(0,0,0,0.0)');
+    dg.addColorStop(0.70, 'rgba(18,16,6,0.48)');
+    dg.addColorStop(0.88, 'rgba(12,10,6,0.82)');
+    dg.addColorStop(1.0, 'rgba(10,8,8,0.92)');
     fctx.fillStyle = dg;
     fctx.fillRect(0, 0, w, h);
 
-    // Crisp luminous top rim highlight along upper curves of the digits
-    const hg = fctx.createLinearGradient(0, h * 0.16, 0, h * 0.34);
-    hg.addColorStop(0.0, 'rgba(255,255,245,0.65)');
-    hg.addColorStop(0.45, 'rgba(255,248,168,0.18)');
-    hg.addColorStop(1.0, 'rgba(255,248,168,0.0)');
+    // Soft electric cream-yellow top rim highlight matching the bright studio overhead key
+    const hg = fctx.createLinearGradient(0, h * 0.16, 0, h * 0.35);
+    hg.addColorStop(0.0, 'rgba(255,255,235,0.62)');
+    hg.addColorStop(0.48, 'rgba(255,248,150,0.16)');
+    hg.addColorStop(1.0, 'rgba(255,248,150,0.0)');
     fctx.fillStyle = hg;
     fctx.fillRect(0, 0, w, h);
+
+    // Subtle satin micro-grain sheen across lacquered surface
+    const gPat = fctx.createPattern(ensureGrainTile(), 'repeat');
+    if (gPat) {
+      fctx.globalAlpha = 0.22;
+      fctx.fillStyle = gPat;
+      fctx.fillRect(0, 0, w, h);
+      fctx.globalAlpha = 1.0;
+    }
+
     fctx.globalCompositeOperation = 'source-over';
     fctx.restore();
 
@@ -516,71 +633,209 @@
     return entry.c;
   }
 
-  // Subtle softly-blurred stacked banknote pillars along outer edges (depth without clutter)
-  function drawEdgeBillStacks(ctx, w, h, billImg, alpha) {
-    if (!ready(billImg) || alpha <= 0.01) return;
-    const canFilter = typeof ctx.filter === 'string';
-    ctx.save();
-    setHQ(ctx);
-    ctx.globalAlpha = clamp(alpha, 0, 0.55);
-    if (canFilter) ctx.filter = 'blur(4px) brightness(0.76) sepia(0.22)';
-    const bw = w * 0.16;
-    const bh = bw * (billImg.naturalHeight / Math.max(1, billImg.naturalWidth));
-    const drawStack = (xCenter, baseY, count, tilt) => {
+  // Photorealistic stacked antique banknote bundles flanking the left & right edges (matching ref_zoom_act3_bg.jpg!)
+  function getMoneyStacksCanvas(w, h) {
+    const sig = `${w}x${h}|stacks_v6`;
+    const entry = getBuf('moneyStacks', w, h);
+    if (entry.sig === sig) return entry.c;
+    const work = getBuf('moneyStacksWork', w, h);
+    const sctx = work.ctx;
+    sctx.clearRect(0, 0, w, h);
+
+    let seed = 429173;
+    const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+
+    // Draw a realistic bundle of stacked horizontal paper banknotes with fine edge striations & paper strap
+    const drawBundle = (x, y, bw, bh, tilt, shade) => {
+      sctx.save();
+      sctx.translate(x, y);
+      sctx.rotate(tilt);
+
+      // Soft contact shadow between stacked bundles
+      sctx.fillStyle = 'rgba(24,14,6,0.48)';
+      sctx.fillRect(-bw * 0.5 + 2, bh * 0.5 - 2, bw, Math.max(4, bh * 0.24));
+
+      // Warm cream/sage antique paper block body
+      const baseR = mix(198, 224, shade);
+      const baseG = mix(190, 218, shade);
+      const baseB = mix(156, 184, shade);
+      const bg = sctx.createLinearGradient(0, -bh * 0.5, 0, bh * 0.5);
+      bg.addColorStop(0.0, rgbStr(baseR + 14, baseG + 14, baseB + 12));
+      bg.addColorStop(0.5, rgbStr(baseR, baseG, baseB));
+      bg.addColorStop(1.0, rgbStr(baseR * 0.68, baseG * 0.66, baseB * 0.58));
+      sctx.fillStyle = bg;
+      sctx.fillRect(-bw * 0.5, -bh * 0.5, bw, bh);
+
+      // Dense horizontal sheet-edge striations (authentic layered bill stack!)
+      const sheets = Math.max(6, Math.round(bh / 2.6));
+      for (let i = 0; i < sheets; i++) {
+        const ly = -bh * 0.5 + (i / sheets) * bh;
+        const lum = rand();
+        sctx.fillStyle = lum > 0.45
+          ? `rgba(70,64,46,${(0.18 + rand() * 0.24).toFixed(2)})`
+          : `rgba(245,240,220,${(0.22 + rand() * 0.22).toFixed(2)})`;
+        const jx = (rand() - 0.5) * 4;
+        sctx.fillRect(-bw * 0.5 + jx, ly, bw - Math.abs(jx), 1.15);
+      }
+
+      // Subtle vertical cream/tan currency strap band
+      if (rand() > 0.35) {
+        const bandX = (rand() - 0.5) * bw * 0.35;
+        sctx.fillStyle = `rgba(232,224,198,${(0.45 + rand() * 0.25).toFixed(2)})`;
+        sctx.fillRect(bandX - bw * 0.08, -bh * 0.5, bw * 0.16, bh);
+        sctx.fillStyle = 'rgba(130,98,64,0.28)';
+        sctx.fillRect(bandX - bw * 0.08, -bh * 0.5, 1.4, bh);
+        sctx.fillRect(bandX + bw * 0.08, -bh * 0.5, 1.4, bh);
+      }
+
+      // Subtle top edge highlight
+      sctx.fillStyle = 'rgba(255,250,230,0.34)';
+      sctx.fillRect(-bw * 0.5, -bh * 0.5, bw, 1.8);
+      sctx.restore();
+    };
+
+    // Left towering background currency stacks (behind "$")
+    const drawColumn = (cx, yBottom, count, bw, bhBase, dir) => {
+      let y = yBottom;
       for (let i = 0; i < count; i++) {
-        ctx.save();
-        ctx.translate(xCenter + Math.sin(i * 1.9) * w * 0.008, baseY - i * h * 0.022);
-        ctx.rotate(tilt + (i % 2 === 0 ? -0.02 : 0.02));
-        ctx.drawImage(billImg, -bw * 0.5, -bh * 0.5, bw, bh);
-        ctx.restore();
+        const bh = bhBase * (0.85 + rand() * 0.32);
+        const jitterX = (rand() - 0.5) * bw * 0.14;
+        const tilt = dir * (0.015 + rand() * 0.032) + (rand() - 0.5) * 0.025;
+        drawBundle(cx + jitterX, y - bh * 0.5, bw * (0.94 + rand() * 0.12), bh, tilt, 0.35 + rand() * 0.55);
+        y -= bh * 0.92;
       }
     };
-    drawStack(w * 0.03, h * 0.80, 9, -0.05);
-    drawStack(w * 0.05, h * 0.30, 5, -0.03);
-    drawStack(w * 0.96, h * 0.82, 9, 0.05);
-    drawStack(w * 0.95, h * 0.31, 5, 0.04);
-    if (canFilter) ctx.filter = 'none';
+
+    drawColumn(w * 0.06, h * 0.94, 16, w * 0.22, h * 0.052, -1);
+    drawColumn(w * 0.16, h * 0.92, 6, w * 0.18, h * 0.044, -0.5);
+    // Right towering background currency stacks (behind "00")
+    drawColumn(w * 0.94, h * 0.94, 16, w * 0.22, h * 0.052, 1);
+    drawColumn(w * 0.83, h * 0.92, 7, w * 0.19, h * 0.046, 0.6);
+
+    // Warm dark terracotta accent plinth under right-center "00" (matching ref_zoom_act3_bg.jpg!)
+    const drawPlinth = (px, py, pw, ph) => {
+      const pg = sctx.createLinearGradient(px - pw * 0.5, py, px + pw * 0.5, py);
+      pg.addColorStop(0, '#5a1f0e');
+      pg.addColorStop(0.5, '#8a3519');
+      pg.addColorStop(1, '#3d1208');
+      sctx.fillStyle = pg;
+      sctx.fillRect(px - pw * 0.5, py, pw, ph);
+    };
+    drawPlinth(w * 0.835, h * 0.725, w * 0.075, h * 0.16);
+    drawPlinth(w * 0.835, h * 0.715, w * 0.088, h * 0.018);
+
+    // Softly feather inner edges so stacks blend naturally into the spinning sunburst center!
+    sctx.save();
+    sctx.globalCompositeOperation = 'destination-in';
+    const mask = sctx.createLinearGradient(0, 0, w, 0);
+    mask.addColorStop(0.00, 'rgba(0,0,0,0.92)');
+    mask.addColorStop(0.14, 'rgba(0,0,0,0.72)');
+    mask.addColorStop(0.28, 'rgba(0,0,0,0.0)');
+    mask.addColorStop(0.72, 'rgba(0,0,0,0.0)');
+    mask.addColorStop(0.86, 'rgba(0,0,0,0.72)');
+    mask.addColorStop(1.00, 'rgba(0,0,0,0.92)');
+    sctx.fillStyle = mask;
+    sctx.fillRect(0, 0, w, h);
+    sctx.restore();
+
+    // Subtle cinema DOF blur + warm sepia integration grade onto final cache canvas
+    const octx = entry.ctx;
+    octx.clearRect(0, 0, w, h);
+    const canFilter = typeof octx.filter === 'string';
+    octx.save();
+    if (canFilter) octx.filter = `blur(${Math.max(1.8, h * 0.0032).toFixed(2)}px) sepia(0.18) brightness(0.88)`;
+    octx.drawImage(work.c, 0, 0);
+    if (canFilter) octx.filter = 'none';
+    octx.restore();
+
+    entry.sig = sig;
+    return entry.c;
+  }
+
+  function drawEdgeBillStacks(ctx, w, h, _billImg, alpha) {
+    if (alpha <= 0.01) return;
+    ctx.save();
+    setHQ(ctx);
+    ctx.globalAlpha = clamp(alpha, 0, 0.92);
+    ctx.drawImage(getMoneyStacksCanvas(w, h), 0, 0, w, h);
     ctx.restore();
   }
 
+  // Cached base sunburst texture with gentle painterly softness & measured Freak Show radial contrast
+  function getSunburstDisc(size, rayA, rayB) {
+    const sz = Math.max(256, Math.round(size));
+    const sig = `${sz}|${rayA}|${rayB}|v6`;
+    const entry = getBuf('sunburstDisc', sz, sz);
+    if (entry.sig === sig) return entry.c;
+    const work = getBuf('sunburstWork', sz, sz);
+    const sctx = work.ctx;
+    sctx.clearRect(0, 0, sz, sz);
+
+    const r = sz * 0.52;
+    sctx.fillStyle = rayA;
+    sctx.fillRect(0, 0, sz, sz);
+
+    const step = (Math.PI * 2) / RAY_PAIRS;
+    sctx.save();
+    sctx.translate(sz * 0.5, sz * 0.5);
+    sctx.fillStyle = rayB;
+    sctx.beginPath();
+    for (let i = 0; i < RAY_PAIRS; i++) {
+      const a0 = i * step;
+      const a1 = a0 + step * 0.48;
+      sctx.moveTo(0, 0);
+      sctx.arc(0, 0, r, a0, a1);
+      sctx.closePath();
+    }
+    sctx.fill();
+    sctx.restore();
+
+    // Soften ray edges slightly so sunburst reads like authentic vintage printed/filmed artwork
+    const octx = entry.ctx;
+    octx.clearRect(0, 0, sz, sz);
+    const canFilter = typeof octx.filter === 'string';
+    octx.save();
+    if (canFilter) octx.filter = `blur(${Math.max(1.0, sz * 0.0011).toFixed(2)}px)`;
+    octx.drawImage(work.c, 0, 0);
+    if (canFilter) octx.filter = 'none';
+    octx.restore();
+
+    entry.sig = sig;
+    return entry.c;
+  }
+
   function drawSunburst(ctx, w, h, sec, rayA, rayB) {
+    const diag = Math.hypot(w, h) * 1.06;
+    const disc = getSunburstDisc(diag, rayA, rayB);
+    // Smooth velvety clockwise rotation (true unaliased speed ~0.10 rad/s)
+    const rot = sec * 0.10;
+
     ctx.fillStyle = rayA;
     ctx.fillRect(0, 0, w, h);
 
-    const step = (Math.PI * 2) / RAY_PAIRS;
-    const maxR = Math.hypot(w, h) * 0.65;
-    // Smooth velvety clockwise rotation (true unaliased speed ~0.08–0.12 rad/s)
-    const rot = sec * 0.11;
-
     ctx.save();
+    setHQ(ctx);
     ctx.translate(w * 0.5, h * 0.5);
-    ctx.fillStyle = rayB;
-    ctx.beginPath();
-    for (let i = 0; i < RAY_PAIRS; i++) {
-      const a0 = rot + i * step;
-      const a1 = a0 + step * 0.48;
-      ctx.moveTo(0, 0);
-      ctx.arc(0, 0, maxR, a0, a1);
-      ctx.closePath();
-    }
-    ctx.fill();
+    ctx.rotate(rot);
+    ctx.drawImage(disc, -diag * 0.5, -diag * 0.5, diag, diag);
     ctx.restore();
 
-    // Soft warm center glow + gentle outer vignette for cinematic depth
-    const glow = ctx.createRadialGradient(w * 0.5, h * 0.48, w * 0.02, w * 0.5, h * 0.5, Math.hypot(w, h) * 0.56);
-    glow.addColorStop(0.0, 'rgba(255, 224, 150, 0.22)');
-    glow.addColorStop(0.32, 'rgba(240, 152, 72, 0.05)');
-    glow.addColorStop(0.75, 'rgba(0, 0, 0, 0.08)');
-    glow.addColorStop(1.0, 'rgba(30, 8, 4, 0.42)');
+    // Measured Freak Show radial glow & warm dark corner vignette:
+    // Center mean ~138, mid ~132, outer ~122 (subtle warm amber center, deep burgundy-rust outer falloff)
+    const glow = ctx.createRadialGradient(w * 0.5, h * 0.50, w * 0.01, w * 0.5, h * 0.50, Math.hypot(w, h) * 0.54);
+    glow.addColorStop(0.0, 'rgba(248, 200, 128, 0.24)');
+    glow.addColorStop(0.28, 'rgba(225, 138, 66, 0.08)');
+    glow.addColorStop(0.68, 'rgba(30, 8, 4, 0.10)');
+    glow.addColorStop(1.0, 'rgba(42, 8, 4, 0.54)');
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, w, h);
 
-    // Subtle film/print grain
+    // Subtle aged mottled paper/linen texture across background stage
     const grain = ensureGrainTile();
     const pat = ctx.createPattern(grain, 'repeat');
     if (pat) {
       ctx.save();
-      ctx.globalAlpha = 0.26;
+      ctx.globalAlpha = 0.42;
       ctx.fillStyle = pat;
       ctx.fillRect(0, 0, w, h);
       ctx.restore();
@@ -805,8 +1060,8 @@
       const popScale = mix(0.86, 1.0, easeOutBack(totalIn, 1.2));
       const totalAlpha = clamp(span(totalIn, 0, 0.42));
 
-      // Subtle blurred bill stacks flanking the far left & right for depth
-      drawEdgeBillStacks(ctx, w, h, billImg, totalAlpha * 0.42);
+      // Realistic stacked antique banknote bundles flanking the far left & right edges
+      drawEdgeBillStacks(ctx, w, h, billImg, totalAlpha * 0.85);
 
       // Giant glossy 3D counter behind the floating $100 bill
       const totalCanvas = getGiantTotalCanvas(w, h, total, totalColor);
