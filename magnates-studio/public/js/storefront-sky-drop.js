@@ -25,15 +25,15 @@
     return pts[pts.length - 1][1];
   };
 
-  // Measured exact storefront center & width (frac of W/H) refined from v3 50/50 overlap audit
+  // Measured exact storefront center & width (frac of W/H) — centered cleanly with right porch post sealing barrel gap
   const STORE_W_KEYS = [
-    [0.00, 0.464], [1.00, 0.518], [2.00, 0.592], [3.00, 0.806],
+    [0.00, 0.518], [1.00, 0.552], [2.00, 0.614], [3.00, 0.806],
     [3.75, 0.892], [4.25, 0.830], [4.50, 0.728], [4.75, 0.556],
     [5.00, 0.398], [5.25, 0.296], [5.50, 0.252], [6.00, 0.208], [6.20, 0.202]
   ];
   const STORE_CX_KEYS = [
-    [0.00, 0.494], [1.00, 0.489], [2.00, 0.484], [3.00, 0.478],
-    [3.75, 0.476], [4.25, 0.478], [4.75, 0.486], [5.25, 0.495], [6.20, 0.496]
+    [0.00, 0.506], [1.00, 0.502], [2.00, 0.496], [3.00, 0.486],
+    [3.75, 0.484], [4.25, 0.486], [4.75, 0.492], [5.25, 0.498], [6.20, 0.500]
   ];
   const STORE_CY_KEYS = [
     [0.00, 0.440], [1.00, 0.438], [2.00, 0.466], [3.00, 0.622],
@@ -251,14 +251,14 @@
     const streetAlpha = 1 - streetExitP;
 
     if (streetAlpha > 0.01 && ready(streetImg)) {
-      const relPush = Math.max(1.0, storeWFrac / 0.464);
-      // Faster foreground street parallax matches the wide 3D dolly push at 4:14.00 & 4:15.75
-      const stScale = 1.0 + (relPush - 1.0) * 1.62;
+      const relPush = Math.max(1.0, storeWFrac / 0.518);
+      // Keep street base scale at 1.00x (expanding pushes right barrel away!) and tuck slightly left to seal horizon gap
+      const stScale = 1.0 + (relPush - 1.0) * 1.55;
       const stW = w * stScale;
       const stH = stW * (streetImg.naturalHeight / Math.max(1, streetImg.naturalWidth));
       const dropY = streetExitP * h * 0.44;
       const stX = (w - stW) * 0.5;
-      const stY = h - stH * 0.96 + dropY;
+      const stY = h - stH * 0.996 + dropY;
 
       ctx.save();
       setHQ(ctx);
