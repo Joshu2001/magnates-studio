@@ -177,7 +177,7 @@
     if (id === 'diagonal-split-partners') return window.DiagonalSplitPartners?.duration || 6.5;
     if (id === 'storefront-sky-drop') return window.StorefrontSkyDrop?.duration || 6.2;
     if (id === 'storefront-cloud-wipe') return window.StorefrontCloudWipe?.duration || 4.2;
-    if (id === 'ponzi-zoom-punch') return window.PonziZoomPunch?.duration || 22.0;
+    if (id === 'ponzi-zoom-punch') return window.PonziZoomPunch?.duration || 22.8;
     if (id === 'tent-crowd-parallax') return window.TentCrowdParallax?.duration || 5.4;
     if (id === 'sideshow-archive-scroll') return window.SideshowArchiveScroll?.duration || 7.2;
     if (id === 'bethel-origin-reveal') return window.BethelOriginReveal?.duration || 8.2;
