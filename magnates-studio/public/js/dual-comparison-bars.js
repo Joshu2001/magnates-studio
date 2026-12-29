@@ -71,8 +71,53 @@
       gridCol: '#a5b4fc', flareRGB: [147, 197, 253], beamRGB: [251, 191, 36]
     }
   };
+  const hexToRgb = (hex, fb = [0, 0, 0]) => {
+    const s = String(hex || '').trim().replace(/^#/, '');
+    if (/^[0-9a-fA-F]{3}$/.test(s)) {
+      return [parseInt(s[0] + s[0], 16), parseInt(s[1] + s[1], 16), parseInt(s[2] + s[2], 16)];
+    }
+    if (/^[0-9a-fA-F]{6}$/.test(s)) {
+      return [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16)];
+    }
+    return fb;
+  };
   const THEME_NAMES = Object.keys(THEMES);
-  const MOTION_MODES = ['Bar Race → Contract → Gallery', 'Bars Only (Extended Hold)', 'Contract Only Reveal', 'Gallery Finale Only'];
+  const MOTION_MODES = [
+    'Bar Race → Contract → Gallery',
+    'Gallery → Contract → Bar Race (Reverse)',
+    'Bars Only (Extended Hold)',
+    'Contract Only Reveal',
+    'Gallery Finale Only'
+  ];
+  const BARS_MOTIONS = [
+    'Original (Bar 1 → Split → Bar 2)',
+    'Simultaneous Rise',
+    'Reverse (Bar 2 → Bar 1)',
+    'Swap Left / Right'
+  ];
+  const WOOD_OPEN_MODES = [
+    'Split Up/Down (Original)',
+    'Split Left/Right',
+    'Slide Down',
+    'Slide Up',
+    'Fade Out (Smooth Dissolve)'
+  ];
+  const GALLERY_MOTIONS = [
+    'Original (Push-Through)',
+    'Reverse (Pull-Back)',
+    'Glide Left (Roll Right)',
+    'Slow Float (No Roll)',
+    'Hero Zoom Only (No Visitors)',
+    'Crowd-First Sweep'
+  ];
+  const SHADOW_DIRS = [
+    'Bottom Up (Floor)',
+    'Top Down (Ceiling)',
+    'Left to Right',
+    'Right to Left',
+    'Radial Vignette',
+    'Off'
+  ];
   // Reuses Regaarder Studio's shared window.drawEditableGridGeometry modes directly!
   const GRID_STYLES = [
     'Barrel Grid (Classic)',
@@ -94,6 +139,15 @@
   const fields = [
     ['dcTheme', 'Color preset', THEME_NAMES],
     ['dcMotion', 'Sequence mode', MOTION_MODES],
+    ['dcBarsMotion', 'Bars procedural motion', BARS_MOTIONS],
+    ['dcWoodOpen', 'Wood table reveal motion', WOOD_OPEN_MODES],
+    ['dcGalleryMotion', 'Gallery & people motion', GALLERY_MOTIONS],
+    ['dcShadowDir', 'Shadow wipe direction', SHADOW_DIRS],
+    ['dcShadowColor', 'Shadow / overlay color', '#000000'],
+    range('dcShadowOpacity', 'Shadow overlay opacity', 0, 1.0, 1.0, 0.05),
+    ['dcVisitorsOn', 'Show foreground visitors', ['On', 'Off']],
+    ['dcHeroOn', 'Show hero cutout', ['On', 'Off']],
+    ['dcCrowdOn', 'Show cheering crowd', ['On', 'Off']],
     ['dcGridStyle', 'Backdrop grid style', GRID_STYLES],
     range('dcGridOpacity', 'Grid opacity', 0, 1.0, 0.34, 0.02),
     ['dcGridColor', 'Grid line color', '#d99e76'],
@@ -912,19 +966,28 @@
 
   // ACT 3 (9.35s -> 13.80s): PURE CONTINUOUS 3D PERSPECTIVE CAMERA DOLLY (1 / z(t))!
   // Zero piecewise pw() knots => zero velocity resets, zero shaking — silky After Effects 3D camera feel!
-  function drawGalleryFinale(ctx, w, h, sec, pairImg, ladyImg, hallImg, heroImg, crowdImg, capture) {
+  function drawGalleryFinale(ctx, w, h, rawSec, pairImg, ladyImg, hallImg, heroImg, crowdImg, capture, opts = {}) {
     const canFilter = typeof ctx.filter === 'string';
+    const gMotion = GALLERY_MOTIONS.includes(opts.galleryMotion) ? opts.galleryMotion : GALLERY_MOTIONS[0];
+    // Reverse pulls smoothly back from cheering crowd -> Barnum -> visitors return
+    const sec = gMotion === 'Reverse (Pull-Back)' ? mix(13.78, 9.35, span(rawSec, 9.35, 13.78)) : rawSec;
+    const isNoRoll = gMotion === 'Slow Float (No Roll)';
+    const isRollRight = gMotion === 'Glide Left (Roll Right)';
+    const isHeroOnly = gMotion === 'Hero Zoom Only (No Visitors)';
+    const isCrowdSweep = gMotion === 'Crowd-First Sweep';
     const dt = Math.max(0, sec - 9.85);
     // Single monotonic C^2 camera dolly position moving continuously forward along Z!
     // Gentle ease-in start (9.55 -> 10.15) transitioning seamlessly into steady constant-velocity 3D travel.
     const ramp = smoother(span(sec, 9.55, 10.35));
-    const camZ = 0.330 * (dt * ramp + 0.04 * smooth(span(sec, 9.35, 10.15)));
-    // Single smooth counter-clockwise Dutch roll + gentle upward camera pan (ZERO intermediate knots!)
+    const camZ = (isNoRoll ? 0.255 : 0.330) * (dt * ramp + 0.04 * smooth(span(sec, 9.35, 10.15)));
+    // Single smooth Dutch roll + gentle upward camera pan (ZERO intermediate knots!)
     const rollU = smoother(span(sec, 9.80, 13.55));
-    const hallRot = (-12.8 * rollU) * Math.PI / 180;
-    const heroRot = (-12.4 * rollU) * Math.PI / 180;
-    const panX = -w * 0.024 * rollU;
-    const panY =  h * 0.105 * rollU;
+    const rollSign = isRollRight ? -1 : 1;
+    const rollAmp = isNoRoll ? 0 : (isRollRight ? 10.5 : 12.8);
+    const hallRot = (-rollAmp * rollSign * rollU) * Math.PI / 180;
+    const heroRot = (-(rollAmp * 0.96) * rollSign * rollU) * Math.PI / 180;
+    const panX = w * (isRollRight ? 0.055 * rollU : (isCrowdSweep ? mix(-0.07, 0.01, rollU) : -0.024 * rollU));
+    const panY = h * (isCrowdSweep ? mix(0.14, 0.04, rollU) : (isNoRoll ? 0.045 * rollU : 0.105 * rollU));
 
     // C-infinity smooth hyperbolic floor (zero hard clamp kink, zero velocity jerk as camera passes layers!)
     const camProj = (z0, minDz = 0.14) => {
@@ -992,7 +1055,8 @@
     ctx.restore();
 
     // 2. Barnum arms-outstretched (mid-far Z plane: zHero = 1.92 -> tack-sharp, rich film contrast!)
-    const heroFade = smoother(span(sec, 10.75, 11.35));
+    const heroOn = opts.heroOn !== 'Off';
+    const heroFade = heroOn ? (isHeroOnly ? smoother(span(sec, 9.55, 10.35)) : smoother(span(sec, 10.75, 11.35))) : 0;
     const heroScale = 0.56 * camProj(1.92, 0.54);
     const heroCx = w * 0.498 + panX * 0.65;
     const heroCy = h * (0.680 + 0.060 * rollU);
@@ -1027,72 +1091,98 @@
       }
     }
 
-    // 3. ISOLATED FOREGROUND VISITORS — TRUE 3D CAMERA PASS-THROUGH!
-    // Vanishing point sits cleanly right of the brown-dressed woman (vpX = 0.652, vpY = 0.49).
-    // Both real isolated RGBA cutouts glide on ONE silky continuous 1/z curve (ZERO seam, ZERO wobble!).
-    const vpX = w * 0.665, vpY = h * 0.49;
-    const zPair = 0.89;   // closest foreground pair (man + brown-dressed woman) -> sweeps smoothly LEFT past camera!
-    const zLady = 1.12;   // isolated cream lady deeper -> gently expands right without wobbling!
-    const pairScale = camProj(zPair, 0.22);
-    const ladyScale = camProj(zLady, 0.26);
-    const pairAlpha = 1 - smoother(span(sec, 12.02, 12.44));
-    const ladyAlpha = 1 - smoother(span(sec, 11.88, 12.32));
-    const visBlur = Math.min(2.0, Math.max(0, (pairScale - 1.32) * 1.25));
-
-    // Isolated RIGHT lady (drawn behind left pair — subtle deeper parallax plane, balanced warm film grade)
-    if (ladyAlpha > 0.01 && ready(ladyImg)) {
-      const iw = ladyImg.naturalWidth, ih = ladyImg.naturalHeight;
-      const fit = Math.max(w / iw, h / ih) * ladyScale;
-      const lw = iw * fit, lh = ih * fit;
-      const lX = vpX + (0.5 * w - vpX) * ladyScale + w * 0.02 * clamp(ladyScale - 1, 0, 2);
-      const lY = vpY + (0.5 * h - vpY) * ladyScale + h * 0.02 * clamp(ladyScale - 1, 0, 2);
-      ctx.save();
-      ctx.globalAlpha = ladyAlpha;
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
-      if (canFilter) ctx.filter = `contrast(1.05) brightness(0.88) saturate(0.78)${visBlur > 0.15 ? ` blur(${(visBlur * 0.85).toFixed(2)}px)` : ''}`;
-      ctx.drawImage(ladyImg, lX - lw * 0.5, lY - lh * 0.5, lw, lh);
-      if (canFilter) ctx.filter = 'none';
-      ctx.restore();
-      if (capture && ladyAlpha > 0.25) {
-        capture({ id: 'visitors-lady', label: 'Right Lady Cutout', x: lX + lw * 0.34, y: lY + lh * 0.08, width: lw * 0.30, height: lh * 0.82, visible: true });
-      }
-    }
-
-    // Isolated LEFT pair (man + brown-dressed woman — crisp collar & woven dress, graceful exit bokeh)
-    if (pairAlpha > 0.01 && ready(pairImg)) {
-      const iw = pairImg.naturalWidth, ih = pairImg.naturalHeight;
-      const fit = Math.max(w / iw, h / ih) * pairScale;
-      const pw_ = iw * fit, ph_ = ih * fit;
-      const pX = vpX + (0.5 * w - vpX) * pairScale;
-      const pY = vpY + (0.5 * h - vpY) * pairScale + h * 0.03 * clamp(pairScale - 1, 0, 2);
-      ctx.save();
-      ctx.globalAlpha = pairAlpha;
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
-      if (canFilter) ctx.filter = `contrast(1.06) brightness(0.94) saturate(0.82)${visBlur > 0.15 ? ` blur(${visBlur.toFixed(2)}px)` : ''}`;
-      ctx.drawImage(pairImg, pX - pw_ * 0.5, pY - ph_ * 0.5, pw_, ph_);
-      if (canFilter) ctx.filter = 'none';
-      ctx.restore();
-      if (capture && pairAlpha > 0.25) {
-        capture({ id: 'visitors-pair', label: 'Left Visitors Pair', x: pX - pw_ * 0.12, y: pY + ph_ * 0.06, width: pw_ * 0.58, height: ph_ * 0.84, visible: true });
-      }
-    }
-
-    // 4. Dark atmospheric theater floor shadow rising from bottom (t=12.12 -> 13.05)
-    const darkFloorP = smoother(span(sec, 12.12, 13.05));
+    // 3. Controllable atmospheric shadow / color overlay BEHIND the exiting shoulder (EXACT 11.94s -> 12.55s!)
+    const shadowDir = SHADOW_DIRS.includes(opts.shadowDir) ? opts.shadowDir : SHADOW_DIRS[0];
+    const shadowOp = safeNum(opts.shadowOpacity, 1.0, 0, 1.0);
+    const [sr, sgC, sb] = hexToRgb(opts.shadowColor, [0, 0, 0]);
+    const darkFloorP = (shadowDir === 'Off' || shadowOp <= 0.01)
+      ? 0
+      : pw(sec, [[11.94, 0], [12.05, 0.30], [12.15, 0.62], [12.25, 0.83], [12.35, 0.94], [12.45, 0.985], [12.55, 1.00]]) * shadowOp;
     if (darkFloorP > 0.01) {
-      const sg = ctx.createLinearGradient(0, h * mix(1.02, 0.54, darkFloorP), 0, h);
-      sg.addColorStop(0.00, 'rgba(4, 2, 1, 0)');
-      sg.addColorStop(0.45, `rgba(4, 2, 1, ${(0.56 * darkFloorP).toFixed(3)})`);
-      sg.addColorStop(0.78, `rgba(2, 1, 1, ${(0.90 * darkFloorP).toFixed(3)})`);
-      sg.addColorStop(1.00, `rgba(0, 0, 0, ${(0.98 * darkFloorP).toFixed(3)})`);
+      let sg;
+      if (shadowDir === 'Radial Vignette') {
+        sg = ctx.createRadialGradient(w * 0.5, h * 0.48, Math.min(w, h) * mix(0.65, 0.20, darkFloorP), w * 0.5, h * 0.48, Math.hypot(w, h) * 0.62);
+      } else if (shadowDir === 'Top Down (Ceiling)') {
+        sg = ctx.createLinearGradient(0, h * mix(0.12, 0.42, darkFloorP), 0, 0);
+      } else if (shadowDir === 'Left to Right') {
+        sg = ctx.createLinearGradient(w * mix(0.12, 0.48, darkFloorP), 0, 0, 0);
+      } else if (shadowDir === 'Right to Left') {
+        sg = ctx.createLinearGradient(w * mix(0.88, 0.52, darkFloorP), 0, w, 0);
+      } else {
+        // Default: Bottom Up (Floor) — crisp velvet black while keeping Barnum's hips & brown sleeve warm above!
+        sg = ctx.createLinearGradient(0, h * mix(0.88, 0.64, darkFloorP), 0, h);
+      }
+      sg.addColorStop(0.00, `rgba(${sr}, ${sgC}, ${sb}, 0)`);
+      sg.addColorStop(0.28, `rgba(${sr}, ${sgC}, ${sb}, ${(0.40 * darkFloorP).toFixed(3)})`);
+      sg.addColorStop(0.55, `rgba(${sr}, ${sgC}, ${sb}, ${(0.92 * darkFloorP).toFixed(3)})`);
+      sg.addColorStop(0.72, `rgba(${sr}, ${sgC}, ${sb}, ${darkFloorP.toFixed(3)})`);
+      sg.addColorStop(1.00, `rgba(${sr}, ${sgC}, ${sb}, ${darkFloorP.toFixed(3)})`);
       ctx.fillStyle = sg;
       ctx.fillRect(0, 0, w, h);
     }
 
+    // 4. ISOLATED FOREGROUND VISITORS — 100% OPAQUE PHYSICAL 3D EXIT (ZERO premature alpha fade!)
+    const showVisitors = opts.visitorsOn !== 'Off' && !isHeroOnly;
+    const vpX = w * 0.665, vpY = h * 0.49;
+    const zPair = 0.89;   // closest foreground pair (man + brown-dressed woman) -> sweeps completely off LEFT!
+    const zLady = 1.12;   // isolated cream lady deeper -> sweeps completely off RIGHT!
+    const pairScale = camProj(zPair, 0.22);
+    const ladyScale = camProj(zLady, 0.26);
+    const visBlur = Math.min(2.2, Math.max(0, (pairScale - 1.32) * 1.25));
+    // Measured continuous exit continuation (brown sleeve lingers at ~0.11w at 12.55s, clears before 12.70s!)
+    const pairExitT = span(sec, 11.68, 12.80);
+    const pairExitX = -w * 0.78 * Math.pow(pairExitT, 1.65);
+    const pairExitY =  h * 0.24 * Math.pow(pairExitT, 1.65);
+    const ladyExitT = span(sec, 11.65, 12.48);
+    const ladyExitX =  w * 0.29 * Math.pow(ladyExitT, 1.65);
+
+    // Isolated RIGHT lady — stays 100% opaque until physically past right screen edge (~12.08s)
+    if (showVisitors && ready(ladyImg)) {
+      const iw = ladyImg.naturalWidth, ih = ladyImg.naturalHeight;
+      const fit = Math.max(w / iw, h / ih) * ladyScale;
+      const lw = iw * fit, lh = ih * fit;
+      const lX = vpX + (0.5 * w - vpX) * ladyScale + w * 0.02 * clamp(ladyScale - 1, 0, 2) + ladyExitX;
+      const lY = vpY + (0.5 * h - vpY) * ladyScale + h * 0.02 * clamp(ladyScale - 1, 0, 2);
+      const ladyVisLeft = lX - lw * 0.5 + lw * 0.685; // real opaque bbox left edge inside PNG
+      if (ladyVisLeft < w + 24) {
+        ctx.save();
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        if (canFilter) ctx.filter = `contrast(1.05) brightness(0.88) saturate(0.78)${visBlur > 0.15 ? ` blur(${(visBlur * 0.85).toFixed(2)}px)` : ''}`;
+        ctx.drawImage(ladyImg, lX - lw * 0.5, lY - lh * 0.5, lw, lh);
+        if (canFilter) ctx.filter = 'none';
+        ctx.restore();
+        if (capture) {
+          capture({ id: 'visitors-lady', label: 'Right Lady Cutout', x: lX + lw * 0.34, y: lY + lh * 0.08, width: lw * 0.30, height: lh * 0.82, visible: true });
+        }
+      }
+    }
+
+    // Isolated LEFT pair — stays 100% opaque until brown puffy sleeve sweeps completely past bottom-left edge (~12.55s)!
+    if (showVisitors && ready(pairImg)) {
+      const iw = pairImg.naturalWidth, ih = pairImg.naturalHeight;
+      const fit = Math.max(w / iw, h / ih) * pairScale;
+      const pw_ = iw * fit, ph_ = ih * fit;
+      const pX = vpX + (0.5 * w - vpX) * pairScale + pairExitX;
+      const pY = vpY + (0.5 * h - vpY) * pairScale + h * 0.03 * clamp(pairScale - 1, 0, 2) + pairExitY;
+      const pairVisRight = pX - pw_ * 0.5 + pw_ * 0.664; // real opaque bbox right edge (brown sleeve)
+      if (pairVisRight > -24) {
+        ctx.save();
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        if (canFilter) ctx.filter = `contrast(1.06) brightness(0.94) saturate(0.82)${visBlur > 0.15 ? ` blur(${visBlur.toFixed(2)}px)` : ''}`;
+        ctx.drawImage(pairImg, pX - pw_ * 0.5, pY - ph_ * 0.5, pw_, ph_);
+        if (canFilter) ctx.filter = 'none';
+        ctx.restore();
+        if (capture) {
+          capture({ id: 'visitors-pair', label: 'Left Visitors Pair', x: pX - pw_ * 0.12, y: pY + ph_ * 0.06, width: pw_ * 0.58, height: ph_ * 0.84, visible: true });
+        }
+      }
+    }
+
     // 5. Dark cheering crowd silhouette rising cleanly up from bottom edge (keeps Barnum's face & arms hero-clear!)
-    const crowdP = smoother(span(sec, 12.50, 13.60));
+    const crowdStart = isCrowdSweep ? 11.75 : 12.50;
+    const crowdP = opts.crowdOn === 'Off' ? 0 : smoother(span(sec, crowdStart, crowdStart + 1.10));
     if (crowdP > 0.01 && ready(crowdImg)) {
       const cScale = mix(1.02, 1.08, span(sec, 12.50, 13.80));
       const fit = Math.max(w / crowdImg.naturalWidth, h / crowdImg.naturalHeight) * cScale;
@@ -1125,9 +1215,13 @@
     const mode = MOTION_MODES.includes(c.dcMotion) ? c.dcMotion : MOTION_MODES[0];
 
     let sec = clamp(Number(time), 0, 1) * DURATION;
-    if (mode === 'Bars Only (Extended Hold)') sec = clamp(Number(time), 0, 1) * 4.95;
+    if (mode === 'Gallery → Contract → Bar Race (Reverse)') sec = (1 - clamp(Number(time), 0, 1)) * DURATION;
+    else if (mode === 'Bars Only (Extended Hold)') sec = clamp(Number(time), 0, 1) * 4.95;
     else if (mode === 'Contract Only Reveal') sec = mix(5.55, 9.35, clamp(Number(time), 0, 1));
     else if (mode === 'Gallery Finale Only') sec = mix(9.35, 13.78, clamp(Number(time), 0, 1));
+
+    const barsMotion = BARS_MOTIONS.includes(c.dcBarsMotion) ? c.dcBarsMotion : BARS_MOTIONS[0];
+    const woodOpen = WOOD_OPEN_MODES.includes(c.dcWoodOpen) ? c.dcWoodOpen : WOOD_OPEN_MODES[0];
 
     const prefix = cleanText(c.dcPrefix ?? '$', 6);
     const b1Target = clamp(parseNumber(c.dcBar1Val, 10000), 1, 1e12);
@@ -1155,7 +1249,15 @@
     // 0a. ACT 3 GALLERY FINALE UNDERNEATH (revealed as wooden table splits apart at t=9.42s -> 10.12s!)
     const woodSplitP = Math.pow(span(sec, 9.42, 10.12), 1.35);
     if (sec >= 9.30) {
-      drawGalleryFinale(ctx, w, h, sec, pairImg, ladyImg, hallImg, heroImg, crowdImg, capture);
+      drawGalleryFinale(ctx, w, h, sec, pairImg, ladyImg, hallImg, heroImg, crowdImg, capture, {
+        galleryMotion: c.dcGalleryMotion,
+        shadowDir: c.dcShadowDir,
+        shadowColor: c.dcShadowColor,
+        shadowOpacity: c.dcShadowOpacity,
+        visitorsOn: c.dcVisitorsOn,
+        heroOn: c.dcHeroOn,
+        crowdOn: c.dcCrowdOn
+      });
     }
 
     // 0b. FULL-SCREEN WALNUT WOOD TABLE (dissolves in under sunburst, then SPLITS apart top/bottom into Act 3!)
@@ -1179,8 +1281,40 @@
 
       if (woodSplitP <= 0.002) {
         paintWood();
+      } else if (woodOpen === 'Fade Out (Smooth Dissolve)') {
+        ctx.save();
+        ctx.globalAlpha = 1 - smoother(woodSplitP);
+        paintWood();
+        ctx.restore();
+      } else if (woodOpen === 'Slide Down' || woodOpen === 'Slide Up') {
+        const dy = (woodOpen === 'Slide Down' ? 1 : -1) * h * 1.06 * woodSplitP;
+        ctx.save();
+        ctx.translate(0, dy);
+        paintWood();
+        ctx.restore();
+      } else if (woodOpen === 'Split Left/Right') {
+        const gapHalf = w * 0.56 * woodSplitP;
+        const drawSide = (dir) => {
+          ctx.save();
+          ctx.beginPath();
+          if (dir < 0) ctx.rect(-w * 0.2 - gapHalf, 0, w * 0.7, h);
+          else ctx.rect(w * 0.5 + gapHalf, 0, w * 0.7, h);
+          ctx.closePath();
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+          ctx.shadowBlur = Math.min(80, Math.max(12, w * 0.025));
+          ctx.shadowOffsetX = dir < 0 ? 6 : -6;
+          ctx.fillStyle = '#0a0502';
+          ctx.fill();
+          ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
+          ctx.clip();
+          ctx.translate(dir * gapHalf, 0);
+          paintWood();
+          ctx.restore();
+        };
+        drawSide(-1);
+        drawSide(+1);
       } else {
-        // Heavy tilted wood-plank barn-door split (-3.5° matching REF 14:14.55 -> 14:15.05!)
+        // Default: Heavy tilted wood-plank barn-door split (-3.5° matching REF 14:14.55 -> 14:15.05!)
         const splitRot = -0.062;
         const gapHalf = h * 0.62 * woodSplitP;
         const drawHalf = (dir) => {
@@ -1248,9 +1382,16 @@
 
     // 4. ACT 1 (0.0s -> 6.20s): Dual Comparison Bars + Piecewise Timed 2D Gaussian Flares + Retracting Dual-Beam Horizon!
     if (sec < 6.25) {
-      const b1Rise = easeOutCubic(span(sec, 0.25, 1.48));
-      const splitP = smoother(span(sec, 1.62, 2.38));
-      const b2Rise = easeOutCubic(span(sec, 1.80, 3.25));
+      const isSimulBars = barsMotion === 'Simultaneous Rise';
+      const isRevBars = barsMotion === 'Reverse (Bar 2 → Bar 1)';
+      const isSwapBars = barsMotion === 'Swap Left / Right';
+      const b1Rise = isSimulBars
+        ? easeOutCubic(span(sec, 0.30, 1.95))
+        : (isRevBars ? easeOutCubic(span(sec, 1.80, 3.25)) : easeOutCubic(span(sec, 0.25, 1.48)));
+      const splitP = isSimulBars ? 1.0 : smoother(span(sec, 1.62, 2.38));
+      const b2Rise = isSimulBars
+        ? easeOutCubic(span(sec, 0.30, 2.25))
+        : (isRevBars ? easeOutCubic(span(sec, 0.25, 1.48)) : easeOutCubic(span(sec, 1.80, 3.25)));
       const beamIn = easeOutCubic(span(sec, 3.48, 3.88));
       const beamAtten = mix(1.0, 0.84, beamIn);
 
@@ -1274,8 +1415,10 @@
       const b1L = layers['bar-1'] || {}, b2L = layers['bar-2'] || {};
       const b1Scale = safeNum(b1L.scale, 1, 0.1, 3.0);
       const b2Scale = safeNum(b2L.scale, 1, 0.1, 3.0);
-      const b1X = w * mix(0.46, 0.355, splitP) + shiftLeft + safeNum(b1L.x, 0, -1, 1) * w;
-      const b2X = w * mix(0.70, 0.685, splitP) + shiftLeft + safeNum(b2L.x, 0, -1, 1) * w;
+      const b1XBase = w * mix(0.46, 0.355, splitP) + shiftLeft + safeNum(b1L.x, 0, -1, 1) * w;
+      const b2XBase = w * mix(0.70, 0.685, splitP) + shiftLeft + safeNum(b2L.x, 0, -1, 1) * w;
+      const b1X = isSwapBars ? b2XBase : b1XBase;
+      const b2X = isSwapBars ? b1XBase : b2XBase;
 
       if (!b1L.hidden && b1Rise > 0.01) {
         const capH1 = Math.max(18, barW * 0.56);
@@ -1305,7 +1448,7 @@
         drawBarColumn(
           ctx, b2X, bottomY, barW * b2Scale, bar2H * b2Scale,
           theme.bar2Top, theme.bar2Bot, theme.bar2Glow, mix(0, 0.040, splitP),
-          formatCounter(b2Target * b2Rise, prefix), b2Label, 1.0, smooth(span(sec, 1.78, 2.02))
+          formatCounter(b2Target * b2Rise, prefix), b2Label, 1.0, (isSimulBars || isRevBars) ? 1.0 : smooth(span(sec, 1.78, 2.02))
         );
         if (flareAmt > 0.05 && b2NumEnv > 0.01) {
           const sp2 = smooth(span(sec, 2.10, 3.25));
