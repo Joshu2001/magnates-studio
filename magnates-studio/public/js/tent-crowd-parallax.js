@@ -59,8 +59,7 @@
     range('tcpEmbers', 'Floating dust & embers', 0, 1.6, 0.90, 0.05),
     range('tcpGrain', '35mm film grain', 0, 1.5, 0.80, 0.05),
     photo('tcpTentBg', 'Replace blue fairground sky'),
-    photo('tcpAwning', 'Replace red striped tent awning'),
-    photo('tcpQueue', 'Replace Victorian crowd queue'),
+    photo('tcpAwning', 'Replace red tent & crowd queue'),
     photo('tcpOpenPair', 'Replace opening bowler pair'),
     photo('tcpManA', 'Replace bowler man A (rim-lit)'),
     photo('tcpManB', 'Replace bowler man B (dark tilted)'),
@@ -589,10 +588,9 @@
     const canLoad = typeof loadImage === 'function';
     const getImg = (custom, file) => canLoad ? loadImage((typeof custom === 'string' && custom) ? custom : (root + file)) : null;
 
-    // ONLY the 9 new user assets + kept bridegrooms (zero old crowd/fairground references!)
+    // Combined red tent & Victorian queue + foreground crowd + fairground + kept bridegrooms
     const fairgroundImg = getImg(c.tcpTentBg, 'fairground-blue.webp');
     const awningImg     = getImg(c.tcpAwning, 'tent-awning.webp');
-    const queueImg      = getImg(c.tcpQueue, 'crowd-queue.webp');
     const openPairImg   = getImg(c.tcpOpenPair, 'open-pair.webp');
     const manAImg       = getImg(c.tcpManA, 'man-a.webp');
     const manBImg       = getImg(c.tcpManB, 'man-b.webp');
@@ -662,13 +660,13 @@
       fade: smoother(span(sec, 3.2, 4.1)) * (1 - smoother(span(sec, 7.6, 10.6)) * 0.5)
     });
 
-    // ─── Z = 7.20: Receding Red-and-Cream Striped Tent Awning (anchored at valance v=0.673 so ZERO top-left gap!) ───
+    // ─── Z = 6.90: Combined Red-and-Cream Striped Tent & Victorian Spectator Queue (woman's feet at u=0.2736, v=0.9719!) ───
     draw3DPlane(ctx, w, h, cam, awningImg, {
-      wx: 2.18, wy: 0.247, wz: 7.20, wh: 7.17, scaleX: 1.62,
-      anchorX: 0.506, anchorY: 0.673,
-      blur: mix(0.35, 0.15, span(sec, 1.5, 4.5)) * blurScale,
-      filter: 'brightness(0.95) contrast(1.08) saturate(1.04)'
-    }, layers['tent-awning'], capture, 'tent-awning', 'Red Striped Tent Awning');
+      wx: -0.42, wy: 1.35, wz: 6.90, wh: 6.35, scaleX: 1.28,
+      anchorX: 0.2736, anchorY: 0.9719,
+      blur: mix(0.25, 0.05, span(sec, 1.5, 4.5)) * blurScale,
+      filter: 'brightness(0.95) contrast(1.08) saturate(1.02)'
+    }, layers['tent-awning'], capture, 'tent-awning', 'Red Striped Tent & Queue');
 
     // Subtle post-awning left dusk shadow (matches REF 0.5-2.5s upper-left falloff)
     if (hazeAmt > 0.02 && sec < 3.8) {
@@ -679,23 +677,7 @@
       ctx.fillStyle = dg; ctx.fillRect(0, 0, w * 0.50, h * 0.58);
     }
 
-    // Warm sunlit golden mist separating red awning & spectator queue (balanced for dense sprite!)
-    drawSmokePlumeLayer(ctx, w, h, sec, {
-      amt: smokeAmt, tone: 'gold', seed: 41319, count: 7,
-      xMin: 0.34, xMax: 0.98, yMin: 0.36, yMax: 0.72,
-      sizeMin: 0.22, sizeMax: 0.38, driftX: -0.010, driftY: -0.010,
-      alpha: 0.20, fade: 1 - smoother(span(sec, 5.2, 7.6)) * 0.55
-    });
-
-    // ─── Z = 6.00: Victorian Spectator Queue (woman's feet anchored at u=0.1689, v=0.7561!) ───
-    draw3DPlane(ctx, w, h, cam, queueImg, {
-      wx: 0.165, wy: 1.24, wz: 6.00, wh: 5.11,
-      anchorX: 0.1689, anchorY: 0.7561,
-      blur: mix(0.15, 0.0, span(sec, 1.5, 4.5)) * blurScale,
-      filter: 'brightness(0.96) contrast(1.08) saturate(0.98)'
-    }, layers['crowd-queue'], capture, 'crowd-queue', 'Victorian Spectator Queue');
-
-    // Billowing cool smoke strictly BETWEEN queue & foreground gentlemen
+    // Billowing cool/warm atmospheric mist strictly BETWEEN tent/queue & foreground gentlemen
     drawSmokePlumeLayer(ctx, w, h, sec, {
       amt: smokeAmt, tone: 'cool', seed: 41479, count: 6,
       xMin: 0.18, xMax: 1.00, yMin: 0.38, yMax: 0.80,
