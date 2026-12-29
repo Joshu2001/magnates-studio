@@ -551,6 +551,7 @@
     ctx.font = `${italic}${weight} ${size.toFixed(1)}px "Georgia", "Libre Baskerville", "Times New Roman", serif`;
     ctx.textAlign = align;
     ctx.textBaseline = 'middle';
+    if (opts.ls && 'letterSpacing' in ctx) ctx.letterSpacing = (opts.ls * size).toFixed(2) + 'px';
 
     const wg = ctx.createLinearGradient(0, -size * 0.45, 0, size * 0.40);
     wg.addColorStop(0.00, '#fffffb');
@@ -944,7 +945,7 @@
       drawMoodyCrimsonStage(ctx, w, h, sec, local >= 1.68 && local < 4.53 ? 1.45 : 1.18, local >= 1.68 && local < 4.53);
       drawDustMotes(ctx, w, h, sec, 20, isRightSmoke);
 
-      let panBlurX = 0, zoomBlur = 0;
+      let panBlurX = 0, zoomBlur = 0, hazeAmt = 0;
 
       if (!isRightSmoke) {
         // EXACT 71-FRAME 2-STAGE CAMERA TILT RIG (79.60s -> 82.40s mapped to local = ref_sec - 78.56):
@@ -963,23 +964,31 @@
           [2.16, 1.88], [2.72, 1.90], [2.88, 2.10], [3.08, 2.25], [3.56, 2.35], [4.40, 2.38]
         ], smooth);
         const camTx = pw(local, [
-          [0.00, facePx], [1.28, facePx], [1.52, 0.46], [1.64, 0.26], [1.84, 0.07],
-          [2.16, 0.14], [2.72, 0.10], [2.88, 0.06], [3.08, -0.01], [3.56, -0.03], [4.40, -0.03]
+          [0.00, facePx], [1.28, facePx], [1.52, 0.46], [1.64, 0.26], [1.84, 0.06],
+          [2.16, 0.10], [2.72, 0.07], [2.88, 0.04], [3.08, -0.04], [3.56, -0.08], [4.40, -0.09]
         ], smooth);
         const camTy = pw(local, [
           [0.00, facePy], [1.28, facePy], [1.52, 0.35], [1.64, 0.40], [1.84, 0.50],
           [2.16, 0.45], [2.72, 0.47], [2.88, 0.50], [3.08, 0.52], [3.56, 0.56], [4.40, 0.56]
         ], smooth);
         const whipToBorn = smooth(span(local, 4.26, 4.53));
-        const tilt1Blur = Math.sin(span(local, 1.24, 1.82) * Math.PI) * 0.40;
-        const tilt2Blur = Math.sin(span(local, 2.70, 3.14) * Math.PI) * 0.34;
-        panBlurX = whipToBorn * -0.95 + tilt2Blur * -0.45;
-        zoomBlur = Math.max(tilt1Blur, tilt2Blur * 0.65);
+        const tilt1Blur = Math.sin(span(local, 1.24, 1.82) * Math.PI) * 0.55;
+        const tilt2Blur = Math.sin(span(local, 2.62, 3.20) * Math.PI) * 0.95;
+        panBlurX = whipToBorn * -0.95 + tilt2Blur * -0.25;
+        zoomBlur = Math.max(tilt1Blur, tilt2Blur);
+        hazeAmt = Math.max(tilt1Blur * 0.30, tilt2Blur * 0.42);
 
+        // Never-resting idle: slow float up/down + sway + breathing zoom + faux-3D shear (applies to the whole rig)
+        const idleOn = smooth(span(local, 0.7, 1.2));
+        const bobY = (Math.sin(sec * 1.9) * 0.0065 + Math.sin(sec * 0.8 + 1.3) * 0.004) * h * idleOn;
+        const swayR = (Math.sin(sec * 1.25 + 0.6) * 0.0045) * idleOn;
+        const breathe = 1 + Math.sin(sec * 0.9) * 0.010 * idleOn;
+        const shear = Math.sin(sec * 1.1) * 0.012 * idleOn;
         ctx.save();
-        ctx.translate(w * camTx, h * camTy);
-        ctx.rotate(camRot);
-        ctx.scale(camZoom, camZoom);
+        ctx.translate(w * camTx, h * camTy + bobY);
+        ctx.rotate(camRot + swayR);
+        ctx.transform(1, shear * 0.4, shear, 1, 0, 0);
+        ctx.scale(camZoom * breathe, camZoom * breathe);
         ctx.translate(-w * facePx, -h * facePy);
 
         // Layer 1: Persistent blurred Act 4 background group (visible behind Young Ponzi AND stays as blurred Δ corner during Phase B tilt hold!)
@@ -1032,19 +1041,33 @@
         drawDustMotes(ctx, w, h, sec, 80, true);
         ctx.restore();
 
-        // Layer 5 (PASS 2): "Why he had to suffer / for his family's failing fortunes?" lives in SCREEN space (not tilted with the rig),
-        // starts small at x=0.41w beside the face, then slides left + grows while its own tilt eases -3deg -> 0.
+        // Layer 5 (PASS 5): suffer text in SCREEN space, tilted ~-5deg the WHOLE time (matches ref), faux-3D yaw (perspective strips),
+        // starts beside the ear/neck (x~0.42w,y~0.44h), grows + slides left as the 2nd zoom punch pushes the face toward camera.
         if (local >= 1.90) {
-          const sX = pw(local, [[1.90, 0.410], [2.72, 0.400], [3.08, 0.225], [4.40, 0.220]], smooth);
-          const sY1 = pw(local, [[1.90, 0.405], [2.72, 0.400], [3.08, 0.388], [4.40, 0.386]], smooth);
-          const sY2 = pw(local, [[1.90, 0.470], [2.72, 0.468], [3.08, 0.466], [4.40, 0.464]], smooth);
-          const sSize = pw(local, [[1.90, 0.080], [2.72, 0.082], [3.08, 0.086], [4.40, 0.088]], smooth);
-          const sRot = pw(local, [[1.90, -0.050], [2.72, -0.040], [3.08, -0.010], [3.40, 0.0], [4.40, 0.0]], smooth);
+          const sX = pw(local, [[1.90, 0.425], [2.72, 0.415], [3.00, 0.330], [3.30, 0.245], [4.40, 0.240]], smooth);
+          const sY1 = pw(local, [[1.90, 0.452], [2.72, 0.445], [3.00, 0.430], [3.30, 0.425], [4.40, 0.420]], smooth);
+          const sLine = pw(local, [[1.90, 0.068], [3.30, 0.082], [4.40, 0.084]], smooth);
+          const sSize = pw(local, [[1.90, 0.080], [2.72, 0.084], [3.08, 0.092], [3.40, 0.098], [4.40, 0.100]], smooth);
+          const sRot = pw(local, [[1.90, -0.080], [2.72, -0.092], [3.40, -0.090], [4.40, -0.088]], smooth) + Math.sin(sec * 1.7) * 0.004;
+          const yaw = pw(local, [[1.90, 0.16], [2.72, 0.12], [3.40, -0.02], [4.40, -0.03]], smooth);
+          const pad = w * 0.02, bw = Math.ceil(w * 0.96), bh = Math.ceil(h * 0.40);
+          const sb = getBuf('sufferBuf', bw, bh);
+          sb.ctx.clearRect(0, 0, bw, bh);
+          const baseY = h * 0.12;
+          drawCrispWhiteSerif(sb.ctx, typeOn('Why he had to suffer', span(local, 1.92, 2.40)), pad, baseY, h * sSize, 'left', 1, { weight: 400, scaleX: 1.00, ls: -0.035 });
+          drawCrispWhiteSerif(sb.ctx, typeOn("for his family's failing fortunes?", span(local, 2.42, 3.36)), pad, baseY + h * sLine, h * sSize, 'left', 1, { weight: 400, scaleX: 0.90, ls: -0.035 });
           ctx.save();
-          ctx.translate(w * sX, h * sY1);
+          ctx.translate(w * sX - pad, h * sY1 - baseY);
+          ctx.translate(pad, baseY);
           ctx.rotate(sRot);
-          drawCrispWhiteSerif(ctx, typeOn('Why he had to suffer', span(local, 1.92, 2.40)), 0, 0, h * sSize, 'left', 1, { weight: 400, italic: false, scaleX: 0.90 });
-          drawCrispWhiteSerif(ctx, typeOn("for his family's failing fortunes?", span(local, 2.42, 3.36)), 0, h * (sY2 - sY1), h * sSize, 'left', 1, { weight: 400, italic: false, scaleX: 0.90 });
+          ctx.translate(-pad, -baseY);
+          const N = 56, sliceW = bw / N;
+          for (let i = 0; i < N; i++) {
+            const u = (i + 0.5) / N;
+            const sc = 1 + yaw * (0.5 - u);
+            const dh = bh * sc;
+            ctx.drawImage(sb.c, i * sliceW, 0, sliceW + 1, bh, i * sliceW, baseY - baseY * sc, sliceW + 1, dh);
+          }
           ctx.restore();
         }
 
@@ -1088,7 +1111,7 @@
         drawBillsDepthPass(ctx, bills, w, h, clamp(billsLocal / 3.5), 0.22, 'front', 0.20);
         if (capture) capture({ id: isLeisure ? 'ponzi-dollar-slam' : 'ponzi-born-rich', label: 'Young Ponzi Finale', x: w * 0.55, y: h * 0.50, width: w * 0.48, height: h * 0.88, visible: true });
       }
-      return { zoomBlur, panBlurX, vigInner: 0.26, vigAlpha: 0.56 };
+      return { zoomBlur, panBlurX, haze: hazeAmt, vigInner: 0.26, vigAlpha: 0.56 };
     }
 
     // === ACT 7: TEENAGER Epic Rotated Zoom-Slam Finale (20.40 -> 22.80s) ===
@@ -1129,6 +1152,17 @@
 
     ctx.clearRect(0, 0, w, h);
     drawRadialZoomBlur(ctx, buf.c, w, h, meta.zoomBlur || 0, meta.panBlurX || 0);
+    if ((meta.haze || 0) > 0.01 && typeof ctx.filter === 'string') {
+      // Hazy bloom ghost (NOT a gaussian blur): soft screen-blended glow of the frame during zoom punches
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = clamp(meta.haze, 0, 0.5);
+      ctx.filter = 'blur(9px) brightness(1.18)';
+      const hs = 1.03;
+      ctx.drawImage(buf.c, (w - w * hs) * 0.5, (h - h * hs) * 0.5, w * hs, h * hs);
+      ctx.filter = 'none';
+      ctx.restore();
+    }
 
     const vi = meta.vigInner ?? 0.28;
     const va = meta.vigAlpha ?? 0.48;
