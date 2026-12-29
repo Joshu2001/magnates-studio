@@ -28507,6 +28507,21 @@ const EFFECT_TEMPLATES_DATA = [
     previewGradient: 'linear-gradient(130deg, #8e0b0a, #c4a619)'
   },
   {
+    id: 'price-tag-persuasion',
+    title: 'Price Tag Persuasion Wipe',
+    category: 'Documentary',
+    origCategory: 'Documentary',
+    badge: '3D Rig',
+    difficulty: '1-Click',
+    timeToApply: '26.0 sec',
+    duration: 26.0,
+    previewDuration: 26.0,
+    description: 'General store callout rings and an animated PRICE tag slam ($ -> $$), stone pillar wipe into a workshop with controllable sharp-to-soft background blur and burlap-sack zoom, reverse wipe, and fiery gold ART OF PERSUASION title.',
+    tags: ['Price Tag', 'Pillar Wipe', 'Persuasion', 'Depth Blur', 'Store', 'Documentary', '3D'],
+    defaultImage: '/assets/price-tag-persuasion/preview.webp',
+    previewGradient: 'linear-gradient(130deg, #2b1d12, #c9861f)'
+  },
+  {
     id: 'framed-dollar-carousel',
     title: 'Framed Dollar Carousel + Hand Money Pop',
     category: 'Finance',
