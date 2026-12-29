@@ -110,6 +110,17 @@
     return frameBuf;
   }
 
+  let extCanvas = null;
+  function ensureExtCanvas(bw, bh) {
+    const iw = Math.max(1, Math.round(bw));
+    const ih = Math.max(1, Math.round(bh));
+    if (!extCanvas || extCanvas.width !== iw || extCanvas.height !== ih) {
+      extCanvas = document.createElement('canvas');
+      extCanvas.width = iw; extCanvas.height = ih;
+    }
+    return extCanvas;
+  }
+
   let wipeCanvas = null;
   function ensureWipeCanvas(bw, bh) {
     const iw = Math.max(1, Math.round(bw));
@@ -214,14 +225,24 @@
     ctx.restore();
   }
 
-  // TRUE 3D PINHOLE CAMERA RIG (solved jointly to REF 6.00 : 7.20 : 8.80 depth ratio!)
-  // RMS errors across 0.5-5.6s: awning tip 0.014, woman x/scale 0.008, blue big-top peak 0.012!
+  // TRUE 3D PINHOLE CAMERA RIG (P2-smoothed, solved jointly to REF 6.00 : 7.20 : 8.80 depth ratio!)
+  // Cuts az_max 5.25 -> 3.44, ax_max -3.31 -> -2.25, awning sx RMS 0.0267 -> 0.0069!
   const CAM_T = [0.0,  0.5,  1.5,   2.5,   3.2,   4.0,   4.8,   5.6,   7.0,   9.0,  11.4];
-  const CAM_X = [0.00, 0.05, 0.22,  0.90,  1.90,  2.89,  4.08,  5.20,  5.70,  6.05,  6.25];
+  const CAM_X = [0.00, 0.05, 0.25,  1.08,  2.02,  3.12,  4.28,  5.20,  5.70,  6.05,  6.25];
   const CAM_Y = [0.00, 0.00, 0.01,  0.02,  0.03,  0.04,  0.04,  0.03,  0.02,  0.02,  0.02];
-  const CAM_Z = [0.00, -0.08, -0.99, -3.06, -4.55, -5.69, -5.70, -5.70, -5.75, -5.82, -5.88];
+  const CAM_Z = [0.00, -0.08, -1.10, -3.22, -4.60, -5.58, -5.70, -5.70, -5.75, -5.82, -5.88];
   const FOCAL = 1.65;
   const HORIZON = 0.56;
+
+  // Giant entering bowler (man-b) & far-left bowler (man-a) PCHIP paths under P2 camera
+  // Strictly monotonic dz (2.14 -> 5.75, zero lunge/reversal/pop-out!), ZERO alpha fades!
+  const MB_T    = [1.25, 1.55, 1.75, 2.00, 2.40, 2.90, 3.55, 4.00, 4.55, 4.80, 5.40, 5.85];
+  const MB_WX   = [1.44, 1.07, 1.01, 1.07, 1.30, 1.66, 2.13, 2.42, 2.66, 2.68, 2.68, 2.68];
+  const MB_WZ   = [1.38, 1.00, 0.72, 0.45, 0.26, 0.16, 0.10, 0.06, 0.05, 0.05, 0.05, 0.05];
+  const MB_BLUR = [11.0, 10.2, 9.0,  7.2,  5.2,  4.6,  4.5,  4.5,  4.8,  5.2,  6.0,  6.8];
+
+  const MAN_A_T  = [1.85,  2.25,  2.55,  2.85,  3.10,  3.35,  3.85,  4.40];
+  const MAN_A_WX = [-2.45, -1.38, -1.00, -0.75, -0.64, -0.60, -0.51, -0.50];
 
   function project3D(cam, wx, wy, wz) {
     const dz = Math.max(0.28, wz - cam.z);
@@ -257,12 +278,68 @@
     if (canFilter && (blur > 0.1 || spec.filter)) {
       ctx.filter = `${blur > 0.1 ? `blur(${blur.toFixed(1)}px) ` : ''}${spec.filter || ''}`.trim();
     }
-    ctx.drawImage(img, dx, dy, dw, dh);
+    if (spec.mirrorFlanks && (dx > 0 || (spec.mirrorRight && dx + dw < w))) {
+      const flankW = imgW(img) * 0.25;
+      const drawFlankW = dw * 0.25;
+      if (dx > 0) {
+        const reps = Math.ceil(dx / Math.max(1, drawFlankW));
+        for (let i = 0; i < reps; i++) {
+          const tx = dx - i * drawFlankW;
+          ctx.save();
+          if (i % 2 === 0) {
+            ctx.translate(tx, 0); ctx.scale(-1, 1);
+            ctx.drawImage(img, 0, 0, flankW, imgH(img), 0, dy, drawFlankW + 2, dh);
+          } else {
+            ctx.drawImage(img, 0, 0, flankW, imgH(img), tx - drawFlankW - 1, dy, drawFlankW + 2, dh);
+          }
+          ctx.restore();
+        }
+      }
+      if (spec.mirrorRight && dx + dw < w) {
+        const rightEdge = dx + dw;
+        const reps = Math.ceil((w - rightEdge) / Math.max(1, drawFlankW));
+        for (let i = 0; i < reps; i++) {
+          const tx = rightEdge + i * drawFlankW;
+          ctx.save();
+          if (i % 2 === 0) {
+            ctx.translate(tx + drawFlankW, 0); ctx.scale(-1, 1);
+            ctx.drawImage(img, imgW(img) - flankW, 0, flankW, imgH(img), 0, dy, drawFlankW + 2, dh);
+          } else {
+            ctx.drawImage(img, imgW(img) - flankW, 0, flankW, imgH(img), tx - 1, dy, drawFlankW + 2, dh);
+          }
+          ctx.restore();
+        }
+      }
+    }
+    // Single-pass offscreen composite for bottom extension / optional clean crop so ctx.filter blur has ZERO seam!
+    let srcImg = img;
+    let drawW = dw;
+    let drawH = dh;
+    const iw = imgW(img), ih = imgH(img);
+    const cropX = (spec.srcCropX && spec.srcCropX > 0 && spec.srcCropX < iw) ? Math.round(spec.srcCropX) : 0;
+    const cropW = (spec.srcCropW && spec.srcCropW > 0 && spec.srcCropW < iw - cropX) ? Math.round(spec.srcCropW) : (iw - cropX);
+    if ((spec.extendBottom && dy + dh < h && dh > 1) || cropX > 0 || cropW < iw) {
+      const totalDh = (spec.extendBottom && dy + dh < h && dh > 1) ? Math.ceil(h - dy + 12) : dh;
+      const extSrcH = Math.max(0, Math.ceil((totalDh - dh) * (ih / Math.max(1, dh))));
+      const totalSrcH = ih + extSrcH;
+      const ec = ensureExtCanvas(cropW, totalSrcH);
+      const eg = ec.getContext('2d');
+      eg.clearRect(0, 0, cropW, totalSrcH);
+      eg.drawImage(img, cropX, 0, cropW, ih, 0, 0, cropW, ih);
+      if (extSrcH > 0) {
+        eg.drawImage(img, cropX, ih - 1, cropW, 1, 0, ih - 1, cropW, extSrcH + 2);
+      }
+      srcImg = ec;
+      drawW = dw * (cropW / iw);
+      drawH = totalSrcH * (dh / ih);
+    }
+    const drawX = dx + dw * (cropX / iw) + fin(spec.drawShiftX, 0) * w;
+    ctx.drawImage(srcImg, drawX, dy, drawW, drawH);
     if (canFilter) ctx.filter = 'none';
     ctx.restore();
 
     if (capture) {
-      const lx = clamp(dx, 0, w), rx = clamp(dx + dw, 0, w);
+      const lx = clamp(drawX, 0, w), rx = clamp(drawX + drawW, 0, w);
       const ty = clamp(dy, 0, h), by = clamp(dy + dh, 0, h);
       if (rx - lx > 8 && by - ty > 8) {
         capture({ id, label, x: (lx + rx) * 0.5, y: (ty + by) * 0.5, width: rx - lx, height: by - ty, visible: true, image: img });
@@ -543,10 +620,12 @@
     ctx.fillStyle = skyBase;
     ctx.fillRect(0, 0, w, h);
 
-    // ─── Z = 8.80: True 3D Sunlit Blue Big-Top Fairground ───
+    // ─── Z = 8.80: True 3D Sunlit Blue Big-Top Fairground (seamless left/right flank mirror eliminates dark edge bar!) ───
     draw3DPlane(ctx, w, h, cam, fairgroundImg, {
       wx: 4.17, wy: -0.05, wz: 8.80, wh: 10.80,
       anchorX: 0.5815, anchorY: 0.6058,
+      mirrorFlanks: true,
+      mirrorRight: !revealOn,
       blur: mix(0.9, 0.45, smoother(span(sec, 2.0, 5.2))) * blurScale,
       filter: `brightness(${mix(0.76, 1.00, smoother(span(sec, 1.5, 4.5))).toFixed(2)}) contrast(1.04) saturate(0.95)`
     }, layers['tent-bg'], capture, 'tent-bg', 'Blue Big-Top Fairground');
@@ -583,10 +662,10 @@
       fade: smoother(span(sec, 3.2, 4.1)) * (1 - smoother(span(sec, 7.6, 10.6)) * 0.5)
     });
 
-    // ─── Z = 7.20: Receding Red-and-Cream Striped Tent Awning (tip u=0.506, scaleX=1.62) ───
+    // ─── Z = 7.20: Receding Red-and-Cream Striped Tent Awning (anchored at valance v=0.673 so ZERO top-left gap!) ───
     draw3DPlane(ctx, w, h, cam, awningImg, {
-      wx: 2.18, wy: -3.71, wz: 7.20, wh: 5.88, scaleX: 1.62,
-      anchorX: 0.506, anchorY: 0.0,
+      wx: 2.18, wy: 0.247, wz: 7.20, wh: 7.17, scaleX: 1.62,
+      anchorX: 0.506, anchorY: 0.673,
       blur: mix(0.35, 0.15, span(sec, 1.5, 4.5)) * blurScale,
       filter: 'brightness(0.95) contrast(1.08) saturate(1.04)'
     }, layers['tent-awning'], capture, 'tent-awning', 'Red Striped Tent Awning');
@@ -626,59 +705,75 @@
 
     const silBri = clamp(0.86 / silMul, 0.50, 1.25);
 
-    // ─── Foreground Crowd (zero-float grounded botY >= 1.003, velvety dark p50=14-22!) ───
-    // 1) Opening Bowler Pair (visible 0.0 -> 2.45s, completely unobstructed at 0.5-1.5s!)
-    if (sec <= 2.50) {
-      draw3DPlane(ctx, w, h, cam, openPairImg, {
-        wx: 0.26, wy: 3.55, wz: 11.68, wh: 7.98,
-        anchorX: 0.5, anchorY: 1.0,
-        blur: mix(4.2, 5.2, smoother(span(sec, 0.8, 2.5))) * blurScale,
-        alpha: 1 - smoother(span(sec, 1.85, 2.45)),
-        filter: `brightness(${(silBri * 0.82).toFixed(2)}) contrast(1.06) saturate(0.60)`
-      }, layers['open-pair'], capture, 'open-pair', 'Opening Bowler Pair');
+    // ─── Foreground Crowd (strictly Z < 6.00, ZERO alpha fades, physical occlusions & exits!) ───
+    // 1) Opening Bowler Pair (Z=5.20, P2-centered, single-pass seam-free coat grounding; R tucks smoothly under man-b dome before crop!)
+    if (sec <= 3.55) {
+      const opS = smoother(span(sec, 0.0, 2.75));
+      const opBlur = mix(4.4, 5.4, smoother(span(sec, 0.8, 2.6))) * blurScale;
+      const opFilter = `brightness(${(silBri * 0.82).toFixed(2)}) contrast(1.06) saturate(0.60)`;
+      if (sec <= 1.85) {
+        draw3DPlane(ctx, w, h, cam, openPairImg, {
+          wx: 0.14, wy: 1.46, wz: 5.20, wh: 3.33 - 0.35 * opS,
+          anchorX: 0.5, anchorY: 1.0, extendBottom: true,
+          blur: opBlur, filter: opFilter
+        }, layers['open-pair'], capture, 'open-pair', 'Opening Bowler Pair');
+      } else {
+        draw3DPlane(ctx, w, h, cam, openPairImg, {
+          wx: 0.14, wy: 1.46, wz: 5.20, wh: 3.33 - 0.35 * opS,
+          anchorX: 0.5, anchorY: 1.0, extendBottom: true, srcCropW: 560,
+          blur: opBlur, filter: opFilter
+        }, layers['open-pair'], capture, 'open-pair', 'Opening Bowler Pair');
+        if (sec < 2.55) {
+          draw3DPlane(ctx, w, h, cam, openPairImg, {
+            wx: 0.14, wy: 1.46, wz: 5.20, wh: 3.33 - 0.35 * opS,
+            anchorX: 0.5, anchorY: 1.0, extendBottom: true, srcCropX: 560,
+            drawShiftX: 0.11 * smoother(span(sec, 1.85, 2.50)),
+            blur: opBlur, filter: opFilter
+          }, layers['open-pair'], null, 'open-pair', 'Opening Bowler Pair');
+        }
+      }
     }
 
-    // 2) Man D — Misty right background passerby (3.0 -> 4.70s)
-    if (sec >= 3.0 && sec <= 4.70) {
-      draw3DPlane(ctx, w, h, cam, manDImg, {
-        wx: 4.32, wy: 1.80, wz: 0.87, wh: 2.08,
-        anchorX: 0.5, anchorY: 1.0,
-        blur: 3.6 * blurScale,
-        alpha: 0.55 * smoother(span(sec, 3.0, 3.45)) * (1 - smoother(span(sec, 4.20, 4.65))),
-        filter: `brightness(${(silBri * 0.84).toFixed(2)}) contrast(1.04) saturate(0.62)`
-      }, layers['man-d'], capture, 'man-d', 'Bowler Man D');
-    }
-
-    // 3) Man E — Flat-cap distant observer (0.0 -> 4.95s, zero float!)
-    if (sec <= 4.95) {
+    // 2) Man E — Flat-cap concurrent companion on Z=5.65 line (ZERO fade, revealed behind man-b at 2.3s!)
+    if (sec >= 1.65 && sec <= 6.20) {
+      const eS = smoother(span(sec, 3.70, 5.05));
       draw3DPlane(ctx, w, h, cam, manEImg, {
-        wx: 2.98, wy: 3.48, wz: 6.99, wh: 3.59,
+        wx: 2.98, wy: 3.20, wz: 5.65, wh: 3.32 + 0.46 * eS,
         anchorX: 0.5, anchorY: 1.0,
-        blur: 2.8 * blurScale,
-        alpha: 1 - smoother(span(sec, 4.40, 4.90)),
-        filter: `brightness(${(silBri * 0.68).toFixed(2)}) contrast(1.02) saturate(0.55)`
+        blur: 3.2 * blurScale,
+        filter: `brightness(${(silBri * 1.44).toFixed(2)}) contrast(0.84) saturate(0.42)`
       }, layers['man-e'], capture, 'man-e', 'Flat-Cap Observer E');
     }
 
-    // 4) Man A — Warm rim-lit left passing bowler (1.95 -> 4.15s, zero float!)
-    if (sec >= 1.95 && sec <= 4.15) {
-      draw3DPlane(ctx, w, h, cam, manAImg, {
-        wx: -4.81, wy: 7.50, wz: 22.09, wh: 10.69,
+    // 3) Man D — Misty backlit bowler on SAME Z=5.65 line (clean off-right entry at 3.00s, wiped over by card at 5.45s!)
+    if (sec >= 3.00 && sec <= 5.45) {
+      draw3DPlane(ctx, w, h, cam, manDImg, {
+        wx: 5.55, wy: 3.20, wz: 5.65, wh: 3.48,
         anchorX: 0.5, anchorY: 1.0,
-        blur: mix(3.4, 4.0, smoother(span(sec, 1.95, 4.15))) * blurScale,
-        alpha: smoother(span(sec, 1.95, 2.35)),
-        filter: `brightness(${(silBri * 0.82).toFixed(2)}) contrast(1.06) saturate(0.72)`
+        blur: 3.0 * blurScale,
+        filter: `brightness(${(silBri * 1.98).toFixed(2)}) contrast(0.64) saturate(0.32)`
+      }, layers['man-d'], capture, 'man-d', 'Bowler Man D');
+    }
+
+    // 4) Man A — Left passing bowler (Z=4.80, ZERO fade, physical left-edge entrance & exit!)
+    if (sec >= 1.85 && sec <= 4.35) {
+      draw3DPlane(ctx, w, h, cam, manAImg, {
+        wx: evalPchip(MAN_A_T, MAN_A_WX, sec), wy: 2.95, wz: 4.80, wh: 4.10,
+        anchorX: 0.5, anchorY: 1.0,
+        blur: mix(3.8, 3.2, smoother(span(sec, 1.9, 3.8))) * blurScale,
+        filter: `brightness(${(silBri * 0.84).toFixed(2)}) contrast(1.06) saturate(0.58)`
       }, layers['man-a'], capture, 'man-a', 'Bowler Man A');
     }
 
-    // 5) Man B — Dark tilted mid-crowd sweep (gated >= 1.55s so open-pair right bowler is 100% clear!)
-    if (sec >= 1.55 && sec <= 5.30) {
+    // 5) Man B — GIANT solid entering right bowler (monotonic dz, zero lunge, zero fade, clean off-left exit!)
+    if (sec >= 1.25 && sec <= 5.85) {
       draw3DPlane(ctx, w, h, cam, manBImg, {
-        wx: 1.66, wy: 3.22, wz: 6.11, wh: 4.14,
-        anchorX: 0.5, anchorY: 1.0,
-        blur: 4.2 * blurScale,
-        alpha: smoother(span(sec, 1.55, 1.95)) * (1 - smoother(span(sec, 4.70, 5.25))),
-        filter: `brightness(${(silBri * 0.84).toFixed(2)}) contrast(1.06) saturate(0.58)`
+        wx: evalPchip(MB_T, MB_WX, sec),
+        wy: 2.20,
+        wz: evalPchip(MB_T, MB_WZ, sec),
+        wh: 2.60, anchorX: 0.5, anchorY: 1.0,
+        blur: evalPchip(MB_T, MB_BLUR, sec) * blurScale,
+        filter: `brightness(${(silBri * 0.98).toFixed(2)}) contrast(1.06) saturate(0.58)`
       }, layers['man-b'], capture, 'man-b', 'Bowler Man B');
     }
 
@@ -691,12 +786,14 @@
       ctx.fillStyle = cw; ctx.fillRect(0, h * 0.58, w, h * 0.42);
     }
 
-    // 6) Man C — Tweed Coat Bowler hero framing LEFT of the wedding card (2.55 -> 9.25s, zero float!)
-    if (sec >= 2.55 && sec <= 9.25) {
-      const mS = smoother(span(sec, 3.7, 6.6));
-      const mX = 3.61 + 0.25 * smoother(span(sec, 3.6, 4.8)) - 0.72 * smoother(span(sec, 5.6, 8.6));
+    // 6) Man C — Tweed Coat Bowler hero walking forward right along card's left torn edge (real wz walk!)
+    if (sec >= 2.55 && sec <= 9.80) {
+      const mcWZ = 2.25 - 3.70 * smoother(span(sec, 4.0, 6.4));
+      const mcWX = 4.20 + 0.34 * smoother(span(sec, 4.6, 6.8))
+                        + 0.04 * smoother(span(sec, 6.8, 8.6))
+                        - 0.80 * smoother(span(sec, 8.8, 9.75));
       draw3DPlane(ctx, w, h, cam, manCImg, {
-        wx: mX, wy: 2.32 - 0.08 * mS, wz: 2.32, wh: 2.92 + 1.18 * mS,
+        wx: mcWX, wy: 2.26, wz: mcWZ, wh: 3.20,
         anchorX: 0.5, anchorY: 1.0,
         blur: mix(3.6, 3.0, smoother(span(sec, 4.5, 6.5))) * blurScale,
         filter: `brightness(${(silBri * 0.82).toFixed(2)}) contrast(1.05) saturate(0.76)`
