@@ -28507,6 +28507,21 @@ const EFFECT_TEMPLATES_DATA = [
     previewGradient: 'linear-gradient(130deg, #8e0b0a, #c4a619)'
   },
   {
+    id: 'hands-portal-dossier',
+    title: 'Hands Portal Dossier',
+    category: 'Documentary',
+    origCategory: 'Documentary',
+    badge: '3D Rig',
+    difficulty: '1-Click',
+    timeToApply: '18.2 sec',
+    duration: 18.2,
+    previewDuration: 18.2,
+    description: 'Hands hold a weathered sepia photo over a sunlit graveyard before zooming straight through into a cornfield portrait. A torn parchment occupations board slides out behind the subject, blooms with ink blots, drops away, and ends on a crimson brush X strike.',
+    tags: ['Hands', 'Portal', 'Dossier', 'Occupations', 'Ink Blot', 'Red X', 'Documentary'],
+    defaultImage: '/assets/hands-portal-dossier/preview.webp',
+    previewGradient: 'linear-gradient(130deg, #1b1628, #8c231c)'
+  },
+  {
     id: 'price-tag-persuasion',
     title: 'Price Tag Persuasion Wipe',
     category: 'Documentary',

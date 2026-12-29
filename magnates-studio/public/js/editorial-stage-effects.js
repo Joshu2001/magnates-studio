@@ -561,6 +561,7 @@
   const dualBars = window.DualComparisonBars;
   const gridTimeline = window.GridTimelineCallout;
   const sunburstTrain = window.SunburstMapTrain;
+  const handsPortal = window.HandsPortalDossier;
   const priceTagPersuasion = window.PriceTagPersuasion;
   const dollarCarousel = window.FramedDollarCarousel;
   const splitPartners = window.DiagonalSplitPartners;
@@ -627,6 +628,7 @@
     'dual-comparison-bars': [...(dualBars?.fields || [])],
     'grid-timeline-callout': [...(gridTimeline?.fields || [])],
     'sunburst-map-train': [...(sunburstTrain?.fields || [])],
+    'hands-portal-dossier': [...(handsPortal?.fields || [])],
     'price-tag-persuasion': [...(priceTagPersuasion?.fields || [])],
     'framed-dollar-carousel': [...(dollarCarousel?.fields || [])],
     'diagonal-split-partners': [...(splitPartners?.fields || [])],
@@ -5800,6 +5802,8 @@
       gridTimeline.draw(ctx, w, h, c, time, loadImage);
     } else if (sunburstTrain && tpl.id === 'sunburst-map-train') {
       sunburstTrain.draw(ctx, w, h, c, time, loadImage);
+    } else if (handsPortal && tpl.id === 'hands-portal-dossier') {
+      handsPortal.draw(ctx, w, h, c, time, loadImage);
     } else if (priceTagPersuasion && tpl.id === 'price-tag-persuasion') {
       priceTagPersuasion.draw(ctx, w, h, c, time, loadImage);
     } else if (dollarCarousel && tpl.id === 'framed-dollar-carousel') {
