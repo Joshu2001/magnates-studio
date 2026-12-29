@@ -28567,6 +28567,21 @@ const EFFECT_TEMPLATES_DATA = [
     previewGradient: 'linear-gradient(130deg, #2b7ba8, #9bd2e6)'
   },
   {
+    id: 'storefront-cloud-wipe',
+    title: 'Fire Burn + Storefront Cloud Wipe',
+    category: 'Cinematic',
+    origCategory: 'Cinematic',
+    badge: 'Real Assets',
+    difficulty: '1-Click',
+    timeToApply: '4.2 sec',
+    duration: 4.2,
+    previewDuration: 4.2,
+    description: 'Golden fire burst parts over a warm wooden store interior before a billowing right-to-left cloud smoke wipe transforms the world behind the hero into drifting storm clouds and a rising vintage storefront.',
+    tags: ['Fire', 'Cloud Wipe', 'Storefront', 'Interior', 'Reveal', 'Parallax', 'Documentary'],
+    defaultImage: '/assets/storefront-cloud-wipe/preview.webp',
+    previewGradient: 'linear-gradient(130deg, #c25b14, #4f6b8a)'
+  },
+  {
     id: 'tent-crowd-parallax',
     title: 'Tent Crowd Parallax 2.5D',
     category: 'Cinematic',

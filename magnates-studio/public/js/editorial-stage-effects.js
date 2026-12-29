@@ -565,6 +565,7 @@
   const dollarCarousel = window.FramedDollarCarousel;
   const splitPartners = window.DiagonalSplitPartners;
   const storefrontSky = window.StorefrontSkyDrop;
+  const storefrontCloud = window.StorefrontCloudWipe;
   const tentCrowdParallax = window.TentCrowdParallax;
   const freakShowFields = [
     ['freakScene', 'Scene', ['Circus Stage', archive.scene, ...(phoenixRise ? [phoenixRise.scene] : [])]],
@@ -630,6 +631,7 @@
     'framed-dollar-carousel': [...(dollarCarousel?.fields || [])],
     'diagonal-split-partners': [...(splitPartners?.fields || [])],
     'storefront-sky-drop': [...(storefrontSky?.fields || [])],
+    'storefront-cloud-wipe': [...(storefrontCloud?.fields || [])],
     'tent-crowd-parallax': [...(tentCrowdParallax?.fields || [])],
     'carnival-archive-reveal': [...archive.fields],
     'cinematic-parallax-reveal': [...(window.CinematicParallaxReveal?.fields || [])],
@@ -5806,6 +5808,8 @@
       splitPartners.draw(ctx, w, h, c, time, loadImage);
     } else if (storefrontSky && tpl.id === 'storefront-sky-drop') {
       storefrontSky.draw(ctx, w, h, c, time, loadImage);
+    } else if (storefrontCloud && tpl.id === 'storefront-cloud-wipe') {
+      storefrontCloud.draw(ctx, w, h, c, time, loadImage);
     } else if (tentCrowdParallax && tpl.id === 'tent-crowd-parallax') {
       tentCrowdParallax.draw(ctx, w, h, c, time, loadImage);
     } else if (tpl.id === 'cinematic-parallax-reveal' && window.CinematicParallaxReveal) {

@@ -175,6 +175,7 @@
     if (id === 'framed-dollar-carousel') return window.FramedDollarCarousel?.duration || 6.5;
     if (id === 'diagonal-split-partners') return window.DiagonalSplitPartners?.duration || 6.5;
     if (id === 'storefront-sky-drop') return window.StorefrontSkyDrop?.duration || 6.2;
+    if (id === 'storefront-cloud-wipe') return window.StorefrontCloudWipe?.duration || 4.2;
     if (id === 'tent-crowd-parallax') return window.TentCrowdParallax?.duration || 5.4;
     if (id === 'sideshow-archive-scroll') return window.SideshowArchiveScroll?.duration || 7.2;
     if (id === 'bethel-origin-reveal') return window.BethelOriginReveal?.duration || 8.2;
@@ -201,7 +202,7 @@
     return c.reveal === 'Left slide' ? Math.max(base, 2 * c.revealAt + c.revealTime + .25) : base;
   }
   function syncDuration(id, root) {
-    if (!root || ![punch, 'tension-text', 'flash-frame', 'paper-cutout-transitions', 'mask-reveal', 'freak-show-circus-25d', 'freak-show-phoenix-rise', 'circus-bigtop-quote', 'bethel-origin-reveal', 'sideshow-archive-scroll', 'tent-crowd-parallax', 'empire-hall-traverse', 'dual-comparison-bars', 'grid-timeline-callout', 'sunburst-map-train', 'price-tag-persuasion', 'framed-dollar-carousel', 'diagonal-split-partners', 'storefront-sky-drop'].includes(id)) return;
+    if (!root || ![punch, 'tension-text', 'flash-frame', 'paper-cutout-transitions', 'mask-reveal', 'freak-show-circus-25d', 'freak-show-phoenix-rise', 'circus-bigtop-quote', 'bethel-origin-reveal', 'sideshow-archive-scroll', 'tent-crowd-parallax', 'empire-hall-traverse', 'dual-comparison-bars', 'grid-timeline-callout', 'sunburst-map-train', 'price-tag-persuasion', 'framed-dollar-carousel', 'diagonal-split-partners', 'storefront-sky-drop', 'storefront-cloud-wipe'].includes(id)) return;
     const duration = sceneDuration(id, id === 'paper-cutout-transitions' ? 1 : id === 'tension-text' ? 3 : 2);
     root.dataset.duration = duration;
     if (window.topCustomizerState) window.topCustomizerState.duration = duration;
@@ -629,7 +630,7 @@
     root.className = 'motion-template-effect';
     root.dataset.effect = tpl.id;
     root.dataset.duration = String(tpl.previewDuration || parseFloat(tpl.timeToApply) || 2);
-    if (['paper-cutout-transitions', 'freak-show-circus-25d', 'freak-show-phoenix-rise', 'circus-bigtop-quote', 'bethel-origin-reveal', 'sideshow-archive-scroll', 'tent-crowd-parallax', 'empire-hall-traverse', 'dual-comparison-bars', 'grid-timeline-callout', 'sunburst-map-train', 'price-tag-persuasion', 'framed-dollar-carousel', 'diagonal-split-partners', 'storefront-sky-drop'].includes(tpl.id)) {
+    if (['paper-cutout-transitions', 'freak-show-circus-25d', 'freak-show-phoenix-rise', 'circus-bigtop-quote', 'bethel-origin-reveal', 'sideshow-archive-scroll', 'tent-crowd-parallax', 'empire-hall-traverse', 'dual-comparison-bars', 'grid-timeline-callout', 'sunburst-map-train', 'price-tag-persuasion', 'framed-dollar-carousel', 'diagonal-split-partners', 'storefront-sky-drop', 'storefront-cloud-wipe'].includes(tpl.id)) {
       root.dataset.duration = sceneDuration(tpl.id, Number(root.dataset.duration));
     }
     const media = [punch, mono].includes(tpl.id) ? tpl.defaultImage : tpl.secondaryImage || tpl.defaultImage;
@@ -1365,6 +1366,7 @@
   depthAdapters['framed-dollar-carousel'] = editorialLayerDepth;
   depthAdapters['diagonal-split-partners'] = editorialLayerDepth;
   depthAdapters['storefront-sky-drop'] = editorialLayerDepth;
+  depthAdapters['storefront-cloud-wipe'] = editorialLayerDepth;
   depthAdapters['tent-crowd-parallax'] = editorialLayerDepth;
 
   (window.RegaarderDepthAdapters ||= {}).flythrough = function (id) {
