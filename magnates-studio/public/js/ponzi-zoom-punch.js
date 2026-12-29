@@ -1,7 +1,7 @@
 (() => {
   const ASSET_ROOT = '/assets/ponzi-zoom-punch/';
   const ASSET_VER = '?v=1';
-  const DURATION = 22.8;
+  const DURATION = 37.0;
 
   const clamp = (n, lo = 0, hi = 1) => Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : lo;
   const mix = (a, b, t) => a + (b - a) * t;
@@ -882,6 +882,13 @@
     const ypC2 = loadImage(ASSET_ROOT + 'young-ponzi-c2-smoke.webp' + ASSET_VER);
     const bwSuit = loadImage(ASSET_ROOT + 'ponzi-suitcase-bw.webp' + ASSET_VER);
     const archImg = loadImage(c.pzArchImg || (ASSET_ROOT + 'stone-arch.webp' + ASSET_VER));
+    const coinHand = loadImage(ASSET_ROOT + 'coin-hand.webp' + ASSET_VER);
+    const womanImg = loadImage(ASSET_ROOT + 'woman-college.webp' + ASSET_VER);
+    const manProf = loadImage(ASSET_ROOT + 'man-profile.webp' + ASSET_VER);
+    const classBg = loadImage(ASSET_ROOT + 'classroom-bg.webp' + ASSET_VER);
+    const manChair = loadImage(ASSET_ROOT + 'man-chair.webp' + ASSET_VER);
+    const umbMan = loadImage(ASSET_ROOT + 'umbrella-man.webp' + ASSET_VER);
+    const billBig = loadImage(ASSET_ROOT + 'bill-100-big.webp' + ASSET_VER);
 
     // === ACT 1: Charles Ponzi Intro + Hard Zoom Punch (0.00 -> 2.80s) ===
     if (sec < 2.80) {
@@ -1293,31 +1300,355 @@
       return { zoomBlur, panBlurX, haze: hazeAmt, overlay: overlayFn, vigInner: 0.26, vigAlpha: 0.56 };
     }
 
-    // === ACT 7: TEENAGER Epic Rotated Zoom-Slam Finale (20.40 -> 22.80s) ===
-    const local = sec - 20.40;
-    const slamP = easeOutExpo(span(local, 0.0, 0.72));
-    const zoom = mix(2.55, 1.0, slamP) * mix(1.0, 1.04, span(local, 0.72, 2.40));
-    const rot = mix(-0.66, 0.0, slamP);
+    // === ACTS 7–10 CONTINUATION (20.40 -> 37.00s | mapped 1:1 to REF 88.20 -> 104.80s!) ===
+    const t = sec - 20.40;
 
-    ctx.save();
-    ctx.translate(w * 0.5, h * 0.5);
-    ctx.rotate(rot);
-    ctx.scale(zoom, zoom);
-    ctx.translate(-w * 0.5, -h * 0.5);
+    // Helper: faint chalk math formulas (E=mc², ∫, π, Σ) drifting in dark crimson background behind woman
+    const drawMathChalk = (g, alpha) => {
+      if (alpha <= 0.01) return;
+      g.save();
+      g.globalAlpha = clamp(alpha);
+      g.fillStyle = '#f2eef0';
+      const eqs = [
+        ['E = mc²', 0.56, 0.24, 0.088, -0.06], ['E = mc²', 0.78, 0.44, 0.070, 0.05],
+        ['E = mc²', 0.42, 0.58, 0.054, -0.03], ['E = mc²', 0.84, 0.16, 0.048, -0.08],
+        ['∑ xᵢ = μ', 0.62, 0.66, 0.050, 0.04], ['Δy / Δx', 0.47, 0.14, 0.046, -0.04],
+        ['a² + b² = c²', 0.66, 0.48, 0.044, -0.05], ['E = mc²', 0.26, 0.34, 0.062, 0.03],
+        ['∫ f(x)dx', 0.86, 0.70, 0.052, -0.04], ['π ≈ 3.14', 0.36, 0.76, 0.042, 0.02],
+      ];
+      for (const [txt, fx, fy, fs, rot] of eqs) {
+        g.save();
+        g.translate(w * (fx + Math.sin(t * 0.4 + fy * 8) * 0.01), h * (fy + Math.cos(t * 0.35 + fx * 6) * 0.008));
+        g.rotate(rot);
+        g.font = `italic 400 ${(h * fs).toFixed(1)}px "Georgia", serif`;
+        g.fillText(txt, 0, 0);
+        g.restore();
+      }
+      g.restore();
+    };
 
-    ctx.drawImage(getCrimsonArch(archImg, w, h), 0, 0, w, h);
-    drawDustMotes(ctx, w, h, sec, 22, false);
-    drawBurnishedGoldSerif(ctx, teenWord, w * 0.505, h * 0.362, h * 0.205, 'center', 1, { scaleX: 0.73, accent, ambientGlow: 'rgba(255,195,18,0.34)' });
+    // Helper: rich deep-crimson & amber roaring flame wall (NO washed-out white screen glare!)
+    const drawRoaringFlames = (g, riseFrac, intensity = 1, sideWrapOnly = false) => {
+      if (riseFrac <= 0.01) return;
+      g.save();
+      if (!sideWrapOnly) {
+        const bg = g.createLinearGradient(0, h, 0, 0);
+        bg.addColorStop(0.00, `rgba(180, 48, 4, ${(0.88 * intensity).toFixed(3)})`);
+        bg.addColorStop(0.45, `rgba(92, 14, 2, ${(0.72 * intensity).toFixed(3)})`);
+        bg.addColorStop(1.00, `rgba(18, 2, 1, ${(0.55 * intensity).toFixed(3)})`);
+        g.fillStyle = bg;
+        g.fillRect(0, 0, w, h);
+      }
+      g.globalCompositeOperation = 'screen';
+      const baseTop = h * (1.06 - riseFrac * 0.96);
+      const fg = g.createLinearGradient(0, h, 0, baseTop - h * 0.14);
+      fg.addColorStop(0.00, `rgba(255, 138, 12, ${(0.56 * intensity).toFixed(3)})`);
+      fg.addColorStop(0.32, `rgba(205, 52, 6, ${(0.48 * intensity).toFixed(3)})`);
+      fg.addColorStop(0.72, `rgba(96, 12, 2, ${(0.28 * intensity).toFixed(3)})`);
+      fg.addColorStop(1.00, 'rgba(0,0,0,0)');
+      g.fillStyle = fg;
+      g.fillRect(0, Math.max(0, baseTop - h * 0.18), w, h);
+      // Organic tongues concentrated along bottom & left/right margins
+      for (let i = 0; i < 18; i++) {
+        const s = i * 4.31 + 1.7;
+        const sideBias = sideWrapOnly ? (i % 2 === 0 ? hash(s) * 0.28 : 0.72 + hash(s) * 0.28) : (hash(s) * 1.12 - 0.06);
+        const fx = (sideBias + Math.sin(t * (3.1 + (i % 3)) + s) * 0.020) * w;
+        const fh = h * (0.26 + hash(s + 2) * 0.44) * riseFrac * (0.85 + 0.15 * Math.sin(t * (6.2 + i * 0.7) + s));
+        const fw = w * (0.055 + hash(s + 5) * 0.075);
+        const fy = h - fh * (sideWrapOnly ? 0.45 : 0.30);
+        const rg = g.createRadialGradient(fx, fy, fw * 0.08, fx, fy, Math.max(fw, fh * 0.62));
+        rg.addColorStop(0.0, `rgba(255, 148, 22, ${(0.52 * intensity).toFixed(3)})`);
+        rg.addColorStop(0.45, `rgba(185, 38, 4, ${(0.34 * intensity).toFixed(3)})`);
+        rg.addColorStop(1.0, 'rgba(0,0,0,0)');
+        g.fillStyle = rg;
+        g.fillRect(fx - fw * 1.6, fy - fh, fw * 3.2, fh * 2);
+      }
+      g.restore();
+    };
 
-    const sg = ctx.createRadialGradient(w * 0.505, h * 0.99, w * 0.02, w * 0.505, h * 0.99, w * 0.14);
-    sg.addColorStop(0, 'rgba(0,0,0,0.55)'); sg.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = sg; ctx.fillRect(w * 0.34, h * 0.90, w * 0.33, h * 0.10);
+    // === ACT 7 + 7B + 7C: TEENAGER CW Spin -> Coin Hand Parallax -> COLLEGE -> Woman Slide + Math Chalk (t = 0.00 -> 10.00s) ===
+    if (t < 11.75) {
+      // Phase 1: TEENAGER CW spin-in (POSITIVE angle! +42deg -> 0deg, 4.2x -> 1.00x)
+      // Phase 2: Two-layer parallax coin-hand (bg shrinks 1.00x -> 0.77x -> zooms back 1.01x -> 1.53x!)
+      // Phase 3: COLLEGE 1-frame cut-off (4.76) + 3-frame L->R wipe-on (4.80..4.88), left pan -0.201w + 16% dim!
+      const bgScale = pw(t, [
+        [0.00, 4.20], [0.24, 3.80], [0.40, 2.08], [0.60, 1.40], [0.88, 1.09], [1.28, 1.00], [1.64, 1.00],
+        [2.00, 0.84], [2.40, 0.77], [3.56, 0.77], [3.84, 0.85], [4.00, 1.01], [4.60, 1.46], [4.96, 1.53], [11.75, 1.53]
+      ], smooth);
+      const bgRotDeg = pw(t, [
+        [0.00, 46.0], [0.24, 34.5], [0.40, 17.5], [0.60, 6.4], [0.88, 2.0], [1.28, 0.0], [11.75, 0.0]
+      ], smooth);
+      const bgPanX = pw(t, [
+        [0.00, 0.0], [5.24, 0.0], [5.60, -0.09], [5.72, -0.145], [6.20, -0.201], [11.75, -0.215]
+      ], smooth);
+      const bgDim = pw(t, [
+        [0.00, 1.0], [5.24, 1.0], [6.20, 0.83], [7.80, 0.58], [10.0, 0.45]
+      ], smooth);
 
-    drawCutoutBottom(ctx, bwSuit, w, h, 0.505, 1.05, 1.14, 1.0);
-    ctx.restore();
+      // Draw background crimson arch + TEENAGER/COLLEGE + suitcase Ponzi
+      ctx.fillStyle = '#0d0101';
+      ctx.fillRect(0, 0, w, h);
+      ctx.save();
+      ctx.translate(w * (0.50 + bgPanX), h * 0.50);
+      ctx.rotate(bgRotDeg * Math.PI / 180);
+      ctx.scale(bgScale, bgScale);
+      ctx.translate(-w * 0.50, -h * 0.50);
 
-    if (capture) capture({ id: 'ponzi-teenager', label: 'TEENAGER Finale', x: w * 0.50, y: h * 0.48, width: w * 0.70, height: h * 0.84, visible: true });
-    return { zoomBlur: (1 - slamP) * 0.95, vigInner: 0.34, vigAlpha: 0.48 };
+      ctx.drawImage(getCrimsonArch(archImg, w, h), 0, 0, w, h);
+      drawDustMotes(ctx, w, h, sec, 26, false);
+
+      // TEENAGER (0..4.76) -> 1-frame cut OFF -> 3-frame L->R wipe COLLEGE (4.80..8.10)
+      if (t < 4.76) {
+        drawBurnishedGoldSerif(ctx, teenWord, w * 0.502, h * 0.350, h * 0.215, 'center', 1.0, { scaleX: 0.72, weight: 700, accent, ambientGlow: 'rgba(255,195,18,0.34)' });
+      } else if (t >= 4.80 && t < 8.30) {
+        const colAlpha = 1 - smooth(span(t, 6.80, 8.20));
+        const colWipe = clamp(span(t, 4.78, 4.90));
+        const colWord = 'COLLEGE';
+        if (colAlpha > 0.01) {
+          ctx.save();
+          if (colWipe < 0.99) {
+            ctx.beginPath();
+            ctx.rect(w * 0.20, 0, w * 0.60 * colWipe, h);
+            ctx.clip();
+          }
+          drawBurnishedGoldSerif(ctx, colWord, w * 0.504, h * 0.350, h * 0.215, 'center', colAlpha, { scaleX: 0.76, weight: 700, accent, ambientGlow: 'rgba(255,195,18,0.32)' });
+          ctx.restore();
+        }
+      }
+
+      // Ground shadow + black-and-white suitcase Ponzi
+      const sg = ctx.createRadialGradient(w * 0.500, h * 0.99, w * 0.02, w * 0.500, h * 0.99, w * 0.14);
+      sg.addColorStop(0, 'rgba(0,0,0,0.55)'); sg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = sg; ctx.fillRect(w * 0.34, h * 0.90, w * 0.33, h * 0.10);
+      drawCutoutBottom(ctx, bwSuit, w, h, 0.500, 1.05, 1.14, 1.0, 1 - smooth(span(t, 6.80, 8.20)));
+      ctx.restore();
+
+      if (bgDim < 0.99) {
+        ctx.fillStyle = `rgba(14, 2, 2, ${(1 - bgDim).toFixed(3)})`;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      // Faint glowing chalk E=mc² overlay + ghostly crimson blurred portrait peek behind woman (t = 6.40..10.20)
+      if (t >= 6.20) {
+        const chA = pw(t, [[6.20, 0.0], [6.60, 0.30], [7.60, 0.10], [8.80, 0.32], [9.80, 0.22], [11.40, 0.10]], smooth);
+        drawMathChalk(ctx, chA);
+        const peekA = pw(t, [[8.10, 0.0], [8.40, 0.14], [9.20, 0.16], [9.90, 0.08], [10.30, 0.0]], smooth);
+        if (peekA > 0.01 && ready(beard)) {
+          ctx.save();
+          ctx.globalAlpha = peekA;
+          ctx.globalCompositeOperation = 'screen';
+          drawCutoutBottom(ctx, beard, w, h, 0.72, 1.06, 0.96, 1.0, 1.0, 10.0);
+          ctx.restore();
+          ctx.save();
+          ctx.fillStyle = `rgba(110, 12, 10, ${(peekA * 0.65).toFixed(3)})`;
+          ctx.fillRect(w * 0.45, 0, w * 0.55, h);
+          ctx.restore();
+        }
+      }
+
+      // Phase 2 foreground: Coin-Hand zoom BACK (1.64..2.40) -> Hold + word-by-word pop -> Zoom THROUGH (3.56..4.02)
+      if (t >= 1.64 && t <= 4.04) {
+        const inScale = pw(t, [[1.64, 3.80], [1.84, 2.25], [2.00, 1.48], [2.25, 1.06], [2.55, 1.00]], easeOutCubic);
+        const outScale = pw(t, [[3.56, 1.00], [3.72, 1.24], [3.84, 2.15], [3.96, 3.80]], smooth);
+        const hScale = t < 3.56 ? inScale : outScale;
+        const hBlur = t < 3.56
+          ? pw(t, [[1.64, 14.0], [1.92, 7.5], [2.16, 2.4], [2.38, 0.0]], smooth)
+          : pw(t, [[3.56, 0.0], [3.72, 5.5], [3.88, 13.0]], smooth);
+        const hAlpha = t > 3.88 ? (1 - span(t, 3.88, 4.02)) : smooth(span(t, 1.64, 1.82));
+        drawCutoutBottom(ctx, coinHand, w, h, 0.504, 1.01 + (hScale - 1) * 0.24, 1.02, hScale, hAlpha, hBlur);
+
+        // Exact 0.20s word-by-word pop cadence on left!
+        if (t >= 2.54) {
+          const txtOutX = t >= 3.56 ? -span(t, 3.56, 3.88) * w * 0.14 : 0;
+          const txtOutA = t >= 3.56 ? (1 - span(t, 3.56, 3.86)) : 1.0;
+          const tx = w * 0.078 + txtOutX;
+          drawCrispWhiteSerif(ctx, 'following', tx, h * 0.440, h * 0.088, 'left', txtOutA, { weight: 400, scaleX: 0.90 });
+          if (t >= 2.76) {
+            const l2 = t >= 2.96 ? "his father's" : 'his';
+            drawCrispWhiteSerif(ctx, l2, tx, h * 0.528, h * 0.088, 'left', txtOutA, { weight: 400, scaleX: 0.90 });
+          }
+          if (t >= 3.16) {
+            drawCrispWhiteSerif(ctx, 'death', tx, h * 0.616, h * 0.088, 'left', txtOutA, { weight: 400, scaleX: 0.90 });
+          }
+        }
+      }
+
+      // Phase 3 foreground: Woman slides IN from right (5.56..6.20), holds, then slides LEFT (7.00..8.20)!
+      // Note: woman-college.webp bbox cx = 0.734 -> offset -0.228 to place torso at target cx
+      if (t >= 5.56) {
+        const wTorsoCx = pw(t, [
+          [5.56, 1.24], [5.72, 0.85], [6.00, 0.73], [6.20, 0.70], [7.00, 0.70], [8.20, 0.30], [11.75, 0.28]
+        ], smooth);
+        const wDrawCx = wTorsoCx - 0.225;
+        const wScale = pw(t, [[5.56, 1.02], [7.00, 1.00], [8.20, 0.96]], smooth);
+        const wBlur = pw(t, [[5.56, 6.0], [5.95, 3.8], [6.30, 0.0], [7.20, 0.0], [7.60, 2.2], [8.20, 0.0]], smooth);
+        drawCutoutBottom(ctx, womanImg, w, h, wDrawCx, 1.01, 1.00, wScale, 1.0, wBlur);
+      }
+
+      // Act 8B: Organic bright cream-white cloud sweep revealing man-profile + burnt-orange "Other / Plans" (t = 10.00..11.75)
+      if (t >= 9.95) {
+        const clP = smooth(span(t, 9.98, 10.48));
+        const clLeftX = mix(1.04, 0.36, clP) * w - smooth(span(t, 11.40, 11.75)) * w * 0.42;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(w * 1.1, h * 1.1);
+        ctx.lineTo(clLeftX, h * 1.1);
+        for (let i = 14; i >= 0; i--) {
+          const fy = i / 14;
+          const jag = Math.sin(fy * 11.2 + t * 1.8) * w * 0.032 + Math.cos(fy * 19.5) * w * 0.018;
+          ctx.lineTo(clLeftX + jag + fy * w * 0.02, fy * h);
+        }
+        ctx.lineTo(w * 1.1, -h * 0.1);
+        ctx.closePath();
+        ctx.clip();
+
+        // Warm cream cloud sky (#E9ECDB) + bigger man-profile silhouette
+        ctx.fillStyle = '#e9ecdb';
+        ctx.fillRect(0, 0, w, h);
+        drawCutoutBottom(ctx, manProf, w, h, 0.52, 1.04, 1.12, 1.0);
+
+        // Heavy condensed burnt-orange "Other / Plans" (#DE5812)
+        if (t >= 10.35) {
+          const opP = easeOutCubic(span(t, 10.35, 10.65));
+          const opSc = mix(0.95, 1.05, span(t, 10.35, 11.55));
+          ctx.save();
+          ctx.globalAlpha = 0.88 * opP;
+          ctx.globalCompositeOperation = 'multiply';
+          ctx.translate(w * 0.415, h * 0.27);
+          ctx.scale(opSc, opSc);
+          ctx.font = `900 ${(h * 0.43).toFixed(1)}px "Impact", "Arial Black", sans-serif`;
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = '#de5812';
+          ctx.fillText('Other', 0, 0);
+          ctx.fillText('Plans', w * 0.02, h * 0.38);
+          ctx.restore();
+        }
+        ctx.restore();
+
+        // Soft glowing billowing cream cloud edge highlight along seam
+        if (clP < 0.99 || t > 11.35) {
+          const eg = ctx.createLinearGradient(clLeftX - w * 0.09, 0, clLeftX + w * 0.09, 0);
+          eg.addColorStop(0, 'rgba(233,236,219,0)');
+          eg.addColorStop(0.5, 'rgba(255,255,246,0.92)');
+          eg.addColorStop(1, 'rgba(233,236,219,0)');
+          ctx.fillStyle = eg;
+          ctx.fillRect(clLeftX - w * 0.09, 0, w * 0.18, h);
+        }
+      }
+
+      // White bloom wipe transition into Classroom (peaks at t = 11.75)
+      const bloomIn = smooth(span(t, 11.48, 11.75));
+      if (bloomIn > 0.01) {
+        ctx.fillStyle = `rgba(244, 244, 224, ${(bloomIn * 0.92).toFixed(3)})`;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      if (capture) capture({ id: t < 4.76 ? 'ponzi-teenager' : (t < 6.0 ? 'ponzi-college' : 'ponzi-other-plans'), label: t < 4.76 ? 'TEENAGER & Coins' : 'COLLEGE & Other Plans', x: w * 0.50, y: h * 0.50, width: w * 0.72, height: h * 0.86, visible: true });
+      const flashOut = t < 0.14 ? (1 - span(t, 0.0, 0.14)) * 0.55 : 0;
+      return { zoomBlur: Math.max((1 - easeOutCubic(span(t, 0.0, 0.72))) * 0.92, t > 3.65 && t < 4.05 ? Math.sin(span(t, 3.65, 4.05) * Math.PI) * 0.55 : 0), haze: flashOut, vigInner: 0.34, vigAlpha: t >= 9.95 ? 0.16 : 0.44 };
+    }
+
+    // === ACT 9: Classroom + Chalkboard Yellow Text + Man in Chair (t = 11.75 -> 14.05s | REF 99.95 -> 102.25s) ===
+    if (t < 14.05) {
+      const cbZoom = pw(t, [[11.75, 1.44], [12.10, 1.38], [12.70, 1.28], [13.20, 1.06], [13.90, 0.96]], smooth);
+      const cbDim = pw(t, [[11.75, 1.0], [13.60, 1.0], [14.05, 0.25]], smooth);
+      ctx.fillStyle = '#181412';
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.save();
+      ctx.translate(w * 0.5, h * 0.44);
+      ctx.scale(cbZoom, cbZoom);
+      ctx.translate(-w * 0.5, -h * 0.44);
+      drawCover(ctx, classBg, w, h, 1.02, 0, 0, (1 - smooth(span(t, 11.75, 12.12))) * 12, cbDim);
+      // Bright yellow chalk serif text (#F0F45F) centered cleanly inside the green chalkboard!
+      const cbSize = h * 0.098;
+      const cbX = w * 0.205;
+      ctx.save();
+      ctx.font = `400 ${cbSize.toFixed(1)}px "Georgia", "Libre Baskerville", serif`;
+      ctx.fillStyle = '#f0f45f';
+      ctx.shadowColor = 'rgba(0,0,0,0.52)'; ctx.shadowBlur = 7;
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.globalAlpha = cbDim;
+      ctx.fillText(typeOn('Instead of studying', span(t, 11.82, 12.28)), cbX, h * 0.405);
+      if (t >= 12.50) {
+        ctx.fillText(typeOn('and going to class', span(t, 12.50, 13.18)), cbX, h * 0.495);
+      }
+      ctx.restore();
+      ctx.restore();
+
+      // man-chair rises on bottom-right at t = 12.95, drifting cx 0.85 -> 0.79
+      if (t >= 12.95) {
+        const mcCx = pw(t, [[12.95, 0.89], [13.20, 0.85], [13.90, 0.79]], smooth);
+        const mcY = pw(t, [[12.95, 1.18], [13.25, 1.02], [13.90, 1.03]], smooth);
+        const mcH = pw(t, [[12.95, 0.88], [13.90, 0.82]], smooth);
+        drawCutoutBottom(ctx, manChair, w, h, mcCx, mcY, mcH, 1.0, cbDim);
+      }
+
+      // White bloom fading out cleanly from Act 8B
+      const bloomOut = 1 - smooth(span(t, 11.75, 12.10));
+      if (bloomOut > 0.01) {
+        ctx.fillStyle = `rgba(244, 244, 224, ${(bloomOut * 0.90).toFixed(3)})`;
+        ctx.fillRect(0, 0, w, h);
+      }
+      if (capture) capture({ id: 'ponzi-classroom', label: 'Classroom Chalkboard', x: w * 0.50, y: h * 0.48, width: w * 0.76, height: h * 0.78, visible: true });
+      return { zoomBlur: bloomOut * 0.35, vigInner: 0.36, vigAlpha: 0.32 };
+    }
+
+    // === ACT 10: Fire -> "burn through his savings" -> Burning $100 Bill + Umbrella Man (t = 14.05 -> 16.60s) ===
+    ctx.fillStyle = '#140301';
+    ctx.fillRect(0, 0, w, h);
+    const fireRise = smooth(span(t, 14.05, 14.95));
+    drawRoaringFlames(ctx, fireRise, 0.90, false);
+
+    // "burn through / his savings" zooms 0.85x -> 2.4x and flips +8deg -> -22deg through flames!
+    if (t >= 14.12 && t <= 15.10) {
+      const bP = easeOutCubic(span(t, 14.15, 15.05));
+      const bScale = mix(0.85, 2.55, bP * bP);
+      const bRot = pw(t, [[14.15, 0.0], [14.50, 0.14], [14.85, -0.38]], smooth);
+      const bA = 1 - smooth(span(t, 14.82, 15.08));
+      ctx.save();
+      ctx.translate(w * 0.36, h * 0.39);
+      ctx.rotate(bRot);
+      ctx.scale(bScale, bScale);
+      drawBurnishedGoldSerif(ctx, 'burn through', 0, -h * 0.048, h * 0.105, 'center', bA, { weight: 400, scaleX: 0.90, accent: '#f1ee64' });
+      drawBurnishedGoldSerif(ctx, 'his savings', 0, h * 0.048, h * 0.105, 'center', bA, { weight: 400, scaleX: 0.90, accent: '#e5a424' });
+      ctx.restore();
+    }
+
+    // Vertical tilted burning $100 bill (+5.2deg CW — verified winning orientation!)
+    if (t >= 14.85) {
+      const billA = smooth(span(t, 14.85, 15.18));
+      const billSc = mix(1.00, 1.05, span(t, 15.10, 16.60));
+      ctx.save();
+      ctx.translate(w * 0.525, h * 0.50);
+      ctx.rotate(5.2 * Math.PI / 180);
+      ctx.scale(billSc * 0.84, billSc);
+      ctx.globalAlpha = billA;
+      if (ready(billBig)) {
+        const bh = h * 1.04;
+        const bw = bh * (billBig.naturalWidth / Math.max(1, billBig.naturalHeight));
+        ctx.drawImage(billBig, -bw * 0.541, -bh * 0.5, bw, bh);
+      }
+      ctx.restore();
+      ctx.save();
+      ctx.globalCompositeOperation = 'multiply';
+      ctx.fillStyle = 'rgba(245, 148, 86, 0.38)';
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+      drawRoaringFlames(ctx, fireRise * 0.95, 0.72, true);
+    }
+
+    // Warm amber-lit Umbrella Man rising inside the burning $100 bill (t = 15.92 -> 16.60)
+    if (t >= 15.92) {
+      const uP = easeOutCubic(span(t, 15.92, 16.45));
+      const uBot = mix(1.08, 0.99, uP);
+      const uH = mix(0.80, 0.88, uP);
+      drawCutoutBottom(ctx, umbMan, w, h, 0.495, uBot, uH, 1.0, smooth(span(t, 15.92, 16.18)));
+    }
+
+    if (capture) capture({ id: 'ponzi-fire-umbrella', label: 'Burning Bill & Umbrella', x: w * 0.50, y: h * 0.50, width: w * 0.60, height: h * 0.92, visible: true });
+    return { zoomBlur: t < 14.30 ? (1 - span(t, 14.05, 14.30)) * 0.45 : 0, vigInner: 0.30, vigAlpha: 0.42 };
   }
 
   function draw(ctx, w, h, rawCfg, time, loadImage) {
