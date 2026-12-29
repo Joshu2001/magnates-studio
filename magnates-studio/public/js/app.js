@@ -28541,14 +28541,14 @@ const EFFECT_TEMPLATES_DATA = [
     title: 'Storefront Sky-Drop Pullback',
     category: 'Cinematic',
     origCategory: 'Cinematic',
-    badge: 'Placeholder Ready',
+    badge: 'Real Assets',
     difficulty: '1-Click',
     timeToApply: '6.2 sec',
     duration: 6.2,
     previewDuration: 6.2,
-    description: 'A sunlit ground-level storefront pulls straight backward and floats upward into bright open blue clouds. Editable sign text and swappable building cutout.',
+    description: 'Sunlit Western street pushes into Phineas’ General Store with a red banner highlight before pulling straight back into blue sky, drifting clouds, and a glowing map silhouette. Supports Original Painted or Custom Text signs.',
     tags: ['Storefront', 'Sky', 'Pullback', 'Origin', 'Daylight', 'Building', 'Company'],
-    defaultImage: '/assets/storefront-sky-drop/preview.webp',
+    defaultImage: '/assets/storefront-sky-drop/preview.webp?v=2',
     previewGradient: 'linear-gradient(130deg, #2b7ba8, #9bd2e6)'
   },
   {
