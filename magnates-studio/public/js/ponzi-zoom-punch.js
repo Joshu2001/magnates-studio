@@ -750,32 +750,70 @@
     [446, 493, 51, 82],
   ];
 
+  // Continuous horizontal feathered alpha typing reveal (matches REF smooth dissolve on trailing chars like "wit" / "abou")
+  function drawHorizontalRevealText(ctx, text, x, y, size, p, opts = {}) {
+    const prog = clamp(p);
+    if (prog <= 0.005 || !text) return;
+    if (prog >= 0.995) { drawCrispWhiteSerif(ctx, text, x, y, size, 'left', 1, opts); return; }
+    const scaleX = opts.scaleX ?? 0.91;
+    const weight = opts.weight ?? 400;
+    const italic = opts.italic ? 'italic ' : '';
+    ctx.save();
+    ctx.font = `${italic}${weight} ${size.toFixed(1)}px "Georgia", "Libre Baskerville", "Times New Roman", serif`;
+    const met = ctx.measureText(text);
+    const estW = Math.max(size, (met.width || size * 0.55 * text.length) * scaleX);
+    ctx.restore();
+    const padX = Math.ceil(size * 0.25);
+    const bw = Math.ceil(estW + padX * 2);
+    const bh = Math.ceil(size * 1.65);
+    const sb = getBuf('hRevealBuf', bw, bh);
+    const g = sb.ctx;
+    g.clearRect(0, 0, bw, bh);
+    drawCrispWhiteSerif(g, text, padX, bh * 0.5, size, 'left', 1, opts);
+    const feather = Math.max(12, size * (opts.feather ?? 0.48));
+    const revealX = padX + mix(-feather * 0.3, estW + feather * 0.65, prog);
+    const mg = g.createLinearGradient(revealX - feather, 0, revealX, 0);
+    mg.addColorStop(0.0, 'rgba(255,255,255,1)');
+    mg.addColorStop(1.0, 'rgba(255,255,255,0)');
+    g.save();
+    g.globalCompositeOperation = 'destination-in';
+    g.fillStyle = mg;
+    g.fillRect(0, 0, bw, bh);
+    g.restore();
+    ctx.drawImage(sb.c, x - padX, y - bh * 0.5);
+  }
+
   // Continuous 3D tumbling dollar-bill rain across born?rich and Enjoy a life of leisure
-  function drawTumblingBills(ctx, bills, w, h, tSec, alphaMul = 1, layer = 'back', whipShiftX = 0) {
+  // Respects faceExclusionX so foreground bills NEVER slash across Young Ponzi's face!
+  function drawTumblingBills(ctx, bills, w, h, tSec, alphaMul = 1, layer = 'back', whipShiftX = 0, faceExclFrac = 1.5, sparse = false) {
     if (!ready(bills) || alphaMul <= 0.01) return;
     const canFilter = typeof ctx.filter === 'string';
     const isFront = layer === 'front';
-    const count = isFront ? 5 : 15;
+    const count = sparse ? (isFront ? 2 : 7) : (isFront ? 4 : 13);
     ctx.save();
     setHQ(ctx);
     for (let i = 0; i < count; i++) {
       const seed = i * 7.13 + (isFront ? 93.7 : 2.3);
       const rect = BILL_RECTS[(i + (isFront ? 4 : 0)) % BILL_RECTS.length];
-      const depth = isFront ? (1.15 + hash(seed + 1) * 0.45) : (0.55 + hash(seed + 1) * 0.65);
-      const speedY = (0.28 + hash(seed + 2) * 0.24) * depth;
-      const speedX = (0.04 + hash(seed + 3) * 0.08) * depth;
+      const depth = isFront ? (1.15 + hash(seed + 1) * 0.40) : (0.55 + hash(seed + 1) * 0.62);
+      const speedY = (0.24 + hash(seed + 2) * 0.20) * depth;
+      const speedX = (0.03 + hash(seed + 3) * 0.07) * depth;
       const phaseY = ((hash(seed + 4) + tSec * speedY) % 1.35) - 0.18;
-      const phaseX = (((hash(seed + 5) + tSec * speedX + Math.sin(tSec * (1.1 + hash(seed + 6)) + seed) * 0.03) % 1.24) + 1.24) % 1.24 - 0.12;
+      let phaseX = (((hash(seed + 5) + tSec * speedX + Math.sin(tSec * (1.1 + hash(seed + 6)) + seed) * 0.03) % 1.24) + 1.24) % 1.24 - 0.12;
+      if (isFront && phaseX > faceExclFrac) {
+        phaseX = phaseX % Math.max(0.25, faceExclFrac) - 0.04;
+      }
       const px = phaseX * w + whipShiftX * depth;
+      if (isFront && px > faceExclFrac * w) continue;
       const py = phaseY * h;
-      const scale = (h / 575) * (1.16 + depth * 0.48) * (isFront ? 1.32 : 1.04);
+      const scale = (h / 575) * (1.10 + depth * 0.44) * (isFront ? 1.26 : 1.00);
       const dw = rect[2] * scale;
       const dh = rect[3] * scale;
-      const rot = hash(seed + 8) * Math.PI * 2 + tSec * ((hash(seed + 9) - 0.5) * 2.2);
+      const rot = hash(seed + 8) * Math.PI * 2 + tSec * ((hash(seed + 9) - 0.5) * 2.1);
       const tumbleX = 0.48 + 0.52 * Math.abs(Math.cos(tSec * (1.4 + hash(seed + 10)) + seed));
-      const blurPx = isFront ? 3.2 : (depth < 0.78 ? 2.2 : 0.8);
+      const blurPx = isFront ? 3.2 : (depth < 0.78 ? 2.2 : 0.9);
       ctx.save();
-      ctx.globalAlpha = clamp((isFront ? 0.68 : (0.74 + depth * 0.24)) * alphaMul);
+      ctx.globalAlpha = clamp((isFront ? 0.62 : (0.68 + depth * 0.22)) * alphaMul);
       if (canFilter && blurPx > 0.4) ctx.filter = `blur(${blurPx.toFixed(1)}px)`;
       ctx.translate(px, py);
       ctx.rotate(rot);
@@ -1163,25 +1201,31 @@
       };
 
       // Helper to render the continuous smoking Young Ponzi + "born ? rich" -> "Enjoy a life of leisure" world
+      // P1 FIX: Replaced reversed pullBack shrink with TRUE FORWARD ZOOM PUNCH #2 (local 7.64 -> 7.88s / ref 86.20 -> 86.44s)!
       const renderBornLeisureWorld = (targetCtx, worldShiftX = 0, smearAmt = 0) => {
         const billsLocal = Math.max(0, local - 4.72);
-        // Exact nose-locked alignment (face sits left of bbox center due to pipe hand): 0.625 -> 0.995
-        const figCx = mix(0.625, 0.995, whip2P) - pullBack * 0.14 + worldShiftX;
+        const punch2 = smooth(span(local, 7.60, 7.90)); // Forward zoom punch! NEVER pulls back!
+        const driftSlow = span(local, 6.45, 7.60);
+        const driftPost = span(local, 7.90, 8.28);
+        const figCx = mix(0.625, 1.050, whip2P) + punch2 * 0.056 + driftPost * 0.012 - driftSlow * 0.008 + worldShiftX;
         const ypDrawCx = figCx - 0.102;
-        const ypScale = mix(1.06, 1.12, whip2P) * mix(1.0, 0.90, pullBack);
-        const bobY = Math.sin(local * 2.15) * 0.010 * h;
+        const ypScale = mix(1.06, 1.29, whip2P) * mix(1.0, 1.12, punch2);
+        const ypBot = mix(1.03, 1.13, whip2P) + punch2 * 0.08;
+        const bobY = Math.sin(local * 2.15) * 0.008 * h + (driftSlow * -0.022 + driftPost * 0.020) * h;
         const settleScale = 1.0 + (1 - easeOutCubic(span(local, 4.90, 5.36))) * 0.07;
+        const inLeisure = local >= 6.06;
+        const faceExcl = inLeisure ? 0.58 : 1.5;
 
         const drawWorld = (g) => {
-          // Continuous 3D tumbling dollar-bill rain (back pass)
-          drawTumblingBills(g, bills, w, h, billsLocal, smooth(span(local, 4.76, 5.10)), 'back', worldShiftX * w * 0.45);
+          // Continuous 3D tumbling dollar-bill rain (back pass — thinned during Enjoy so stage stays calm & clean!)
+          drawTumblingBills(g, bills, w, h, billsLocal, smooth(span(local, 4.76, 5.10)), 'back', worldShiftX * w * 0.45, 1.5, inLeisure);
 
           g.save();
           g.translate(0, bobY);
-          drawCutoutBottom(g, ypC1, w, h, ypDrawCx, 1.03, 1.06 * settleScale, ypScale, 1.0);
+          drawCutoutBottom(g, ypC1, w, h, ypDrawCx, ypBot, 1.06 * settleScale, ypScale, 1.0);
           const smokeP = smooth(span(local, 4.80, 5.34));
-          drawCutoutBottom(g, ypC2, w, h, ypDrawCx, 1.03, 1.06 * settleScale, ypScale, Math.max(smokeP, pullBack));
-          drawPipeSmokePlume(g, w * (figCx + 0.02), h * 0.55, w, h, sec, Math.max(smokeP * (1 - whip2P * 0.45), pullBack));
+          drawCutoutBottom(g, ypC2, w, h, ypDrawCx, ypBot, 1.06 * settleScale, ypScale, Math.max(smokeP, punch2));
+          drawPipeSmokePlume(g, w * (figCx - 0.04), h * 0.55, w, h, sec, Math.max(smokeP * (1 - whip2P * 0.35), 0.72));
           g.restore();
 
           // "born ? rich" arrives ALREADY FORMED inside Whip #1, holds tightly around ?, then whips off RIGHT in Whip #2!
@@ -1193,25 +1237,35 @@
             drawCrispWhiteSerif(g, 'rich', bGroupX + w * 0.011, bY, h * 0.195, 'left', 1.0, { weight: 400, scaleX: 0.90 });
           }
 
-          // Continuous 3D tumbling dollar-bill rain (front blurred pass)
-          drawTumblingBills(g, bills, w, h, billsLocal, smooth(span(local, 4.84, 5.18)) * 0.95, 'front', worldShiftX * w * 0.85);
+          // Foreground blurred bills strictly excluded left of x=0.58w during Enjoy so NOTHING crosses Young Ponzi's face!
+          drawTumblingBills(g, bills, w, h, billsLocal, smooth(span(local, 4.84, 5.18)) * 0.85, 'front', worldShiftX * w * 0.85, faceExcl, inLeisure);
         };
 
         drawDirectionalSmear(targetCtx, w, h, smearAmt, 0, drawWorld, 'smearBorn');
 
-        // "Enjoy a life of leisure without having / to worry about a job or money?" types upright on the LEFT after Whip #2!
-        // REF timing: line 1 finishes at 85.88s (local 7.32), line 2 starts at 85.92s (local 7.36), $ slams after 86.28s (local 7.72)!
-        if (local >= 6.26) {
-          const textSc = mix(1.0, 0.88, pullBack);
-          const dIn = easeOutExpo(span(local, 7.72, 8.10));
-          const enjoyOffX = (1 - easeOutCubic(span(local, 6.26, 6.50))) * -w * 0.12;
+        // P3 + P4 FIX: "Enjoy a life of leisure without having / to worry about a job or money?"
+        // Forward-zooming size (0.075 -> 0.083h), -1.05 deg CCW tilt, tight 0.855x leading, soft horizontal feathered reveal!
+        if (local >= 6.08) {
+          const dIn = easeOutExpo(span(local, 8.18, 8.28));
+          const enjoyOffX = (1 - easeOutCubic(span(local, 6.26, 6.50))) * -w * 0.06;
+          const tSize = h * mix(0.075, 0.083, punch2);
+          const leading = tSize * 0.855;
+          const tX = w * mix(0.145, 0.118, punch2) + enjoyOffX + (driftPost * 0.018 - driftSlow * 0.012) * w;
+          const tY = h * pw(local, [[6.36, 0.478], [7.60, 0.440], [7.88, 0.472], [8.28, 0.498]], smooth);
+
           if (dIn > 0.01) {
-            drawBurnishedGoldSerif(targetCtx, '$', w * mix(0.56, 0.52, pullBack), h * mix(0.46, 0.50, pullBack), h * 0.54 * mix(0.65, 1.0, dIn) * textSc, 'center', dIn, { weight: 400, scaleX: 0.94, ambientGlow: 'rgba(255,215,35,0.24)' });
+            const dY = mix(h * 0.78, h * 0.48, dIn);
+            drawBurnishedGoldSerif(targetCtx, '$', w * 0.568, dY, h * 0.54 * mix(0.75, 1.0, dIn), 'center', dIn, { weight: 700, scaleX: 0.90, accent: '#ffed14', ambientGlow: 'rgba(255,215,35,0.28)' });
           }
-          drawCrispWhiteSerif(targetCtx, typeOn('Enjoy a life of leisure without having', span(local, 6.26, 7.18)), w * 0.105 + enjoyOffX, h * 0.452, h * 0.070 * textSc, 'left', 1, { weight: 400, italic: false, scaleX: 0.88 });
-          if (local >= 7.36) {
-            drawCrispWhiteSerif(targetCtx, typeOn('to worry about a job or money?', span(local, 7.36, 8.02)), w * 0.105 + enjoyOffX, h * 0.520, h * 0.070 * textSc, 'left', 1, { weight: 400, italic: false, scaleX: 0.88 });
+
+          targetCtx.save();
+          targetCtx.translate(tX, tY);
+          targetCtx.rotate(-1.05 * Math.PI / 180);
+          drawHorizontalRevealText(targetCtx, 'Enjoy a life of leisure without having', 0, 0, tSize, span(local, 6.08, 7.28), { weight: 400, scaleX: 0.91, feather: 0.48 });
+          if (local >= 7.38) {
+            drawHorizontalRevealText(targetCtx, 'to worry about a job or money?', 0, leading, tSize, span(local, 7.38, 8.28), { weight: 400, scaleX: 0.91, feather: 0.48 });
           }
+          targetCtx.restore();
         }
       };
 
@@ -1229,9 +1283,10 @@
         if (capture) capture({ id: 'ponzi-whip-1', label: 'Whip Transition 1', x: w * 0.5, y: h * 0.50, width: w * 0.56, height: h * 0.88, visible: true });
       } else {
         const smear2 = whip2Vel * 0.14;
-        const exitSlam = smooth(span(local, 8.08, 8.28));
+        const punch2Kick = local >= 7.58 && local <= 7.90 ? Math.sin(span(local, 7.58, 7.90) * Math.PI) * 0.28 : 0;
+        const exitSlam = smooth(span(local, 8.10, 8.28));
         panBlurX = whip2Vel * 0.58;
-        zoomBlur = exitSlam * 0.85;
+        zoomBlur = Math.max(punch2Kick, exitSlam * 0.80);
         renderBornLeisureWorld(ctx, 0, smear2);
         if (capture) capture({ id: isLeisure ? 'ponzi-dollar-slam' : 'ponzi-born-rich', label: 'Young Ponzi Finale', x: w * 0.55, y: h * 0.50, width: w * 0.48, height: h * 0.88, visible: true });
       }
