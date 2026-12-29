@@ -170,7 +170,7 @@
     if (id === 'empire-hall-traverse') return window.EmpireHallTraverse?.duration || 10.63;
     if (id === 'dual-comparison-bars') return window.DualComparisonBars?.duration || 9.5;
     if (id === 'grid-timeline-callout') return window.GridTimelineCallout?.duration || 6.2;
-    if (id === 'sunburst-map-train') return window.SunburstMapTrain?.duration || 7.2;
+    if (id === 'sunburst-map-train') return window.SunburstMapTrain?.duration || 7.6;
     if (id === 'framed-dollar-carousel') return window.FramedDollarCarousel?.duration || 6.5;
     if (id === 'diagonal-split-partners') return window.DiagonalSplitPartners?.duration || 6.5;
     if (id === 'storefront-sky-drop') return window.StorefrontSkyDrop?.duration || 6.2;
