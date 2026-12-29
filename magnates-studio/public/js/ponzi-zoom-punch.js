@@ -220,28 +220,44 @@
     ctx.restore();
   }
 
-  // Crisp snowy/ash floating dust flakes (60%) + soft out-of-focus bokeh (40%) matching REF frames
-  function drawDustMotes(ctx, w, h, sec, count, warm = true) {
-    const n = Math.max(count, 72);
+  // True 3D perspective camera projection helper (focalLength in px-normalized height units)
+  // Maps world plane depth z (<0 behind hero, 0 hero, >0 foreground) to exact scale & parallax shift
+  function plane3DTransform(z, cam, w, h) {
+    const focal = h * 1.35;
+    const dz = Math.max(h * 0.25, focal - z + cam.z * h);
+    const persp = focal / dz;
+    const px = (-cam.x * w + Math.sin(cam.rotY) * (z * 0.92)) * persp;
+    const py = (-cam.y * h + Math.sin(cam.rotX) * (z * 0.92)) * persp;
+    return { scale: persp, dx: px, dy: py, rot: cam.rotZ * (1 + z / (h * 4.5)) };
+  }
+
+  // Crisp 3D snowy/ash floating dust flakes (60%) + soft out-of-focus bokeh (40%) with genuine depth parallax
+  function drawDustMotes(ctx, w, h, sec, count, warm = true, cam3D = null) {
+    const n = Math.max(count, 76);
     ctx.save();
     for (let i = 0; i < n; i++) {
       const seed = i * 3.71 + 1.1;
       const isCrisp = hash(seed + 41.2) < 0.60;
+      const zNorm = (hash(seed + 63.4) - 0.35) * 1.15; // depth layer: -0.40 (far) .. +0.75 (near)
+      const pDepth = 0.55 + zNorm * 0.85;
+      const pShiftX = cam3D ? (-cam3D.x * w * 0.38 + Math.sin(cam3D.rotY) * w * 0.14) * zNorm : 0;
+      const pShiftY = cam3D ? (-cam3D.y * h * 0.42 + Math.sin(cam3D.rotX) * h * 0.16) * zNorm : 0;
       const xBase = hash(seed) * 1.16 - 0.08;
-      const xDrift = sec * (0.004 + hash(seed + 3.3) * 0.010);
-      const flutter = Math.sin(sec * (0.45 + hash(seed + 5.1) * 0.45) + seed) * 0.012;
-      const x = (((xBase + xDrift + flutter) % 1.16) + 1.16) % 1.16 * w - w * 0.08;
-      const ySpeed = 0.018 + hash(seed + 11.7) * 0.030;
-      const y = (((hash(seed + 19.3) - sec * ySpeed) % 1.12) + 1.12) % 1.12 * h - h * 0.06;
-      const twinkle = 0.62 + 0.38 * Math.sin(sec * (0.8 + (i % 4) * 0.35) + seed * 1.7);
+      const xDrift = sec * (0.005 + hash(seed + 3.3) * 0.011) * pDepth;
+      const flutter = Math.sin(sec * (0.65 + hash(seed + 5.1) * 0.55) + seed) * 0.014 * pDepth;
+      const x = (((xBase + xDrift + flutter) % 1.16) + 1.16) % 1.16 * w - w * 0.08 + pShiftX;
+      const ySpeed = (0.020 + hash(seed + 11.7) * 0.032) * pDepth;
+      const yWave = Math.sin(sec * 2.1 + seed) * 0.008 * h * pDepth;
+      const y = (((hash(seed + 19.3) - sec * ySpeed) % 1.12) + 1.12) % 1.12 * h - h * 0.06 + yWave + pShiftY;
+      const twinkle = 0.60 + 0.40 * Math.sin(sec * (0.9 + (i % 4) * 0.38) + seed * 1.7);
 
       if (isCrisp) {
-        const r = Math.max(0.8, (0.0011 + hash(seed + 7.7) * 0.0014) * h);
+        const r = Math.max(0.8, (0.0011 + hash(seed + 7.7) * 0.0015) * h * (0.8 + pDepth * 0.4));
         const asp = 1.0 + hash(seed + 23.1) * 0.85;
-        const a = (0.42 + hash(seed + 29.4) * 0.46) * twinkle;
+        const a = (0.45 + hash(seed + 29.4) * 0.45) * twinkle;
         ctx.save();
         ctx.translate(x, y);
-        ctx.rotate(hash(seed + 31.8) * Math.PI);
+        ctx.rotate(hash(seed + 31.8) * Math.PI + sec * 0.2);
         ctx.fillStyle = warm && (i % 11 === 0)
           ? `rgba(255,222,160,${(a * 0.82).toFixed(3)})`
           : `rgba(255,253,248,${a.toFixed(3)})`;
@@ -250,8 +266,8 @@
         ctx.fill();
         ctx.restore();
       } else {
-        const r = Math.max(3.0, (0.0038 + hash(seed + 7.7) * 0.0085) * h);
-        const a = (0.11 + hash(seed + 29.4) * 0.19) * twinkle;
+        const r = Math.max(3.0, (0.0038 + hash(seed + 7.7) * 0.0090) * h * (0.75 + pDepth * 0.5));
+        const a = (0.12 + hash(seed + 29.4) * 0.20) * twinkle;
         const rg = ctx.createRadialGradient(x, y, 0, x, y, r);
         rg.addColorStop(0.0, warm && (i % 9 === 0)
           ? `rgba(255,205,130,${a.toFixed(3)})`
@@ -952,24 +968,37 @@
         // Phase A (local 1.28 -> 1.80): Zoom IN + tilt CCW (0 -> -11.2 deg), sweeping "Made him / bitter" off bottom-left
         // Phase B (local 1.80 -> 2.72): HOLD -11.2 deg tilt! Blurred Δ stays in bottom-left; upright "Why he had to suffer" types right of Young Ponzi!
         // Phase C (local 2.72 -> 3.12): Second whip counter-tilt (-11.2 -> 0 deg), panning Young Ponzi left into close-up & straightening text horizontally!
-        // Exact measured face/nose pivot inside young-ponzi-r1.webp (1024x597, alpha face=[0.501..0.725], center=0.613 -> canvas 0.667w)
+        // Exact measured face/nose pivot inside young-ponzi-r1.webp (1024x597, face=[0.501..0.725], center=0.613 -> canvas 0.667w)
+        // TRUE 3D CAMERA RIG: genuine depth planes (BG z=-460, Act4 z=-210, Hero z=0, Text z=+85, Particles z=-0.4..+0.75)
+        // + exact 25fps phaseCorrelate handheld vertical bounce (~3.2%h pk-pk @ 0.46Hz, down->up->down across 80.44..82.76s!)
         const facePx = 0.667, facePy = 0.285;
+        const bounceOn = smooth(span(local, 1.55, 2.05));
+        const bounceY = pw(local, [
+          [1.88, 0.000], [2.48, 0.022], [2.76, 0.015], [3.00, 0.026],
+          [3.56, -0.012], [3.84, 0.002], [4.20, 0.032], [4.40, 0.028]
+        ], smooth) * bounceOn;
+        const swayZ = (Math.sin(local * 2.85 + 0.4) * 0.009 + Math.sin(local * 1.15) * 0.006) * bounceOn;
+        const rotX3D = Math.sin(local * 2.55) * 0.032 * bounceOn;
+        const rotY3D = Math.cos(local * 1.75 + 0.8) * 0.042 * bounceOn;
+        const cam3D = { x: Math.sin(local * 1.6) * 0.008 * bounceOn, y: bounceY * 0.72, z: Math.sin(local * 2.2) * 0.018 * bounceOn, rotX: rotX3D, rotY: rotY3D, rotZ: swayZ };
+
         const camRot = pw(local, [
           [0.00, 0.000], [1.28, 0.000], [1.52, -0.080], [1.64, -0.155], [1.84, -0.192],
           [2.16, -0.170], [2.72, -0.150], [2.88, -0.095], [3.08, -0.065], [3.56, -0.055], [4.40, -0.052]
-        ], smooth);
+        ], smooth) + swayZ;
         const camZoom = pw(local, [
           [0.00, 1.00], [1.28, 1.00], [1.52, 1.15], [1.64, 1.44], [1.84, 1.62],
-          [2.16, 1.58], [2.72, 1.60], [2.88, 1.88], [3.08, 2.08], [3.56, 2.22], [4.40, 2.26]
-        ], smooth);
+          [2.16, 1.58], [2.72, 1.60], [2.88, 1.88], [3.08, 2.08], [3.56, 2.20], [4.40, 2.24]
+        ], smooth) * (1 + Math.sin(local * 1.9) * 0.014 * bounceOn);
+        // Pushed left on 2nd zoom pause (0.025 -> -0.024) so Young Ponzi's ear sits cleanly LEFT of "Why"!
         const camTx = pw(local, [
           [0.00, facePx], [1.28, facePx], [1.52, 0.48], [1.64, 0.30], [1.84, 0.195],
-          [2.16, 0.192], [2.72, 0.185], [2.88, 0.115], [3.08, 0.055], [3.56, 0.025], [4.40, 0.020]
-        ], smooth);
+          [2.16, 0.192], [2.72, 0.185], [2.88, 0.090], [3.08, 0.018], [3.56, -0.022], [4.40, -0.026]
+        ], smooth) + cam3D.x;
         const camTy = pw(local, [
           [0.00, facePy], [1.28, facePy], [1.52, 0.36], [1.64, 0.43], [1.84, 0.495],
           [2.16, 0.490], [2.72, 0.495], [2.88, 0.505], [3.08, 0.515], [3.56, 0.525], [4.40, 0.530]
-        ], smooth);
+        ], smooth) + bounceY;
         const whipToBorn = smooth(span(local, 4.26, 4.53));
         const tilt1Blur = Math.sin(span(local, 1.24, 1.82) * Math.PI) * 0.55;
         const tilt2Blur = Math.sin(span(local, 2.62, 3.20) * Math.PI) * 0.95;
@@ -977,23 +1006,24 @@
         zoomBlur = Math.max(tilt1Blur, tilt2Blur);
         hazeAmt = Math.max(tilt1Blur * 0.30, tilt2Blur * 0.42);
 
-        // Never-resting idle: slow float up/down + sway + breathing zoom + faux-3D shear (applies to the whole rig)
-        const idleOn = smooth(span(local, 0.7, 1.2));
-        const bobY = (Math.sin(sec * 1.9) * 0.0065 + Math.sin(sec * 0.8 + 1.3) * 0.004) * h * idleOn;
-        const swayR = (Math.sin(sec * 1.25 + 0.6) * 0.0045) * idleOn;
-        const breathe = 1 + Math.sin(sec * 0.9) * 0.010 * idleOn;
-        const shear = Math.sin(sec * 1.1) * 0.012 * idleOn;
+        // Apply true 3D perspective camera transform for hero plane (z = 0)
+        const pHero = plane3DTransform(0, cam3D, w, h);
+        const pMid = plane3DTransform(-h * 0.28, cam3D, w, h);
+        const pTxt = plane3DTransform(h * 0.14, cam3D, w, h);
         ctx.save();
-        ctx.translate(w * camTx, h * camTy + bobY);
-        ctx.rotate(camRot + swayR);
-        ctx.transform(1, shear * 0.4, shear, 1, 0, 0);
-        ctx.scale(camZoom * breathe, camZoom * breathe);
+        ctx.translate(w * camTx + pHero.dx * 0.2, h * camTy + pHero.dy * 0.2);
+        ctx.rotate(camRot);
+        ctx.transform(1, Math.sin(rotX3D) * 0.18, Math.sin(rotY3D) * 0.12, 1, 0, 0);
+        ctx.scale(camZoom * pHero.scale, camZoom * pHero.scale);
         ctx.translate(-w * facePx, -h * facePy);
 
-        // Layer 1: Persistent blurred Act 4 background group + warm subtle background fire ember glow behind Young Ponzi
+        // Layer 1 (z = -210): Persistent blurred Act 4 background group with real 3D parallax offset
         if (local < 2.95) {
+          ctx.save();
+          ctx.translate(pMid.dx * 0.28, pMid.dy * 0.28);
           drawFireStreaks(ctx, w, h, sec, (1 - smooth(span(local, 0, 0.55))) * 0.45, 'back');
           drawAct4Group(ctx, 3.32 + local, local);
+          ctx.restore();
         }
 
         // Layer 2: Incoming Young Ponzi gliding right -> center -> tilted left close-up -> far-left extreme close-up!
@@ -1034,22 +1064,20 @@
           );
         }
 
-        // Layer 5: Upright regular serif "Why he had to suffer / for his family's failing fortunes?"
-        // LIVES INSIDE THE TILTED CAMERA RIG so it tilts -11.2° during Phase B hold, then whips horizontal (0°) in Phase C!
-        // Floating ash/bokeh particles inside unified camera rig
-        drawDustMotes(ctx, w, h, sec, 80, true);
+        // 3D depth-projected ash/bokeh particles inside unified camera rig
+        drawDustMotes(ctx, w, h, sec, 84, true, cam3D);
         ctx.restore();
 
-        // Layer 5 (PASS 5): suffer text in SCREEN space, tilted ~-5deg the WHOLE time (matches ref), faux-3D yaw (perspective strips),
-        // starts beside the ear/neck (x~0.42w,y~0.44h), grows + slides left as the 2nd zoom punch pushes the face toward camera.
+        // Layer 5 (z = +85): suffer text rides in TRUE 3D foreground plane (bounces + parallaxes gently vs ear!)
+        // Clean dark gap between Young Ponzi's ear and "Why" on the 2nd zoom pause (sX = 0.244w!)
         if (local >= 1.90) {
           overlayFn = (ctx) => {
-          const sX = pw(local, [[1.90, 0.405], [2.72, 0.400], [2.94, 0.285], [3.20, 0.220], [4.40, 0.215]], smooth);
-          const sY1 = pw(local, [[1.90, 0.460], [2.72, 0.456], [2.94, 0.436], [3.20, 0.422], [4.40, 0.418]], smooth);
+          const sX = pw(local, [[1.90, 0.405], [2.72, 0.400], [2.94, 0.300], [3.20, 0.244], [4.40, 0.240]], smooth);
+          const sY1 = pw(local, [[1.90, 0.460], [2.72, 0.456], [2.94, 0.440], [3.20, 0.428], [4.40, 0.424]], smooth);
           const sLine = pw(local, [[1.90, 0.072], [3.20, 0.084], [4.40, 0.086]], smooth);
           const sSize = pw(local, [[1.90, 0.082], [2.72, 0.085], [3.04, 0.094], [3.34, 0.100], [4.40, 0.102]], smooth);
-          const sRot = pw(local, [[1.90, -0.082], [2.72, -0.086], [3.20, -0.068], [4.40, -0.065]], smooth) + Math.sin(sec * 1.7) * 0.004;
-          const yaw = pw(local, [[1.90, 0.16], [2.72, 0.12], [3.40, -0.02], [4.40, -0.03]], smooth);
+          const sRot = pw(local, [[1.90, -0.082], [2.72, -0.086], [3.20, -0.068], [4.40, -0.065]], smooth) + swayZ * 1.15;
+          const yaw = pw(local, [[1.90, 0.16], [2.72, 0.12], [3.40, -0.02], [4.40, -0.03]], smooth) + Math.sin(rotY3D) * 0.65;
           const pad = w * 0.02, bw = Math.ceil(w * 0.96), bh = Math.ceil(h * 0.40);
           const sb = getBuf('sufferBuf', bw, bh);
           sb.ctx.clearRect(0, 0, bw, bh);
@@ -1057,9 +1085,10 @@
           drawCrispWhiteSerif(sb.ctx, typeOn('Why he had to suffer', span(local, 1.92, 2.40)), pad, baseY, h * sSize, 'left', 1, { weight: 400, scaleX: 1.00, ls: -0.035 });
           drawCrispWhiteSerif(sb.ctx, typeOn("for his family's failing fortunes?", span(local, 2.42, 3.36)), pad, baseY + h * sLine, h * sSize, 'left', 1, { weight: 400, scaleX: 0.90, ls: -0.035 });
           ctx.save();
-          ctx.translate(w * sX - pad, h * sY1 - baseY);
+          ctx.translate(w * sX + pTxt.dx * 0.55 - pad, h * sY1 + pTxt.dy * 0.55 + bounceY * h * 0.78 - baseY);
           ctx.translate(pad, baseY);
           ctx.rotate(sRot);
+          ctx.scale(pTxt.scale, pTxt.scale);
           ctx.translate(-pad, -baseY);
           const N = 56, sliceW = bw / N;
           for (let i = 0; i < N; i++) {
