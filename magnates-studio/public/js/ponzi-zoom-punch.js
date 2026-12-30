@@ -1652,12 +1652,16 @@
       // At 0.645x GF speed so the Merchant->GF gap grows naturally 0.341w -> 0.427w (3D parallax!)
       let merchantTxt = null;
       if (r >= 70.95 && r <= 74.60) {
-        const peekCx = mix(-0.012, 0.010, bizZoomP);
+        const peekCx = mix(-0.002, 0.016, bizZoomP);
         const peekBot = mix(1.015, 1.075, bizZoomP);
         const peekScale = mix(0.95, 1.02, bizZoomP);
-        const mCx = r < 72.88 ? peekCx : (mix(0.010, 0.478, whip1P) + drift1 + whip2P * 0.96);
+        const mWhipP = pw(r, [
+          [72.88, 0.00], [72.96, 0.06], [73.00, 0.14], [73.06, 0.28],
+          [73.12, 0.41], [73.24, 0.68], [73.36, 0.86], [73.50, 0.99], [73.62, 1.00]
+        ], x => x);
+        const mCx = r < 72.88 ? peekCx : (mix(0.016, 0.478, mWhipP) + drift1 + whip2P * 0.96);
         const mBot = r < 72.88 ? peekBot : mix(1.075, 1.022, smooth(span(r, 72.88, 73.32)));
-        const mScale = r < 72.88 ? peekScale : mix(1.02, 1.07, whip1P);
+        const mScale = r < 72.88 ? peekScale : mix(1.02, 1.07, mWhipP);
         const billAlpha = smooth(span(r, 73.12, 73.40));
         if (billAlpha > 0.01) {
           ctx.save();
@@ -2204,63 +2208,150 @@
       return { zoomBlur: outMix * 0.75, vigInner: 0.34, vigAlpha: 0.24 };
     }
 
-    // Helper: authentic 3-plane 3D-parallax E = mc² chalk field (far / mid / near sweeping LEFT & scaling toward camera!)
-    // Matches REF 94.40 -> 98.20s (t = 6.20 -> 10.00s) where formulas rush past at distinct depth speeds!
+    // Cached procedural HANDWRITTEN chalk "E = mc²" sprites (3 organic stroke variants, zero sterile digital serif!)
+    const getChalkEmc2Sprite = (variant = 0) => {
+      const sig = `emc2_hand_v1_${variant}`;
+      const bw = 360, bh = 128;
+      const ent = getBuf(sig, bw, bh);
+      if (ent.sig === sig) return ent.c;
+      const g = ent.ctx;
+      g.clearRect(0, 0, bw, bh);
+      g.save();
+      g.lineCap = 'round';
+      g.lineJoin = 'round';
+      const slant = variant === 0 ? -0.14 : (variant === 1 ? -0.22 : -0.09);
+      const jitter = (a, b) => (hash(a * 7.3 + variant * 19.1 + b * 3.7) - 0.5) * 4.5;
+      g.translate(bw * 0.08, bh * 0.72);
+      g.transform(1, 0, slant, 1, 0, 0);
+
+      const strokeChalk = (drawPath, lw) => {
+        // Outer soft dusty chalk halo
+        g.strokeStyle = 'rgba(248, 240, 238, 0.28)';
+        g.lineWidth = lw * 2.1;
+        g.beginPath(); drawPath(); g.stroke();
+        // Main bright chalk core
+        g.strokeStyle = 'rgba(255, 252, 248, 0.96)';
+        g.lineWidth = lw;
+        g.beginPath(); drawPath(); g.stroke();
+        // Secondary offset dry-chalk grain fiber
+        g.save();
+        g.translate(jitter(1, lw) * 0.3, jitter(2, lw) * 0.25);
+        g.strokeStyle = 'rgba(255, 250, 245, 0.55)';
+        g.lineWidth = Math.max(1.2, lw * 0.45);
+        g.beginPath(); drawPath(); g.stroke();
+        g.restore();
+      };
+
+      const lw = variant === 1 ? 5.2 : 6.0;
+      // Handwritten cursive "E" (rounded 3-like/script E)
+      strokeChalk(() => {
+        g.moveTo(46, -64 + jitter(1,1));
+        g.bezierCurveTo(18, -70, 2, -48, 12, -32);
+        g.bezierCurveTo(22, -26, 40, -28, 44, -30);
+        g.moveTo(14, -32);
+        g.bezierCurveTo(0, -18, 4, 4, 34, 2);
+        g.quadraticCurveTo(50, 1, 58, -6);
+      }, lw);
+      // Slightly uneven "="
+      strokeChalk(() => {
+        g.moveTo(86, -38 + jitter(3,1)); g.quadraticCurveTo(106, -40, 124, -36 + jitter(3,2));
+        g.moveTo(88, -21 + jitter(4,1)); g.quadraticCurveTo(108, -23, 126, -19 + jitter(4,2));
+      }, lw * 0.85);
+      // Fluid handwritten "m"
+      strokeChalk(() => {
+        g.moveTo(156, -30); g.lineTo(152, 0 + jitter(5,1));
+        g.moveTo(154, -22); g.bezierCurveTo(164, -38, 180, -34, 178, -2);
+        g.moveTo(178, -22); g.bezierCurveTo(188, -38, 206, -34, 204, -2);
+        g.quadraticCurveTo(208, 4, 218, -4);
+      }, lw * 0.92);
+      // Sweeping handwritten "c"
+      strokeChalk(() => {
+        g.moveTo(258, -28 + jitter(6,1));
+        g.bezierCurveTo(234, -40, 218, -16, 228, -2);
+        g.bezierCurveTo(238, 7, 256, 2, 268, -10);
+      }, lw * 0.92);
+      // Superscript handwritten "2"
+      strokeChalk(() => {
+        g.moveTo(276, -54 + jitter(7,1));
+        g.bezierCurveTo(282, -70, 304, -68, 298, -50);
+        g.quadraticCurveTo(292, -38, 274, -32);
+        g.quadraticCurveTo(288, -30, 304, -33 + jitter(7,2));
+      }, lw * 0.72);
+
+      // Subtle chalk-dust erosion speckles inside glyph strokes
+      g.globalCompositeOperation = 'destination-out';
+      for (let i = 0; i < 65; i++) {
+        const sx = hash(i * 11.3 + variant * 7) * bw;
+        const sy = hash(i * 17.9 + variant * 13) * bh;
+        g.fillStyle = `rgba(0,0,0,${(0.14 + hash(i * 5.1) * 0.28).toFixed(2)})`;
+        g.fillRect(sx, sy, 2 + hash(i) * 3, 1.5);
+      }
+      g.restore();
+      ent.sig = sig;
+      return ent.c;
+    };
+
+    // Authentic 3-plane 3D-parallax HANDWRITTEN E = mc² chalk field (left/right/up/down drift per depth layer!)
     const drawMathChalk = (g, alpha, darkInk = false) => {
       if (alpha <= 0.01) return;
       const canF = typeof g.filter === 'string';
       const u = Math.max(0, t - 6.20); // 0.00 at REF 94.40s
-      // Camera-coupled leftward parallax surge matching woman's left slide (REF 95.30 -> 96.60s)
       const camPush = pw(t, [
-        [6.20, 0.00], [7.10, 0.10], [7.80, 0.42], [8.50, 0.72], [9.60, 0.92], [11.40, 1.15]
+        [6.20, 0.00], [7.10, 0.14], [7.80, 0.44], [8.50, 0.72], [9.60, 0.94], [11.40, 1.18]
       ], smooth);
+      const sprites = [getChalkEmc2Sprite(0), getChalkEmc2Sprite(1), getChalkEmc2Sprite(2)];
 
-      // [x0, y0, sizeH, rotRad, depthLayer (0=far, 1=mid, 2=near), phase]
+      // [x0, y0, sizeH, rotRad, layer (0=far, 1=mid, 2=near), vxMul, vyMul, variant]
+      // Matches OpenCV multi-depth spread: far slow/subtle, mid steady L+drift, near fast L+vertical float
       const formulas = [
-        // Far plane (z=-1): tiny, faint, slow drift, subtle blur
-        [0.42, 0.22, 0.036, -0.05, 0, 0.0], [0.68, 0.16, 0.032,  0.04, 0, 0.8],
-        [0.84, 0.42, 0.038, -0.03, 0, 1.5], [0.58, 0.62, 0.034,  0.06, 0, 2.2],
-        [0.98, 0.28, 0.036, -0.06, 0, 3.1], [1.14, 0.54, 0.032,  0.02, 0, 3.9],
-        [0.36, 0.74, 0.034, -0.04, 0, 4.6], [0.76, 0.78, 0.038,  0.05, 0, 5.4],
-        // Mid plane (z=0): crisp chalk, medium size, steady leftward parallax
-        [0.54, 0.14, 0.062, -0.06, 1, 0.2], [0.82, 0.24, 0.072,  0.03, 1, 1.1],
-        [0.64, 0.48, 0.068, -0.04, 1, 1.9], [1.02, 0.36, 0.076, -0.05, 1, 2.7],
-        [0.92, 0.68, 0.064,  0.04, 1, 3.5], [1.22, 0.52, 0.070, -0.03, 1, 4.3],
-        [0.46, 0.38, 0.058,  0.05, 1, 5.0], [1.16, 0.18, 0.066, -0.06, 1, 5.9],
-        // Near plane (z=+1): large, luminous, rushing LEFT past camera with mild DoF blur
-        [0.74, 0.32, 0.096, -0.05, 2, 0.4], [1.12, 0.44, 0.108, -0.03, 2, 1.6],
-        [0.96, 0.14, 0.102,  0.04, 2, 2.8], [1.34, 0.22, 0.112, -0.06, 2, 4.0],
-        [0.88, 0.74, 0.094, -0.04, 2, 5.2], [1.28, 0.66, 0.104,  0.03, 2, 6.1],
+        // Far plane (z=-1): tiny, faint, slow left/right/up/down ambient drift
+        [0.44, 0.18, 0.056, -0.06, 0, -0.09,  0.025, 2],
+        [0.72, 0.12, 0.052,  0.04, 0, -0.06, -0.020, 0],
+        [0.86, 0.40, 0.058, -0.04, 0, -0.11,  0.018, 1],
+        [0.60, 0.64, 0.054,  0.06, 0, -0.08, -0.022, 2],
+        [0.98, 0.26, 0.056, -0.05, 0, -0.10,  0.020, 0],
+        [1.10, 0.56, 0.052,  0.03, 0, -0.07, -0.015, 1],
+        [0.40, 0.76, 0.054, -0.04, 0, -0.06,  0.016, 0],
+        [0.78, 0.82, 0.058,  0.05, 0, -0.09, -0.024, 2],
+        // Mid plane (z=0): crisp handwritten chalk, varied L/R/U/D relative parallax
+        [0.54, 0.15, 0.092, -0.06, 1, -0.24, -0.035, 0],
+        [0.84, 0.28, 0.104,  0.04, 1, -0.29,  0.030, 1],
+        [0.66, 0.50, 0.098, -0.04, 1, -0.22, -0.025, 2],
+        [1.04, 0.36, 0.108, -0.05, 1, -0.32,  0.040, 0],
+        [0.94, 0.70, 0.094,  0.04, 1, -0.26, -0.032, 1],
+        [1.22, 0.50, 0.100, -0.03, 1, -0.28,  0.028, 2],
+        [0.48, 0.40, 0.088,  0.05, 1, -0.20,  0.022, 1],
+        // Near plane (z=+1): large foreground handwritten chalk rushing past with DoF blur
+        [0.76, 0.30, 0.152, -0.05, 2, -0.48, -0.055, 1],
+        [1.14, 0.46, 0.168, -0.03, 2, -0.54,  0.048, 0],
+        [0.98, 0.14, 0.158,  0.04, 2, -0.44, -0.042, 2],
+        [1.32, 0.24, 0.176, -0.06, 2, -0.56,  0.035, 1],
+        [0.88, 0.74, 0.148, -0.04, 2, -0.42, -0.038, 0],
       ];
 
       g.save();
-      for (const [x0, y0, fs, rot, layer, ph] of formulas) {
-        const speedMul = layer === 0 ? 0.10 : (layer === 1 ? 0.28 : 0.54);
-        const zoomGrow = 1.0 + camPush * (layer === 0 ? 0.14 : (layer === 1 ? 0.34 : 0.62));
-        const px = x0 - camPush * speedMul - u * (0.012 * (layer + 1));
-        const py = y0 + Math.sin(u * 0.65 + ph) * (0.008 + layer * 0.005) - camPush * (layer * 0.035);
-        if (px < -0.35 || px > 1.30) continue;
+      for (const [x0, y0, shFrac, rot, layer, vxMul, vyMul, vIdx] of formulas) {
+        const sp = sprites[vIdx];
+        const zoomGrow = 1.0 + camPush * (layer === 0 ? 0.14 : (layer === 1 ? 0.32 : 0.56));
+        const px = x0 + camPush * vxMul + Math.sin(u * 0.55 + vIdx * 2.1) * (0.008 * (layer + 1));
+        const py = y0 + camPush * vyMul + Math.cos(u * 0.72 + x0 * 5.0) * (0.010 + layer * 0.006);
+        if (px < -0.35 || px > 1.32 || py < -0.20 || py > 1.18) continue;
 
-        const layerAlpha = layer === 0 ? 0.26 : (layer === 1 ? 0.52 : 0.74);
-        const blurPx = layer === 0 ? 1.4 : (layer === 1 ? 0.0 : 1.0);
+        const dh = h * shFrac * zoomGrow;
+        const dw = dh * (sp.width / sp.height);
+        const layerAlpha = layer === 0 ? 0.26 : (layer === 1 ? 0.56 : 0.78);
+        const blurPx = layer === 0 ? 1.3 : (layer === 1 ? 0.0 : 1.0);
         g.save();
-        g.globalAlpha = clamp(alpha * layerAlpha * (darkInk ? 0.78 : 1.0));
-        if (canF && blurPx > 0.2) g.filter = `blur(${blurPx.toFixed(1)}px)`;
-        g.translate(px * w, py * h);
-        g.rotate(rot);
-        g.scale(zoomGrow, zoomGrow);
-        g.font = `italic 400 ${(h * fs).toFixed(1)}px "Georgia", "Times New Roman", serif`;
-        g.textAlign = 'center';
-        g.textBaseline = 'middle';
-        if (!darkInk) {
-          g.shadowColor = 'rgba(255, 225, 220, 0.38)';
-          g.shadowBlur = layer === 2 ? 9 : 4;
-          g.fillStyle = layer === 2 ? '#fffaf8' : '#f4ecee';
-        } else {
-          g.shadowBlur = 0;
-          g.fillStyle = '#3c3832';
+        g.globalAlpha = clamp(alpha * layerAlpha * (darkInk ? 0.55 : 1.0));
+        if (canF) {
+          const filters = [];
+          if (blurPx > 0.2) filters.push(`blur(${blurPx.toFixed(1)}px)`);
+          if (darkInk) filters.push('invert(0.85)');
+          if (filters.length) g.filter = filters.join(' ');
         }
-        g.fillText('E = mc²', 0, 0);
+        g.translate(px * w, py * h);
+        g.rotate(rot + Math.sin(u * 0.4 + y0 * 4) * 0.015);
+        g.drawImage(sp, -dw * 0.5, -dh * 0.5, dw, dh);
         if (canF) g.filter = 'none';
         g.restore();
       }
@@ -2282,10 +2373,7 @@
       g.fillStyle = '#c41c12';
       g.globalAlpha = 0.72;
       g.fillRect(0, 0, bw, bh);
-      g.globalCompositeOperation = 'multiply';
       g.globalAlpha = 1.0;
-      g.fillStyle = '#c41c12';
-      g.fillRect(0, 0, bw, bh);
       g.restore();
       ent.sig = sig;
       return ent.c;
@@ -2390,6 +2478,14 @@
       if (bgDim < 0.99) {
         ctx.fillStyle = `rgba(14, 2, 2, ${(1 - bgDim).toFixed(3)})`;
         ctx.fillRect(0, 0, w, h);
+      }
+      // Deep oxblood-black wash matching measured REF #220d12 behind woman & handwritten E=mc² (96.00..98.20s)
+      if (t >= 7.60 && t < 10.20) {
+        const darkW = smooth(span(t, 7.60, 8.25)) * (1 - smooth(span(t, 9.85, 10.20)));
+        if (darkW > 0.01) {
+          ctx.fillStyle = `rgba(18, 5, 9, ${(darkW * 0.68).toFixed(3)})`;
+          ctx.fillRect(0, 0, w, h);
+        }
       }
 
       // Act 8B warm radial paper sky transition behind woman (t >= 9.95s: #eceae2 core -> #261812 lower-left)
