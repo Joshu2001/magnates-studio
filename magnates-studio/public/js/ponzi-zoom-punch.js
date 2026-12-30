@@ -427,7 +427,7 @@
     ctx.restore();
 
     // 2. Primary roaring wildfire wall rotated vertically along left edge (screen blend, counter-rising!)
-    const spW = getFeatheredFireSprite('wild', fireWild, 18, 72);
+    const spW = getFeatheredFireSprite('wild_back', fireWild, 18, 72);
     if (spW) {
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
@@ -468,7 +468,7 @@
     if (fade <= 0.01) return;
     const p = smooth(span(r, 60.00, 61.95));
     const tLocal = r - 60.00;
-    const spW = getFeatheredFireSprite('wild', fireWild, 22, 82);
+    const spW = getFeatheredFireSprite('wild_front', fireWild, 22, 82);
     const spT = getFeatheredFireSprite('tongues', fireTongues, 24, 88);
 
     // 1. Lacy wildfire wisps sweeping diagonally across Ponzi's newspaper, left shoulder, and hat brim
@@ -572,7 +572,6 @@
     dc.beginPath();
     dc.rect(sxLeft, -h * 0.5, sxRight - sxLeft, h * 2.0);
     dc.clip();
-    if (canFilter && wallBlur > 0.25) dc.filter = `blur(${wallBlur.toFixed(1)}px)`;
 
     const tileW = w * wallZoom;
     const tileH = h * wallZoom;
@@ -585,22 +584,37 @@
     dc.fillStyle = '#180807';
     dc.fillRect(sxLeft - 4, baseTileY + tileH * 0.60, (sxRight - sxLeft) + 8, h * 1.5);
 
+    const wallBlurBucket = wallBlur > 2.2 ? (wallBlur > 4.6 ? 5 : 3) : (wallBlur > 0.6 ? 1 : 0);
     if (ready(cleanWall)) {
+      let wallSrc = cleanWall;
+      if (canFilter && wallBlurBucket > 0) {
+        const wbW = Math.max(128, Math.round(imgW(cleanWall) * 0.5));
+        const wbH = Math.max(72, Math.round(imgH(cleanWall) * 0.5));
+        const wb = getBuf(`cleanWallBlur_${wallBlurBucket}`, wbW, wbH);
+        const wSig = `${imgW(cleanWall)}x${imgH(cleanWall)}|${wallBlurBucket}`;
+        if (wb.sig !== wSig) {
+          wb.ctx.clearRect(0, 0, wbW, wbH);
+          wb.ctx.filter = `blur(${(wallBlurBucket * 0.5).toFixed(1)}px)`;
+          wb.ctx.drawImage(cleanWall, 0, 0, wbW, wbH);
+          wb.ctx.filter = 'none';
+          wb.sig = wSig;
+        }
+        wallSrc = wb.c;
+      }
       setHQ(dc);
-      dc.drawImage(cleanWall, baseTileX, baseTileY, tileW, tileH);
+      dc.drawImage(wallSrc, baseTileX, baseTileY, tileW, tileH);
       // Seamless mirrored extension on left [-1 .. 0] and right [1 .. 1.15]
       dc.save();
       dc.translate(baseTileX, baseTileY);
       dc.scale(-1, 1);
-      dc.drawImage(cleanWall, 0, 0, tileW, tileH);
+      dc.drawImage(wallSrc, 0, 0, tileW, tileH);
       dc.restore();
       dc.save();
       dc.translate(baseTileX + tileW * 2, baseTileY);
       dc.scale(-1, 1);
-      dc.drawImage(cleanWall, 0, 0, tileW, tileH);
+      dc.drawImage(wallSrc, 0, 0, tileW, tileH);
       dc.restore();
     }
-    if (canFilter) dc.filter = 'none';
 
     if (skipFrame1) {
       dc.fillStyle = 'rgba(198, 176, 154, 0.14)';
@@ -634,8 +648,22 @@
       const fy = knobSy - 0.018 * drawH;
       if (fx > sxRight + drawW * 0.2 || fx + drawW < sxLeft - drawW * 0.2) continue;
 
+      let frameSrc = sp.buf;
+      if (canFilter && wallBlurBucket > 0) {
+        const fwB = Math.max(96, Math.round(sp.buf.width * 0.5));
+        const fhB = Math.max(72, Math.round(sp.buf.height * 0.5));
+        const fb = getBuf(`frameBlur_${i}_${wallBlurBucket}`, fwB, fhB);
+        const fSig = `${sp.buf.width}x${sp.buf.height}|${wallBlurBucket}`;
+        if (fb.sig !== fSig) {
+          fb.ctx.clearRect(0, 0, fwB, fhB);
+          fb.ctx.filter = `blur(${(wallBlurBucket * 0.45).toFixed(1)}px)`;
+          fb.ctx.drawImage(sp.buf, 0, 0, fwB, fhB);
+          fb.ctx.filter = 'none';
+          fb.sig = fSig;
+        }
+        frameSrc = fb.c;
+      }
       dc.save();
-      if (canFilter && wallBlur > 0.25) dc.filter = `blur(${(wallBlur * 0.92).toFixed(1)}px)`;
       if (flattenP > 0.02) {
         const sLift = flattenP * drawH * 0.042;
         const tl = [fx, fy], tr = [fx + drawW, fy - sLift * 0.2];
@@ -650,15 +678,13 @@
         dc.closePath();
         dc.fill();
         dc.restore();
-        drawQuadImage(dc, sp.buf, tl, tr, bl, br, 4);
+        drawQuadImage(dc, frameSrc, tl, tr, bl, br, 2);
       } else {
-        dc.shadowColor = 'rgba(18, 8, 4, 0.46)';
-        dc.shadowBlur = Math.max(6, drawH * 0.045);
-        dc.shadowOffsetX = drawW * 0.016;
-        dc.shadowOffsetY = drawH * 0.022;
-        dc.drawImage(sp.buf, fx, fy, drawW, drawH);
+        // Fast translucent drop shadow behind frame (zero software shadowBlur overhead!)
+        dc.fillStyle = 'rgba(18, 8, 4, 0.34)';
+        dc.fillRect(fx + drawW * 0.020, fy + drawH * 0.028, drawW, drawH);
+        dc.drawImage(frameSrc, fx, fy, drawW, drawH);
       }
-      if (canFilter) dc.filter = 'none';
       dc.restore();
     }
     dc.restore(); // end parlor room clip
@@ -794,7 +820,21 @@
 
   // Crisp 3D snowy/ash floating dust flakes (60%) + soft out-of-focus bokeh (40%) with genuine depth parallax
   function drawDustMotes(ctx, w, h, sec, count, warm = true, cam3D = null) {
-    const n = Math.max(count, 76);
+    // Cached 64x64 soft bokeh circle sprite (zero per-frame createRadialGradient allocations!)
+    const bkEnt = getBuf('bokehDot_v1', 64, 64);
+    if (bkEnt.sig !== 'ready') {
+      const bg = bkEnt.ctx;
+      bg.clearRect(0, 0, 64, 64);
+      const rg = bg.createRadialGradient(32, 32, 0, 32, 32, 32);
+      rg.addColorStop(0.0, 'rgba(255,244,218,0.85)');
+      rg.addColorStop(0.45, 'rgba(255,232,188,0.32)');
+      rg.addColorStop(1.0, 'rgba(255,220,170,0.0)');
+      bg.fillStyle = rg;
+      bg.fillRect(0, 0, 64, 64);
+      bkEnt.sig = 'ready';
+    }
+    const bokehSprite = bkEnt.c;
+    const n = Math.max(8, count);
     ctx.save();
     for (let i = 0; i < n; i++) {
       const seed = i * 3.71 + 1.1;
@@ -829,16 +869,10 @@
       } else {
         const r = Math.max(3.0, (0.0038 + hash(seed + 7.7) * 0.0090) * h * (0.75 + pDepth * 0.5));
         const a = (0.12 + hash(seed + 29.4) * 0.20) * twinkle;
-        const rg = ctx.createRadialGradient(x, y, 0, x, y, r);
-        rg.addColorStop(0.0, warm && (i % 9 === 0)
-          ? `rgba(255,205,130,${a.toFixed(3)})`
-          : `rgba(246,247,252,${a.toFixed(3)})`);
-        rg.addColorStop(0.6, `rgba(242,244,250,${(a * 0.35).toFixed(3)})`);
-        rg.addColorStop(1.0, 'rgba(242,244,250,0)');
-        ctx.fillStyle = rg;
-        ctx.beginPath();
-        ctx.arc(x, y, r, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.save();
+        ctx.globalAlpha *= a;
+        ctx.drawImage(bokehSprite, x - r, y - r, r * 2, r * 2);
+        ctx.restore();
       }
     }
     ctx.restore();
@@ -923,7 +957,7 @@
   function drawRadialZoomBlur(ctx, srcCanvas, w, h, zoomAmt, panBlurX = 0) {
     ctx.drawImage(srcCanvas, 0, 0, w, h);
     if (zoomAmt <= 0.005 && Math.abs(panBlurX) <= 0.004) return;
-    const samples = 8;
+    const samples = 4;
     ctx.save();
     for (let i = 1; i <= samples; i++) {
       const f = i / samples;
@@ -1263,9 +1297,13 @@
     gg.addColorStop(0.0, color);
     gg.addColorStop(0.5, '#f6e719');
     gg.addColorStop(1.0, '#d8a60a');
-    ctx.shadowColor = shadowCol;
-    ctx.shadowBlur = shadowBlur;
-    ctx.shadowOffsetY = Math.max(2, size * 0.035);
+    // Fast soft offset shadow instead of CPU-heavy ctx.shadowBlur!
+    const oy = Math.max(2, size * 0.035);
+    ctx.save();
+    ctx.globalAlpha *= 0.44;
+    ctx.fillStyle = shadowCol;
+    ctx.fillText(text, Math.max(1, size * 0.018), oy);
+    ctx.restore();
     ctx.fillStyle = gg;
     ctx.fillText(text, 0, 0);
     ctx.restore();
@@ -1375,19 +1413,30 @@
       const blurPx = crispAct3
         ? (isFront ? 1.2 : (depth < 0.78 ? 0.8 : 0.3))
         : (isFront ? 3.2 : (depth < 0.78 ? 2.2 : 0.9));
+      const bBucket = crispAct3 ? (blurPx > 0.6 ? 'cb1' : 'cb0') : (blurPx > 2.5 ? 'sb2' : 'sb1');
+      const spKey = `bill_${bBucket}_${rect[0]}_${rect[1]}`;
+      const pad = 10;
+      const ent = getBuf(spKey, rect[2] + pad * 2, rect[3] + pad * 2);
+      const spSig = `${bills.src}|${bBucket}`;
+      if (ent.sig !== spSig) {
+        const bg = ent.ctx;
+        bg.clearRect(0, 0, ent.c.width, ent.c.height);
+        if (canFilter) {
+          const parts = [];
+          if (blurPx > 0.35) parts.push(`blur(${blurPx.toFixed(1)}px)`);
+          if (crispAct3) parts.push('brightness(1.16) contrast(1.08)');
+          if (parts.length) bg.filter = parts.join(' ');
+        }
+        bg.drawImage(bills, rect[0], rect[1], rect[2], rect[3], pad, pad, rect[2], rect[3]);
+        if (canFilter) bg.filter = 'none';
+        ent.sig = spSig;
+      }
       ctx.save();
       ctx.globalAlpha = clamp((crispAct3 ? (isFront ? 0.86 : 0.94) : (isFront ? 0.62 : (0.68 + depth * 0.22))) * alphaMul);
-      if (canFilter && (blurPx > 0.35 || crispAct3)) {
-        const parts = [];
-        if (blurPx > 0.35) parts.push(`blur(${blurPx.toFixed(1)}px)`);
-        if (crispAct3) parts.push('brightness(1.16) contrast(1.08)');
-        ctx.filter = parts.join(' ');
-      }
       ctx.translate(px, py);
       ctx.rotate(rot);
       ctx.scale(tumbleX, 1.0);
-      ctx.drawImage(bills, rect[0], rect[1], rect[2], rect[3], -dw * 0.5, -dh * 0.5, dw, dh);
-      if (canFilter) ctx.filter = 'none';
+      ctx.drawImage(ent.c, -dw * 0.5 - pad * scale, -dh * 0.5 - pad * scale, dw + pad * 2 * scale, dh + pad * 2 * scale);
       ctx.restore();
     }
     ctx.restore();
@@ -1400,7 +1449,7 @@
     const sb = getBuf(bufKey, w, h);
     sb.ctx.clearRect(0, 0, w, h);
     drawFn(sb.ctx);
-    const steps = mag > 0.06 ? 9 : 5;
+    const steps = mag > 0.06 ? 5 : 3;
     ctx.save();
     for (let i = 0; i < steps; i++) {
       const f = (i / (steps - 1)) - 0.5;
@@ -1684,13 +1733,23 @@
           drawTumblingBills(ctx, bills, w, h, r - 72.8, billAlpha, 'back', (mCx - 0.478) * w * 0.35, 0.34, false, true);
           ctx.restore();
         }
-        ctx.save();
-        if (typeof ctx.filter === 'string') {
-          ctx.filter = r < 72.88 ? 'brightness(0.88) sepia(0.06) blur(0.6px)' : 'brightness(0.96) sepia(0.06)';
+        // Cached tinted Merchant cutout (zero per-frame ctx.filter!)
+        let merchSrc = merchant;
+        if (ready(merchant) && typeof ctx.filter === 'string') {
+          const mMode = r < 72.88 ? 'peek' : 'main';
+          const mw = merchant.naturalWidth, mh = merchant.naturalHeight;
+          const mb = getBuf(`merchTint_${mMode}`, mw, mh);
+          const mSig = `${merchant.src}|${mMode}`;
+          if (mb.sig !== mSig) {
+            mb.ctx.clearRect(0, 0, mw, mh);
+            mb.ctx.filter = mMode === 'peek' ? 'brightness(0.88) sepia(0.06) blur(0.6px)' : 'brightness(0.96) sepia(0.06)';
+            mb.ctx.drawImage(merchant, 0, 0, mw, mh);
+            mb.ctx.filter = 'none';
+            mb.sig = mSig;
+          }
+          merchSrc = mb.c;
         }
-        drawCutoutBottom(ctx, merchant, w, h, mCx, mBot, 1.01, mScale);
-        if (typeof ctx.filter === 'string') ctx.filter = 'none';
-        ctx.restore();
+        drawCutoutBottom(ctx, merchSrc, w, h, mCx, mBot, 1.01, mScale);
         if (billAlpha > 0.01) {
           ctx.save();
           ctx.beginPath(); ctx.rect(0, 0, w * 0.56, h); ctx.clip();
@@ -2344,9 +2403,31 @@
         [0.88, 0.74, 0.148, -0.04, 2, -0.42, -0.038, 0],
       ];
 
+      const getChalkFiltered = (vIdx, layer, invert) => {
+        const blurPx = layer === 0 ? 1.3 : (layer === 1 ? 0.0 : 1.0);
+        if (blurPx <= 0.2 && !invert) return sprites[vIdx];
+        const fKey = `emc2f_${vIdx}_${layer}_${invert ? 1 : 0}`;
+        const base = sprites[vIdx];
+        const fEnt = getBuf(fKey, base.width, base.height);
+        if (fEnt.sig !== fKey) {
+          const fg = fEnt.ctx;
+          fg.clearRect(0, 0, base.width, base.height);
+          if (canF) {
+            const filters = [];
+            if (blurPx > 0.2) filters.push(`blur(${blurPx.toFixed(1)}px)`);
+            if (invert) filters.push('invert(0.85)');
+            if (filters.length) fg.filter = filters.join(' ');
+          }
+          fg.drawImage(base, 0, 0);
+          if (canF) fg.filter = 'none';
+          fEnt.sig = fKey;
+        }
+        return fEnt.c;
+      };
+
       g.save();
       for (const [x0, y0, shFrac, rot, layer, vxMul, vyMul, vIdx] of formulas) {
-        const sp = sprites[vIdx];
+        const sp = getChalkFiltered(vIdx, layer, darkInk);
         const zoomGrow = 1.0 + camPush * (layer === 0 ? 0.14 : (layer === 1 ? 0.32 : 0.56));
         const px = x0 + camPush * vxMul + Math.sin(u * 0.55 + vIdx * 2.1) * (0.008 * (layer + 1));
         const py = y0 + camPush * vyMul + Math.cos(u * 0.72 + x0 * 5.0) * (0.010 + layer * 0.006);
@@ -2355,19 +2436,11 @@
         const dh = h * shFrac * zoomGrow;
         const dw = dh * (sp.width / sp.height);
         const layerAlpha = layer === 0 ? 0.26 : (layer === 1 ? 0.56 : 0.78);
-        const blurPx = layer === 0 ? 1.3 : (layer === 1 ? 0.0 : 1.0);
         g.save();
         g.globalAlpha = clamp(alpha * layerAlpha * (darkInk ? 0.55 : 1.0));
-        if (canF) {
-          const filters = [];
-          if (blurPx > 0.2) filters.push(`blur(${blurPx.toFixed(1)}px)`);
-          if (darkInk) filters.push('invert(0.85)');
-          if (filters.length) g.filter = filters.join(' ');
-        }
         g.translate(px * w, py * h);
         g.rotate(rot + Math.sin(u * 0.4 + y0 * 4) * 0.015);
         g.drawImage(sp, -dw * 0.5, -dh * 0.5, dw, dh);
-        if (canF) g.filter = 'none';
         g.restore();
       }
       g.restore();
@@ -2982,15 +3055,20 @@
 
     ctx.clearRect(0, 0, w, h);
     drawRadialZoomBlur(ctx, buf.c, w, h, meta.zoomBlur || 0, meta.panBlurX || 0);
-    if ((meta.haze || 0) > 0.01 && typeof ctx.filter === 'string') {
-      // Hazy bloom ghost (NOT a gaussian blur): soft screen-blended glow of the frame during zoom punches
+    if ((meta.haze || 0) > 0.01) {
+      // Quarter-resolution bloom ghost (~16x faster than full-frame blur(9px)!)
+      const bw = Math.max(64, Math.round(w * 0.25));
+      const bh = Math.max(36, Math.round(h * 0.25));
+      const bb = getBuf('bloomQ', bw, bh);
+      bb.ctx.clearRect(0, 0, bw, bh);
+      if (typeof bb.ctx.filter === 'string') bb.ctx.filter = 'blur(2.4px) brightness(1.18)';
+      bb.ctx.drawImage(buf.c, 0, 0, bw, bh);
+      if (typeof bb.ctx.filter === 'string') bb.ctx.filter = 'none';
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
       ctx.globalAlpha = clamp(meta.haze, 0, 0.5);
-      ctx.filter = 'blur(9px) brightness(1.18)';
       const hs = 1.03;
-      ctx.drawImage(buf.c, (w - w * hs) * 0.5, (h - h * hs) * 0.5, w * hs, h * hs);
-      ctx.filter = 'none';
+      ctx.drawImage(bb.c, (w - w * hs) * 0.5, (h - h * hs) * 0.5, w * hs, h * hs);
       ctx.restore();
     }
     // Crisp text overlay stays sharp (original keeps text crisp while the scene smears during zoom punches)

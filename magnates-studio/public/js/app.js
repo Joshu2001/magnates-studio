@@ -4235,6 +4235,30 @@ function render(now, scheduleNext = true) {
     if (typeof topCustomizerState !== 'undefined' && topCustomizerState?.templateId === 'ponzi-minute7-documentary' && typeof window.PonziMinute7Opening?.drawToCanvas === 'function') {
       const pData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('ponzi-minute7-documentary') : {};
       window.PonziMinute7Opening.drawToCanvas(ctx, canvas.width, canvas.height, currentTime, pData);
+    } else if (typeof topCustomizerState !== 'undefined' && topCustomizerState?.templateId === 'herald-courtroom-reveal' && typeof window.HeraldCourtroomEngine?.drawToCanvas === 'function') {
+      const hData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('herald-courtroom-reveal') : {};
+      const hDur = Number(topCustomizerState.duration || window.HeraldCourtroomEngine?.DEFAULTS?.duration || 9.67);
+      window.HeraldCourtroomEngine.drawToCanvas(ctx, canvas.width, canvas.height, currentTime, hData, hDur);
+    } else if (isExporting && typeof topCustomizerState !== 'undefined' && topCustomizerState?.templateId) {
+      // Composite active stage template canvas during export so stage-mounted templates never export black
+      const stageEl = document.getElementById('tpl-modal-preview-stage');
+      const stageCanvas = stageEl && stageEl.querySelector('canvas');
+      if (stageCanvas && stageCanvas.width > 0 && stageCanvas.height > 0) {
+        const sRatio = stageCanvas.width / stageCanvas.height;
+        const cRatio = canvas.width / Math.max(1, canvas.height);
+        let drawW = canvas.width;
+        let drawH = canvas.height;
+        let drawX = 0;
+        let drawY = 0;
+        if (sRatio > cRatio) {
+          drawH = canvas.width / sRatio;
+          drawY = (canvas.height - drawH) * 0.5;
+        } else {
+          drawW = canvas.height * sRatio;
+          drawX = (canvas.width - drawW) * 0.5;
+        }
+        try { ctx.drawImage(stageCanvas, drawX, drawY, drawW, drawH); } catch (_) {}
+      }
     }
 
     // 1. 3D Background Grid (independent overlay, works on any Backdrop Style)
@@ -15441,6 +15465,30 @@ function drawExportWatermark(targetCtx, w, h) {
   targetCtx.restore();
 }
 
+function getDefaultExportName() {
+  const projText = (document.getElementById('current-project')?.textContent || '').trim();
+  const isPlaceholder = !projText || /^(new project\s*\d*|untitled project|untitled video project|magnates[_ ]project)$/i.test(projText);
+  if (!isPlaceholder) return projText;
+
+  const tpl = window.topCustomizerState?.currentTpl;
+  const tplTitle = (tpl?.title || tpl?.name || '').trim();
+  if (tplTitle) return tplTitle;
+
+  const tplId = (window.topCustomizerState?.templateId || '').trim();
+  if (tplId) return tplId.replace(/[-_]+/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase());
+
+  return projText || 'Regaarder Export';
+}
+
+function sanitizeExportFilename(raw) {
+  const cleaned = String(raw || '')
+    .trim()
+    .replace(/\.(mp4|webm|mov|mkv)$/i, '')
+    .replace(/[^a-zA-Z0-9_-]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  return cleaned || 'Regaarder_Export';
+}
+
 function openExportStudioModal(e) {
   if (e) {
     e.preventDefault();
@@ -15453,6 +15501,19 @@ function openExportStudioModal(e) {
   }
   modal.style.display = 'flex';
   modal.style.zIndex = '999999';
+
+  // Populate editable file name with active project or template title
+  const nameInput = document.getElementById('export-filename-input');
+  if (nameInput) {
+    const defaultName = getDefaultExportName();
+    if (!nameInput.value || nameInput.dataset.rmAuto === 'true') {
+      nameInput.value = defaultName;
+      nameInput.dataset.rmAuto = 'true';
+    }
+    nameInput.placeholder = defaultName;
+  }
+  const extChip = document.getElementById('export-filename-ext');
+  if (extChip) extChip.textContent = `.${exportStudioConfig.format || 'mp4'}`;
 
   // Sync active aspect ratio card with studioAspectState
   if (typeof studioAspectState !== 'undefined' && studioAspectState.ratio) {
@@ -15554,18 +15615,29 @@ function initExportStudioUI() {
     });
   });
 
+  const nameInput = document.getElementById('export-filename-input');
+  if (nameInput && !nameInput.dataset.rmBound) {
+    nameInput.dataset.rmBound = 'true';
+    nameInput.addEventListener('input', () => {
+      nameInput.dataset.rmAuto = nameInput.value.trim() ? 'false' : 'true';
+    });
+  }
+
   // Format Pills
   const pillMp4 = document.getElementById('lbl-format-mp4');
   const pillWebm = document.getElementById('lbl-format-webm');
+  const extChip = document.getElementById('export-filename-ext');
   pillMp4?.addEventListener('click', () => {
     pillMp4.classList.add('active');
     pillWebm?.classList.remove('active');
     exportStudioConfig.format = 'mp4';
+    if (extChip) extChip.textContent = '.mp4';
   });
   pillWebm?.addEventListener('click', () => {
     pillWebm.classList.add('active');
     pillMp4?.classList.remove('active');
     exportStudioConfig.format = 'webm';
+    if (extChip) extChip.textContent = '.webm';
   });
 
   // Start Export Trigger
@@ -15687,9 +15759,10 @@ async function startStudioExport() {
   const origW = canvas.width;
   const origH = canvas.height;
 
-  // Temporarily adapt canvas dimensions for render
+  // Temporarily adapt canvas dimensions for render and paint immediately to avoid black flash
   canvas.width = targetW;
   canvas.height = targetH;
+  render(performance.now(), false);
 
   const totalExportDuration = Math.min(duration || 30, getTimelineMaxEndTime() || 3);
   exportPlaybackEnd = totalExportDuration;
@@ -15757,7 +15830,10 @@ async function startStudioExport() {
     seekToTime(0);
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
-    const useWorkshopEncoder = workshopClips.length > 0
+    const ponziClips = (timelineClips.image || [])
+      .map(clip => clip.motionTemplateEffect)
+      .filter(effect => String(effect?.template?.id || '').includes('ponzi-zoom-punch'));
+    const useWorkshopEncoder = (workshopClips.length > 0 || ponziClips.length > 0)
       && !timelineClips.video.length && !timelineClips.voiceover.length && !timelineClips.music.length && !(timelineClips.audio || []).length
       && !timelineClips.text.some(clip => clip.sfx && clip.sfx !== 'none')
       && !audioPlayer.getAttribute('src') && !bgmPlayer.getAttribute('src');
@@ -15778,9 +15854,9 @@ async function startStudioExport() {
       }
       const combinedStream = new MediaStream(combinedTracks);
 
-      // Pick client capture codec
-      let mimeType = 'video/webm;codecs=vp9';
-      if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'video/webm;codecs=vp8';
+      // Prefer fast VP8 over software VP9 during real-time capture so encoder doesn't starve Canvas 2D
+      let mimeType = 'video/webm;codecs=vp8';
+      if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'video/webm;codecs=vp9';
       if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'video/webm';
       if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = '';
 
@@ -15818,9 +15894,7 @@ async function startStudioExport() {
             return;
           }
 
-          if (exportRecorder && exportRecorder.state === 'recording') {
-            try { exportRecorder.requestData(); } catch(e) {}
-          }
+          // Removed 40ms requestData() hammer (start(250) already chunks cleanly without stuttering encoder)
 
           const elapsedSec = Math.max(1, (performance.now() - startTimeMs) / 1000);
           const progressRatio = Math.min(1.0, currentTime / totalExportDuration);
@@ -15861,7 +15935,8 @@ async function startStudioExport() {
     if (statusEl) statusEl.textContent = `Encoding ${exportStudioConfig.format.toUpperCase()} via FFmpeg...`;
     if (barEl) barEl.style.width = '100%';
 
-    const projectName = (document.getElementById('current-project')?.textContent || 'Magnates_Project').replace(/[^a-zA-Z0-9_-]/g, '_');
+    const rawExportName = document.getElementById('export-filename-input')?.value?.trim() || getDefaultExportName();
+    const projectName = sanitizeExportFilename(rawExportName);
 
     let finalDownloadUrl = null;
     let finalFilename = `${projectName}_${exportStudioConfig.aspectRatio.replace(':', 'x')}_${targetW}x${targetH}_${Date.now()}.${exportStudioConfig.format}`;
@@ -15965,6 +16040,13 @@ async function startStudioExport() {
     closeExportStudioModal();
     seekToTime(0);
     render(performance.now(), false);
+    if (typeof topCustomizerState !== 'undefined' && topCustomizerState?.templateId === 'herald-courtroom-reveal' && window.HeraldCourtroomEngine?.stepStage) {
+      const stageEl = document.getElementById('tpl-modal-preview-stage');
+      if (stageEl) {
+        const hData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('herald-courtroom-reveal') : {};
+        window.HeraldCourtroomEngine.stepStage(stageEl, 1.4, hData, topCustomizerState.duration || 9.67);
+      }
+    }
   }
 }
 
@@ -30217,19 +30299,6 @@ id: 'map',
     secondaryImage: 'https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=800&auto=format&fit=crop&q=80'
   },
   {
-    id: 'anim-whiteout-fade',
-    title: 'Whiteout Fade Focus',
-    category: 'Animations',
-    badge: 'Vox Newspaper Style',
-    difficulty: '1-Click',
-    timeToApply: '3 sec',
-    previewGradient: 'linear-gradient(to top, rgba(244, 244, 242, 0.95), rgba(226, 222, 208, 0.7), rgba(15, 23, 42, 0.9))',
-    description: 'Surrounding text fades into clean off-white paper so only the key sentence stays sharp.',
-    tags: ['Whiteout Fade', 'Document Focus', 'Vox Style', 'Redaction', 'Investigative', 'Animation'],
-    defaultImage: '/sec_audit_confidential_document.svg',
-    secondaryImage: '/sec_audit_confidential_document.svg'
-  },
-  {
     id: 'anim-dark-spotlight',
     title: 'Dark Spotlight Focus',
     category: 'Animations',
@@ -36550,8 +36619,6 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
         </div>
       </div>
     `;
-  } else if (tplId === 'anim-whiteout-fade' && typeof window.tplMountDocumentArticleFxStage === 'function') {
-    window.tplMountDocumentArticleFxStage(fxContainer, window.tplGetContextualData?.(tplId));
     } else if (tplId === 'anim-dark-spotlight') {
       fxContainer.innerHTML = `
         <div style="position: absolute; inset: 0; background: #000; overflow: hidden; display: flex; align-items: center; justify-content: center;">
@@ -37511,8 +37578,6 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
       window.MotionTemplateEffects.step(fxContainer, tplId, t, !hoverBridgeActive && !manual);
     } else if (tplId === 'anim-loupe-callout' && window.MotionTemplateEffects) {
       window.MotionTemplateEffects.step(fxContainer, tplId, t, !hoverBridgeActive && !manual);
-    } else if (tplId === 'anim-whiteout-fade' && typeof window.stepDocumentArticleFxAnimation === 'function') {
-      window.stepDocumentArticleFxAnimation(fxContainer, t, window.tplGetContextualData?.(tplId));
     } else if (tplId === 'anim-dark-spotlight') {
       const spotPulse = 120 + Math.sin(t * 2.5) * 25;
       const spot = fxContainer?.querySelector(`#fx-anim-spotlight-${tplId}`);
@@ -38153,34 +38218,6 @@ function applySelectedHomepageTemplate(templateId) {
   } else if (templateId === 'anim-loupe-callout') {
     openTopTemplateCustomizer(tpl);
     return;
-  } else if (templateId === 'anim-whiteout-fade') {
-    openTopTemplateCustomizer(tpl);
-    return;
-  } else if (templateId === '__removed_dim') {
-    const whiteoutClip = {
-      id: `img-${Date.now()}`,
-      name: isDimOnly ? 'Flat_Document_Dim_Focus.svg' : 'Confidential_Audit_Document.svg',
-      url: tpl.defaultImage || '/sec_audit_confidential_document.svg',
-      start: 0,
-      duration: 6,
-      scale: 1.0,
-      docFocus: true,
-      docStyle: 'white',
-      docDimOpacity: isDimOnly ? 0.88 : 0.90,
-      docFeather: isDimOnly ? 14 : 16,
-      docFocusScale: isDimOnly ? 1.0 : 1.08,
-      docLeaderLine: !isDimOnly,
-      docCalloutTag: isDimOnly ? '' : '[EXHIBIT C // PARAGRAPH 4]',
-      docCameraTilt: isDimOnly ? 0 : 5,
-      docFocusRect: { x: 0.19, y: 0.37, w: 0.62, h: 0.24 },
-      docFocusStartTime: 0.3,
-      docFocusDuration: 4.0
-    };
-    if (timelineClips && timelineClips.image) {
-      timelineClips.image = [whiteoutClip];
-      renderAllTimelineTracks();
-      selectClip(whiteoutClip, 'image');
-    }
   } else if (templateId === 'anim-dark-spotlight') {
     const darkSpotClip = {
       id: `img-${Date.now()}`,
@@ -38801,6 +38838,21 @@ function openTopTemplateCustomizer(tpl) {
     window.RegaarderEngineLoader.loadAll();
   }
   topCustomizerState.currentTpl = tpl;
+  if (typeof previewTimelineTplId !== 'undefined' && previewTimelineTplId && previewTimelineTplId !== tpl.id) {
+    previewTimelinePrepared = false;
+    previewTimelineTplId = '';
+    const tlPanel = document.getElementById('rg-preview-timeline');
+    if (tlPanel && !tlPanel.hidden) {
+      setTimeout(() => {
+        if (typeof commitTopTemplateCustomizerToTimeline === 'function') {
+          commitTopTemplateCustomizerToTimeline(false, { keepPreviewOpen: true });
+          previewTimelinePrepared = true;
+          previewTimelineTplId = tpl.id;
+          window.RegaarderUnifiedEditor?.renderUnifiedTimelineUI?.();
+        }
+      }, 60);
+    }
+  }
   document.getElementById('modal-top-template-customizer')?.toggleAttribute('data-elements-template', tpl.id === 'elements');
   if (tpl.id === 'aura-match-cut') {
     const matchDefaults = { auraMode: true };
@@ -39159,6 +39211,7 @@ function openTopTemplateCustomizer(tpl) {
   topCustomizerState.pausedElapsedMs = 0;
   topCustomizerState.startTime = performance.now();
   topCustomizerState.isPlaying = true;
+  if (typeof window.rgUpdateStagePlaybackOverlay === 'function') window.rgUpdateStagePlaybackOverlay(true, { silent: true });
   const initPlayBtn = document.getElementById('btn-tpl-modal-play-toggle');
   if (initPlayBtn) initPlayBtn.textContent = '\u275a\u275a Pause';
   const initIconPlay = document.getElementById('tpl-hud-icon-play');
@@ -42034,9 +42087,6 @@ function renderTopTemplatePreviewStage() {
         </div>` : ''}
       </div>
     `;
-  } else if (tplId === 'anim-whiteout-fade' && typeof window.tplMountDocumentArticleFxStage === 'function') {
-    window.tplMountDocumentArticleFxStage(stage, window.tplGetContextualData?.(tplId));
-    return;
   } else if (tplId === 'anim-dark-spotlight' || tplId === 'spotlight-lens-sweep') {
     const spData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData(tplId) : {};
     const dur = Math.max(0.6, Number(spData.duration || topCustomizerState.duration || 2.0));
@@ -42408,7 +42458,7 @@ window.TPL_STAGE_REMOUNTERS = window.TPL_STAGE_REMOUNTERS || {};
     'paper-rip-shred', 'gold-frame-spin', 'magnates-paper-vector-cutout',
     'text-texturing-grunge', 'vox-newspaper-cream-dossier', 'vintage-film-burn',
     'parallax-zoom', 'cyber-glitch-pass', 'anim-punch-zoom', 'anim-loupe-callout',
-    'anim-whiteout-fade', 'anim-dark-spotlight',
+    'anim-dark-spotlight',
     'spotlight-lens-sweep', 'anim-animated-highlighter', 'archival-ink-highlight',
     'financial-graph-wipe', 'hp-full-6m30s-documentary', 'vane-parallax-pushin'
   ].forEach((id) => {
@@ -43858,9 +43908,6 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
     const inner = document.getElementById('customizer-live-loupe-inner');
     if (glass) glass.style.transform = `translate(${loupeX.toFixed(1)}px, ${loupeY.toFixed(1)}px)`;
     if (inner) inner.style.transform = `translate(${(-loupeX * 1.5).toFixed(1)}px, ${(-loupeY * 1.5).toFixed(1)}px) scale(1.8)`;
-  } else if (tplId === 'anim-whiteout-fade') {
-    const stage = document.getElementById('tpl-modal-preview-stage');
-    window.stepDocumentArticleFxAnimation?.(stage, localSceneT, window.tplGetContextualData?.(tplId));
   } else if (tplId === 'anim-dark-spotlight' || tplId === 'spotlight-lens-sweep') {
     const spData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData(tplId) : {};
     const dur = Math.max(0.6, Number(spData.duration || topCustomizerState.duration || 2.0));
@@ -44803,47 +44850,6 @@ transition: 'fly_through',
       textClips.push({
         id: `txt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         text: mainText || textBehindContent,
-        highlight: (mainText || textBehindContent || '').split(' ')[0] || '',
-        highlightColor: textColor || '#facc15',
-        anim: 'pop',
-        fontSize: 54,
-        fontFamily: 'Inter, sans-serif',
-        zIndex: 25,
-        layerOrder: 'middle',
-        start: sceneStart,
-        duration: dur
-      });
-    }
-  } else if (tpl.id === 'anim-whiteout-fade') {
-    const isDimOnly = false;
-    const docUrl = prim || tpl.defaultImage || '/sec_audit_confidential_document.svg';
-    const whiteoutClip = {
-      id: `img-doc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      name: isDimOnly ? 'Document_Ambient_Dim_Focus.svg' : 'Confidential_Investigative_Document.svg',
-      url: docUrl,
-      file: { name: isDimOnly ? 'Document_Ambient_Dim_Focus.svg' : 'Confidential_Investigative_Document.svg', url: docUrl, isImage: true },
-      start: sceneStart,
-      duration: dur,
-      scale: 1.05,
-      docFocus: true,
-      docStyle: 'white',
-      docDimOpacity: isDimOnly ? 0.88 : 0.90,
-      docFeather: isDimOnly ? 14 : 16,
-      docFocusScale: isDimOnly ? 1.0 : 1.08,
-      docLeaderLine: !isDimOnly,
-      docCalloutTag: isDimOnly ? '' : (subText || '[EXHIBIT C // PARAGRAPH 4]'),
-      docCameraTilt: isDimOnly ? 0 : 5,
-      docFocusRect: { x: 0.19, y: 0.37, w: 0.62, h: 0.24 },
-      docFocusStartTime: 0.3,
-      docFocusDuration: dur - 0.5,
-      zIndex: 20
-    };
-    focusClip = whiteoutClip;
-    imageClips = [whiteoutClip];
-    if (hasTextBehind && (mainText || textBehindContent)) {
-      textClips.push({
-        id: `txt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        text: mainText || textBehindContent || 'EXPOSED BY AUDIT',
         highlight: (mainText || textBehindContent || '').split(' ')[0] || '',
         highlightColor: textColor || '#facc15',
         anim: 'pop',
@@ -47481,6 +47487,7 @@ function bindTopTemplateCustomizerEvents() {
     }
     topCustomizerState.isPlaying = play;
     if (!play) window._rgSceneCuePreview?.dispose();
+    if (typeof window.rgUpdateStagePlaybackOverlay === 'function') window.rgUpdateStagePlaybackOverlay(play);
     const playBtn = document.getElementById('btn-tpl-modal-play-toggle');
     if (playBtn) playBtn.textContent = topCustomizerState.isPlaying ? '\u275a\u275a Pause' : '\u25b6 Play';
 
@@ -49599,6 +49606,7 @@ function modalSelectTemplateCard(templateId) {
 
 let previewTimelineAnchor;
 let previewTimelinePrepared = false;
+let previewTimelineTplId = '';
 function setPreviewTimelineVisible(visible) {
   const panel = document.getElementById('rg-preview-timeline');
   const timeline = document.getElementById('timeline-body')?.closest('.timeline-container');
@@ -49609,15 +49617,18 @@ function setPreviewTimelineVisible(visible) {
       timeline.before(previewTimelineAnchor);
     }
     panel.append(timeline);
-    if (!previewTimelinePrepared) {
+    const activeTplId = topCustomizerState?.currentTpl?.id || '';
+    if (!previewTimelinePrepared || previewTimelineTplId !== activeTplId) {
       commitTopTemplateCustomizerToTimeline(false, { keepPreviewOpen: true });
       previewTimelinePrepared = true;
+      previewTimelineTplId = activeTplId;
     }
     panel.hidden = false;
     document.getElementById('timeline-body')?.classList.remove('consolidated-storyline-mode');
     timelineViewMode = 'multi';
     renderAllTimelineTracks();
     drawTimeRuler();
+    window.RegaarderUnifiedEditor?.renderUnifiedTimelineUI?.();
   } else {
     previewTimelineAnchor?.after(timeline);
     panel.hidden = true;
@@ -74396,17 +74407,21 @@ window.applyUniversalEntryExitMotion = function(tplId, t, dur) {
     const modal = document.getElementById('modal-top-template-customizer');
     if (!modal || modal.style.display === 'none' || modal.hidden) return;
     const tag = (e.target?.tagName || '').toLowerCase();
-    if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable) return;
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable || e.target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
     if (e.code === 'Space') {
       e.preventDefault();
       e.stopPropagation();
+      if (e.repeat) return;
       if (document.activeElement?.tagName === 'BUTTON') document.activeElement.blur();
-      document.getElementById('tpl-hud-play-btn')?.click();
+      const hudPlay = document.getElementById('btn-tpl-hud-play');
+      const modalPlay = document.getElementById('btn-tpl-modal-play-toggle');
+      if (hudPlay) hudPlay.click();
+      else if (modalPlay) modalPlay.click();
     } else if (e.code === 'ArrowRight' || e.code === 'ArrowLeft') {
       e.preventDefault();
       const delta = e.code === 'ArrowRight' ? 4 : -4;
       const cur = Number(topCustomizerState?.currentTime || 0);
       if (typeof seekTopCustomizerTo === 'function') seekTopCustomizerTo(cur + delta, { seek: true });
     }
-  });
+  }, true);
 })();
