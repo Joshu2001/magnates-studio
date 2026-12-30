@@ -1587,41 +1587,50 @@
       // Smooth "Successful Businessmen" zoom with steady hold (72.06 -> 72.62s, hold through 72.92s)
       const bizZoomP = smoother(span(r, 72.06, 72.62));
 
+      // Continuous C∞ 3D handheld camera breathing (layered harmonics -> never freezes like a static JPEG!)
+      const breatheX = Math.sin(r * 1.15) * 0.0028 + Math.sin(r * 0.53 + 1.4) * 0.0018;
+      const breatheY = Math.cos(r * 0.92 + 0.7) * 0.0026 + Math.sin(r * 1.64) * 0.0012;
+      const breatheRot = Math.sin(r * 0.74 + 2.1) * 0.0018;
+      const breatheZoom = 1.0 + Math.sin(r * 0.86 + 0.5) * 0.0045;
+
       const camX = pw(r, [
         [63.40, 0.205], [64.00, 0.202], [65.40, 0.196], [66.00, 0.506],
         [67.60, 0.514], [68.20, 0.760], [69.80, 0.768], [70.75, 0.618],
         [72.06, 0.605], [72.62, 0.558], [72.92, 0.552], [75.28, 0.552]
-      ], smooth);
+      ], smoother) + breatheX;
       const camY = pw(r, [
         [63.40, 0.260], [64.00, 0.260], [65.40, 0.256], [66.00, 0.282],
         [67.60, 0.282], [68.20, 0.288], [69.80, 0.288], [70.75, 0.492],
         [72.06, 0.492], [72.62, 0.448], [72.92, 0.444], [75.28, 0.444]
-      ], smooth);
+      ], smoother) + breatheY;
       const camZoom = pw(r, [
         [63.40, 2.55], [64.00, 2.66], [65.40, 2.74], [66.00, 2.94],
         [67.60, 3.02], [68.20, 2.92], [69.80, 2.86], [70.75, 1.26],
         [72.06, 1.22], [72.62, 1.54], [72.92, 1.56], [75.28, 1.56]
-      ], smooth);
+      ], smoother) * breatheZoom;
       const camRot = pw(r, [
         [63.40, 0.000], [64.00, -0.014], [65.40, -0.022], [66.00, -0.008],
         [67.60, 0.002], [69.80, 0.000], [72.96, 0.000]
-      ], smooth);
+      ], smoother) + breatheRot;
       const flattenP = smooth(span(r, 69.80, 70.85)) * 0.36;
       const enterRackBlur = (1 - smooth(span(r, 63.40, 63.65))) * 1.4;
       const act2DofBlur = smooth(span(r, 70.65, 71.10)) * 3.6;
 
-      // w10: combines w7 (73.00/73.06/73.24/73.50/73.75) + w9 (+4.7% at 73.12s)!
-      const whip1P = pw(r, [
-        [72.88, 0.00], [72.92, 0.025], [72.96, 0.10], [73.00, 0.22],
-        [73.04, 0.36], [73.06, 0.435], [73.12, 0.50], [73.16, 0.72],
-        [73.24, 0.89], [73.32, 0.95], [73.40, 0.98], [73.50, 0.99], [73.62, 1.00]
-      ], x => x);
-      const drift1 = span(r, 73.62, 74.16) * 0.024;
+      // C2-continuous analytic 3D whip-pan (strictly monotonic, zero stalls, zero linear kinks!)
+      const evalWhip1 = (rt) => {
+        const u = span(rt, 72.88, 73.58);
+        if (u <= 0) return 0;
+        if (u >= 1) return 1;
+        return mix(smoother(u), 1 - Math.pow(1 - u, 3.2), 0.36);
+      };
+      const whip1P = evalWhip1(r);
+      const drift1 = smoother(span(r, 73.52, 74.16)) * 0.026;
       const gfShiftX = whip1P * 0.960 + drift1;
       const wallShiftX = gfShiftX;
-      const whip1Vel = (r >= 72.88 && r <= 73.14) ? pw(r, [
-        [72.88, 0.0], [72.98, 1.0], [73.05, 0.78], [73.14, 0.0]
-      ], smooth) : 0;
+      // True instantaneous camera velocity dP/dt drives motion blur, streak & DoF physically!
+      const whip1Vel = (r >= 72.88 && r <= 73.58)
+        ? clamp((evalWhip1(r + 0.015) - evalWhip1(r - 0.015)) / 0.030 / 2.65, 0, 1)
+        : 0;
       const wallDofBlur = Math.max(enterRackBlur, act2DofBlur + whip1Vel * 2.8);
 
       const whip2P = easeInOutCubic(span(r, 74.08, 74.52));
@@ -1663,13 +1672,11 @@
         const peekCx = mix(-0.002, 0.016, bizZoomP);
         const peekBot = mix(1.015, 1.075, bizZoomP);
         const peekScale = mix(0.95, 1.02, bizZoomP);
-        const mWhipP = pw(r, [
-          [72.88, 0.00], [72.96, 0.06], [73.00, 0.14], [73.06, 0.28],
-          [73.12, 0.29], [73.24, 0.68], [73.36, 0.86], [73.50, 0.99], [73.62, 1.00]
-        ], x => x);
-        const mCx = r < 72.88 ? peekCx : (mix(0.016, 0.478, mWhipP) + drift1 + whip2P * 0.96);
-        const mBot = r < 72.88 ? peekBot : mix(1.075, 1.022, smooth(span(r, 72.88, 73.32)));
-        const mScale = r < 72.88 ? peekScale : mix(1.02, 1.07, mWhipP);
+        // Smooth continuous 3D parallax ratio behind GF (zero mid-air freeze, pure depth lag!)
+        const mWhipP = Math.pow(whip1P, 1.28);
+        const mCx = (r < 72.88 ? peekCx : (mix(0.016, 0.478, mWhipP) + drift1 + whip2P * 0.96)) + breatheX * 0.9;
+        const mBot = (r < 72.88 ? peekBot : mix(1.075, 1.022, smoother(span(r, 72.88, 73.32)))) + breatheY * 0.75;
+        const mScale = (r < 72.88 ? peekScale : mix(1.02, 1.07, mWhipP)) * breatheZoom;
         const billAlpha = smooth(span(r, 73.12, 73.40));
         if (billAlpha > 0.01) {
           ctx.save();
@@ -1698,11 +1705,11 @@
         const { gf, gm, gmJoin } = getSplitGrandparents(gpClean);
         const gpZoomScale = mix(1.00, 1.32, bizZoomP);
         const gpHoldPush = mix(1.00, 1.015, smoother(span(r, 70.20, 72.06)));
-        const gpScale = gpHoldPush * gpZoomScale;
-        const gpBot = mix(1.020, 1.310, bizZoomP);
+        const gpScale = gpHoldPush * gpZoomScale * breatheZoom;
+        const gpBot = mix(1.020, 1.310, bizZoomP) + breatheY * 0.95;
         const gmEnter = easeOutCubic(span(r, 70.18, 70.62));
         const gmJoinP = smooth(span(r, 70.85, 71.30));
-        const gpBaseCx = mix(0.240, 0.482, gmJoinP) + mix(0.0, 0.092, bizZoomP) + span(r, 71.30, 72.06) * 0.010;
+        const gpBaseCx = mix(0.240, 0.482, gmJoinP) + mix(0.0, 0.092, bizZoomP) + span(r, 71.30, 72.06) * 0.010 + breatheX * 1.1;
         const gpHFrac = mix(1.18, 1.12, gmJoinP);
         const gmCx = mix(-0.18, gpBaseCx, gmEnter) + gfShiftX;
         const gfEnter = easeOutCubic(span(r, 70.92, 71.32));
