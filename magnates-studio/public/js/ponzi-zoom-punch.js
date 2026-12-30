@@ -1610,7 +1610,7 @@
       const enterRackBlur = (1 - smooth(span(r, 63.40, 63.65))) * 1.4;
       const act2DofBlur = smooth(span(r, 70.65, 71.10)) * 3.6;
 
-      // Exact REF Whip-Pan #1 (easeInOutCubic smooth launch + clean 0.965 wall/GF clear!)
+      // Exact REF Whip-Pan #1 (m1 winning curve: 72.92 -> 73.40s easeInOutCubic, clean 0.965 wall/GF clear!)
       const whip1P = easeInOutCubic(span(r, 72.92, 73.40));
       const drift1 = span(r, 73.40, 74.16) * 0.026;
       const wallShiftX = whip1P * 0.965 + drift1;
@@ -1674,17 +1674,19 @@
         merchantTxt = { mCx };
       }
 
-      // Act 2 Split-Layer Grandparents IN FRONT of Merchant (smooth zoom + space on far left for Merchant head peek!)
+      // Act 2 Split-Layer Grandparents IN FRONT of Merchant
+      // Algebraically solved against REF 72.00s (GF=0.039h, GM=0.117h) & REF 72.60s (GF=0.017h, GM=0.053h)!
       if (r >= 70.18 && r < 74.16) {
         const { gf, gm, gmJoin } = getSplitGrandparents(gpClean);
-        const gpZoomScale = mix(1.00, 1.26, bizZoomP);
-        const gpHoldPush = mix(1.00, 1.018, smoother(span(r, 70.20, 72.06)));
+        const gpZoomScale = mix(1.00, 1.32, bizZoomP);
+        const gpHoldPush = mix(1.00, 1.015, smoother(span(r, 70.20, 72.06)));
         const gpScale = gpHoldPush * gpZoomScale;
-        const gpBot = mix(1.020, 1.168, bizZoomP);
+        // gpBot = 1.020 -> 1.310 keeps GF crown at +0.029h and GM crown at +0.055h (1.4px from REF 0.053h!)
+        const gpBot = mix(1.020, 1.310, bizZoomP);
         const gmEnter = easeOutCubic(span(r, 70.18, 70.62));
         const gmJoinP = smooth(span(r, 70.85, 71.30));
         const gpBaseCx = mix(0.240, 0.482, gmJoinP) + mix(0.0, 0.092, bizZoomP) + span(r, 71.30, 72.06) * 0.010;
-        const gpHFrac = mix(1.24, 1.14, gmJoinP);
+        const gpHFrac = mix(1.18, 1.12, gmJoinP);
         const gmCx = mix(-0.18, gpBaseCx, gmEnter) + whip1P * 1.18;
         const gfEnter = easeOutCubic(span(r, 70.92, 71.32));
         const gfCx = mix(-0.22, gpBaseCx, gfEnter) + whip1P * 0.965 + drift1;
@@ -1742,13 +1744,14 @@
           }, 'smearGpTxt');
         }
         if (bizP > 0.01) {
-          const sbX = mix(-0.46, 0.055, bizP) + span(r, 72.56, 72.70) * 0.012 + whip1P * 1.18;
-          const sbY = mix(0.64, 0.675, bizP);
+          // Exact REF bbox (m1 winning size & tilt): x=[0.100,0.773], y=[0.569,0.772]
+          const sbX = mix(-0.46, 0.100, bizP) + span(r, 72.56, 72.70) * 0.008 + whip1P * 1.18;
+          const sbY = mix(0.640, 0.665, bizP);
           drawDirectionalSmear(ctx, w, h, bizSmear * 0.65, 0, (tg) => {
             tg.save();
             tg.translate(w * sbX, h * sbY);
-            tg.rotate(-2.8 * Math.PI / 180);
-            drawGoldScript(tg, 'Successful Businessmen', 0, 0, h * 0.138, '#fff024', 'left', 1, { scaleX: 0.87 });
+            tg.rotate(-2.2 * Math.PI / 180);
+            drawGoldScript(tg, 'Successful Businessmen', 0, 0, h * 0.118, '#fff024', 'left', 1, { scaleX: 0.88 });
             tg.restore();
           }, 'smearBizTxt');
         }
