@@ -1610,12 +1610,19 @@
       const enterRackBlur = (1 - smooth(span(r, 63.40, 63.65))) * 1.4;
       const act2DofBlur = smooth(span(r, 70.65, 71.10)) * 3.6;
 
-      // Exact REF Whip-Pan #1 (m1 winning curve: 72.92 -> 73.40s easeInOutCubic, clean 0.965 wall/GF clear!)
-      const whip1P = easeInOutCubic(span(r, 72.92, 73.40));
-      const drift1 = span(r, 73.40, 74.16) * 0.026;
-      const wallShiftX = whip1P * 0.965 + drift1;
-      const whip1Vel = (r >= 72.90 && r <= 73.42) ? Math.sin(span(r, 72.92, 73.40) * Math.PI) : 0;
-      const wallDofBlur = Math.max(enterRackBlur, act2DofBlur + whip1P * 3.8);
+      // EXACT 0.04s OpenCV-tracked Whip-Pan #1 (combines w1 73.00/73.06 perfection + w2 73.50/73.75 landing!):
+      const whip1P = pw(r, [
+        [72.88, 0.00], [72.92, 0.025], [72.96, 0.10], [73.00, 0.22],
+        [73.04, 0.36], [73.08, 0.51], [73.12, 0.65], [73.16, 0.77],
+        [73.24, 0.89], [73.32, 0.95], [73.40, 0.98], [73.50, 0.99], [73.62, 1.00]
+      ], x => x);
+      const drift1 = span(r, 73.62, 74.16) * 0.024;
+      const gfShiftX = whip1P * 0.960 + drift1;
+      const wallShiftX = gfShiftX;
+      const whip1Vel = (r >= 72.88 && r <= 73.14) ? pw(r, [
+        [72.88, 0.0], [72.98, 1.0], [73.05, 0.78], [73.14, 0.0]
+      ], smooth) : 0;
+      const wallDofBlur = Math.max(enterRackBlur, act2DofBlur + whip1Vel * 2.8);
 
       const whip2P = easeInOutCubic(span(r, 74.08, 74.52));
       const whip2Vel = (r >= 74.06 && r <= 74.54) ? Math.sin(span(r, 74.08, 74.52) * Math.PI) : 0;
@@ -1641,26 +1648,26 @@
         drawParlorWallAndFrames(ctx, w, h, wallImg, framedBufs, camX, camY, camZoom, camRot, flattenP, wallDofBlur, wallShiftX, r >= 72.92);
       }
 
-      // Z-DEPTH FIX: Draw Merchant STRICTLY BEHIND Grandparents (z > wall, z < grandfather!)
-      // Positioned so his tilted grey head clearly peeks out behind Grandfather's left shoulder (x = 0.00..0.055w)!
+      // Z-DEPTH FIX: Merchant travels STRICTLY BEHIND Grandparents (z > wall, z < grandfather!)
+      // At 0.645x GF speed so the Merchant->GF gap grows naturally 0.341w -> 0.427w (3D parallax!)
       let merchantTxt = null;
       if (r >= 70.95 && r <= 74.60) {
         const peekCx = mix(-0.012, 0.010, bizZoomP);
         const peekBot = mix(1.015, 1.075, bizZoomP);
-        const peekScale = mix(0.95, 1.04, bizZoomP);
-        const mCx = r < 72.92 ? peekCx : (mix(0.010, 0.495, whip1P) + drift1 + whip2P * 0.96);
-        const mBot = r < 72.92 ? peekBot : mix(1.075, 1.03, easeOutCubic(span(r, 72.92, 73.26)));
-        const mScale = r < 72.92 ? peekScale : mix(1.04, 1.08, whip1P);
-        const billAlpha = smooth(span(r, 72.94, 73.20));
+        const peekScale = mix(0.95, 1.02, bizZoomP);
+        const mCx = r < 72.88 ? peekCx : (mix(0.010, 0.478, whip1P) + drift1 + whip2P * 0.96);
+        const mBot = r < 72.88 ? peekBot : mix(1.075, 1.022, smooth(span(r, 72.88, 73.32)));
+        const mScale = r < 72.88 ? peekScale : mix(1.02, 1.07, whip1P);
+        const billAlpha = smooth(span(r, 73.12, 73.40));
         if (billAlpha > 0.01) {
           ctx.save();
           ctx.beginPath(); ctx.rect(0, 0, w * 0.62, h); ctx.clip();
-          drawTumblingBills(ctx, bills, w, h, r - 72.7, billAlpha, 'back', (mCx - 0.495) * w * 0.35, 0.34, false, true);
+          drawTumblingBills(ctx, bills, w, h, r - 72.8, billAlpha, 'back', (mCx - 0.478) * w * 0.35, 0.34, false, true);
           ctx.restore();
         }
         ctx.save();
         if (typeof ctx.filter === 'string') {
-          ctx.filter = r < 72.92 ? 'brightness(0.88) sepia(0.06) blur(0.6px)' : 'brightness(0.96) sepia(0.06)';
+          ctx.filter = r < 72.88 ? 'brightness(0.88) sepia(0.06) blur(0.6px)' : 'brightness(0.96) sepia(0.06)';
         }
         drawCutoutBottom(ctx, merchant, w, h, mCx, mBot, 1.01, mScale);
         if (typeof ctx.filter === 'string') ctx.filter = 'none';
@@ -1668,35 +1675,32 @@
         if (billAlpha > 0.01) {
           ctx.save();
           ctx.beginPath(); ctx.rect(0, 0, w * 0.56, h); ctx.clip();
-          drawTumblingBills(ctx, bills, w, h, r - 72.7, billAlpha * 0.85, 'front', (mCx - 0.495) * w * 0.60, 0.32, true, true);
+          drawTumblingBills(ctx, bills, w, h, r - 72.8, billAlpha * 0.85, 'front', (mCx - 0.478) * w * 0.60, 0.32, true, true);
           ctx.restore();
         }
         merchantTxt = { mCx };
       }
 
-      // Act 2 Split-Layer Grandparents IN FRONT of Merchant
-      // Algebraically solved against REF 72.00s (GF=0.039h, GM=0.117h) & REF 72.60s (GF=0.017h, GM=0.053h)!
+      // Act 2 Split-Layer Grandparents IN FRONT of Merchant (GM stays 100% OPAQUE locked 1:1 to GF as she exits right!)
       if (r >= 70.18 && r < 74.16) {
         const { gf, gm, gmJoin } = getSplitGrandparents(gpClean);
         const gpZoomScale = mix(1.00, 1.32, bizZoomP);
         const gpHoldPush = mix(1.00, 1.015, smoother(span(r, 70.20, 72.06)));
         const gpScale = gpHoldPush * gpZoomScale;
-        // gpBot = 1.020 -> 1.310 keeps GF crown at +0.029h and GM crown at +0.055h (1.4px from REF 0.053h!)
         const gpBot = mix(1.020, 1.310, bizZoomP);
         const gmEnter = easeOutCubic(span(r, 70.18, 70.62));
         const gmJoinP = smooth(span(r, 70.85, 71.30));
         const gpBaseCx = mix(0.240, 0.482, gmJoinP) + mix(0.0, 0.092, bizZoomP) + span(r, 71.30, 72.06) * 0.010;
         const gpHFrac = mix(1.18, 1.12, gmJoinP);
-        const gmCx = mix(-0.18, gpBaseCx, gmEnter) + whip1P * 1.18;
+        const gmCx = mix(-0.18, gpBaseCx, gmEnter) + gfShiftX;
         const gfEnter = easeOutCubic(span(r, 70.92, 71.32));
-        const gfCx = mix(-0.22, gpBaseCx, gfEnter) + whip1P * 0.965 + drift1;
+        const gfCx = mix(-0.22, gpBaseCx, gfEnter) + gfShiftX;
 
-        if (gm && gmJoin && gmCx < 1.38) {
-          const gmFadeOut = 1 - smooth(span(r, 73.12, 73.38));
-          if (gfEnter < 0.98) drawCutoutBottom(ctx, gm, w, h, gmCx, gpBot, gpHFrac, gpScale, (1 - gfEnter) * gmFadeOut);
-          if (gfEnter > 0.02) drawCutoutBottom(ctx, gmJoin, w, h, gmCx, gpBot, gpHFrac, gpScale, gfEnter * gmFadeOut);
+        if (gm && gmJoin && gmCx < 1.55) {
+          if (gfEnter < 0.98) drawCutoutBottom(ctx, gm, w, h, gmCx, gpBot, gpHFrac, gpScale, 1 - gfEnter);
+          if (gfEnter > 0.02) drawCutoutBottom(ctx, gmJoin, w, h, gmCx, gpBot, gpHFrac, gpScale, gfEnter);
         }
-        if (gf && r >= 70.92 && gfCx < 1.65) {
+        if (gf && r >= 70.92 && gfCx < 1.68) {
           drawCutoutBottom(ctx, gf, w, h, gfCx, gpBot, gpHFrac, gpScale);
         }
       }
@@ -1743,29 +1747,36 @@
             }, w, h * gpTxtY2, h * 0.078 * gpTxtSc, span(r, 71.18, 71.52));
           }, 'smearGpTxt');
         }
-        if (bizP > 0.01) {
-          // Exact REF bbox (m1 winning size & tilt): x=[0.100,0.773], y=[0.569,0.772]
-          const sbX = mix(-0.46, 0.100, bizP) + span(r, 72.56, 72.70) * 0.008 + whip1P * 1.18;
+        if (bizP > 0.01 && r < 73.12) {
+          // Exact REF bbox + golden horizontal EXIT SMEAR across 72.88 -> 73.10s!
+          const bizExitSmear = (r >= 72.88 && r <= 73.10) ? Math.sin(span(r, 72.88, 73.10) * Math.PI) * 0.14 : 0;
+          const bizExitA = 1 - smooth(span(r, 72.98, 73.10));
+          const sbX = mix(-0.46, 0.100, bizP) + span(r, 72.56, 72.88) * 0.008 + whip1P * 1.12;
           const sbY = mix(0.640, 0.665, bizP);
-          drawDirectionalSmear(ctx, w, h, bizSmear * 0.65, 0, (tg) => {
+          drawDirectionalSmear(ctx, w, h, Math.max(bizSmear * 0.65, bizExitSmear), 0, (tg) => {
             tg.save();
+            tg.globalAlpha = bizExitA;
             tg.translate(w * sbX, h * sbY);
             tg.rotate(-2.2 * Math.PI / 180);
-            drawGoldScript(tg, 'Successful Businessmen', 0, 0, h * 0.118, '#fff024', 'left', 1, { scaleX: 0.88 });
+            drawGoldScript(tg, 'Successful Businessmen', 0, 0, h * 0.118, '#fff024', 'left', 1, { scaleX: 0.88, shadowColor: 'rgba(255,210,30,0.42)', shadowBlur: 14 });
             tg.restore();
           }, 'smearBizTxt');
         }
       }
 
-      if (merchantTxt && r >= 72.92) {
-        const mTxtX = mix(-0.28, 0.275, whip1P) + drift1 * 0.4 + whip2P * 1.05;
-        drawVerticalRevealText(ctx, (gc, oy) => {
-          gc.save();
-          gc.translate(w * mTxtX, h * 0.702 + oy);
-          gc.rotate(-4.2 * Math.PI / 180);
-          drawGoldScript(gc, 'Merchants', 0, 0, h * 0.174, '#fff436', 'left', 1, { scaleX: 0.88 });
-          gc.restore();
-        }, w, h * 0.702, h * 0.174, span(r, 73.02, 73.34));
+      if (merchantTxt && r >= 73.02) {
+        // Horizontal de-smear arrival (73.02 -> 73.28s) matching REF!
+        const mTxtIn = smooth(span(r, 73.02, 73.24));
+        const mTxtSmear = (1 - smooth(span(r, 73.04, 73.28))) * 0.11;
+        const mTxtX = mix(-0.14, 0.215, whip1P) + drift1 * 0.4 + whip2P * 1.05;
+        drawDirectionalSmear(ctx, w, h, mTxtSmear, 0, (tg) => {
+          tg.save();
+          tg.globalAlpha = mTxtIn;
+          tg.translate(w * mTxtX, h * 0.692);
+          tg.rotate(-3.8 * Math.PI / 180);
+          drawGoldScript(tg, 'Merchants', 0, 0, h * 0.156, '#fff436', 'left', 1, { scaleX: 0.88, shadowColor: 'rgba(255,215,30,0.42)', shadowBlur: 14 });
+          tg.restore();
+        }, 'smearMerchTxt');
       }
 
       if (officialTxt) {
