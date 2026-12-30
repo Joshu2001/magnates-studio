@@ -1,7 +1,7 @@
 (() => {
   const ASSET_ROOT = '/assets/ponzi-zoom-punch/';
   const ASSET_VER = '?v=1';
-  const DURATION = 37.0;
+  const DURATION = 45.4;
 
   const clamp = (n, lo = 0, hi = 1) => Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : lo;
   const mix = (a, b, t) => a + (b - a) * t;
@@ -19,6 +19,7 @@
     if (x === 0) return 0; if (x === 1) return 1;
     return x < 0.5 ? Math.pow(2, 20 * x - 10) / 2 : (2 - Math.pow(2, -20 * x + 10)) / 2;
   };
+  const easeInOutCubic = t => { const x = clamp(t); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
   const cleanText = (v, max = 48) => Array.from(String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, '')).slice(0, max).join('');
   const safeColor = (v, fb) => (typeof v === 'string' && v.trim() && v.length <= 36) ? v.trim() : fb;
   const ready = im => !!(im && im.complete && im.naturalWidth > 0 && im.naturalHeight > 0);
@@ -889,6 +890,18 @@
     const manChair = loadImage(ASSET_ROOT + 'man-chair.webp' + ASSET_VER);
     const umbMan = loadImage(ASSET_ROOT + 'umbrella-man.webp' + ASSET_VER);
     const billBig = loadImage(ASSET_ROOT + 'bill-100-big.webp' + ASSET_VER);
+    const ponziWine = loadImage(ASSET_ROOT + 'ponzi-wine.webp' + ASSET_VER);
+    const waiterTray = loadImage(ASSET_ROOT + 'waiter-tray.webp' + ASSET_VER);
+    const restBg = loadImage(ASSET_ROOT + 'restaurant-bg.webp' + ASSET_VER);
+    const curtL = loadImage(ASSET_ROOT + 'curtain-left.webp' + ASSET_VER);
+    const curtR = loadImage(ASSET_ROOT + 'curtain-right.webp' + ASSET_VER);
+    const tSeats = loadImage(ASSET_ROOT + 'theater-seats.webp' + ASSET_VER);
+    const tBg = loadImage(ASSET_ROOT + 'theater-bg.webp' + ASSET_VER);
+    const operaW = loadImage(ASSET_ROOT + 'opera-woman.webp' + ASSET_VER);
+    const dealers = loadImage(ASSET_ROOT + 'dealers-duo.webp' + ASSET_VER);
+    const bjBg = loadImage(ASSET_ROOT + 'blackjack-bg.webp' + ASSET_VER);
+    const cardsFan = loadImage(ASSET_ROOT + 'cards-fan.webp' + ASSET_VER);
+    const cardsRib = loadImage(ASSET_ROOT + 'cards-ribbon.webp' + ASSET_VER);
 
     // === ACT 1: Charles Ponzi Intro + Hard Zoom Punch (0.00 -> 2.80s) ===
     if (sec < 2.80) {
@@ -1067,7 +1080,6 @@
       // EXACT 90-FRAME WHIP TIMELINE (ref 82.60s -> 86.20s mapped to local = ref_sec - 78.56):
       // Whip #1: local 4.68 -> 5.24s (ref 83.24 -> 83.80s): Suffer whips RIGHT ->, smoking Young Ponzi + "born ? rich" whips IN from LEFT!
       // Whip #2: local 6.08 -> 6.44s (ref 84.64 -> 85.00s): "born ? rich" whips RIGHT ->, smoking Ponzi slides to RIGHT edge, "Enjoy..." types LEFT!
-      const easeInOutCubic = t => { const x = clamp(t); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
       const whip1P = easeInOutCubic(span(local, 4.62, 5.20));
       const whip2P = easeInOutCubic(span(local, 6.06, 6.38));
       const pullBack = easeOutExpo(span(local, 7.82, 8.18));
@@ -1596,59 +1608,271 @@
     }
 
     // === ACT 10: Fire -> "burn through his savings" -> Burning $100 Bill + Umbrella Man (t = 14.05 -> 16.60s) ===
-    ctx.fillStyle = '#140301';
-    ctx.fillRect(0, 0, w, h);
-    const fireRise = smooth(span(t, 14.05, 14.95));
-    drawRoaringFlames(ctx, fireRise, 0.90, false);
+    if (t < 17.20) {
+      ctx.fillStyle = '#140301';
+      ctx.fillRect(0, 0, w, h);
+      const fireRise = smooth(span(t, 14.05, 14.95));
+      drawRoaringFlames(ctx, fireRise, 0.90, false);
 
-    // "burn through / his savings" zooms 0.85x -> 2.4x and flips +8deg -> -22deg through flames!
-    if (t >= 14.12 && t <= 15.10) {
-      const bP = easeOutCubic(span(t, 14.15, 15.05));
-      const bScale = mix(0.85, 2.55, bP * bP);
-      const bRot = pw(t, [[14.15, 0.0], [14.50, 0.14], [14.85, -0.38]], smooth);
-      const bA = 1 - smooth(span(t, 14.82, 15.08));
-      ctx.save();
-      ctx.translate(w * 0.36, h * 0.39);
-      ctx.rotate(bRot);
-      ctx.scale(bScale, bScale);
-      drawBurnishedGoldSerif(ctx, 'burn through', 0, -h * 0.048, h * 0.105, 'center', bA, { weight: 400, scaleX: 0.90, accent: '#f1ee64' });
-      drawBurnishedGoldSerif(ctx, 'his savings', 0, h * 0.048, h * 0.105, 'center', bA, { weight: 400, scaleX: 0.90, accent: '#e5a424' });
-      ctx.restore();
-    }
+      if (t >= 14.12 && t <= 15.10) {
+        const bP = easeOutCubic(span(t, 14.15, 15.05));
+        const bScale = mix(0.85, 2.55, bP * bP);
+        const bRot = pw(t, [[14.15, 0.0], [14.50, 0.14], [14.85, -0.38]], smooth);
+        const bA = 1 - smooth(span(t, 14.82, 15.08));
+        ctx.save();
+        ctx.translate(w * 0.36, h * 0.39);
+        ctx.rotate(bRot);
+        ctx.scale(bScale, bScale);
+        drawBurnishedGoldSerif(ctx, 'burn through', 0, -h * 0.048, h * 0.105, 'center', bA, { weight: 400, scaleX: 0.90, accent: '#f1ee64' });
+        drawBurnishedGoldSerif(ctx, 'his savings', 0, h * 0.048, h * 0.105, 'center', bA, { weight: 400, scaleX: 0.90, accent: '#e5a424' });
+        ctx.restore();
+      }
 
-    // Vertical tilted burning $100 bill (+5.2deg CW — verified winning orientation!)
-    if (t >= 14.85) {
-      const billA = smooth(span(t, 14.85, 15.18));
-      const billSc = mix(1.00, 1.05, span(t, 15.10, 16.60));
+      const swirlOut = smooth(span(t, 16.65, 17.20));
       ctx.save();
-      ctx.translate(w * 0.525, h * 0.50);
-      ctx.rotate(5.2 * Math.PI / 180);
-      ctx.scale(billSc * 0.84, billSc);
-      ctx.globalAlpha = billA;
-      if (ready(billBig)) {
-        const bh = h * 1.04;
-        const bw = bh * (billBig.naturalWidth / Math.max(1, billBig.naturalHeight));
-        ctx.drawImage(billBig, -bw * 0.541, -bh * 0.5, bw, bh);
+      if (swirlOut > 0.01) {
+        ctx.translate(w * (0.5 + swirlOut * 0.04), h * (0.5 - swirlOut * 0.04));
+        ctx.rotate(swirlOut * 0.68);
+        ctx.scale(1 + swirlOut * 0.72, 1 + swirlOut * 0.72);
+        ctx.translate(-w * 0.5, -h * 0.5);
+        ctx.globalAlpha = 1 - swirlOut * 0.90;
+      }
+      if (t >= 14.85) {
+        const billA = smooth(span(t, 14.85, 15.18));
+        const billSc = mix(1.00, 1.05, span(t, 15.10, 16.60));
+        ctx.save();
+        ctx.translate(w * 0.525, h * 0.50);
+        ctx.rotate(5.2 * Math.PI / 180);
+        ctx.scale(billSc * 0.84, billSc);
+        ctx.globalAlpha = billA;
+        if (ready(billBig)) {
+          const bh = h * 1.04;
+          const bw = bh * (billBig.naturalWidth / Math.max(1, billBig.naturalHeight));
+          ctx.drawImage(billBig, -bw * 0.541, -bh * 0.5, bw, bh);
+        }
+        ctx.restore();
+        ctx.save();
+        ctx.globalCompositeOperation = 'multiply';
+        ctx.fillStyle = swirlOut > 0.01 ? `rgba(255, 138, 36, ${(0.42 + swirlOut * 0.34).toFixed(3)})` : 'rgba(245, 148, 86, 0.38)';
+        ctx.fillRect(0, 0, w, h);
+        ctx.restore();
+        if (swirlOut > 0.01) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          ctx.fillStyle = `rgba(255, 152, 24, ${(swirlOut * 0.36).toFixed(3)})`;
+          ctx.fillRect(0, 0, w, h);
+          ctx.restore();
+        }
+        drawRoaringFlames(ctx, fireRise * 0.95, 0.72, true);
+      }
+
+      if (t >= 15.92) {
+        const uP = easeOutCubic(span(t, 15.92, 16.45));
+        const uBot = mix(1.08, 0.99, uP);
+        const uH = mix(0.80, 0.88, uP);
+        drawCutoutBottom(ctx, umbMan, w, h, 0.495, uBot, uH, 1.0, smooth(span(t, 15.92, 16.18)));
       }
       ctx.restore();
-      ctx.save();
-      ctx.globalCompositeOperation = 'multiply';
-      ctx.fillStyle = 'rgba(245, 148, 86, 0.38)';
-      ctx.fillRect(0, 0, w, h);
-      ctx.restore();
-      drawRoaringFlames(ctx, fireRise * 0.95, 0.72, true);
+
+      if (capture) capture({ id: 'ponzi-fire-umbrella', label: 'Burning Bill & Umbrella', x: w * 0.50, y: h * 0.50, width: w * 0.60, height: h * 0.92, visible: true });
+      return { zoomBlur: Math.max(t < 14.30 ? (1 - span(t, 14.05, 14.30)) * 0.45 : 0, swirlOut * 1.15), panBlurX: swirlOut * 0.35, vigInner: 0.30, vigAlpha: 0.42 };
     }
 
-    // Warm amber-lit Umbrella Man rising inside the burning $100 bill (t = 15.92 -> 16.60)
-    if (t >= 15.92) {
-      const uP = easeOutCubic(span(t, 15.92, 16.45));
-      const uBot = mix(1.08, 0.99, uP);
-      const uH = mix(0.80, 0.88, uP);
-      drawCutoutBottom(ctx, umbMan, w, h, 0.495, uBot, uH, 1.0, smooth(span(t, 15.92, 16.18)));
+    // === ACTS 11–13 (37.00 -> 45.40s | mapped 1:1 to REF 104.80 -> 113.20s!) ===
+    const u = sec - 37.00;
+
+    // Helper: draw the full Restaurant scene (bg + blurred waiter + ponzi-wine + "fanciest restaurants in town")
+    const renderRestaurant = (g, scaleMul = 1.0, rotDeg = 0.0, blurPx = 0, pivotY = 0.50, showText = true, fillCorners = false) => {
+      g.save();
+      g.translate(w * 0.5, h * pivotY);
+      g.rotate(rotDeg * Math.PI / 180);
+      g.scale(scaleMul, scaleMul);
+      g.translate(-w * 0.5, -h * pivotY);
+
+      const push = pw(u, [[0.50, 0.90], [1.25, 0.98], [2.00, 1.03], [2.65, 1.05]], smooth);
+      // Overscale restaurant backdrop during swirl rotation so ZERO black corners ever appear!
+      const cornerMul = fillCorners ? (1.0 + Math.abs(rotDeg) * 0.026 + Math.max(0, 1.0 - scaleMul) * 0.95) : 1.0;
+      drawCover(g, restBg, w, h, 1.04 * push * cornerMul, 0, 0, 1.8 + blurPx, 1.06);
+      drawDustMotes(g, w, h, sec, 26, true);
+
+      // Blurred waiter on right (full-frame PNG cx=0.769 -> drawCx=0.536 matched corr=0.84)
+      const wX = pw(u, [[0.55, 0.58], [1.25, 0.532], [2.00, 0.536], [2.65, 0.542]], smooth);
+      drawCutoutBottom(g, waiterTray, w, h, wX, 1.005, 1.00, 0.99 * push, 1.0, 2.2 + blurPx);
+
+      // Seated Ponzi holding wineglass (full-frame PNG matched corr=0.934 -> drawCx=0.488, hFrac=1.05 so hat breathes cleanly)
+      const pSc = pw(u, [[0.50, 0.72], [0.85, 0.86], [1.25, 0.94], [2.00, 1.00], [2.65, 1.04]], smooth);
+      drawCutoutBottom(g, ponziWine, w, h, 0.488, 1.010, 1.05, pSc, 1.0, blurPx * 0.7);
+
+      // Golden italic serif "fanciest restaurants in town" (#F9EF2C)
+      if (showText && u >= 0.72) {
+        const txt = u < 1.05 ? 'fanciest restaurants' : (u < 1.38 ? 'fanciest restaurants in' : 'fanciest restaurants in town');
+        const txtSize = h * pw(u, [[0.72, 0.080], [1.25, 0.092], [1.60, 0.098], [2.65, 0.100]], smooth);
+        const txtRot = pw(u, [[0.72, -16.0], [1.05, -8.5], [1.25, -2.5], [1.52, 0.0]], easeOutCubic);
+        g.save();
+        g.translate(w * 0.500, h * 0.726);
+        g.rotate(txtRot * Math.PI / 180);
+        g.scale(0.99, 1.0);
+        g.font = `italic 400 ${txtSize.toFixed(1)}px "Georgia", "Libre Baskerville", serif`;
+        g.fillStyle = '#f9ef2c';
+        g.shadowColor = 'rgba(12,6,2,0.86)'; g.shadowBlur = 7; g.shadowOffsetY = 2;
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(txt, 0, 0);
+        g.restore();
+      }
+      g.restore();
+    };
+
+    // Helper: draw full-height closed velvet curtains so hem covers stage floor behind seats
+    const drawTheaterCurtains = (g, cOff) => {
+      // curtain-left/right have velvet down to y=0.742 inside PNG -> bot=0.95, hFrac=1.28 covers cleanly behind aisle steps!
+      drawCutoutBottom(g, curtL, w, h, 0.50 - cOff, 0.95, 1.28, 1.06);
+      drawCutoutBottom(g, curtR, w, h, 0.50 + cOff, 0.95, 1.28, 1.06);
+      if (cOff < 0.015) {
+        const sg = g.createLinearGradient(w * 0.47, 0, w * 0.53, 0);
+        sg.addColorStop(0, 'rgba(35,0,0,0)');
+        sg.addColorStop(0.5, 'rgba(18,0,0,0.78)');
+        sg.addColorStop(1, 'rgba(35,0,0,0)');
+        g.fillStyle = sg;
+        g.fillRect(w * 0.46, 0, w * 0.08, h * 0.62);
+      }
+    };
+
+    // Helper: draw Opera Theater scene (curtains + seats + opera-woman + "the theater / or the opera")
+    const renderTheater = (g, shiftX = 0) => {
+      const punchZoom = pw(u, [[3.55, 2.02], [3.80, 1.92], [4.05, 1.44], [4.30, 1.14], [4.60, 1.03], [5.40, 1.00]], easeOutCubic);
+      g.save();
+      g.translate(w * (0.50 + shiftX), h * 0.50);
+      g.scale(punchZoom, punchZoom);
+      g.translate(-w * 0.50, -h * 0.50);
+
+      drawCover(g, tBg, w, h, 1.02, 0, 0, 0, 0.62);
+      drawTheaterCurtains(g, 0.0);
+
+      // Subtle deep-burgundy shadow over bare aisle wood right behind seats
+      g.fillStyle = 'rgba(36, 4, 4, 0.72)';
+      g.fillRect(w * 0.34, h * 0.48, w * 0.32, h * 0.14);
+
+      // Theater seats covering bottom half cleanly (y_top ~ 0.54h)
+      drawCutoutBottom(g, tSeats, w, h, 0.50, 1.01, 1.04, 1.02);
+
+      // Opera-glasses woman (full-frame PNG matched corr=0.941 -> drawCx=0.503, bot=1.04, hFrac=1.05)
+      if (u >= 3.40) {
+        const owX = pw(u, [[3.40, 0.78], [3.70, 0.54], [4.20, 0.508], [4.85, 0.503], [5.25, 0.495]], smooth);
+        const owBlur = pw(u, [[3.40, 4.5], [3.75, 1.2], [4.05, 0.0]], smooth);
+        drawCutoutBottom(g, operaW, w, h, owX, 1.04, 1.05, 1.02, 1.0, owBlur);
+      }
+
+      // Bright yellow italic serif "the theater / or the opera" (#F8F635) locked onto REF baseline!
+      if (u >= 3.55) {
+        const tSc = pw(u, [[3.55, 1.12], [4.15, 1.04], [4.65, 1.00], [5.25, 0.99]], easeOutCubic);
+        const tx = w * pw(u, [[3.55, 0.040], [4.30, 0.044], [4.85, 0.046]], smooth);
+        const ty = h * pw(u, [[3.55, 0.482], [4.30, 0.478], [4.85, 0.476]], smooth);
+        g.save();
+        g.translate(tx, ty);
+        g.scale(tSc * 0.90, tSc);
+        g.font = `italic 500 ${(h * 0.146).toFixed(1)}px "Georgia", "Libre Baskerville", serif`;
+        g.fillStyle = '#f8f635';
+        g.shadowColor = 'rgba(0,0,0,0.88)'; g.shadowBlur = 12; g.shadowOffsetY = 3;
+        g.textAlign = 'left'; g.textBaseline = 'middle';
+        g.fillText('the theater', 0, 0);
+        g.fillText('or the opera', 0, h * 0.128);
+        g.restore();
+      }
+      g.restore();
+    };
+
+    // Helper: draw Casino Blackjack + Dealers + Right Fan + Flowing Card Ribbon underneath Dealers!
+    const renderCasino = (g, shiftX = 0) => {
+      const cZoom = pw(u, [[5.72, 1.00], [8.35, 1.08]], smooth);
+      g.save();
+      g.translate(w * (0.50 + shiftX), h * 0.50);
+      g.scale(cZoom, cZoom);
+      g.translate(-w * 0.50, -h * 0.50);
+
+      // Layer 1: High-contrast B&W Blackjack table background
+      g.save();
+      if (typeof g.filter === 'string') g.filter = 'grayscale(1) contrast(1.18) brightness(1.04)';
+      drawCover(g, bjBg, w, h, 1.04, 0, 0, 0.4, 1.0);
+      if (typeof g.filter === 'string') g.filter = 'none';
+      g.restore();
+
+      // Layer 2: Single crisp playing-card ribbon emerging UNDERNEATH dealers ONLY after u=6.20 (matched corr=0.899!)
+      if (u >= 6.20) {
+        const ribX = pw(u, [[6.20, 0.30], [6.95, 0.490], [8.05, 0.412]], smooth);
+        const ribY = pw(u, [[6.20, 1.12], [6.95, 0.924], [8.05, 0.882]], smooth);
+        const ribA = smooth(span(u, 6.20, 6.50));
+        g.save();
+        if (typeof g.filter === 'string') g.filter = 'brightness(1.06) contrast(1.06)';
+        drawCutoutBottom(g, cardsRib, w, h, ribX, ribY, 0.85, 1.0, ribA);
+        if (typeof g.filter === 'string') g.filter = 'none';
+        g.restore();
+      }
+
+      // Layer 3: Two dealers cutout (full-frame PNG matched corr=0.969 -> drawCx 0.482 -> 0.438, hFrac=1.10)
+      const dCx = pw(u, [[5.72, 0.490], [6.05, 0.482], [6.95, 0.460], [8.05, 0.438]], smooth);
+      drawCutoutBottom(g, dealers, w, h, dCx, 1.032, 1.10, 1.0, 1.0);
+
+      // Layer 4: Right-side 10-J-Q-K playing card fan flush at RIGHT edge
+      if (u >= 5.72) {
+        const fanP = easeOutCubic(span(u, 5.72, 6.04));
+        const fanX = mix(0.62, 0.500, fanP);
+        g.save();
+        drawCutoutBottom(g, cardsFan, w, h, fanX, 1.05, 1.06, 1.02);
+        g.restore();
+      }
+      g.restore();
+    };
+
+    // === ACT 11: Swirl into Restaurant (u = 0.00 -> 2.52s | REF 104.80 -> 107.32s) ===
+    if (u < 2.52) {
+      const swP = smoother(span(u, 0.56, 1.30));
+      const rot = mix(-32.0, 0.0, swP);
+      const sc = mix(0.60, 1.00, swP);
+      const bl = (1 - swP) * 5.2;
+      const zb = u < 1.02 ? Math.sin(span(u, 0.14, 1.02) * Math.PI) * 0.92 : 0;
+      renderRestaurant(ctx, sc, rot, bl, 0.50, true, swP < 0.99);
+      if (capture) capture({ id: 'ponzi-restaurant', label: 'Restaurant & Wine', x: w * 0.50, y: h * 0.50, width: w * 0.68, height: h * 0.84, visible: true });
+      return { zoomBlur: zb, vigInner: 0.34, vigAlpha: 0.30 };
     }
 
-    if (capture) capture({ id: 'ponzi-fire-umbrella', label: 'Burning Bill & Umbrella', x: w * 0.50, y: h * 0.50, width: w * 0.60, height: h * 0.92, visible: true });
-    return { zoomBlur: t < 14.30 ? (1 - span(t, 14.05, 14.30)) * 0.45 : 0, vigInner: 0.30, vigAlpha: 0.42 };
+    // === ACT 12: Restaurant Shrinks -> Closing Curtains + Seats + Opera Woman (u = 2.52 -> 5.34s | REF 107.32 -> 110.14s) ===
+    if (u < 5.34) {
+      if (u < 3.20) {
+        drawCover(ctx, tBg, w, h, 1.02, 0, 0, 0, 0.62);
+        // Restaurant shrinks neatly inside the closing velvet curtains (centered at y=0.38h)
+        const shP = easeOutCubic(span(u, 2.50, 3.00));
+        const rSc = mix(1.00, 0.48, shP);
+        renderRestaurant(ctx, rSc, 0.0, 0, 0.38, u < 3.05, false);
+        const closeP = easeOutCubic(span(u, 2.56, 3.12));
+        const cOff = mix(0.34, 0.0, closeP);
+        drawTheaterCurtains(ctx, cOff);
+        // Deep-burgundy shadow over bare aisle wood once curtains are mostly shut
+        if (closeP > 0.65) {
+          ctx.fillStyle = `rgba(36, 4, 4, ${((closeP - 0.65) / 0.35 * 0.72).toFixed(3)})`;
+          ctx.fillRect(w * 0.34, h * 0.48, w * 0.32, h * 0.14);
+        }
+        const seatY = pw(u, [[2.52, 1.18], [2.88, 1.02], [3.20, 1.01]], easeOutCubic);
+        drawCutoutBottom(ctx, tSeats, w, h, 0.50, seatY, 1.04, 1.02);
+      } else {
+        renderTheater(ctx, 0);
+      }
+      if (capture) capture({ id: 'ponzi-opera-theater', label: 'Theater & Opera', x: w * 0.50, y: h * 0.50, width: w * 0.72, height: h * 0.86, visible: true });
+      return { zoomBlur: u >= 3.50 && u <= 3.85 ? Math.sin(span(u, 3.50, 3.85) * Math.PI) * 0.42 : 0, vigInner: 0.34, vigAlpha: 0.34 };
+    }
+
+    // === ACT 13: Horizontal R->L Whip-Pan -> Casino Dealers + Card Fan + Card Ribbon (u = 5.34 -> 8.40s) ===
+    const whipCasP = easeInOutCubic(span(u, 5.34, 5.72));
+    const whipVel = u >= 5.34 && u <= 5.76 ? Math.sin(span(u, 5.34, 5.72) * Math.PI) : 0;
+    if (u <= 5.74) {
+      drawDirectionalSmear(ctx, w, h, whipVel * 0.12, 0, (g) => {
+        renderTheater(g, -whipCasP * 1.15);
+        renderCasino(g, (1 - whipCasP) * 1.15);
+      }, 'smearCas');
+    } else {
+      renderCasino(ctx, 0);
+    }
+    if (capture) capture({ id: 'ponzi-casino-cards', label: 'Casino & Card Ribbon', x: w * 0.50, y: h * 0.50, width: w * 0.74, height: h * 0.88, visible: true });
+    return { panBlurX: whipVel * -0.58, vigInner: 0.34, vigAlpha: 0.28 };
   }
 
   function draw(ctx, w, h, rawCfg, time, loadImage) {
