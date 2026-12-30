@@ -2193,25 +2193,64 @@
       return { zoomBlur: outMix * 0.75, vigInner: 0.34, vigAlpha: 0.24 };
     }
 
-    // Helper: faint chalk math formulas (E=mc², ∫, π, Σ) drifting in dark crimson background behind woman
+    // Helper: authentic 3-plane 3D-parallax E = mc² chalk field (far / mid / near sweeping LEFT & scaling toward camera!)
+    // Matches REF 94.40 -> 98.20s (t = 6.20 -> 10.00s) where formulas rush past at distinct depth speeds!
     const drawMathChalk = (g, alpha, darkInk = false) => {
       if (alpha <= 0.01) return;
-      g.save();
-      g.globalAlpha = clamp(alpha);
-      g.fillStyle = darkInk ? '#3c3832' : '#f2eef0';
-      const eqs = [
-        ['E = mc²', 0.56, 0.24, 0.088, -0.06], ['E = mc²', 0.78, 0.44, 0.070, 0.05],
-        ['E = mc²', 0.42, 0.58, 0.054, -0.03], ['E = mc²', 0.84, 0.16, 0.048, -0.08],
-        ['∑ xᵢ = μ', 0.62, 0.66, 0.050, 0.04], ['Δy / Δx', 0.47, 0.14, 0.046, -0.04],
-        ['a² + b² = c²', 0.66, 0.48, 0.044, -0.05], ['E = mc²', 0.26, 0.34, 0.062, 0.03],
-        ['∫ f(x)dx', 0.86, 0.70, 0.052, -0.04], ['π ≈ 3.14', 0.36, 0.76, 0.042, 0.02],
+      const canF = typeof g.filter === 'string';
+      const u = Math.max(0, t - 6.20); // 0.00 at REF 94.40s
+      // Camera-coupled leftward parallax surge matching woman's left slide (REF 95.30 -> 96.60s)
+      const camPush = pw(t, [
+        [6.20, 0.00], [7.10, 0.10], [7.80, 0.42], [8.50, 0.72], [9.60, 0.92], [11.40, 1.15]
+      ], smooth);
+
+      // [x0, y0, sizeH, rotRad, depthLayer (0=far, 1=mid, 2=near), phase]
+      const formulas = [
+        // Far plane (z=-1): tiny, faint, slow drift, subtle blur
+        [0.42, 0.22, 0.036, -0.05, 0, 0.0], [0.68, 0.16, 0.032,  0.04, 0, 0.8],
+        [0.84, 0.42, 0.038, -0.03, 0, 1.5], [0.58, 0.62, 0.034,  0.06, 0, 2.2],
+        [0.98, 0.28, 0.036, -0.06, 0, 3.1], [1.14, 0.54, 0.032,  0.02, 0, 3.9],
+        [0.36, 0.74, 0.034, -0.04, 0, 4.6], [0.76, 0.78, 0.038,  0.05, 0, 5.4],
+        // Mid plane (z=0): crisp chalk, medium size, steady leftward parallax
+        [0.54, 0.14, 0.062, -0.06, 1, 0.2], [0.82, 0.24, 0.072,  0.03, 1, 1.1],
+        [0.64, 0.48, 0.068, -0.04, 1, 1.9], [1.02, 0.36, 0.076, -0.05, 1, 2.7],
+        [0.92, 0.68, 0.064,  0.04, 1, 3.5], [1.22, 0.52, 0.070, -0.03, 1, 4.3],
+        [0.46, 0.38, 0.058,  0.05, 1, 5.0], [1.16, 0.18, 0.066, -0.06, 1, 5.9],
+        // Near plane (z=+1): large, luminous, rushing LEFT past camera with mild DoF blur
+        [0.74, 0.32, 0.096, -0.05, 2, 0.4], [1.12, 0.44, 0.108, -0.03, 2, 1.6],
+        [0.96, 0.14, 0.102,  0.04, 2, 2.8], [1.34, 0.22, 0.112, -0.06, 2, 4.0],
+        [0.88, 0.74, 0.094, -0.04, 2, 5.2], [1.28, 0.66, 0.104,  0.03, 2, 6.1],
       ];
-      for (const [txt, fx, fy, fs, rot] of eqs) {
+
+      g.save();
+      for (const [x0, y0, fs, rot, layer, ph] of formulas) {
+        const speedMul = layer === 0 ? 0.10 : (layer === 1 ? 0.28 : 0.54);
+        const zoomGrow = 1.0 + camPush * (layer === 0 ? 0.14 : (layer === 1 ? 0.34 : 0.62));
+        const px = x0 - camPush * speedMul - u * (0.012 * (layer + 1));
+        const py = y0 + Math.sin(u * 0.65 + ph) * (0.008 + layer * 0.005) - camPush * (layer * 0.035);
+        if (px < -0.35 || px > 1.30) continue;
+
+        const layerAlpha = layer === 0 ? 0.26 : (layer === 1 ? 0.52 : 0.74);
+        const blurPx = layer === 0 ? 1.4 : (layer === 1 ? 0.0 : 1.0);
         g.save();
-        g.translate(w * (fx + Math.sin(t * 0.4 + fy * 8) * 0.01), h * (fy + Math.cos(t * 0.35 + fx * 6) * 0.008));
+        g.globalAlpha = clamp(alpha * layerAlpha * (darkInk ? 0.78 : 1.0));
+        if (canF && blurPx > 0.2) g.filter = `blur(${blurPx.toFixed(1)}px)`;
+        g.translate(px * w, py * h);
         g.rotate(rot);
-        g.font = `italic 400 ${(h * fs).toFixed(1)}px "Georgia", serif`;
-        g.fillText(txt, 0, 0);
+        g.scale(zoomGrow, zoomGrow);
+        g.font = `italic 400 ${(h * fs).toFixed(1)}px "Georgia", "Times New Roman", serif`;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        if (!darkInk) {
+          g.shadowColor = 'rgba(255, 225, 220, 0.38)';
+          g.shadowBlur = layer === 2 ? 9 : 4;
+          g.fillStyle = layer === 2 ? '#fffaf8' : '#f4ecee';
+        } else {
+          g.shadowBlur = 0;
+          g.fillStyle = '#3c3832';
+        }
+        g.fillText('E = mc²', 0, 0);
+        if (canF) g.filter = 'none';
         g.restore();
       }
       g.restore();
@@ -2296,7 +2335,7 @@
         [0.00, 0.0], [5.24, 0.0], [5.60, -0.09], [5.72, -0.145], [6.20, -0.201], [11.75, -0.215]
       ], smooth);
       const bgDim = pw(t, [
-        [0.00, 1.0], [5.24, 1.0], [6.20, 0.83], [7.80, 0.58], [10.0, 0.45]
+        [0.00, 1.0], [5.24, 1.0], [6.20, 0.83], [7.80, 0.38], [8.50, 0.24], [10.0, 0.22]
       ], smooth);
 
       // Draw background crimson arch + TEENAGER/COLLEGE + suitcase Ponzi
@@ -2359,9 +2398,9 @@
 
       // Faint glowing chalk E=mc² overlay + pre-tinted crimson blurred portrait peek behind woman
       if (t >= 6.20) {
-        const chA = pw(t, [[6.20, 0.0], [6.60, 0.30], [7.60, 0.12], [8.80, 0.34], [9.80, 0.26], [10.40, 0.32], [11.40, 0.28]], smooth);
+        const chA = pw(t, [[6.20, 0.0], [6.60, 0.30], [7.60, 0.18], [8.80, 0.44], [9.80, 0.36], [10.40, 0.32], [11.40, 0.28]], smooth);
         drawMathChalk(ctx, chA, t >= 10.08);
-        const peekA = pw(t, [[8.10, 0.0], [8.40, 0.11], [9.20, 0.13], [9.85, 0.06], [10.15, 0.0]], smooth);
+        const peekA = pw(t, [[8.10, 0.0], [8.40, 0.05], [9.20, 0.06], [9.85, 0.03], [10.15, 0.0]], smooth);
         const ghostBeard = peekA > 0.01 ? getCrimsonGhostBeard() : null;
         if (ghostBeard) {
           ctx.save();
