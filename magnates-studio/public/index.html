@@ -13044,9 +13044,18 @@
 
       <!-- Modal Body -->
       <div class="export-modal-body">
+        <!-- Section 0: File Name -->
+        <div class="export-form-group rm-export-name-group">
+          <label class="export-section-label" for="export-filename-input">File name</label>
+          <div class="rm-export-name-field">
+            <input type="text" id="export-filename-input" class="rm-export-name-input" placeholder="Project or template name" autocomplete="off" spellcheck="false" maxlength="120" data-rm-auto="true">
+            <span id="export-filename-ext" class="rm-export-name-ext">.mp4</span>
+          </div>
+        </div>
+
         <!-- Section 1: Aspect Ratio Format -->
         <div class="export-form-group">
-          <label class="export-section-label">Aspect Ratio & Target Format</label>
+          <label class="export-section-label">Aspect ratio</label>
           <div class="export-ratio-grid">
             <!-- 16:9 Landscape -->
             <button type="button" class="export-card-option active" data-ratio="16:9" id="opt-ratio-16-9">
@@ -13202,7 +13211,7 @@
       <!-- Modal Footer -->
       <div class="export-modal-footer">
         <button type="button" class="export-btn-cancel" id="btn-export-modal-cancel">Cancel</button>
-        <button type="button" class="export-btn-cancel" id="btn-export-modal-share" onclick="openGlobalShareModal && openGlobalShareModal(event)" style="margin-right:auto;border-color:rgba(168,85,247,.38);color:#d8b4fe;">Share &amp; Link</button>
+        <button type="button" class="export-btn-cancel" id="btn-export-modal-share" onclick="openGlobalShareModal && openGlobalShareModal(event)" style="margin-right:auto;">Share</button>
         <button type="button" class="export-btn-render" id="btn-export-start">
           <svg viewBox="0 0 24 24" class="render-icon"><path d="M5 4v2h14V4H5zm0 10h4v6h6v-6h4l-7-7-7 7z"/></svg>
           <span id="export-render-btn-text">Start Export</span>
@@ -13777,7 +13786,7 @@
   <script defer src="js/framed-dollar-carousel.js?v=6"></script>
   <script defer src="js/diagonal-split-partners.js?v=1"></script>
   <script defer src="js/storefront-sky-drop.js?v=11"></script>
-  <script defer src="js/ponzi-zoom-punch.js?v=29"></script>
+  <script defer src="js/ponzi-zoom-punch.js?v=39"></script>
   <script defer src="js/storefront-cloud-wipe.js?v=11"></script>
   <script defer src="js/tent-crowd-parallax.js?v=57"></script>
   <script defer src="js/cinematic-parallax-reveal.js?v=19"></script>
