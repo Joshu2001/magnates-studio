@@ -427,7 +427,7 @@
     ctx.restore();
 
     // 2. Primary roaring wildfire wall rotated vertically along left edge (screen blend, counter-rising!)
-    const spW = getFeatheredFireSprite('wild', fireWild, 18, 72);
+    const spW = getFeatheredFireSprite('wild_back', fireWild, 18, 72);
     if (spW) {
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
@@ -468,7 +468,7 @@
     if (fade <= 0.01) return;
     const p = smooth(span(r, 60.00, 61.95));
     const tLocal = r - 60.00;
-    const spW = getFeatheredFireSprite('wild', fireWild, 22, 82);
+    const spW = getFeatheredFireSprite('wild_front', fireWild, 22, 82);
     const spT = getFeatheredFireSprite('tongues', fireTongues, 24, 88);
 
     // 1. Lacy wildfire wisps sweeping diagonally across Ponzi's newspaper, left shoulder, and hat brim
@@ -572,7 +572,6 @@
     dc.beginPath();
     dc.rect(sxLeft, -h * 0.5, sxRight - sxLeft, h * 2.0);
     dc.clip();
-    if (canFilter && wallBlur > 0.25) dc.filter = `blur(${wallBlur.toFixed(1)}px)`;
 
     const tileW = w * wallZoom;
     const tileH = h * wallZoom;
@@ -585,22 +584,37 @@
     dc.fillStyle = '#180807';
     dc.fillRect(sxLeft - 4, baseTileY + tileH * 0.60, (sxRight - sxLeft) + 8, h * 1.5);
 
+    const wallBlurBucket = wallBlur > 2.2 ? (wallBlur > 4.6 ? 5 : 3) : (wallBlur > 0.6 ? 1 : 0);
     if (ready(cleanWall)) {
+      let wallSrc = cleanWall;
+      if (canFilter && wallBlurBucket > 0) {
+        const wbW = Math.max(128, Math.round(imgW(cleanWall) * 0.5));
+        const wbH = Math.max(72, Math.round(imgH(cleanWall) * 0.5));
+        const wb = getBuf(`cleanWallBlur_${wallBlurBucket}`, wbW, wbH);
+        const wSig = `${imgW(cleanWall)}x${imgH(cleanWall)}|${wallBlurBucket}`;
+        if (wb.sig !== wSig) {
+          wb.ctx.clearRect(0, 0, wbW, wbH);
+          wb.ctx.filter = `blur(${(wallBlurBucket * 0.5).toFixed(1)}px)`;
+          wb.ctx.drawImage(cleanWall, 0, 0, wbW, wbH);
+          wb.ctx.filter = 'none';
+          wb.sig = wSig;
+        }
+        wallSrc = wb.c;
+      }
       setHQ(dc);
-      dc.drawImage(cleanWall, baseTileX, baseTileY, tileW, tileH);
+      dc.drawImage(wallSrc, baseTileX, baseTileY, tileW, tileH);
       // Seamless mirrored extension on left [-1 .. 0] and right [1 .. 1.15]
       dc.save();
       dc.translate(baseTileX, baseTileY);
       dc.scale(-1, 1);
-      dc.drawImage(cleanWall, 0, 0, tileW, tileH);
+      dc.drawImage(wallSrc, 0, 0, tileW, tileH);
       dc.restore();
       dc.save();
       dc.translate(baseTileX + tileW * 2, baseTileY);
       dc.scale(-1, 1);
-      dc.drawImage(cleanWall, 0, 0, tileW, tileH);
+      dc.drawImage(wallSrc, 0, 0, tileW, tileH);
       dc.restore();
     }
-    if (canFilter) dc.filter = 'none';
 
     if (skipFrame1) {
       dc.fillStyle = 'rgba(198, 176, 154, 0.14)';
@@ -634,8 +648,22 @@
       const fy = knobSy - 0.018 * drawH;
       if (fx > sxRight + drawW * 0.2 || fx + drawW < sxLeft - drawW * 0.2) continue;
 
+      let frameSrc = sp.buf;
+      if (canFilter && wallBlurBucket > 0) {
+        const fwB = Math.max(96, Math.round(sp.buf.width * 0.5));
+        const fhB = Math.max(72, Math.round(sp.buf.height * 0.5));
+        const fb = getBuf(`frameBlur_${i}_${wallBlurBucket}`, fwB, fhB);
+        const fSig = `${sp.buf.width}x${sp.buf.height}|${wallBlurBucket}`;
+        if (fb.sig !== fSig) {
+          fb.ctx.clearRect(0, 0, fwB, fhB);
+          fb.ctx.filter = `blur(${(wallBlurBucket * 0.45).toFixed(1)}px)`;
+          fb.ctx.drawImage(sp.buf, 0, 0, fwB, fhB);
+          fb.ctx.filter = 'none';
+          fb.sig = fSig;
+        }
+        frameSrc = fb.c;
+      }
       dc.save();
-      if (canFilter && wallBlur > 0.25) dc.filter = `blur(${(wallBlur * 0.92).toFixed(1)}px)`;
       if (flattenP > 0.02) {
         const sLift = flattenP * drawH * 0.042;
         const tl = [fx, fy], tr = [fx + drawW, fy - sLift * 0.2];
@@ -650,15 +678,13 @@
         dc.closePath();
         dc.fill();
         dc.restore();
-        drawQuadImage(dc, sp.buf, tl, tr, bl, br, 4);
+        drawQuadImage(dc, frameSrc, tl, tr, bl, br, 2);
       } else {
-        dc.shadowColor = 'rgba(18, 8, 4, 0.46)';
-        dc.shadowBlur = Math.max(6, drawH * 0.045);
-        dc.shadowOffsetX = drawW * 0.016;
-        dc.shadowOffsetY = drawH * 0.022;
-        dc.drawImage(sp.buf, fx, fy, drawW, drawH);
+        // Fast translucent drop shadow behind frame (zero software shadowBlur overhead!)
+        dc.fillStyle = 'rgba(18, 8, 4, 0.34)';
+        dc.fillRect(fx + drawW * 0.020, fy + drawH * 0.028, drawW, drawH);
+        dc.drawImage(frameSrc, fx, fy, drawW, drawH);
       }
-      if (canFilter) dc.filter = 'none';
       dc.restore();
     }
     dc.restore(); // end parlor room clip
@@ -794,7 +820,21 @@
 
   // Crisp 3D snowy/ash floating dust flakes (60%) + soft out-of-focus bokeh (40%) with genuine depth parallax
   function drawDustMotes(ctx, w, h, sec, count, warm = true, cam3D = null) {
-    const n = Math.max(count, 76);
+    // Cached 64x64 soft bokeh circle sprite (zero per-frame createRadialGradient allocations!)
+    const bkEnt = getBuf('bokehDot_v1', 64, 64);
+    if (bkEnt.sig !== 'ready') {
+      const bg = bkEnt.ctx;
+      bg.clearRect(0, 0, 64, 64);
+      const rg = bg.createRadialGradient(32, 32, 0, 32, 32, 32);
+      rg.addColorStop(0.0, 'rgba(255,244,218,0.85)');
+      rg.addColorStop(0.45, 'rgba(255,232,188,0.32)');
+      rg.addColorStop(1.0, 'rgba(255,220,170,0.0)');
+      bg.fillStyle = rg;
+      bg.fillRect(0, 0, 64, 64);
+      bkEnt.sig = 'ready';
+    }
+    const bokehSprite = bkEnt.c;
+    const n = Math.max(8, count);
     ctx.save();
     for (let i = 0; i < n; i++) {
       const seed = i * 3.71 + 1.1;
@@ -829,16 +869,10 @@
       } else {
         const r = Math.max(3.0, (0.0038 + hash(seed + 7.7) * 0.0090) * h * (0.75 + pDepth * 0.5));
         const a = (0.12 + hash(seed + 29.4) * 0.20) * twinkle;
-        const rg = ctx.createRadialGradient(x, y, 0, x, y, r);
-        rg.addColorStop(0.0, warm && (i % 9 === 0)
-          ? `rgba(255,205,130,${a.toFixed(3)})`
-          : `rgba(246,247,252,${a.toFixed(3)})`);
-        rg.addColorStop(0.6, `rgba(242,244,250,${(a * 0.35).toFixed(3)})`);
-        rg.addColorStop(1.0, 'rgba(242,244,250,0)');
-        ctx.fillStyle = rg;
-        ctx.beginPath();
-        ctx.arc(x, y, r, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.save();
+        ctx.globalAlpha *= a;
+        ctx.drawImage(bokehSprite, x - r, y - r, r * 2, r * 2);
+        ctx.restore();
       }
     }
     ctx.restore();
@@ -848,7 +882,7 @@
     if (alpha <= 0.01) return;
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
-    ctx.globalAlpha = clamp(alpha);
+    ctx.globalAlpha *= clamp(alpha);
     if (layer === 'back') {
       const haze = ctx.createLinearGradient(0, h, 0, h * 0.68);
       haze.addColorStop(0.0, 'rgba(220,85,12,0.22)');
@@ -880,7 +914,7 @@
     if (alpha <= 0.01) return;
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
-    ctx.globalAlpha = clamp(alpha);
+    ctx.globalAlpha *= clamp(alpha);
     const tongues = fgWrap ? 3 : 5;
     for (let i = 0; i < tongues; i++) {
       const flick = 0.72 + 0.28 * Math.sin(sec * (10.5 + i * 2.3) + i * 1.9);
@@ -923,7 +957,7 @@
   function drawRadialZoomBlur(ctx, srcCanvas, w, h, zoomAmt, panBlurX = 0) {
     ctx.drawImage(srcCanvas, 0, 0, w, h);
     if (zoomAmt <= 0.005 && Math.abs(panBlurX) <= 0.004) return;
-    const samples = 8;
+    const samples = 4;
     ctx.save();
     for (let i = 1; i <= samples; i++) {
       const f = i / samples;
@@ -1096,7 +1130,7 @@
     // Composite onto main stage with TWO-LAYER DARK UMBER GROUNDING SHADOW (no cheap neon halo!)
     const dx = x - ox;
     const dy = y - bh * 0.5;
-    ctx.globalAlpha = clamp(alpha);
+    ctx.globalAlpha *= clamp(alpha);
     if (opts.ambientGlow) {
       ctx.shadowColor = opts.ambientGlow;
       ctx.shadowBlur = Math.min(40, size * 0.26);
@@ -1122,7 +1156,7 @@
     const weight = opts.weight ?? 400;
     const italic = opts.italic ? 'italic ' : '';
     ctx.save();
-    ctx.globalAlpha = clamp(alpha);
+    ctx.globalAlpha *= clamp(alpha);
     ctx.translate(x, y);
     ctx.scale(scaleX, 1.0);
     ctx.font = `${italic}${weight} ${size.toFixed(1)}px "Georgia", "Libre Baskerville", "Times New Roman", serif`;
@@ -1253,7 +1287,7 @@
     const shadowCol = opts.shadowColor ?? 'rgba(20, 10, 4, 0.65)';
     const shadowBlur = opts.shadowBlur ?? Math.min(18, size * 0.22);
     ctx.save();
-    ctx.globalAlpha = clamp(alpha);
+    ctx.globalAlpha *= clamp(alpha);
     ctx.translate(x, y);
     ctx.scale(scaleX, 1.0);
     ctx.font = `italic 700 ${size.toFixed(1)}px "Brush Script MT", "Snell Roundhand", "Apple Chancery", "Segoe Script", cursive`;
@@ -1263,9 +1297,13 @@
     gg.addColorStop(0.0, color);
     gg.addColorStop(0.5, '#f6e719');
     gg.addColorStop(1.0, '#d8a60a');
-    ctx.shadowColor = shadowCol;
-    ctx.shadowBlur = shadowBlur;
-    ctx.shadowOffsetY = Math.max(2, size * 0.035);
+    // Fast soft offset shadow instead of CPU-heavy ctx.shadowBlur!
+    const oy = Math.max(2, size * 0.035);
+    ctx.save();
+    ctx.globalAlpha *= 0.44;
+    ctx.fillStyle = shadowCol;
+    ctx.fillText(text, Math.max(1, size * 0.018), oy);
+    ctx.restore();
     ctx.fillStyle = gg;
     ctx.fillText(text, 0, 0);
     ctx.restore();
@@ -1274,7 +1312,7 @@
   function drawWhiteScript(ctx, text, x, y, size, align = 'left', alpha = 1, scaleX = 0.90) {
     if (alpha <= 0.01 || !text) return;
     ctx.save();
-    ctx.globalAlpha = clamp(alpha);
+    ctx.globalAlpha *= clamp(alpha);
     ctx.translate(x, y);
     ctx.scale(scaleX, 1.0);
     ctx.font = `italic 700 ${size.toFixed(1)}px "Brush Script MT", "Snell Roundhand", "Apple Chancery", "Segoe Script", cursive`;
@@ -1296,7 +1334,7 @@
     const dy = h * bottomFrac - dh;
     ctx.save();
     setHQ(ctx);
-    ctx.globalAlpha = clamp(alpha);
+    ctx.globalAlpha *= clamp(alpha);
     if (canFilter && blurPx > 0.2) ctx.filter = `blur(${blurPx.toFixed(1)}px)`;
     ctx.drawImage(img, dx, dy, dw, dh);
     if (canFilter) ctx.filter = 'none';
@@ -1375,19 +1413,30 @@
       const blurPx = crispAct3
         ? (isFront ? 1.2 : (depth < 0.78 ? 0.8 : 0.3))
         : (isFront ? 3.2 : (depth < 0.78 ? 2.2 : 0.9));
+      const bBucket = crispAct3 ? (blurPx > 0.6 ? 'cb1' : 'cb0') : (blurPx > 2.5 ? 'sb2' : 'sb1');
+      const spKey = `bill_${bBucket}_${rect[0]}_${rect[1]}`;
+      const pad = 10;
+      const ent = getBuf(spKey, rect[2] + pad * 2, rect[3] + pad * 2);
+      const spSig = `${bills.src}|${bBucket}`;
+      if (ent.sig !== spSig) {
+        const bg = ent.ctx;
+        bg.clearRect(0, 0, ent.c.width, ent.c.height);
+        if (canFilter) {
+          const parts = [];
+          if (blurPx > 0.35) parts.push(`blur(${blurPx.toFixed(1)}px)`);
+          if (crispAct3) parts.push('brightness(1.16) contrast(1.08)');
+          if (parts.length) bg.filter = parts.join(' ');
+        }
+        bg.drawImage(bills, rect[0], rect[1], rect[2], rect[3], pad, pad, rect[2], rect[3]);
+        if (canFilter) bg.filter = 'none';
+        ent.sig = spSig;
+      }
       ctx.save();
       ctx.globalAlpha = clamp((crispAct3 ? (isFront ? 0.86 : 0.94) : (isFront ? 0.62 : (0.68 + depth * 0.22))) * alphaMul);
-      if (canFilter && (blurPx > 0.35 || crispAct3)) {
-        const parts = [];
-        if (blurPx > 0.35) parts.push(`blur(${blurPx.toFixed(1)}px)`);
-        if (crispAct3) parts.push('brightness(1.16) contrast(1.08)');
-        ctx.filter = parts.join(' ');
-      }
       ctx.translate(px, py);
       ctx.rotate(rot);
       ctx.scale(tumbleX, 1.0);
-      ctx.drawImage(bills, rect[0], rect[1], rect[2], rect[3], -dw * 0.5, -dh * 0.5, dw, dh);
-      if (canFilter) ctx.filter = 'none';
+      ctx.drawImage(ent.c, -dw * 0.5 - pad * scale, -dh * 0.5 - pad * scale, dw + pad * 2 * scale, dh + pad * 2 * scale);
       ctx.restore();
     }
     ctx.restore();
@@ -1400,7 +1449,7 @@
     const sb = getBuf(bufKey, w, h);
     sb.ctx.clearRect(0, 0, w, h);
     drawFn(sb.ctx);
-    const steps = mag > 0.06 ? 9 : 5;
+    const steps = mag > 0.06 ? 5 : 3;
     ctx.save();
     for (let i = 0; i < steps; i++) {
       const f = (i / (steps - 1)) - 0.5;
@@ -1587,35 +1636,51 @@
       // Smooth "Successful Businessmen" zoom with steady hold (72.06 -> 72.62s, hold through 72.92s)
       const bizZoomP = smoother(span(r, 72.06, 72.62));
 
+      // Continuous C∞ 3D handheld camera breathing (layered harmonics -> never freezes like a static JPEG!)
+      const breatheX = Math.sin(r * 1.15) * 0.0028 + Math.sin(r * 0.53 + 1.4) * 0.0018;
+      const breatheY = Math.cos(r * 0.92 + 0.7) * 0.0026 + Math.sin(r * 1.64) * 0.0012;
+      const breatheRot = Math.sin(r * 0.74 + 2.1) * 0.0018;
+      const breatheZoom = 1.0 + Math.sin(r * 0.86 + 0.5) * 0.0045;
+
       const camX = pw(r, [
         [63.40, 0.205], [64.00, 0.202], [65.40, 0.196], [66.00, 0.506],
         [67.60, 0.514], [68.20, 0.760], [69.80, 0.768], [70.75, 0.618],
         [72.06, 0.605], [72.62, 0.558], [72.92, 0.552], [75.28, 0.552]
-      ], smooth);
+      ], smoother) + breatheX;
       const camY = pw(r, [
         [63.40, 0.260], [64.00, 0.260], [65.40, 0.256], [66.00, 0.282],
         [67.60, 0.282], [68.20, 0.288], [69.80, 0.288], [70.75, 0.492],
         [72.06, 0.492], [72.62, 0.448], [72.92, 0.444], [75.28, 0.444]
-      ], smooth);
+      ], smoother) + breatheY;
       const camZoom = pw(r, [
         [63.40, 2.55], [64.00, 2.66], [65.40, 2.74], [66.00, 2.94],
         [67.60, 3.02], [68.20, 2.92], [69.80, 2.86], [70.75, 1.26],
         [72.06, 1.22], [72.62, 1.54], [72.92, 1.56], [75.28, 1.56]
-      ], smooth);
+      ], smoother) * breatheZoom;
       const camRot = pw(r, [
         [63.40, 0.000], [64.00, -0.014], [65.40, -0.022], [66.00, -0.008],
         [67.60, 0.002], [69.80, 0.000], [72.96, 0.000]
-      ], smooth);
+      ], smoother) + breatheRot;
       const flattenP = smooth(span(r, 69.80, 70.85)) * 0.36;
       const enterRackBlur = (1 - smooth(span(r, 63.40, 63.65))) * 1.4;
       const act2DofBlur = smooth(span(r, 70.65, 71.10)) * 3.6;
 
-      // Exact REF Whip-Pan #1 (m1 winning curve: 72.92 -> 73.40s easeInOutCubic, clean 0.965 wall/GF clear!)
-      const whip1P = easeInOutCubic(span(r, 72.92, 73.40));
-      const drift1 = span(r, 73.40, 74.16) * 0.026;
-      const wallShiftX = whip1P * 0.965 + drift1;
-      const whip1Vel = (r >= 72.90 && r <= 73.42) ? Math.sin(span(r, 72.92, 73.40) * Math.PI) : 0;
-      const wallDofBlur = Math.max(enterRackBlur, act2DofBlur + whip1P * 3.8);
+      // C2-continuous analytic 3D whip-pan (strictly monotonic, zero stalls, zero linear kinks!)
+      const evalWhip1 = (rt) => {
+        const u = span(rt, 72.88, 73.58);
+        if (u <= 0) return 0;
+        if (u >= 1) return 1;
+        return mix(smoother(u), 1 - Math.pow(1 - u, 3.2), 0.36);
+      };
+      const whip1P = evalWhip1(r);
+      const drift1 = smoother(span(r, 73.52, 74.16)) * 0.026;
+      const gfShiftX = whip1P * 0.960 + drift1;
+      const wallShiftX = gfShiftX;
+      // True instantaneous camera velocity dP/dt drives motion blur, streak & DoF physically!
+      const whip1Vel = (r >= 72.88 && r <= 73.58)
+        ? clamp((evalWhip1(r + 0.015) - evalWhip1(r - 0.015)) / 0.030 / 2.65, 0, 1)
+        : 0;
+      const wallDofBlur = Math.max(enterRackBlur, act2DofBlur + whip1Vel * 2.8);
 
       const whip2P = easeInOutCubic(span(r, 74.08, 74.52));
       const whip2Vel = (r >= 74.06 && r <= 74.54) ? Math.sin(span(r, 74.08, 74.52) * Math.PI) : 0;
@@ -1633,6 +1698,14 @@
         ctx.save();
         ctx.globalAlpha = smooth(span(r, 72.70, 73.18));
         drawMoodyCrimsonStage(ctx, w, h, r - 60, r >= 74.08 ? 0.72 : 1.08);
+        // Measured OpenCV luminance match to REF warm dusty burgundy Merchants stage (64,76,95 BGR)
+        if (r >= 73.10 && r < 74.20) {
+          const mLift = smooth(span(r, 73.10, 73.34)) * (1 - smooth(span(r, 74.06, 74.20)));
+          if (mLift > 0.01) {
+            ctx.fillStyle = `rgba(116, 90, 82, ${(mLift * 0.30).toFixed(3)})`;
+            ctx.fillRect(0, 0, w, h);
+          }
+        }
         ctx.restore();
       }
 
@@ -1641,62 +1714,71 @@
         drawParlorWallAndFrames(ctx, w, h, wallImg, framedBufs, camX, camY, camZoom, camRot, flattenP, wallDofBlur, wallShiftX, r >= 72.92);
       }
 
-      // Z-DEPTH FIX: Draw Merchant STRICTLY BEHIND Grandparents (z > wall, z < grandfather!)
-      // Positioned so his tilted grey head clearly peeks out behind Grandfather's left shoulder (x = 0.00..0.055w)!
+      // Z-DEPTH FIX: Merchant travels STRICTLY BEHIND Grandparents (z > wall, z < grandfather!)
+      // At 0.645x GF speed so the Merchant->GF gap grows naturally 0.341w -> 0.427w (3D parallax!)
       let merchantTxt = null;
       if (r >= 70.95 && r <= 74.60) {
-        const peekCx = mix(-0.012, 0.010, bizZoomP);
+        const peekCx = mix(-0.002, 0.016, bizZoomP);
         const peekBot = mix(1.015, 1.075, bizZoomP);
-        const peekScale = mix(0.95, 1.04, bizZoomP);
-        const mCx = r < 72.92 ? peekCx : (mix(0.010, 0.495, whip1P) + drift1 + whip2P * 0.96);
-        const mBot = r < 72.92 ? peekBot : mix(1.075, 1.03, easeOutCubic(span(r, 72.92, 73.26)));
-        const mScale = r < 72.92 ? peekScale : mix(1.04, 1.08, whip1P);
-        const billAlpha = smooth(span(r, 72.94, 73.20));
+        const peekScale = mix(0.95, 1.02, bizZoomP);
+        // Smooth continuous 3D parallax ratio behind GF (zero mid-air freeze, pure depth lag!)
+        const mWhipP = Math.pow(whip1P, 1.28);
+        const mCx = (r < 72.88 ? peekCx : (mix(0.016, 0.478, mWhipP) + drift1 + whip2P * 0.96)) + breatheX * 0.9;
+        const mBot = (r < 72.88 ? peekBot : mix(1.075, 1.022, smoother(span(r, 72.88, 73.32)))) + breatheY * 0.75;
+        const mScale = (r < 72.88 ? peekScale : mix(1.02, 1.07, mWhipP)) * breatheZoom;
+        const billAlpha = smooth(span(r, 73.12, 73.40));
         if (billAlpha > 0.01) {
           ctx.save();
           ctx.beginPath(); ctx.rect(0, 0, w * 0.62, h); ctx.clip();
-          drawTumblingBills(ctx, bills, w, h, r - 72.7, billAlpha, 'back', (mCx - 0.495) * w * 0.35, 0.34, false, true);
+          drawTumblingBills(ctx, bills, w, h, r - 72.8, billAlpha, 'back', (mCx - 0.478) * w * 0.35, 0.34, false, true);
           ctx.restore();
         }
-        ctx.save();
-        if (typeof ctx.filter === 'string') {
-          ctx.filter = r < 72.92 ? 'brightness(0.88) sepia(0.06) blur(0.6px)' : 'brightness(0.96) sepia(0.06)';
+        // Cached tinted Merchant cutout (zero per-frame ctx.filter!)
+        let merchSrc = merchant;
+        if (ready(merchant) && typeof ctx.filter === 'string') {
+          const mMode = r < 72.88 ? 'peek' : 'main';
+          const mw = merchant.naturalWidth, mh = merchant.naturalHeight;
+          const mb = getBuf(`merchTint_${mMode}`, mw, mh);
+          const mSig = `${merchant.src}|${mMode}`;
+          if (mb.sig !== mSig) {
+            mb.ctx.clearRect(0, 0, mw, mh);
+            mb.ctx.filter = mMode === 'peek' ? 'brightness(0.88) sepia(0.06) blur(0.6px)' : 'brightness(0.96) sepia(0.06)';
+            mb.ctx.drawImage(merchant, 0, 0, mw, mh);
+            mb.ctx.filter = 'none';
+            mb.sig = mSig;
+          }
+          merchSrc = mb.c;
         }
-        drawCutoutBottom(ctx, merchant, w, h, mCx, mBot, 1.01, mScale);
-        if (typeof ctx.filter === 'string') ctx.filter = 'none';
-        ctx.restore();
+        drawCutoutBottom(ctx, merchSrc, w, h, mCx, mBot, 1.01, mScale);
         if (billAlpha > 0.01) {
           ctx.save();
           ctx.beginPath(); ctx.rect(0, 0, w * 0.56, h); ctx.clip();
-          drawTumblingBills(ctx, bills, w, h, r - 72.7, billAlpha * 0.85, 'front', (mCx - 0.495) * w * 0.60, 0.32, true, true);
+          drawTumblingBills(ctx, bills, w, h, r - 72.8, billAlpha * 0.85, 'front', (mCx - 0.478) * w * 0.60, 0.32, true, true);
           ctx.restore();
         }
         merchantTxt = { mCx };
       }
 
-      // Act 2 Split-Layer Grandparents IN FRONT of Merchant
-      // Algebraically solved against REF 72.00s (GF=0.039h, GM=0.117h) & REF 72.60s (GF=0.017h, GM=0.053h)!
+      // Act 2 Split-Layer Grandparents IN FRONT of Merchant (GM stays 100% OPAQUE locked 1:1 to GF as she exits right!)
       if (r >= 70.18 && r < 74.16) {
         const { gf, gm, gmJoin } = getSplitGrandparents(gpClean);
         const gpZoomScale = mix(1.00, 1.32, bizZoomP);
         const gpHoldPush = mix(1.00, 1.015, smoother(span(r, 70.20, 72.06)));
-        const gpScale = gpHoldPush * gpZoomScale;
-        // gpBot = 1.020 -> 1.310 keeps GF crown at +0.029h and GM crown at +0.055h (1.4px from REF 0.053h!)
-        const gpBot = mix(1.020, 1.310, bizZoomP);
+        const gpScale = gpHoldPush * gpZoomScale * breatheZoom;
+        const gpBot = mix(1.020, 1.310, bizZoomP) + breatheY * 0.95;
         const gmEnter = easeOutCubic(span(r, 70.18, 70.62));
         const gmJoinP = smooth(span(r, 70.85, 71.30));
-        const gpBaseCx = mix(0.240, 0.482, gmJoinP) + mix(0.0, 0.092, bizZoomP) + span(r, 71.30, 72.06) * 0.010;
+        const gpBaseCx = mix(0.240, 0.482, gmJoinP) + mix(0.0, 0.092, bizZoomP) + span(r, 71.30, 72.06) * 0.010 + breatheX * 1.1;
         const gpHFrac = mix(1.18, 1.12, gmJoinP);
-        const gmCx = mix(-0.18, gpBaseCx, gmEnter) + whip1P * 1.18;
+        const gmCx = mix(-0.18, gpBaseCx, gmEnter) + gfShiftX;
         const gfEnter = easeOutCubic(span(r, 70.92, 71.32));
-        const gfCx = mix(-0.22, gpBaseCx, gfEnter) + whip1P * 0.965 + drift1;
+        const gfCx = mix(-0.22, gpBaseCx, gfEnter) + gfShiftX;
 
-        if (gm && gmJoin && gmCx < 1.38) {
-          const gmFadeOut = 1 - smooth(span(r, 73.12, 73.38));
-          if (gfEnter < 0.98) drawCutoutBottom(ctx, gm, w, h, gmCx, gpBot, gpHFrac, gpScale, (1 - gfEnter) * gmFadeOut);
-          if (gfEnter > 0.02) drawCutoutBottom(ctx, gmJoin, w, h, gmCx, gpBot, gpHFrac, gpScale, gfEnter * gmFadeOut);
+        if (gm && gmJoin && gmCx < 1.55) {
+          if (gfEnter < 0.98) drawCutoutBottom(ctx, gm, w, h, gmCx, gpBot, gpHFrac, gpScale, 1 - gfEnter);
+          if (gfEnter > 0.02) drawCutoutBottom(ctx, gmJoin, w, h, gmCx, gpBot, gpHFrac, gpScale, gfEnter);
         }
-        if (gf && r >= 70.92 && gfCx < 1.65) {
+        if (gf && r >= 70.92 && gfCx < 1.68) {
           drawCutoutBottom(ctx, gf, w, h, gfCx, gpBot, gpHFrac, gpScale);
         }
       }
@@ -1743,29 +1825,36 @@
             }, w, h * gpTxtY2, h * 0.078 * gpTxtSc, span(r, 71.18, 71.52));
           }, 'smearGpTxt');
         }
-        if (bizP > 0.01) {
-          // Exact REF bbox (m1 winning size & tilt): x=[0.100,0.773], y=[0.569,0.772]
-          const sbX = mix(-0.46, 0.100, bizP) + span(r, 72.56, 72.70) * 0.008 + whip1P * 1.18;
-          const sbY = mix(0.640, 0.665, bizP);
-          drawDirectionalSmear(ctx, w, h, bizSmear * 0.65, 0, (tg) => {
+        if (bizP > 0.01 && r < 73.12) {
+          // Exact REF bbox + golden horizontal EXIT SMEAR across 72.88 -> 73.10s!
+          const bizExitSmear = (r >= 72.88 && r <= 73.10) ? Math.sin(span(r, 72.88, 73.10) * Math.PI) * 0.14 : 0;
+          const bizExitA = 1 - smooth(span(r, 72.98, 73.10));
+          const sbX = mix(-0.46, 0.088, bizP) + span(r, 72.56, 72.88) * 0.008 + whip1P * 1.12;
+          const sbY = mix(0.655, 0.682, bizP);
+          drawDirectionalSmear(ctx, w, h, Math.max(bizSmear * 0.65, bizExitSmear), 0, (tg) => {
             tg.save();
+            tg.globalAlpha = bizExitA;
             tg.translate(w * sbX, h * sbY);
             tg.rotate(-2.2 * Math.PI / 180);
-            drawGoldScript(tg, 'Successful Businessmen', 0, 0, h * 0.118, '#fff024', 'left', 1, { scaleX: 0.88 });
+            drawGoldScript(tg, 'Successful Businessmen', 0, 0, h * 0.118, '#fff024', 'left', 1, { scaleX: 0.88, shadowColor: 'rgba(255,210,30,0.42)', shadowBlur: 14 });
             tg.restore();
           }, 'smearBizTxt');
         }
       }
 
-      if (merchantTxt && r >= 72.92) {
-        const mTxtX = mix(-0.28, 0.275, whip1P) + drift1 * 0.4 + whip2P * 1.05;
-        drawVerticalRevealText(ctx, (gc, oy) => {
-          gc.save();
-          gc.translate(w * mTxtX, h * 0.702 + oy);
-          gc.rotate(-4.2 * Math.PI / 180);
-          drawGoldScript(gc, 'Merchants', 0, 0, h * 0.174, '#fff436', 'left', 1, { scaleX: 0.88 });
-          gc.restore();
-        }, w, h * 0.702, h * 0.174, span(r, 73.02, 73.34));
+      if (merchantTxt && r >= 73.02) {
+        // Horizontal de-smear arrival (73.02 -> 73.28s) matching REF!
+        const mTxtIn = smooth(span(r, 73.02, 73.24));
+        const mTxtSmear = (1 - smooth(span(r, 73.04, 73.28))) * 0.11;
+        const mTxtX = mix(-0.14, 0.215, whip1P) + drift1 * 0.4 + whip2P * 1.05;
+        drawDirectionalSmear(ctx, w, h, mTxtSmear, 0, (tg) => {
+          tg.save();
+          tg.globalAlpha = mTxtIn;
+          tg.translate(w * mTxtX, h * 0.692);
+          tg.rotate(-3.8 * Math.PI / 180);
+          drawGoldScript(tg, 'Merchants', 0, 0, h * 0.156, '#fff436', 'left', 1, { scaleX: 0.88, shadowColor: 'rgba(255,215,30,0.42)', shadowBlur: 14 });
+          tg.restore();
+        }, 'smearMerchTxt');
       }
 
       if (officialTxt) {
@@ -2193,64 +2282,165 @@
       return { zoomBlur: outMix * 0.75, vigInner: 0.34, vigAlpha: 0.24 };
     }
 
-    // Helper: authentic 3-plane 3D-parallax E = mc² chalk field (far / mid / near sweeping LEFT & scaling toward camera!)
-    // Matches REF 94.40 -> 98.20s (t = 6.20 -> 10.00s) where formulas rush past at distinct depth speeds!
+    // Cached procedural HANDWRITTEN chalk "E = mc²" sprites (3 organic stroke variants, zero sterile digital serif!)
+    const getChalkEmc2Sprite = (variant = 0) => {
+      const sig = `emc2_hand_v2_${variant}`;
+      const bw = 360, bh = 128;
+      const ent = getBuf(sig, bw, bh);
+      if (ent.sig === sig) return ent.c;
+      const g = ent.ctx;
+      g.clearRect(0, 0, bw, bh);
+      g.save();
+      g.lineCap = 'round';
+      g.lineJoin = 'round';
+      const slant = variant === 0 ? -0.14 : (variant === 1 ? -0.22 : -0.09);
+      const jitter = (a, b) => (hash(a * 7.3 + variant * 19.1 + b * 3.7) - 0.5) * 4.5;
+      g.translate(bw * 0.08, bh * 0.72);
+      g.transform(1, 0, slant, 1, 0, 0);
+
+      const strokeChalk = (drawPath, lw) => {
+        // Outer soft dusty chalk halo
+        g.strokeStyle = 'rgba(248, 240, 238, 0.20)';
+        g.lineWidth = lw * 2.0;
+        g.beginPath(); drawPath(); g.stroke();
+        // Main bright chalk core
+        g.strokeStyle = 'rgba(255, 252, 248, 0.94)';
+        g.lineWidth = lw;
+        g.beginPath(); drawPath(); g.stroke();
+        // Secondary offset dry-chalk grain fiber
+        g.save();
+        g.translate(jitter(1, lw) * 0.3, jitter(2, lw) * 0.25);
+        g.strokeStyle = 'rgba(255, 250, 245, 0.46)';
+        g.lineWidth = Math.max(1.0, lw * 0.42);
+        g.beginPath(); drawPath(); g.stroke();
+        g.restore();
+      };
+
+      const lw = variant === 1 ? 3.8 : 4.4;
+      // Handwritten cursive "E" (rounded 3-like/script E)
+      strokeChalk(() => {
+        g.moveTo(46, -64 + jitter(1,1));
+        g.bezierCurveTo(18, -70, 2, -48, 12, -32);
+        g.bezierCurveTo(22, -26, 40, -28, 44, -30);
+        g.moveTo(14, -32);
+        g.bezierCurveTo(0, -18, 4, 4, 34, 2);
+        g.quadraticCurveTo(50, 1, 58, -6);
+      }, lw);
+      // Slightly uneven "="
+      strokeChalk(() => {
+        g.moveTo(86, -38 + jitter(3,1)); g.quadraticCurveTo(106, -40, 124, -36 + jitter(3,2));
+        g.moveTo(88, -21 + jitter(4,1)); g.quadraticCurveTo(108, -23, 126, -19 + jitter(4,2));
+      }, lw * 0.85);
+      // Fluid handwritten "m"
+      strokeChalk(() => {
+        g.moveTo(156, -30); g.lineTo(152, 0 + jitter(5,1));
+        g.moveTo(154, -22); g.bezierCurveTo(164, -38, 180, -34, 178, -2);
+        g.moveTo(178, -22); g.bezierCurveTo(188, -38, 206, -34, 204, -2);
+        g.quadraticCurveTo(208, 4, 218, -4);
+      }, lw * 0.92);
+      // Sweeping handwritten "c"
+      strokeChalk(() => {
+        g.moveTo(258, -28 + jitter(6,1));
+        g.bezierCurveTo(234, -40, 218, -16, 228, -2);
+        g.bezierCurveTo(238, 7, 256, 2, 268, -10);
+      }, lw * 0.92);
+      // Superscript handwritten "2"
+      strokeChalk(() => {
+        g.moveTo(276, -54 + jitter(7,1));
+        g.bezierCurveTo(282, -70, 304, -68, 298, -50);
+        g.quadraticCurveTo(292, -38, 274, -32);
+        g.quadraticCurveTo(288, -30, 304, -33 + jitter(7,2));
+      }, lw * 0.72);
+
+      // Subtle chalk-dust erosion speckles inside glyph strokes
+      g.globalCompositeOperation = 'destination-out';
+      for (let i = 0; i < 90; i++) {
+        const sx = hash(i * 11.3 + variant * 7) * bw;
+        const sy = hash(i * 17.9 + variant * 13) * bh;
+        g.fillStyle = `rgba(0,0,0,${(0.14 + hash(i * 5.1) * 0.28).toFixed(2)})`;
+        g.fillRect(sx, sy, 2 + hash(i) * 3, 1.5);
+      }
+      g.restore();
+      ent.sig = sig;
+      return ent.c;
+    };
+
+    // Authentic 3-plane 3D-parallax HANDWRITTEN E = mc² chalk field (left/right/up/down drift per depth layer!)
     const drawMathChalk = (g, alpha, darkInk = false) => {
       if (alpha <= 0.01) return;
       const canF = typeof g.filter === 'string';
       const u = Math.max(0, t - 6.20); // 0.00 at REF 94.40s
-      // Camera-coupled leftward parallax surge matching woman's left slide (REF 95.30 -> 96.60s)
       const camPush = pw(t, [
-        [6.20, 0.00], [7.10, 0.10], [7.80, 0.42], [8.50, 0.72], [9.60, 0.92], [11.40, 1.15]
+        [6.20, 0.00], [7.10, 0.14], [7.80, 0.44], [8.50, 0.72], [9.60, 0.94], [11.40, 1.18]
       ], smooth);
+      const sprites = [getChalkEmc2Sprite(0), getChalkEmc2Sprite(1), getChalkEmc2Sprite(2)];
 
-      // [x0, y0, sizeH, rotRad, depthLayer (0=far, 1=mid, 2=near), phase]
+      // [x0, y0, sizeH, rotRad, layer (0=far, 1=mid, 2=near), vxMul, vyMul, variant]
+      // Matches OpenCV multi-depth spread: far slow/subtle, mid steady L+drift, near fast L+vertical float
       const formulas = [
-        // Far plane (z=-1): tiny, faint, slow drift, subtle blur
-        [0.42, 0.22, 0.036, -0.05, 0, 0.0], [0.68, 0.16, 0.032,  0.04, 0, 0.8],
-        [0.84, 0.42, 0.038, -0.03, 0, 1.5], [0.58, 0.62, 0.034,  0.06, 0, 2.2],
-        [0.98, 0.28, 0.036, -0.06, 0, 3.1], [1.14, 0.54, 0.032,  0.02, 0, 3.9],
-        [0.36, 0.74, 0.034, -0.04, 0, 4.6], [0.76, 0.78, 0.038,  0.05, 0, 5.4],
-        // Mid plane (z=0): crisp chalk, medium size, steady leftward parallax
-        [0.54, 0.14, 0.062, -0.06, 1, 0.2], [0.82, 0.24, 0.072,  0.03, 1, 1.1],
-        [0.64, 0.48, 0.068, -0.04, 1, 1.9], [1.02, 0.36, 0.076, -0.05, 1, 2.7],
-        [0.92, 0.68, 0.064,  0.04, 1, 3.5], [1.22, 0.52, 0.070, -0.03, 1, 4.3],
-        [0.46, 0.38, 0.058,  0.05, 1, 5.0], [1.16, 0.18, 0.066, -0.06, 1, 5.9],
-        // Near plane (z=+1): large, luminous, rushing LEFT past camera with mild DoF blur
-        [0.74, 0.32, 0.096, -0.05, 2, 0.4], [1.12, 0.44, 0.108, -0.03, 2, 1.6],
-        [0.96, 0.14, 0.102,  0.04, 2, 2.8], [1.34, 0.22, 0.112, -0.06, 2, 4.0],
-        [0.88, 0.74, 0.094, -0.04, 2, 5.2], [1.28, 0.66, 0.104,  0.03, 2, 6.1],
+        // Far plane (z=-1): tiny, faint, slow left/right/up/down ambient drift
+        [0.44, 0.18, 0.056, -0.06, 0, -0.09,  0.025, 2],
+        [0.72, 0.12, 0.052,  0.04, 0, -0.06, -0.020, 0],
+        [0.86, 0.40, 0.058, -0.04, 0, -0.11,  0.018, 1],
+        [0.60, 0.64, 0.054,  0.06, 0, -0.08, -0.022, 2],
+        [0.98, 0.26, 0.056, -0.05, 0, -0.10,  0.020, 0],
+        [1.10, 0.56, 0.052,  0.03, 0, -0.07, -0.015, 1],
+        [0.40, 0.76, 0.054, -0.04, 0, -0.06,  0.016, 0],
+        [0.78, 0.82, 0.058,  0.05, 0, -0.09, -0.024, 2],
+        // Mid plane (z=0): crisp handwritten chalk, varied L/R/U/D relative parallax
+        [0.54, 0.15, 0.092, -0.06, 1, -0.24, -0.035, 0],
+        [0.84, 0.28, 0.104,  0.04, 1, -0.29,  0.030, 1],
+        [0.66, 0.50, 0.098, -0.04, 1, -0.22, -0.025, 2],
+        [1.04, 0.36, 0.108, -0.05, 1, -0.32,  0.040, 0],
+        [0.94, 0.70, 0.094,  0.04, 1, -0.26, -0.032, 1],
+        [1.22, 0.50, 0.100, -0.03, 1, -0.28,  0.028, 2],
+        [0.48, 0.40, 0.088,  0.05, 1, -0.20,  0.022, 1],
+        // Near plane (z=+1): large foreground handwritten chalk rushing past with DoF blur
+        [0.76, 0.30, 0.152, -0.05, 2, -0.48, -0.055, 1],
+        [1.14, 0.46, 0.168, -0.03, 2, -0.54,  0.048, 0],
+        [0.98, 0.14, 0.158,  0.04, 2, -0.44, -0.042, 2],
+        [1.32, 0.24, 0.176, -0.06, 2, -0.56,  0.035, 1],
+        [0.88, 0.74, 0.148, -0.04, 2, -0.42, -0.038, 0],
       ];
 
-      g.save();
-      for (const [x0, y0, fs, rot, layer, ph] of formulas) {
-        const speedMul = layer === 0 ? 0.10 : (layer === 1 ? 0.28 : 0.54);
-        const zoomGrow = 1.0 + camPush * (layer === 0 ? 0.14 : (layer === 1 ? 0.34 : 0.62));
-        const px = x0 - camPush * speedMul - u * (0.012 * (layer + 1));
-        const py = y0 + Math.sin(u * 0.65 + ph) * (0.008 + layer * 0.005) - camPush * (layer * 0.035);
-        if (px < -0.35 || px > 1.30) continue;
-
-        const layerAlpha = layer === 0 ? 0.26 : (layer === 1 ? 0.52 : 0.74);
-        const blurPx = layer === 0 ? 1.4 : (layer === 1 ? 0.0 : 1.0);
-        g.save();
-        g.globalAlpha = clamp(alpha * layerAlpha * (darkInk ? 0.78 : 1.0));
-        if (canF && blurPx > 0.2) g.filter = `blur(${blurPx.toFixed(1)}px)`;
-        g.translate(px * w, py * h);
-        g.rotate(rot);
-        g.scale(zoomGrow, zoomGrow);
-        g.font = `italic 400 ${(h * fs).toFixed(1)}px "Georgia", "Times New Roman", serif`;
-        g.textAlign = 'center';
-        g.textBaseline = 'middle';
-        if (!darkInk) {
-          g.shadowColor = 'rgba(255, 225, 220, 0.38)';
-          g.shadowBlur = layer === 2 ? 9 : 4;
-          g.fillStyle = layer === 2 ? '#fffaf8' : '#f4ecee';
-        } else {
-          g.shadowBlur = 0;
-          g.fillStyle = '#3c3832';
+      const getChalkFiltered = (vIdx, layer, invert) => {
+        const blurPx = layer === 0 ? 1.3 : (layer === 1 ? 0.0 : 1.0);
+        if (blurPx <= 0.2 && !invert) return sprites[vIdx];
+        const fKey = `emc2f_${vIdx}_${layer}_${invert ? 1 : 0}`;
+        const base = sprites[vIdx];
+        const fEnt = getBuf(fKey, base.width, base.height);
+        if (fEnt.sig !== fKey) {
+          const fg = fEnt.ctx;
+          fg.clearRect(0, 0, base.width, base.height);
+          if (canF) {
+            const filters = [];
+            if (blurPx > 0.2) filters.push(`blur(${blurPx.toFixed(1)}px)`);
+            if (invert) filters.push('invert(0.85)');
+            if (filters.length) fg.filter = filters.join(' ');
+          }
+          fg.drawImage(base, 0, 0);
+          if (canF) fg.filter = 'none';
+          fEnt.sig = fKey;
         }
-        g.fillText('E = mc²', 0, 0);
-        if (canF) g.filter = 'none';
+        return fEnt.c;
+      };
+
+      g.save();
+      for (const [x0, y0, shFrac, rot, layer, vxMul, vyMul, vIdx] of formulas) {
+        const sp = getChalkFiltered(vIdx, layer, darkInk);
+        const zoomGrow = 1.0 + camPush * (layer === 0 ? 0.14 : (layer === 1 ? 0.32 : 0.56));
+        const px = x0 + camPush * vxMul + Math.sin(u * 0.55 + vIdx * 2.1) * (0.008 * (layer + 1));
+        const py = y0 + camPush * vyMul + Math.cos(u * 0.72 + x0 * 5.0) * (0.010 + layer * 0.006);
+        if (px < -0.35 || px > 1.32 || py < -0.20 || py > 1.18) continue;
+
+        const dh = h * shFrac * zoomGrow;
+        const dw = dh * (sp.width / sp.height);
+        const layerAlpha = layer === 0 ? 0.26 : (layer === 1 ? 0.56 : 0.78);
+        g.save();
+        g.globalAlpha = clamp(alpha * layerAlpha * (darkInk ? 0.55 : 1.0));
+        g.translate(px * w, py * h);
+        g.rotate(rot + Math.sin(u * 0.4 + y0 * 4) * 0.015);
+        g.drawImage(sp, -dw * 0.5, -dh * 0.5, dw, dh);
         g.restore();
       }
       g.restore();
@@ -2271,10 +2461,7 @@
       g.fillStyle = '#c41c12';
       g.globalAlpha = 0.72;
       g.fillRect(0, 0, bw, bh);
-      g.globalCompositeOperation = 'multiply';
       g.globalAlpha = 1.0;
-      g.fillStyle = '#c41c12';
-      g.fillRect(0, 0, bw, bh);
       g.restore();
       ent.sig = sig;
       return ent.c;
@@ -2373,12 +2560,22 @@
       const sg = ctx.createRadialGradient(w * 0.500, h * 0.99, w * 0.02, w * 0.500, h * 0.99, w * 0.14);
       sg.addColorStop(0, 'rgba(0,0,0,0.55)'); sg.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = sg; ctx.fillRect(w * 0.34, h * 0.90, w * 0.33, h * 0.10);
-      drawCutoutBottom(ctx, bwSuit, w, h, 0.500, 1.05, 1.14, 1.0, 1 - smooth(span(t, 6.80, 8.20)));
+      drawCutoutBottom(ctx, bwSuit, w, h, 0.500, 1.05, 1.14, 1.0, 1 - smooth(span(t, 6.20, 7.20)));
       ctx.restore();
 
       if (bgDim < 0.99) {
         ctx.fillStyle = `rgba(14, 2, 2, ${(1 - bgDim).toFixed(3)})`;
         ctx.fillRect(0, 0, w, h);
+      }
+      // Deep oxblood-mauve haze matching measured REF BGR (36,33,52) behind woman & handwritten E=mc² (96.00..98.20s)
+      if (t >= 7.60 && t < 10.20) {
+        const darkW = smooth(span(t, 7.60, 8.25)) * (1 - smooth(span(t, 9.85, 10.20)));
+        if (darkW > 0.01) {
+          ctx.fillStyle = `rgba(18, 5, 9, ${(darkW * 0.32).toFixed(3)})`;
+          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = `rgba(62, 36, 40, ${(darkW * 0.28).toFixed(3)})`;
+          ctx.fillRect(0, 0, w, h);
+        }
       }
 
       // Act 8B warm radial paper sky transition behind woman (t >= 9.95s: #eceae2 core -> #261812 lower-left)
@@ -2858,15 +3055,20 @@
 
     ctx.clearRect(0, 0, w, h);
     drawRadialZoomBlur(ctx, buf.c, w, h, meta.zoomBlur || 0, meta.panBlurX || 0);
-    if ((meta.haze || 0) > 0.01 && typeof ctx.filter === 'string') {
-      // Hazy bloom ghost (NOT a gaussian blur): soft screen-blended glow of the frame during zoom punches
+    if ((meta.haze || 0) > 0.01) {
+      // Quarter-resolution bloom ghost (~16x faster than full-frame blur(9px)!)
+      const bw = Math.max(64, Math.round(w * 0.25));
+      const bh = Math.max(36, Math.round(h * 0.25));
+      const bb = getBuf('bloomQ', bw, bh);
+      bb.ctx.clearRect(0, 0, bw, bh);
+      if (typeof bb.ctx.filter === 'string') bb.ctx.filter = 'blur(2.4px) brightness(1.18)';
+      bb.ctx.drawImage(buf.c, 0, 0, bw, bh);
+      if (typeof bb.ctx.filter === 'string') bb.ctx.filter = 'none';
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
       ctx.globalAlpha = clamp(meta.haze, 0, 0.5);
-      ctx.filter = 'blur(9px) brightness(1.18)';
       const hs = 1.03;
-      ctx.drawImage(buf.c, (w - w * hs) * 0.5, (h - h * hs) * 0.5, w * hs, h * hs);
-      ctx.filter = 'none';
+      ctx.drawImage(bb.c, (w - w * hs) * 0.5, (h - h * hs) * 0.5, w * hs, h * hs);
       ctx.restore();
     }
     // Crisp text overlay stays sharp (original keeps text crisp while the scene smears during zoom punches)
