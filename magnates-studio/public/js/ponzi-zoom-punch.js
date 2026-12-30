@@ -1640,6 +1640,14 @@
         ctx.save();
         ctx.globalAlpha = smooth(span(r, 72.70, 73.18));
         drawMoodyCrimsonStage(ctx, w, h, r - 60, r >= 74.08 ? 0.72 : 1.08);
+        // Measured OpenCV luminance match to REF warm dusty burgundy Merchants stage (64,76,95 BGR)
+        if (r >= 73.10 && r < 74.20) {
+          const mLift = smooth(span(r, 73.10, 73.34)) * (1 - smooth(span(r, 74.06, 74.20)));
+          if (mLift > 0.01) {
+            ctx.fillStyle = `rgba(116, 90, 82, ${(mLift * 0.30).toFixed(3)})`;
+            ctx.fillRect(0, 0, w, h);
+          }
+        }
         ctx.restore();
       }
 
@@ -2479,11 +2487,13 @@
         ctx.fillStyle = `rgba(14, 2, 2, ${(1 - bgDim).toFixed(3)})`;
         ctx.fillRect(0, 0, w, h);
       }
-      // Deep oxblood-black wash matching measured REF #220d12 behind woman & handwritten E=mc² (96.00..98.20s)
+      // Deep oxblood-mauve haze matching measured REF BGR (36,33,52) behind woman & handwritten E=mc² (96.00..98.20s)
       if (t >= 7.60 && t < 10.20) {
         const darkW = smooth(span(t, 7.60, 8.25)) * (1 - smooth(span(t, 9.85, 10.20)));
         if (darkW > 0.01) {
-          ctx.fillStyle = `rgba(18, 5, 9, ${(darkW * 0.68).toFixed(3)})`;
+          ctx.fillStyle = `rgba(18, 5, 9, ${(darkW * 0.32).toFixed(3)})`;
+          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = `rgba(62, 36, 40, ${(darkW * 0.28).toFixed(3)})`;
           ctx.fillRect(0, 0, w, h);
         }
       }
