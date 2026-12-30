@@ -848,7 +848,7 @@
     if (alpha <= 0.01) return;
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
-    ctx.globalAlpha = clamp(alpha);
+    ctx.globalAlpha *= clamp(alpha);
     if (layer === 'back') {
       const haze = ctx.createLinearGradient(0, h, 0, h * 0.68);
       haze.addColorStop(0.0, 'rgba(220,85,12,0.22)');
@@ -880,7 +880,7 @@
     if (alpha <= 0.01) return;
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
-    ctx.globalAlpha = clamp(alpha);
+    ctx.globalAlpha *= clamp(alpha);
     const tongues = fgWrap ? 3 : 5;
     for (let i = 0; i < tongues; i++) {
       const flick = 0.72 + 0.28 * Math.sin(sec * (10.5 + i * 2.3) + i * 1.9);
@@ -1096,7 +1096,7 @@
     // Composite onto main stage with TWO-LAYER DARK UMBER GROUNDING SHADOW (no cheap neon halo!)
     const dx = x - ox;
     const dy = y - bh * 0.5;
-    ctx.globalAlpha = clamp(alpha);
+    ctx.globalAlpha *= clamp(alpha);
     if (opts.ambientGlow) {
       ctx.shadowColor = opts.ambientGlow;
       ctx.shadowBlur = Math.min(40, size * 0.26);
@@ -1122,7 +1122,7 @@
     const weight = opts.weight ?? 400;
     const italic = opts.italic ? 'italic ' : '';
     ctx.save();
-    ctx.globalAlpha = clamp(alpha);
+    ctx.globalAlpha *= clamp(alpha);
     ctx.translate(x, y);
     ctx.scale(scaleX, 1.0);
     ctx.font = `${italic}${weight} ${size.toFixed(1)}px "Georgia", "Libre Baskerville", "Times New Roman", serif`;
@@ -1253,7 +1253,7 @@
     const shadowCol = opts.shadowColor ?? 'rgba(20, 10, 4, 0.65)';
     const shadowBlur = opts.shadowBlur ?? Math.min(18, size * 0.22);
     ctx.save();
-    ctx.globalAlpha = clamp(alpha);
+    ctx.globalAlpha *= clamp(alpha);
     ctx.translate(x, y);
     ctx.scale(scaleX, 1.0);
     ctx.font = `italic 700 ${size.toFixed(1)}px "Brush Script MT", "Snell Roundhand", "Apple Chancery", "Segoe Script", cursive`;
@@ -1274,7 +1274,7 @@
   function drawWhiteScript(ctx, text, x, y, size, align = 'left', alpha = 1, scaleX = 0.90) {
     if (alpha <= 0.01 || !text) return;
     ctx.save();
-    ctx.globalAlpha = clamp(alpha);
+    ctx.globalAlpha *= clamp(alpha);
     ctx.translate(x, y);
     ctx.scale(scaleX, 1.0);
     ctx.font = `italic 700 ${size.toFixed(1)}px "Brush Script MT", "Snell Roundhand", "Apple Chancery", "Segoe Script", cursive`;
@@ -1296,7 +1296,7 @@
     const dy = h * bottomFrac - dh;
     ctx.save();
     setHQ(ctx);
-    ctx.globalAlpha = clamp(alpha);
+    ctx.globalAlpha *= clamp(alpha);
     if (canFilter && blurPx > 0.2) ctx.filter = `blur(${blurPx.toFixed(1)}px)`;
     ctx.drawImage(img, dx, dy, dw, dh);
     if (canFilter) ctx.filter = 'none';
@@ -1755,8 +1755,8 @@
           // Exact REF bbox + golden horizontal EXIT SMEAR across 72.88 -> 73.10s!
           const bizExitSmear = (r >= 72.88 && r <= 73.10) ? Math.sin(span(r, 72.88, 73.10) * Math.PI) * 0.14 : 0;
           const bizExitA = 1 - smooth(span(r, 72.98, 73.10));
-          const sbX = mix(-0.46, 0.100, bizP) + span(r, 72.56, 72.88) * 0.008 + whip1P * 1.12;
-          const sbY = mix(0.640, 0.665, bizP);
+          const sbX = mix(-0.46, 0.088, bizP) + span(r, 72.56, 72.88) * 0.008 + whip1P * 1.12;
+          const sbY = mix(0.655, 0.682, bizP);
           drawDirectionalSmear(ctx, w, h, Math.max(bizSmear * 0.65, bizExitSmear), 0, (tg) => {
             tg.save();
             tg.globalAlpha = bizExitA;
@@ -2210,7 +2210,7 @@
 
     // Cached procedural HANDWRITTEN chalk "E = mc²" sprites (3 organic stroke variants, zero sterile digital serif!)
     const getChalkEmc2Sprite = (variant = 0) => {
-      const sig = `emc2_hand_v1_${variant}`;
+      const sig = `emc2_hand_v2_${variant}`;
       const bw = 360, bh = 128;
       const ent = getBuf(sig, bw, bh);
       if (ent.sig === sig) return ent.c;
@@ -2226,23 +2226,23 @@
 
       const strokeChalk = (drawPath, lw) => {
         // Outer soft dusty chalk halo
-        g.strokeStyle = 'rgba(248, 240, 238, 0.28)';
-        g.lineWidth = lw * 2.1;
+        g.strokeStyle = 'rgba(248, 240, 238, 0.20)';
+        g.lineWidth = lw * 2.0;
         g.beginPath(); drawPath(); g.stroke();
         // Main bright chalk core
-        g.strokeStyle = 'rgba(255, 252, 248, 0.96)';
+        g.strokeStyle = 'rgba(255, 252, 248, 0.94)';
         g.lineWidth = lw;
         g.beginPath(); drawPath(); g.stroke();
         // Secondary offset dry-chalk grain fiber
         g.save();
         g.translate(jitter(1, lw) * 0.3, jitter(2, lw) * 0.25);
-        g.strokeStyle = 'rgba(255, 250, 245, 0.55)';
-        g.lineWidth = Math.max(1.2, lw * 0.45);
+        g.strokeStyle = 'rgba(255, 250, 245, 0.46)';
+        g.lineWidth = Math.max(1.0, lw * 0.42);
         g.beginPath(); drawPath(); g.stroke();
         g.restore();
       };
 
-      const lw = variant === 1 ? 5.2 : 6.0;
+      const lw = variant === 1 ? 3.8 : 4.4;
       // Handwritten cursive "E" (rounded 3-like/script E)
       strokeChalk(() => {
         g.moveTo(46, -64 + jitter(1,1));
@@ -2280,7 +2280,7 @@
 
       // Subtle chalk-dust erosion speckles inside glyph strokes
       g.globalCompositeOperation = 'destination-out';
-      for (let i = 0; i < 65; i++) {
+      for (let i = 0; i < 90; i++) {
         const sx = hash(i * 11.3 + variant * 7) * bw;
         const sy = hash(i * 17.9 + variant * 13) * bh;
         g.fillStyle = `rgba(0,0,0,${(0.14 + hash(i * 5.1) * 0.28).toFixed(2)})`;
@@ -2472,7 +2472,7 @@
       const sg = ctx.createRadialGradient(w * 0.500, h * 0.99, w * 0.02, w * 0.500, h * 0.99, w * 0.14);
       sg.addColorStop(0, 'rgba(0,0,0,0.55)'); sg.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = sg; ctx.fillRect(w * 0.34, h * 0.90, w * 0.33, h * 0.10);
-      drawCutoutBottom(ctx, bwSuit, w, h, 0.500, 1.05, 1.14, 1.0, 1 - smooth(span(t, 6.80, 8.20)));
+      drawCutoutBottom(ctx, bwSuit, w, h, 0.500, 1.05, 1.14, 1.0, 1 - smooth(span(t, 6.20, 7.20)));
       ctx.restore();
 
       if (bgDim < 0.99) {
