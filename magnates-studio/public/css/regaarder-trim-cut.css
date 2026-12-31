@@ -1,0 +1,524 @@
+/* Regaarder Studio — Stage Trim & Cut Bar + Toolbar Trigger */
+
+/* ── Top floating stage toolbar: Trim button (replaces Theater) ── */
+#modal-top-template-customizer #modal-tpl-outer-wrapper #tpl-modal-stage-toolbar #btn-tpl-modal-trim,
+#tpl-modal-stage-toolbar #btn-tpl-modal-trim {
+  height: 30px !important;
+  padding: 0 11px !important;
+  border-radius: 8px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: #E8E6EE !important;
+  font-family: inherit !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  letter-spacing: -0.005em !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease !important;
+  flex-shrink: 0 !important;
+}
+
+#modal-top-template-customizer #modal-tpl-outer-wrapper #tpl-modal-stage-toolbar #btn-tpl-modal-trim:hover,
+#tpl-modal-stage-toolbar #btn-tpl-modal-trim:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #FFFFFF !important;
+}
+
+#modal-top-template-customizer #modal-tpl-outer-wrapper #tpl-modal-stage-toolbar #btn-tpl-modal-trim.is-active,
+#modal-top-template-customizer #modal-tpl-outer-wrapper #tpl-modal-stage-toolbar #btn-tpl-modal-trim[aria-pressed="true"],
+#tpl-modal-stage-toolbar #btn-tpl-modal-trim.is-active,
+#tpl-modal-stage-toolbar #btn-tpl-modal-trim[aria-pressed="true"] {
+  background: rgba(255, 255, 255, 0.14) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  color: #FFFFFF !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+
+/* Keep the floating stage toolbar visible while Trim & Cut is open */
+#modal-top-template-customizer #modal-tpl-outer-wrapper #tpl-modal-preview-canvas-box:has(.is-trim-open) > #tpl-modal-stage-toolbar {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  transform: translateX(-50%) translateY(0) !important;
+}
+
+#tpl-modal-stage-toolbar #btn-tpl-modal-trim .rg-trim-icon {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  line-height: 0 !important;
+}
+
+#tpl-modal-stage-toolbar #btn-tpl-modal-trim .rg-trim-icon svg {
+  display: block !important;
+  width: 14px;
+  height: 14px;
+}
+
+#tpl-modal-stage-toolbar.is-narrow #btn-tpl-modal-trim {
+  display: none !important;
+}
+
+#tpl-modal-stage-toolbar[data-density="compact"] #tpl-trim-label {
+  display: none;
+}
+
+/* Hide hover player HUD & center pause overlay cleanly whenever Trim & Cut drawer is open */
+#tpl-modal-preview-stage-container.is-trim-open #tpl-modal-player-hud,
+#tpl-modal-preview-stage-container.is-trim-open:hover #tpl-modal-player-hud,
+#tpl-modal-preview-stage-container.is-trim-open .tpl-modal-player-hud,
+#tpl-modal-preview-stage-container.is-trim-open:hover .tpl-modal-player-hud,
+#tpl-modal-preview-canvas-box:has(.is-trim-open) #rg-stage-playback-indicator {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  visibility: hidden !important;
+}
+
+/* Ensure floating stage container clips bottom edges cleanly when trim bar is open */
+#tpl-modal-preview-stage-container.is-trim-open {
+  overflow: hidden !important;
+}
+
+/* ── Anchored Bottom Trim & Cut Panel ── */
+#rg-trim-cut-panel {
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  bottom: -1px;
+  z-index: 60;
+  display: none;
+  flex-direction: column;
+  padding: 15px 22px 16px;
+  background: #1A191E;
+  border: none;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px 14px 0 0;
+  box-shadow: 0 -14px 36px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  color: #F4F3F7;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#rg-trim-cut-panel.is-open {
+  display: flex;
+  animation: rgTrimPanelIn 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes rgTrimPanelIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Header row */
+.rg-tc-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.rg-tc-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: #F5F4F8;
+}
+
+.rg-tc-header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Segmented Trim | Cut out toggle */
+.rg-tc-mode-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.055);
+}
+
+.rg-tc-mode-btn {
+  appearance: none;
+  height: 26px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #9E9BA8;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+  white-space: nowrap;
+}
+
+.rg-tc-mode-btn:hover {
+  color: #E7E5EE;
+}
+
+.rg-tc-mode-btn.is-active {
+  background: #3B3B42;
+  border-color: rgba(255, 255, 255, 0.11);
+  color: #FFFFFF;
+  font-weight: 500;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 1px 2px rgba(0, 0, 0, 0.24);
+}
+
+/* Close X button */
+.rg-tc-close-btn {
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #C7C4D0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.rg-tc-close-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #FFFFFF;
+}
+
+/* Filmstrip track container */
+.rg-tc-track {
+  position: relative;
+  width: 100%;
+  height: 46px;
+  margin: 2px 0 0;
+  border-radius: 8px;
+  overflow: visible;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.rg-tc-filmstrip {
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+  background: #101015;
+}
+
+.rg-tc-thumb {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  overflow: hidden;
+  position: relative;
+}
+
+.rg-tc-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Dimmed regions */
+.rg-tc-dim-left,
+.rg-tc-dim-right {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(14, 13, 18, 0.52);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.rg-tc-dim-left {
+  left: 0;
+  border-radius: 8px 0 0 8px;
+}
+
+.rg-tc-dim-right {
+  right: 0;
+  border-radius: 0 8px 8px 0;
+}
+
+/* In Cut out mode, dim the inside range instead of the outside edges */
+#rg-trim-cut-panel[data-mode="cut"] .rg-tc-dim-left,
+#rg-trim-cut-panel[data-mode="cut"] .rg-tc-dim-right {
+  opacity: 0;
+}
+
+.rg-tc-cut-overlay {
+  display: none;
+  position: absolute;
+  inset: 0;
+  background: rgba(20, 10, 14, 0.56);
+  pointer-events: none;
+}
+
+#rg-trim-cut-panel[data-mode="cut"] .rg-tc-cut-overlay {
+  display: block;
+}
+
+/* Yellow selection bracket & handles */
+.rg-tc-selection {
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  z-index: 4;
+  border-radius: 9px;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.rg-tc-selection-frame {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 6px;
+  right: 6px;
+  border-top: 3px solid #F1C145;
+  border-bottom: 3px solid #F1C145;
+  box-sizing: border-box;
+  cursor: grab;
+  pointer-events: auto;
+}
+
+.rg-tc-selection-frame:active {
+  cursor: grabbing;
+}
+
+.rg-tc-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 16px;
+  background: #F1C145;
+  border: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  cursor: ew-resize;
+  pointer-events: auto;
+  z-index: 5;
+  touch-action: none;
+  transition: filter 0.12s ease;
+}
+
+.rg-tc-handle:hover,
+.rg-tc-handle.is-dragging {
+  filter: brightness(1.07);
+}
+
+.rg-tc-handle:focus-visible {
+  outline: 2px solid #FFFFFF;
+  outline-offset: 2px;
+}
+
+.rg-tc-handle-left {
+  left: -4px;
+  border-radius: 9px 2px 2px 9px;
+  box-shadow: 1px 0 4px rgba(0, 0, 0, 0.28);
+}
+
+.rg-tc-handle-right {
+  right: -4px;
+  border-radius: 2px 9px 9px 2px;
+  box-shadow: -1px 0 4px rgba(0, 0, 0, 0.28);
+}
+
+.rg-tc-grip-bar {
+  width: 1.7px;
+  height: 14px;
+  border-radius: 99px;
+  background: #2C2514;
+  opacity: 0.92;
+  pointer-events: none;
+}
+
+/* Cut out mode swaps subtle inner tint while keeping high-contrast handles */
+#rg-trim-cut-panel[data-mode="cut"] .rg-tc-selection-frame {
+  border-top-color: #EF5350;
+  border-bottom-color: #EF5350;
+}
+
+#rg-trim-cut-panel[data-mode="cut"] .rg-tc-handle {
+  background: #EF5350;
+}
+
+#rg-trim-cut-panel[data-mode="cut"] .rg-tc-grip-bar {
+  background: #2A0F10;
+}
+
+/* Playhead vertical indicator with flared top & bottom caps */
+.rg-tc-playhead {
+  position: absolute;
+  top: -9px;
+  bottom: -9px;
+  width: 12px;
+  transform: translateX(-50%);
+  z-index: 6;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.rg-tc-playhead-cap {
+  width: 11px;
+  height: 8px;
+  flex-shrink: 0;
+  display: block;
+}
+
+.rg-tc-playhead-line {
+  width: 2px;
+  flex: 1 1 auto;
+  background: #FFFFFF;
+  box-shadow: 0 0 0 1px rgba(156, 108, 240, 0.78);
+  margin: -1px 0;
+}
+
+/* Timestamps row directly beneath filmstrip */
+.rg-tc-times {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 9px;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1;
+  color: #9E9BA8;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Footer row */
+.rg-tc-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 13px;
+}
+
+.rg-tc-summary {
+  font-size: 13px;
+  line-height: 1.25;
+  color: #9E9BA8;
+  font-variant-numeric: tabular-nums;
+}
+
+.rg-tc-summary strong {
+  color: #F4F2F8;
+  font-weight: 600;
+}
+
+.rg-tc-summary-dur {
+  color: #9E9BA8;
+}
+
+.rg-tc-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.rg-tc-btn-cancel,
+.rg-tc-btn-done {
+  appearance: none;
+  height: 36px;
+  border-radius: 9px;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, filter 0.14s ease;
+  white-space: nowrap;
+}
+
+.rg-tc-btn-cancel {
+  padding: 0 16px;
+  background: #25252B;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #EAE8F0;
+  font-weight: 500;
+}
+
+.rg-tc-btn-cancel:hover {
+  background: #303039;
+  color: #FFFFFF;
+}
+
+.rg-tc-btn-done {
+  padding: 0 19px;
+  min-width: 66px;
+  background: linear-gradient(180deg, #7439A8 0%, #642F94 100%);
+  border: 1px solid rgba(192, 132, 252, 0.22);
+  color: #FFFFFF;
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 2px 8px rgba(0, 0, 0, 0.28);
+}
+
+.rg-tc-btn-done:hover {
+  filter: brightness(1.09);
+}
+
+.rg-tc-btn-done:active {
+  filter: brightness(0.96);
+}
+
+/* Compact / mobile responsiveness */
+@media (max-width: 640px) {
+  #rg-trim-cut-panel {
+    padding: 12px 14px 13px;
+  }
+  .rg-tc-header {
+    margin-bottom: 12px;
+  }
+  .rg-tc-track {
+    height: 40px;
+  }
+  .rg-tc-summary {
+    font-size: 12px;
+  }
+  .rg-tc-btn-cancel,
+  .rg-tc-btn-done {
+    height: 32px;
+    padding: 0 13px;
+    font-size: 12px;
+  }
+}

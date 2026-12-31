@@ -50320,15 +50320,27 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
   document.getElementById('rg-sb-transition-dialog')?.close();
 
   const TAB_ICONS = {
-    transitions: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/><path d="m14 6 6 6-6 6"/><rect x="2" y="5" width="6" height="14" rx="1.5"/></svg>',
-    templates: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.5 5.5L20 11l-5.5 2.5L12 19l-2.5-5.5L4 11l5.5-2.5Z"/></svg>',
-    layers: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
-    filters: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="m12 8 6 4-6 4"/></svg>',
-    backdrops: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>',
-    sfx: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>'
+    transitions: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h8M5 12h14M5 17h10"/><path d="M16 5l3 3-3 3"/></svg>',
+    templates: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4Z"/></svg>',
+    layers: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2.5 2.5 7.5 12 12.5 21.5 7.5 12 2.5"/><polyline points="2.5 12.5 12 17.5 21.5 12.5"/><polyline points="2.5 17.5 12 22 21.5 17.5"/></svg>',
+    filters: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="4.5"/><circle cx="8.5" cy="14.5" r="4.5"/><circle cx="15.5" cy="14.5" r="4.5"/></svg>',
+    backdrops: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.2" r="1.5"/><path d="m21 15.5-5-5L6 20"/></svg>',
+    sfx: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17.5V5.5l11-2v12"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="15.5" r="2.5"/></svg>'
   };
-  const SEARCH_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>';
-  const DRAG_SVG = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
+  const SEARCH_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7.5"/><line x1="20.5" y1="20.5" x2="16.4" y2="16.4"/></svg>';
+  const DRAG_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg>';
+  const CLOSE_SVG = '<svg viewBox="0 0 18 18" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4.5 4.5l9 9M13.5 4.5l-9 9"/></svg>';
+  const FILTER_SVG = '<svg viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 3.5h13l-5 5.8v4.2l-3 1.5V9.3Z"/></svg>';
+  const CHEV_SVG = '<svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 4.5 3.5 3.2 3.5-3.2"/></svg>';
+  const SPARKLE_SVG = '<svg viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 2 1.8 4.7L15.5 8.5l-4.7 1.8L9 15l-1.8-4.7L2.5 8.5l4.7-1.8Z"/></svg>';
+  const STAR_SVG = '<svg viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round"><path d="m9 2.4 2 4.1 4.5.6-3.25 3.15.78 4.48L9 12.6l-4.03 2.13.78-4.48L2.5 7.1 7 6.5Z"/></svg>';
+  const GOOGLE_G_SVG = '<svg viewBox="0 0 18 18" width="13" height="13" aria-hidden="true"><path fill="#4285F4" d="M16.6 9.2c0-.6-.05-1.1-.15-1.6H9v3h4.28c-.2 1-.76 1.85-1.62 2.42v2h2.6c1.52-1.4 2.34-3.46 2.34-5.82Z"/><path fill="#34A853" d="M9 17c2.16 0 3.97-.72 5.3-1.98l-2.6-2c-.72.48-1.64.78-2.7.78-2.08 0-3.84-1.4-4.47-3.29H1.84v2.07A8 8 0 0 0 9 17Z"/><path fill="#FBBC05" d="M4.53 10.51a4.8 4.8 0 0 1 0-3.02V5.42H1.84a8 8 0 0 0 0 7.16l2.69-2.07Z"/><path fill="#EA4335" d="M9 4.2c1.17 0 2.22.4 3.05 1.2l2.3-2.3A7.96 7.96 0 0 0 9 1a8 8 0 0 0-7.16 4.42l2.69 2.07C5.16 5.6 6.92 4.2 9 4.2Z"/></svg>';
+  const MIC_SVG = '<svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="#8AB4F8" stroke-width="1.5" stroke-linecap="round"><rect x="6" y="2.2" width="4" height="7" rx="2"/><path d="M3.8 7.5a4.2 4.2 0 0 0 8.4 0M8 11.7v2"/></svg>';
+
+  const FAV_KEY = 'rg_studio_lib_favs';
+  const loadFavs = () => { try { return new Set(JSON.parse(localStorage.getItem(FAV_KEY) || '[]')); } catch (_) { return new Set(); } };
+  const saveFavs = (set) => { try { localStorage.setItem(FAV_KEY, JSON.stringify([...set])); } catch (_) {} };
+  const favSet = loadFavs();
 
   const curCtxData = (activeTpl && typeof window.tplGetContextualData === 'function') ? (window.tplGetContextualData(activeTpl) || {}) : {};
   const dialog = document.createElement('dialog');
@@ -50338,76 +50350,96 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
     <div class="rg-sb-dialog-header">
       <div>
         <h2 id="rg-sb-transition-heading">Studio Library</h2>
-        <p>${browseOnly ? 'Drag header to move · Drag bottom-right corner to resize.' : `Scene ${sceneIdx + 1} to Scene ${sceneIdx + 2} · Drag header to move or resize`}</p>
+        <p>${browseOnly ? 'Drag header to move · Drag corner to resize' : `Scene ${sceneIdx + 1} to Scene ${sceneIdx + 2} · Drag header to move or resize`}</p>
       </div>
-      <span class="rg-sb-drag-hint">${DRAG_SVG}<span>Move / Resize</span></span>
+      <div class="rg-sb-header-actions">
+        <span class="rg-sb-drag-hint">${DRAG_SVG}<span>Move / Resize</span></span>
+        <button type="button" class="rg-sb-header-close" data-dismiss-header aria-label="Close Studio Library" title="Close (Esc)">${CLOSE_SVG}</button>
+      </div>
     </div>
-    <div class="rg-sb-dialog-filters">
-      <button type="button" class="rg-sb-tab-btn" data-library="transitions" aria-pressed="true">${TAB_ICONS.transitions}<span>Transitions</span></button>
-      <button type="button" class="rg-sb-tab-btn" data-library="templates" aria-pressed="false">${TAB_ICONS.templates}<span>Animations</span></button>
-      <button type="button" class="rg-sb-tab-btn" data-library="layers" aria-pressed="false">${TAB_ICONS.layers}<span>Layers</span></button>
-      <button type="button" class="rg-sb-tab-btn" data-library="filters" aria-pressed="false">${TAB_ICONS.filters}<span>Filters &amp; FX</span></button>
-      <button type="button" class="rg-sb-tab-btn" data-library="backdrops" aria-pressed="false">${TAB_ICONS.backdrops}<span>Backdrops</span></button>
-      <button type="button" class="rg-sb-tab-btn" data-library="sfx" aria-pressed="false">${TAB_ICONS.sfx}<span>Sound FX &amp; Music</span></button>
-    </div>
-    <div class="rg-sb-search-box">${SEARCH_SVG}<input type="search" aria-label="Search library" placeholder="Search transitions, animations, layers, portrait filters, backdrops, SFX & music"></div>
-    <div class="rg-sb-subbar" data-options ${browseOnly ? 'hidden' : ''}>
-      <div class="rg-sb-ctrl-grp">
-        <span>Duration</span>
-        <div class="rg-sb-pill-row" data-dur-pills>
-          <button type="button" class="rg-sb-pill-btn is-active" data-dur-preset="">Auto</button>
-          <button type="button" class="rg-sb-pill-btn" data-dur-preset="0.4">0.4s</button>
-          <button type="button" class="rg-sb-pill-btn" data-dur-preset="0.7">0.7s</button>
-          <button type="button" class="rg-sb-pill-btn" data-dur-preset="1.0">1.0s</button>
+    <div class="rg-sb-body">
+      <div class="rg-sb-dialog-filters" role="tablist" aria-label="Library categories">
+        <button type="button" class="rg-sb-tab-btn" data-library="transitions" aria-pressed="true">${TAB_ICONS.transitions}<span>Transitions</span></button>
+        <button type="button" class="rg-sb-tab-btn" data-library="templates" aria-pressed="false">${TAB_ICONS.templates}<span>Animations</span></button>
+        <button type="button" class="rg-sb-tab-btn" data-library="layers" aria-pressed="false">${TAB_ICONS.layers}<span>Layers</span></button>
+        <button type="button" class="rg-sb-tab-btn" data-library="filters" aria-pressed="false">${TAB_ICONS.filters}<span>Filters &amp; FX</span></button>
+        <button type="button" class="rg-sb-tab-btn" data-library="backdrops" aria-pressed="false">${TAB_ICONS.backdrops}<span>Backdrops</span></button>
+        <button type="button" class="rg-sb-tab-btn" data-library="sfx" aria-pressed="false">${TAB_ICONS.sfx}<span>Sound FX &amp; Music</span></button>
+      </div>
+      <div class="rg-sb-main">
+        <div class="rg-sb-search-box">
+          ${SEARCH_SVG}
+          <input type="search" aria-label="Search library" placeholder="Search transitions, animations, layers...">
+          <span class="rg-sb-search-divider" aria-hidden="true"></span>
+          <div class="rg-sb-filter-wrap">
+            <button type="button" class="rg-sb-filter-trigger" data-lib-filter-btn aria-haspopup="menu" aria-expanded="false" title="Filter items">${FILTER_SVG}${CHEV_SVG}</button>
+            <div class="rg-sb-filter-menu" data-lib-filter-menu role="menu" hidden>
+              <button type="button" role="menuitem" class="is-active" data-lib-quick-filter="all">All items</button>
+              <button type="button" role="menuitem" data-lib-quick-filter="favs">Favorites</button>
+              <button type="button" role="menuitem" data-lib-quick-filter="3d">3D Motion</button>
+              <button type="button" role="menuitem" data-lib-quick-filter="2d">2D &amp; Elements</button>
+            </div>
+          </div>
         </div>
-        <input type="number" class="rg-sb-num-input" data-transition-duration min=".1" max="5" step=".05" placeholder="Auto" aria-label="Custom duration">
-      </div>
-      <div class="rg-sb-ctrl-grp">
-        <span>Direction</span>
-        <div class="rg-sb-pill-row" data-dir-pills>
-          <button type="button" class="rg-sb-pill-btn is-active" data-dir-val="">Default</button>
-          <button type="button" class="rg-sb-pill-btn" data-dir-val="left">Left</button>
-          <button type="button" class="rg-sb-pill-btn" data-dir-val="right">Right</button>
+        <div class="rg-sb-subbar" data-options ${browseOnly ? 'hidden' : ''}>
+          <div class="rg-sb-ctrl-grp">
+            <span>Duration</span>
+            <div class="rg-sb-pill-row" data-dur-pills>
+              <button type="button" class="rg-sb-pill-btn is-active" data-dur-preset="">Auto</button>
+              <button type="button" class="rg-sb-pill-btn" data-dur-preset="0.4">0.4s</button>
+              <button type="button" class="rg-sb-pill-btn" data-dur-preset="0.7">0.7s</button>
+              <button type="button" class="rg-sb-pill-btn" data-dur-preset="1.0">1.0s</button>
+            </div>
+            <input type="number" class="rg-sb-num-input" data-transition-duration min=".1" max="5" step=".05" placeholder="Auto" aria-label="Custom duration">
+          </div>
+          <div class="rg-sb-ctrl-grp">
+            <span>Direction</span>
+            <div class="rg-sb-pill-row" data-dir-pills>
+              <button type="button" class="rg-sb-pill-btn is-active" data-dir-val="">Default</button>
+              <button type="button" class="rg-sb-pill-btn" data-dir-val="left">Left</button>
+              <button type="button" class="rg-sb-pill-btn" data-dir-val="right">Right</button>
+            </div>
+          </div>
         </div>
+        <div class="rg-sb-subbar" data-filter-opts hidden>
+          <div class="rg-sb-subchips" data-filter-cats>
+            ${[['all', 'All Looks'], ['popular', 'Popular'], ['cinema', 'Cinema'], ['historical', 'Historical'], ['world', 'World'], ['film', 'Film']].map(([id, lbl], i) => `<button type="button" class="rg-sb-pill-btn ${i === 0 ? 'is-active' : ''}" data-fcat="${id}">${lbl}</button>`).join('')}
+          </div>
+          <label class="rg-sb-ctrl-grp" style="margin-left:auto;">
+            <span>Intensity</span>
+            <input type="range" data-filter-intensity min="0" max="100" value="${Number(curCtxData.sceneFilterIntensity ?? 100)}" style="width:110px;accent-color:#9863E5;">
+            <span data-filter-intensity-lbl style="min-width:36px;text-align:right;color:#E2DEE9;">${Number(curCtxData.sceneFilterIntensity ?? 100)}%</span>
+          </label>
+        </div>
+        <div class="rg-sb-subbar" data-backdrop-opts hidden style="flex-direction:column;align-items:stretch;gap:8px;">
+          <div class="rg-sb-subchips" data-bd-cats>
+            ${[['all', 'All Effects'], ['fire', 'Fire'], ['environment', 'Environment'], ['weather', 'Weather'], ['electricity', 'Electricity'], ['atmosphere', 'Atmosphere'], ['particles', 'Particles'], ['nature', 'Nature'], ['money', 'Money'], ['gradients', 'Gradients']].map(([id, lbl], i) => `<button type="button" class="rg-sb-pill-btn ${i === 0 ? 'is-active' : ''}" data-bdcat="${id}">${lbl}</button>`).join('')}
+          </div>
+          <div data-bd-inspector style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding-top:6px;border-top:1px solid rgba(255,255,255,.06);max-height:170px;overflow-y:auto;"></div>
+        </div>
+        <div class="rg-sb-subbar" data-sfx-opts hidden>
+          <div class="rg-sb-subchips" data-sfx-cats>
+            ${[['all', 'All Audio'], ['whoosh', 'Whoosh & Sub'], ['paper', 'Magnates Paper & Doc'], ['camera', 'Camera & Tech'], ['music', 'Music Beds']].map(([id, lbl], i) => `<button type="button" class="rg-sb-pill-btn ${i === 0 ? 'is-active' : ''}" data-sfcat="${id}">${lbl}</button>`).join('')}
+          </div>
+          <div class="rg-sb-ctrl-grp" style="margin-left:auto;">
+            <span>Vol</span>
+            <input type="range" data-sfx-vol min="0" max="100" value="80" style="width:80px;accent-color:#9863E5;"><label>Start (s) <input type="number" data-sfx-offset min="0" step="0.1" value="0" style="width:55px;"></label>
+            <button type="button" class="rg-sb-pill-btn" data-sfx-stop>Stop</button>
+            <button type="button" class="rg-sb-pill-btn" data-sfx-suggest>Suggested cues</button>
+            <button type="button" class="rg-sb-pill-btn" data-sfx-clear>Clear scene sounds</button>
+          </div>
+        </div>
+        <div class="rg-sb-dialog-grid"></div>
       </div>
     </div>
-    <div class="rg-sb-subbar" data-filter-opts hidden>
-      <div class="rg-sb-subchips" data-filter-cats>
-        ${[['all', 'All Looks'], ['popular', 'Popular'], ['cinema', 'Cinema'], ['historical', 'Historical'], ['world', 'World'], ['film', 'Film']].map(([id, lbl], i) => `<button type="button" class="rg-sb-pill-btn ${i === 0 ? 'is-active' : ''}" data-fcat="${id}">${lbl}</button>`).join('')}
-      </div>
-      <label class="rg-sb-ctrl-grp" style="margin-left:auto;">
-        <span>Intensity</span>
-        <input type="range" data-filter-intensity min="0" max="100" value="${Number(curCtxData.sceneFilterIntensity ?? 100)}" style="width:110px;accent-color:#9863E5;">
-        <span data-filter-intensity-lbl style="min-width:36px;text-align:right;color:#E2DEE9;">${Number(curCtxData.sceneFilterIntensity ?? 100)}%</span>
-      </label>
-    </div>
-    <div class="rg-sb-subbar" data-backdrop-opts hidden style="flex-direction:column;align-items:stretch;gap:8px;">
-      <div class="rg-sb-subchips" data-bd-cats>
-        ${[['all', 'All Effects'], ['fire', 'Fire'], ['environment', 'Environment'], ['weather', 'Weather'], ['electricity', 'Electricity'], ['atmosphere', 'Atmosphere'], ['particles', 'Particles'], ['nature', 'Nature'], ['money', 'Money'], ['gradients', 'Gradients']].map(([id, lbl], i) => `<button type="button" class="rg-sb-pill-btn ${i === 0 ? 'is-active' : ''}" data-bdcat="${id}">${lbl}</button>`).join('')}
-      </div>
-      <div data-bd-inspector style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding-top:6px;border-top:1px solid rgba(255,255,255,.06);max-height:170px;overflow-y:auto;"></div>
-    </div>
-    <div class="rg-sb-subbar" data-sfx-opts hidden>
-      <div class="rg-sb-subchips" data-sfx-cats>
-        ${[['all', 'All Audio'], ['whoosh', 'Whoosh & Sub'], ['paper', 'Magnates Paper & Doc'], ['camera', 'Camera & Tech'], ['music', 'Music Beds']].map(([id, lbl], i) => `<button type="button" class="rg-sb-pill-btn ${i === 0 ? 'is-active' : ''}" data-sfcat="${id}">${lbl}</button>`).join('')}
-      </div>
-      <div class="rg-sb-ctrl-grp" style="margin-left:auto;">
-        <span>Vol</span>
-        <input type="range" data-sfx-vol min="0" max="100" value="80" style="width:80px;accent-color:#9863E5;"><label>Start (s) <input type="number" data-sfx-offset min="0" step="0.1" value="0" style="width:55px;"></label>
-        <button type="button" class="rg-sb-pill-btn" data-sfx-stop>Stop</button>
-        <button type="button" class="rg-sb-pill-btn" data-sfx-suggest>Suggested cues</button>
-        <button type="button" class="rg-sb-pill-btn" data-sfx-clear>Clear scene sounds</button>
-      </div>
-    </div>
-    <div class="rg-sb-dialog-grid"></div>
     <div class="rg-sb-dialog-footer">
       <span data-selection>Choose an option</span>
       <div class="rg-sb-footer-actions">
         <button type="button" class="rg-sb-btn-secondary" data-dismiss>Close</button>
-        <button type="button" data-use disabled>${browseOnly ? 'Choose an item' : 'Use transition'}</button>
+        <button type="button" data-use disabled>${SPARKLE_SVG}<span>${browseOnly ? 'Add animation' : 'Use transition'}</span></button>
       </div>
       <span class="rg-sb-resize-handle" data-resize-handle title="Drag to resize">
-        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M11 5 5 11"/><path d="M11 9 9 11"/></svg>
+        <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M11 5 5 11"/><path d="M11 9 9 11"/></svg>
       </span>
     </div>
   `;
@@ -50520,7 +50552,44 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
   const search = dialog.querySelector('input[type=search]'), grid = dialog.querySelector('.rg-sb-dialog-grid');
   const durationInput = dialog.querySelector('[data-transition-duration]'), use = dialog.querySelector('[data-use]');
   const transOptsBar = dialog.querySelector('[data-options]'), filterOptsBar = dialog.querySelector('[data-filter-opts]'), bdOptsBar = dialog.querySelector('[data-backdrop-opts]'), sfxOptsBar = dialog.querySelector('[data-sfx-opts]');
-  let library = 'transitions', selected = null, repaint = false, filterCat = 'all', bdCat = 'all', sfxCat = 'all';
+  let library = 'transitions', selected = null, repaint = false, filterCat = 'all', bdCat = 'all', sfxCat = 'all', quickFilter = 'all';
+  const setUseLabel = (label) => {
+    if (!use) return;
+    const span = use.querySelector('span');
+    if (span) span.textContent = label;
+    else use.textContent = label;
+  };
+  const is3DItem = (item) => {
+    const hay = [item?.id, item?.title, item?.name, item?.badge, ...(Array.isArray(item?.tags) ? item.tags : [])].join(' ').toLowerCase();
+    return /\b3d\b|flythrough|spatial|cube|globe|parallax|window-flythrough/.test(hay);
+  };
+  const filterBtn = dialog.querySelector('[data-lib-filter-btn]');
+  const filterMenu = dialog.querySelector('[data-lib-filter-menu]');
+  if (filterBtn && filterMenu) {
+    filterBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = filterMenu.hidden;
+      filterMenu.hidden = !willOpen;
+      filterBtn.setAttribute('aria-expanded', String(willOpen));
+    });
+    filterMenu.querySelectorAll('[data-lib-quick-filter]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        quickFilter = btn.dataset.libQuickFilter || 'all';
+        filterMenu.querySelectorAll('[data-lib-quick-filter]').forEach(b => b.classList.toggle('is-active', b === btn));
+        filterBtn.classList.toggle('has-filter', quickFilter !== 'all');
+        filterMenu.hidden = true;
+        filterBtn.setAttribute('aria-expanded', 'false');
+        render();
+      });
+    });
+    dialog.addEventListener('click', (e) => {
+      if (!filterMenu.hidden && !e.target.closest('.rg-sb-filter-wrap')) {
+        filterMenu.hidden = true;
+        filterBtn.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
   let chosenDir = outgoing?.transitionDirection || '';
   let bdStatePatch = { ...curCtxData };
   const bdInspEl = dialog.querySelector('[data-bd-inspector]');
@@ -50682,7 +50751,13 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
       : library === 'backdrops' ? studioBackdrops.filter(b => bdCat === 'all' || b.cat === bdCat)
       : library === 'sfx' ? studioAudio.filter(s => sfxCat === 'all' || s.cat === sfxCat)
       : transitions;
-    const choices = list.filter(item => [item.title, item.name, item.category, item.desc, item.description, item.group, item.badge].some(v => String(v || '').toLowerCase().includes(query)));
+    const choices = list.filter(item => {
+      if (![item.title, item.name, item.category, item.desc, item.description, item.group, item.badge].some(v => String(v || '').toLowerCase().includes(query))) return false;
+      if (quickFilter === 'favs' && !favSet.has(String(item.id))) return false;
+      if (quickFilter === '3d' && !is3DItem(item)) return false;
+      if (quickFilter === '2d' && is3DItem(item)) return false;
+      return true;
+    });
     grid.replaceChildren();
     let lastGroup = '';
     for (const item of choices) {
@@ -50691,11 +50766,21 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
         const hdr = document.createElement('div'); hdr.className = 'rg-sb-grid-group'; hdr.textContent = lastGroup; grid.append(hdr);
       }
       const card = document.createElement('div'); card.className = 'rg-sb-card';
-      const choice = document.createElement('button'); choice.type = 'button'; choice.className = 'rg-sb-option'; choice.setAttribute('aria-pressed', String(selected?.id === item.id));
+      const choice = document.createElement('div'); choice.className = 'rg-sb-option'; choice.setAttribute('role', 'button'); choice.setAttribute('tabindex', '0'); choice.setAttribute('aria-pressed', String(selected?.id === item.id));
       const preview = document.createElement('div'); preview.className = 'rg-sb-option-preview';
+      if (item.id === 'image-sequence-motion') preview.classList.add('is-filmstrip');
       if (library === 'templates') {
         const src = item.previewImage || item.defaultImage;
-        if (src) { const image = new Image(); image.alt = ''; image.loading = 'lazy'; image.src = src; preview.append(image); }
+        if (item.id === 'google-search-pill' || !src) {
+          if (item.id === 'google-search-pill') {
+            preview.innerHTML = `<div class="rg-sb-gsp-mock"><span class="rg-sb-gsp-left">${GOOGLE_G_SVG}<span>Google Search Pill</span></span>${MIC_SVG}</div>`;
+          } else {
+            const safeLbl = String(item.title || item.name || 'Preview').replace(/[<>&]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));
+            preview.innerHTML = `<div class="rg-sb-fallback-mock">${safeLbl}</div>`;
+          }
+        } else {
+          const image = new Image(); image.alt = ''; image.loading = 'lazy'; image.src = src; preview.append(image);
+        }
       } else if (library === 'layers') {
         if (item.src) { const image = new Image(); image.alt = ''; image.src = item.src; preview.append(image); }
         else { preview.innerHTML = `<span style="font-size:12px;color:#d6c8f5;font-weight:600;padding:8px;text-align:center;">${item.name}</span>`; }
@@ -50716,15 +50801,44 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
         const sample = document.createElement('div'); sample.className = 'rg-sb-transition-sample'; sample.dataset.effect = item.id; sample.append(document.createElement('span'), document.createElement('span')); preview.append(sample);
       }
       preview.querySelectorAll('video').forEach(v => { v.controls = false; v.muted = true; v.playsInline = true; v.pause(); });
+      const metaWrap = document.createElement('div'); metaWrap.className = 'rg-sb-card-meta';
+      const titleRow = document.createElement('div'); titleRow.className = 'rg-sb-card-title-row';
       const title = document.createElement('strong'); title.textContent = item.title || item.name;
+      const favBtn = document.createElement('button'); favBtn.type = 'button';
+      const itemKey = String(item.id || item.title || item.name);
+      const isFav = favSet.has(itemKey);
+      favBtn.className = `rg-sb-fav-btn is-inline${isFav ? ' is-fav' : ''}`;
+      favBtn.setAttribute('aria-label', isFav ? `Remove ${title.textContent} from favorites` : `Favorite ${title.textContent}`);
+      favBtn.setAttribute('aria-pressed', String(isFav));
+      favBtn.innerHTML = STAR_SVG;
+      favBtn.onclick = (ev) => {
+        ev.stopPropagation();
+        const nextFav = !favSet.has(itemKey);
+        if (nextFav) favSet.add(itemKey); else favSet.delete(itemKey);
+        saveFavs(favSet);
+        favBtn.classList.toggle('is-fav', nextFav);
+        favBtn.setAttribute('aria-pressed', String(nextFav));
+        const p = favBtn.querySelector('path');
+        if (p) p.setAttribute('fill', nextFav ? 'currentColor' : 'none');
+      };
+      if (isFav) favBtn.querySelector('path')?.setAttribute('fill', 'currentColor');
+      titleRow.append(title, favBtn);
       const meta = document.createElement('small'); meta.textContent = item.desc || (library === 'templates' ? 'Insert as a scene' : item.duration ? `${item.duration}s` : 'Direct cut');
-      choice.append(preview, title, meta);
+      metaWrap.append(titleRow, meta);
+      if (library === 'templates' && is3DItem(item)) {
+        const tag = document.createElement('span'); tag.className = 'rg-sb-card-tag'; tag.textContent = '3D Motion';
+        metaWrap.append(tag);
+      }
+      choice.append(preview, metaWrap);
+      choice.onkeydown = (ev) => {
+        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); choice.click(); }
+      };
       choice.onclick = () => {
         selected = item;
         grid.querySelectorAll('.rg-sb-option').forEach(x => x.setAttribute('aria-pressed', String(x === choice)));
         dialog.querySelector('[data-selection]').textContent = title.textContent;
         use.disabled = !canActWithoutGap();
-        use.textContent = actionLabel();
+        setUseLabel(actionLabel());
         if (library === 'sfx') {
           const vol = dialog.querySelector('[data-sfx-vol]')?.value || 80;
           playStudioSfxPreview(item, vol);
@@ -50752,7 +50866,7 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
       };
       card.append(choice, play); grid.append(card);
     }
-    if (!choices.length) { const p = document.createElement('p'); p.textContent = 'No matches'; grid.append(p); }
+    if (!choices.length) { const p = document.createElement('p'); p.className = 'rg-sb-empty'; p.textContent = 'No matches'; grid.append(p); }
   }
 
   use.onclick = () => {
@@ -50903,10 +51017,11 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
   };
 
   dialog.querySelector('[data-dismiss]').onclick = () => dialog.close();
+  dialog.querySelector('[data-dismiss-header]')?.addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
   dialog.querySelectorAll('[data-library]').forEach(button => {
     button.onclick = () => {
-      library = button.dataset.library; selected = null; use.disabled = true; use.textContent = actionLabel();
+      library = button.dataset.library; selected = null; use.disabled = true; setUseLabel(actionLabel());
       dialog.querySelector('[data-selection]').textContent = 'Choose an option';
       dialog.querySelectorAll('[data-library]').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
       render();

@@ -2862,7 +2862,7 @@
             <button id="btn-spatial-top-zoom-pct" type="button" title="Current 3D Zoom Percentage (Click to reset to 100%)" style="background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.16);color:#e2e8f0;border-radius:6px;padding:3px 7px;font-size:10px;font-weight:800;font-family:monospace;min-width:44px;text-align:center;cursor:pointer;">100%</button>
             <button id="btn-spatial-top-zoom-in" type="button" title="Zoom In (+) from current/start position" style="background:rgba(56,189,248,0.22);border:1px solid rgba(56,189,248,0.55);color:#7dd3fc;border-radius:7px;width:26px;height:24px;font-size:14px;font-weight:900;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;">+</button>
           `;
-          const theaterBtn = document.getElementById('btn-tpl-modal-theater');
+          const theaterBtn = document.getElementById('btn-tpl-modal-trim') || document.getElementById('btn-tpl-modal-theater');
           if (theaterBtn && theaterBtn.parentElement) {
             theaterBtn.parentElement.insertBefore(hud, theaterBtn);
           } else {

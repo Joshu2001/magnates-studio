@@ -1454,6 +1454,7 @@ body.rg-ctx-toolbar-active #tpl-modal-stage-toolbar:not(:hover):not(:focus-withi
 #tpl-modal-stage-toolbar.is-narrow .rg-stage-zoom-group,
 #tpl-modal-stage-toolbar.is-narrow .rg-stage-divider-right,
 #tpl-modal-stage-toolbar.is-narrow #btn-tpl-modal-theater,
+#tpl-modal-stage-toolbar.is-narrow #btn-tpl-modal-trim,
 #tpl-modal-stage-toolbar.is-narrow #btn-tpl-modal-fullscreen {
   display: none !important;
 }
