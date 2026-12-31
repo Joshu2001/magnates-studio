@@ -31,7 +31,7 @@
     ['utLeftWord', 'Left word', 'UNTOLD'],
     ['utRightWord', 'Right word', 'TRUTH'],
     ['utBottomText', 'Bottom headline', 'BEHIND THE SCAM'],
-    ['utAccent', 'Gold text color', '#f5d81e'],
+    ['utAccent', 'Bottom yellow color', '#e4f215'],
     ['utBgImg', 'Replace landscape', 'image', null, null, ''],
     ['utChairImg', 'Replace chair cutout', 'image', null, null, ''],
     ['utHandsImg', 'Replace cash-hands cutout', 'image', null, null, '']
@@ -108,20 +108,21 @@
     ctx.fillText(text, ox, oy);
     ctx.restore();
 
-    // Rich warm metallic vertical gold gradient
-    const g = ctx.createLinearGradient(0, -sizePx * 0.48, 0, sizePx * 0.46);
-    g.addColorStop(0.00, '#fff25e');
-    g.addColorStop(0.28, baseHex);
-    g.addColorStop(0.68, '#e3be12');
-    g.addColorStop(1.00, '#a87d04');
+    // Exact OpenCV-measured two-tone vertical gradient from REF:
+    // TOP = warm amber-orange (#d39116), MID = warm gold (#e6d21a), BOT = bright lemon-yellow (#dff115)!
+    const g = ctx.createLinearGradient(0, -sizePx * 0.46, 0, sizePx * 0.46);
+    g.addColorStop(0.00, '#cf8814');
+    g.addColorStop(0.32, '#e4be18');
+    g.addColorStop(0.68, baseHex);
+    g.addColorStop(1.00, '#dff115');
     ctx.fillStyle = g;
     ctx.fillText(text, 0, 0);
 
-    // Subtle warm outer glow rim
+    // Subtle warm top-amber rim glow
     ctx.save();
-    ctx.globalAlpha *= 0.22;
-    ctx.lineWidth = Math.max(1, sizePx * 0.016);
-    ctx.strokeStyle = '#ffe94f';
+    ctx.globalAlpha *= 0.18;
+    ctx.lineWidth = Math.max(1, sizePx * 0.014);
+    ctx.strokeStyle = '#f2b824';
     ctx.strokeText(text, 0, 0);
     ctx.restore();
     ctx.restore();
@@ -153,7 +154,7 @@
     const leftWord = cleanText(c.utLeftWord ?? 'UNTOLD', 18).toUpperCase();
     const rightWord = cleanText(c.utRightWord ?? 'TRUTH', 18).toUpperCase();
     const bottomText = cleanText(c.utBottomText ?? 'BEHIND THE SCAM', 32).toUpperCase();
-    const accent = safeColor(c.utAccent, '#f5d81e');
+    const accent = safeColor(c.utAccent, '#e4f215');
 
     const bgImg = (c.utBgImg && typeof c.utBgImg === 'string') ? loadImage(c.utBgImg) : loadImage(ASSET_ROOT + 'stormy-mountains.webp' + ASSET_VER);
     const chairImg = (c.utChairImg && typeof c.utChairImg === 'string') ? loadImage(c.utChairImg) : loadImage(ASSET_ROOT + 'chair-man.webp' + ASSET_VER);
@@ -185,26 +186,27 @@
     ctx.fillRect(0, 0, w, h);
 
     // === LAYER 1 (Z=1): "UNTOLD" + "TRUTH" (strictly BEHIND the Chair Man!) ===
+    // OpenCV exact bbox at 35.42s: UNTOLD x=[0.083,0.458]w (cx=0.270w), TRUTH x=[0.539,0.886]w (cx=0.713w), h=0.236h
     const untoldIn = smooth(span(r, 34.74, 34.98));
     const truthIn = smooth(span(r, 35.06, 35.28));
-    const textPushLeft = mix(0.0, -0.044, smoother(span(r, 35.48, 37.20)));
-    const textScale = mix(0.96, 1.07, smoother(span(r, 34.74, 37.38)));
-    const utSize = h * 0.252 * textScale;
+    const textPushLeft = mix(0.0, -0.022, smoother(span(r, 35.48, 37.20)));
+    const textScale = mix(0.97, 1.04, smoother(span(r, 34.74, 37.38)));
+    const utSize = h * 0.292 * textScale;
     const utY = h * 0.386 + bounceChairY * 0.45;
-    const leftX = w * (0.248 + textPushLeft);
-    const rightX = w * (0.735 + textPushLeft * 0.6);
+    const leftX = w * (0.270 + textPushLeft);
+    const rightX = w * (0.713 + textPushLeft * 0.5);
 
     if (untoldIn > 0.01) {
       drawGoldTitle(ctx, leftWord, leftX, utY, utSize, {
         alpha: untoldIn,
-        scaleX: 0.88,
+        scaleX: 0.78,
         accent
       });
     }
     if (truthIn > 0.01 && r < 36.25) {
       drawGoldTitle(ctx, rightWord, rightX, utY, utSize, {
         alpha: truthIn,
-        scaleX: 0.88,
+        scaleX: 0.80,
         accent
       });
     }
@@ -258,8 +260,8 @@
       const dh = h * 1.015 * handsScale;
       const dw = dh * hwRatio;
 
-      // Position cash-hands right edge flush right after slide, pushing slightly further left on zoom so UNTOLD crops to "U"
-      const drawRight = mix(w * 1.56, w * 1.02, slideP) - zoomHandsP * w * 0.015 + driftEnd * w * 0.005;
+      // Position cash-hands right edge flush right after slide, pushing left on zoom so UNTOLD crops cleanly to "U" (x<=0.161w)!
+      const drawRight = mix(w * 1.56, w * 1.02, slideP) - zoomHandsP * w * 0.025 + driftEnd * w * 0.005;
       const dx = drawRight - dw;
       // Zoom vertically upward toward the hands (OpenCV: bills_med.y 0.658h -> 0.533h!)
       const dy = h * 1.02 - dh + zoomHandsP * h * 0.195 + bounceHandsY;
@@ -279,15 +281,16 @@
     // === LAYER 4 (Z=4): "BEHIND THE SCAM" word-by-word foreground headline ===
     if (r >= 36.52 && bottomText) {
       const words = bottomText.split(/\s+/).filter(Boolean);
-      const btScale = mix(0.97, 1.03, smoother(span(r, 36.52, 37.50)));
-      const btSize = h * 0.228 * btScale;
-      const btY = h * 0.706 + bounceHandsY * 0.55;
-      const btX = w * 0.460;
+      // OpenCV exact bbox at 37.14s: x=[0.028,0.877]w (cx=0.452w, w=0.848w), y=[0.619,0.781]h
+      const btScale = mix(0.97, 1.02, smoother(span(r, 36.52, 37.50)));
+      const btSize = h * 0.232 * btScale;
+      const btY = h * 0.704 + bounceHandsY * 0.55;
+      const btX = w * 0.452;
 
       // Measure full width for clean left-to-right word reveal anchored around center
       ctx.save();
       ctx.font = `900 ${btSize.toFixed(1)}px "Impact", "Anton", "Arial Narrow", "Arial Black", sans-serif`;
-      const scaleX = 0.90;
+      const scaleX = 0.94;
       const fullW = ctx.measureText(bottomText).width * scaleX;
       const spaceW = ctx.measureText(' ').width * scaleX;
       let cursorX = btX - fullW * 0.5;
