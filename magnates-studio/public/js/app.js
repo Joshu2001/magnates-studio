@@ -9066,6 +9066,94 @@ function getPreviewImageSource() {
   return SAMPLE_PREVIEW_IMG;
 }
 
+// Scale any CSS filter string smoothly from identity (0%) to full strength (100%)
+function buildScaledFilterCss(filterId, intensityPct = 100) {
+  if (!filterId || filterId === 'none') return '';
+  const preset = STUDIO_FILTER_PRESETS.find(p => p.id === filterId);
+  if (!preset || !preset.previewCss || preset.previewCss === 'none') return '';
+  const k = Math.max(0, Math.min(1, Number(intensityPct) / 100));
+  if (k <= 0.001) return '';
+  if (k >= 0.999) return preset.previewCss;
+  const identityMap = {
+    brightness: [1, ''],
+    contrast: [1, ''],
+    saturate: [1, ''],
+    grayscale: [0, ''],
+    sepia: [0, ''],
+    invert: [0, ''],
+    'hue-rotate': [0, 'deg'],
+    blur: [0, 'px'],
+    opacity: [1, '']
+  };
+  return preset.previewCss.replace(/([a-z-]+)\(([-+]?[\d.]+)([a-z%]*)\)/gi, (_m, fn, numStr, unit) => {
+    const key = fn.toLowerCase();
+    const spec = identityMap[key];
+    if (!spec) return `${fn}(${numStr}${unit})`;
+    let val = parseFloat(numStr);
+    let base = spec[0];
+    if (unit === '%') { base = spec[0] * 100; }
+    const scaled = base + (val - base) * k;
+    return `${fn}(${Number(scaled.toFixed(3))}${unit})`;
+  });
+}
+
+function getActiveTemplateStageForFilter() {
+  const modal = document.getElementById('modal-top-template-customizer');
+  if (!modal || modal.style.display === 'none') return null;
+  const st = window.getComputedStyle(modal);
+  if (st.display === 'none' || st.visibility === 'hidden') return null;
+  return modal.querySelector('#tpl-modal-preview-stage');
+}
+
+function applyStageFilterVisual(filterId, intensityPct = 100) {
+  const stage = getActiveTemplateStageForFilter();
+  if (!stage) return false;
+  const css = buildScaledFilterCss(filterId, intensityPct);
+  stage.style.filter = css;
+  stage.dataset.rgAppliedFilter = filterId || 'none';
+  return true;
+}
+
+function getSavedStageFilter() {
+  const tplId = window.topCustomizerState?.currentTpl?.id;
+  if (!tplId || typeof window.tplGetContextualData !== 'function') return { id: 'none', intensity: 100 };
+  const sf = window.tplGetContextualData(tplId)?.stageFilter;
+  if (sf && typeof sf === 'object') return { id: sf.id || 'none', intensity: sf.intensity ?? 100 };
+  return { id: 'none', intensity: 100 };
+}
+
+window.rgSyncStageFilterFromState = function() {
+  const sf = getSavedStageFilter();
+  applyStageFilterVisual(sf.id, sf.intensity);
+};
+
+let _rgFilterPreview = { filterId: 'none', intensity: 100, committedFilterId: 'none', committedIntensity: 100, isDirty: false };
+
+function revertUncommittedFilterPreview() {
+  if (!_rgFilterPreview.isDirty) return;
+  const cId = _rgFilterPreview.committedFilterId || 'none';
+  const cInt = _rgFilterPreview.committedIntensity ?? 100;
+  _rgFilterPreview.filterId = cId;
+  _rgFilterPreview.intensity = cInt;
+  _rgFilterPreview.isDirty = false;
+  applyStageFilterVisual(cId, cInt);
+  const target = getFilterTargetClip();
+  if (target && target.clip && !getActiveTemplateStageForFilter()) {
+    target.clip.filter = cId;
+    target.clip.lut = cId;
+    target.clip.filterIntensity = cInt;
+    renderCanvas();
+  }
+}
+
+function closeFilterModal(shouldRevert = true) {
+  const fModal = document.getElementById('cbar-filter-modal');
+  if (fModal) fModal.style.display = 'none';
+  if (shouldRevert) revertUncommittedFilterPreview();
+  document.querySelectorAll('.rg-rail-btn[data-rail="effects"]').forEach(b => b.classList.remove('is-active'));
+}
+window.rgCloseFilterModal = closeFilterModal;
+
 function renderFilterPresetsUI() {
   const containers = [
     document.getElementById('filter-presets-container'),
@@ -9075,7 +9163,10 @@ function renderFilterPresetsUI() {
   if (containers.length === 0) return;
 
   const filtered = STUDIO_FILTER_PRESETS.filter(p => p.cat === activeFilterCategory || activeFilterCategory === 'all');
-  const currentFilter = (selectedClip && selectedClip.clip) ? (selectedClip.clip.filter || selectedClip.clip.lut || 'none') : 'none';
+  const stageActive = Boolean(getActiveTemplateStageForFilter());
+  const currentFilter = stageActive
+    ? (_rgFilterPreview.filterId || getSavedStageFilter().id || 'none')
+    : ((selectedClip && selectedClip.clip) ? (selectedClip.clip.filter || selectedClip.clip.lut || 'none') : (_rgFilterPreview.filterId || 'none'));
   const imgSrc = getPreviewImageSource();
 
   containers.forEach(container => {
@@ -9085,7 +9176,7 @@ function renderFilterPresetsUI() {
       const card = document.createElement('div');
       card.className = `real-filter-card ${currentFilter === preset.id ? 'active' : ''}`;
       card.dataset.filterId = preset.id;
-      card.title = `Apply ${preset.name} filter look`;
+      card.title = `Preview ${preset.name} (click Apply to save)`;
 
       // Real photo thumbnail with filter applied!
       const imgWrap = document.createElement('div');
@@ -9108,35 +9199,30 @@ function renderFilterPresetsUI() {
 
         card.addEventListener('click', (e) => {
           e.stopPropagation();
-          const target = getFilterTargetClip();
-          if (!target || !target.clip) {
-            showFloatingToast('No media clips on canvas yet', '!');
-            return;
-          }
-          target.clip.filter = preset.id;
-          target.clip.lut = preset.id;
-          if (!selectedClip || !selectedClip.clip) {
-            selectedClip = { clip: target.clip, trackType: target.trackType };
-          }
-
-          const badge = document.getElementById('badge-filter-name');
-          if (badge) badge.textContent = preset.id === 'none' ? 'None' : preset.name.toUpperCase();
-
-          const modalBadge = document.getElementById('cbar-modal-active-badge');
-          if (modalBadge) modalBadge.textContent = preset.name;
+          const intensityVal = parseInt(document.getElementById('fmodal-intensity-slider')?.value ?? '100', 10);
+          _rgFilterPreview.filterId = preset.id;
+          _rgFilterPreview.intensity = Number.isFinite(intensityVal) ? intensityVal : 100;
+          _rgFilterPreview.isDirty = (_rgFilterPreview.filterId !== _rgFilterPreview.committedFilterId) || (_rgFilterPreview.intensity !== _rgFilterPreview.committedIntensity);
 
           highlightActiveFilterCard(preset.id);
-          recordState(`Apply Filter: ${preset.name}`);
-          renderCanvas();
 
-          // Flash confirmation banner inside the modal
-          showModalFeedbackBanner(`Applied ${preset.name} look`);
-          showFloatingToast(`Filter: ${preset.name}`, '\u2713');
-
-          // Update Top Contextual Bar Filter button status
-          if (typeof updateCanvaContextBar === 'function') {
-            updateCanvaContextBar(target.clip, target.trackType);
+          // Live-preview on Template Customizer stage when open (does NOT save permanently until Apply is clicked!)
+          const previewedOnStage = applyStageFilterVisual(preset.id, _rgFilterPreview.intensity);
+          if (!previewedOnStage) {
+            const target = getFilterTargetClip();
+            if (!target || !target.clip) {
+              showFloatingToast('No media clips on canvas yet', '!');
+              return;
+            }
+            target.clip.filter = preset.id;
+            target.clip.lut = preset.id;
+            target.clip.filterIntensity = _rgFilterPreview.intensity;
+            renderCanvas();
           }
+
+          showModalFeedbackBanner(preset.id === 'none'
+            ? 'Previewing Original — click Apply to save'
+            : `Previewing ${preset.name} — click Apply to save`);
         });
 
       container.appendChild(card);
@@ -9209,11 +9295,79 @@ function initFilterModalController() {
     if (fModal.parentElement !== document.body) {
       document.body.appendChild(fModal);
     }
+    const stageOpen = Boolean(getActiveTemplateStageForFilter());
+    if (stageOpen) {
+      const sf = getSavedStageFilter();
+      _rgFilterPreview = { filterId: sf.id, intensity: sf.intensity, committedFilterId: sf.id, committedIntensity: sf.intensity, isDirty: false };
+    } else {
+      const target = getFilterTargetClip();
+      const cid = (target && target.clip && (target.clip.filter || target.clip.lut)) || 'none';
+      const cint = (target && target.clip && target.clip.filterIntensity !== undefined) ? target.clip.filterIntensity : 100;
+      _rgFilterPreview = { filterId: cid, intensity: cint, committedFilterId: cid, committedIntensity: cint, isDirty: false };
+    }
+    const slider = document.getElementById('fmodal-intensity-slider');
+    const valEl = document.getElementById('fmodal-intensity-val');
+    if (slider) slider.value = String(_rgFilterPreview.intensity);
+    if (valEl) valEl.textContent = `${_rgFilterPreview.intensity}%`;
     fModal.style.display = 'block';
     positionFilterModal();
     renderFilterPresetsUI();
     if (typeof updateFilterScopeUI === 'function') updateFilterScopeUI();
+    if (typeof window._rgUpdateFilterTabsScroll === 'function') requestAnimationFrame(window._rgUpdateFilterTabsScroll);
   };
+
+  // Horizontal scroll + dynamic fade masks + mouse-wheel + drag-to-scroll + hover chevrons for category tabs
+  const tabsWrap = fModal.querySelector('#rg-ftabs-wrap') || fModal.querySelector('.rg-ftabs-wrap');
+  const tabsRow = tabsWrap?.querySelector('.filter-modal-tabs');
+  if (tabsWrap && tabsRow && !tabsRow.dataset.rgScrollBound) {
+    tabsRow.dataset.rgScrollBound = '1';
+    const updateEdges = () => {
+      const maxScroll = Math.max(0, tabsRow.scrollWidth - tabsRow.clientWidth);
+      tabsWrap.classList.toggle('can-scroll-left', tabsRow.scrollLeft > 2);
+      tabsWrap.classList.toggle('can-scroll-right', tabsRow.scrollLeft < maxScroll - 2);
+    };
+    window._rgUpdateFilterTabsScroll = updateEdges;
+    tabsRow.addEventListener('scroll', updateEdges, { passive: true });
+    window.addEventListener('resize', updateEdges);
+    tabsRow.addEventListener('wheel', (e) => {
+      if (tabsRow.scrollWidth <= tabsRow.clientWidth + 1) return;
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        e.preventDefault();
+        tabsRow.scrollLeft += e.deltaY;
+      }
+    }, { passive: false });
+    let dragStartX = 0, dragScrollLeft = 0, dragged = false, isDown = false;
+    tabsRow.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      isDown = true;
+      dragged = false;
+      dragStartX = e.clientX;
+      dragScrollLeft = tabsRow.scrollLeft;
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!isDown) return;
+      const dx = e.clientX - dragStartX;
+      if (!dragged && Math.abs(dx) > 5) {
+        dragged = true;
+        tabsRow.classList.add('is-dragging');
+      }
+      if (dragged) tabsRow.scrollLeft = dragScrollLeft - dx;
+    });
+    window.addEventListener('pointerup', () => {
+      if (!isDown) return;
+      isDown = false;
+      tabsRow.classList.remove('is-dragging');
+      setTimeout(() => { dragged = false; }, 0);
+    });
+    tabsWrap.querySelectorAll('.rg-ftabs-nav').forEach((nav) => {
+      nav.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const dir = Number(nav.dataset.ftabsDir) || 1;
+        tabsRow.scrollBy({ left: dir * 130, behavior: 'smooth' });
+      });
+    });
+    requestAnimationFrame(updateEdges);
+  }
 
   // Prevent clicks inside the modal from bubbling to document and closing it
   fModal.addEventListener('click', (e) => {
@@ -9226,7 +9380,7 @@ function initFilterModalController() {
     e.stopPropagation();
     const isVisible = fModal.style.display === 'block';
     if (isVisible) {
-      fModal.style.display = 'none';
+      closeFilterModal(true);
     } else {
       window.rgOpenFilterModal();
     }
@@ -9237,7 +9391,7 @@ function initFilterModalController() {
     closeBtn.onclick = (e) => {
       e.preventDefault();
       e.stopPropagation();
-      fModal.style.display = 'none';
+      closeFilterModal(true);
     };
   }
 
@@ -9245,7 +9399,7 @@ function initFilterModalController() {
   document.addEventListener('click', (e) => {
     if (e.target && typeof e.target.closest === 'function' && e.target.closest('[data-rail="effects"], [data-lib-id="filters"], [data-rg-open-filters]')) return;
     if (fModal.style.display === 'block' && !fModal.contains(e.target) && e.target !== fBtn && !fBtn.contains(e.target)) {
-      fModal.style.display = 'none';
+      closeFilterModal(true);
     }
   });
 }
@@ -9267,9 +9421,13 @@ document.getElementById('fmodal-intensity-slider')?.addEventListener('input', (e
   if (inspSlider) inspSlider.value = val;
   if (inspVal) inspVal.textContent = `${val}%`;
 
-  if (selectedClip && selectedClip.clip) {
-    selectedClip.clip.filterIntensity = val;
-    renderCanvas();
+  _rgFilterPreview.intensity = val;
+  _rgFilterPreview.isDirty = (_rgFilterPreview.filterId !== _rgFilterPreview.committedFilterId) || (val !== _rgFilterPreview.committedIntensity);
+  if (!applyStageFilterVisual(_rgFilterPreview.filterId, val)) {
+    if (selectedClip && selectedClip.clip) {
+      selectedClip.clip.filterIntensity = val;
+      renderCanvas();
+    }
   }
 });
 
@@ -9316,9 +9474,9 @@ function updateFilterScopeUI() {
   document.querySelectorAll('.filter-scope-pill').forEach(pill => {
     const isActive = pill.dataset.scope === activeFilterScope;
     pill.classList.toggle('active', isActive);
-    pill.style.borderColor = isActive ? 'rgba(244,114,182,0.38)' : 'rgba(255,255,255,0.08)';
-    pill.style.background = isActive ? 'rgba(244,114,182,0.1)' : 'rgba(255,255,255,0.02)';
-    pill.style.color = isActive ? '#f472b6' : '#828ca0';
+    pill.style.borderColor = isActive ? '#9472BD' : '#36333F';
+    pill.style.background = isActive ? '#292335' : '#202027';
+    pill.style.color = isActive ? '#E2DEE9' : '#AEABB8';
     pill.style.fontWeight = isActive ? '500' : '400';
   });
 
@@ -9359,16 +9517,29 @@ window.executeApplyFilterScope = function() {
     }
   }
 
-  // Get currently selected preset card from the UI if clip has none set
-  let activeF = (target && target.clip && (target.clip.filter || target.clip.lut)) || 'none';
+  // Get currently selected preset card from the UI or preview state
+  let activeF = _rgFilterPreview.filterId || (target && target.clip && (target.clip.filter || target.clip.lut)) || 'none';
   const activeCard = document.querySelector('.real-filter-card.active, .filter-preset-card.active');
   if (activeCard && activeCard.dataset.filterId) {
     activeF = activeCard.dataset.filterId;
   }
-  const modalBadge = document.getElementById('cbar-modal-active-badge');
-  const activeInt = (target && target.clip && target.clip.filterIntensity !== undefined) ? target.clip.filterIntensity : 100;
-  const filterName = activeF === 'none' ? 'Original' : activeF.replace(/_/g, ' ').toUpperCase();
+  const activeInt = parseInt(document.getElementById('fmodal-intensity-slider')?.value ?? String(_rgFilterPreview.intensity ?? 100), 10);
+  const filterName = activeF === 'none' ? 'Original' : (STUDIO_FILTER_PRESETS.find(p => p.id === activeF)?.name || activeF.replace(/_/g, ' '));
   let count = 0;
+
+  // Persist to active Template Customizer stage so it survives closing the modal
+  const tplId = window.topCustomizerState?.currentTpl?.id;
+  const stageOpen = Boolean(getActiveTemplateStageForFilter());
+  if (stageOpen && tplId && typeof window.tplSetContextualData === 'function') {
+    const curData = (typeof window.tplGetContextualData === 'function' ? window.tplGetContextualData(tplId) : null) || {};
+    window.tplSetContextualData(tplId, { ...curData, stageFilter: { id: activeF, intensity: activeInt } });
+    applyStageFilterVisual(activeF, activeInt);
+  }
+  _rgFilterPreview.committedFilterId = activeF;
+  _rgFilterPreview.committedIntensity = activeInt;
+  _rgFilterPreview.filterId = activeF;
+  _rgFilterPreview.intensity = activeInt;
+  _rgFilterPreview.isDirty = false;
 
   const btn = document.getElementById('btn-filter-apply-action') || document.getElementById('btn-filter-apply-all');
 
@@ -9444,16 +9615,16 @@ window.executeApplyFilterScope = function() {
     showModalFeedbackBanner(`Applied across all ${count} project clips`);
   }
 
-  // Visual button confirmation checkmark pulse
+  // Visual button confirmation checkmark pulse (60-30-10 calm palette)
   if (btn) {
     btn.textContent = '\u2713 Applied!';
-    btn.style.background = 'rgba(34, 197, 94, 0.2)';
-    btn.style.borderColor = 'rgba(34, 197, 94, 0.5)';
-    btn.style.color = '#4ade80';
+    btn.style.background = '#292335';
+    btn.style.borderColor = '#9472BD';
+    btn.style.color = '#F5F3FF';
     setTimeout(() => {
-      btn.style.background = 'rgba(244,114,182,0.15)';
-      btn.style.borderColor = 'rgba(244,114,182,0.35)';
-      btn.style.color = '#f472b6';
+      btn.style.background = '#292335';
+      btn.style.borderColor = '#9472BD';
+      btn.style.color = '#E2DEE9';
       updateFilterScopeUI();
     }, 1500);
   }
@@ -9463,10 +9634,9 @@ window.executeApplyFilterScope = function() {
     updateCanvaContextBar(selectedClip?.clip, selectedClip?.trackType);
   }
 
-  // Auto-close modal after confirmation so user can see '\u2713 Applied!' clearly
+  // Close modal after confirmation without reverting committed filter
   setTimeout(() => {
-    const fModal = document.getElementById('cbar-filter-modal');
-    if (fModal) fModal.style.display = 'none';
+    closeFilterModal(false);
   }, 900);
 };
 
@@ -9480,6 +9650,13 @@ window.executeApplyFilterScope = function() {
 
 // Reset Filter inside Modal
 window.resetFilterModal = function() {
+  _rgFilterPreview = { filterId: 'none', intensity: 100, committedFilterId: 'none', committedIntensity: 100, isDirty: false };
+  const tplId = window.topCustomizerState?.currentTpl?.id;
+  if (getActiveTemplateStageForFilter() && tplId && typeof window.tplSetContextualData === 'function') {
+    const curData = (typeof window.tplGetContextualData === 'function' ? window.tplGetContextualData(tplId) : null) || {};
+    window.tplSetContextualData(tplId, { ...curData, stageFilter: { id: 'none', intensity: 100 } });
+  }
+  applyStageFilterVisual('none', 100);
   const target = getFilterTargetClip();
   if (target && target.clip) {
     target.clip.filter = 'none';
@@ -9573,9 +9750,13 @@ document.getElementById('btn-adjust-ai-beautify')?.addEventListener('click', () 
 document.getElementById('inspector-filter-intensity-slider')?.addEventListener('input', (e) => {
   const val = parseInt(e.target.value);
   document.getElementById('inspector-filter-intensity-val').textContent = `${val}%`;
-  if (selectedClip && selectedClip.clip) {
-    selectedClip.clip.filterIntensity = val;
-    renderCanvas();
+  _rgFilterPreview.intensity = val;
+  _rgFilterPreview.isDirty = (_rgFilterPreview.filterId !== _rgFilterPreview.committedFilterId) || (val !== _rgFilterPreview.committedIntensity);
+  if (!applyStageFilterVisual(_rgFilterPreview.filterId, val)) {
+    if (selectedClip && selectedClip.clip) {
+      selectedClip.clip.filterIntensity = val;
+      renderCanvas();
+    }
   }
 });
 
@@ -40866,6 +41047,7 @@ function getActiveDocLines() {
 function renderTopTemplatePreviewStage() {
   const stage = document.getElementById('tpl-modal-preview-stage');
   if (!stage || !topCustomizerState.currentTpl) return;
+  window.rgSyncStageFilterFromState?.();
   const tplId = topCustomizerState.currentTpl.id;
   if (tplId === 'elements') {
     if (activeHoverAnimFrame) cancelAnimationFrame(activeHoverAnimFrame);

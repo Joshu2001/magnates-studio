@@ -1322,9 +1322,69 @@
 }
 #cbar-filter-modal #cbar-modal-active-badge { display: none !important; }
 #cbar-filter-modal #btn-close-filter-modal { border-radius: 3px !important; }
+#cbar-filter-modal .rg-ftabs-wrap {
+  position: relative;
+  border-bottom: 1px solid #36333F;
+  padding: 0 16px 10px 16px;
+}
 #cbar-filter-modal .filter-modal-tabs {
+  display: flex !important;
   gap: 4px !important;
-  padding: 0 16px 10px 16px !important;
+  padding: 0 !important;
+  border-bottom: none !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  scrollbar-width: none !important;
+  cursor: grab;
+  user-select: none;
+  scroll-behavior: auto;
+}
+#cbar-filter-modal .filter-modal-tabs::-webkit-scrollbar { display: none !important; }
+#cbar-filter-modal .filter-modal-tabs.is-dragging { cursor: grabbing !important; }
+#cbar-filter-modal .filter-modal-tabs.is-dragging .fmodal-tab-btn { pointer-events: none; }
+#cbar-filter-modal .rg-ftabs-wrap.can-scroll-right .filter-modal-tabs {
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 34px), transparent 100%);
+  mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 34px), transparent 100%);
+}
+#cbar-filter-modal .rg-ftabs-wrap.can-scroll-left .filter-modal-tabs {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 34px, #000 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 34px, #000 100%);
+}
+#cbar-filter-modal .rg-ftabs-wrap.can-scroll-left.can-scroll-right .filter-modal-tabs {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 34px, #000 calc(100% - 34px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 34px, #000 calc(100% - 34px), transparent 100%);
+}
+#cbar-filter-modal .rg-ftabs-nav {
+  position: absolute;
+  top: 0;
+  bottom: 10px;
+  width: 24px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: rgba(244, 242, 248, 0.88);
+  font-size: 16px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease, color 0.16s ease;
+  z-index: 4;
+}
+#cbar-filter-modal .rg-ftabs-nav.is-prev { left: 10px; background: linear-gradient(90deg, #18181E 35%, transparent 100%); }
+#cbar-filter-modal .rg-ftabs-nav.is-next { right: 10px; background: linear-gradient(270deg, #18181E 35%, transparent 100%); }
+#cbar-filter-modal .rg-ftabs-wrap.can-scroll-left:hover .rg-ftabs-nav.is-prev,
+#cbar-filter-modal .rg-ftabs-wrap.can-scroll-right:hover .rg-ftabs-nav.is-next {
+  opacity: 1;
+  pointer-events: auto;
+}
+#cbar-filter-modal .rg-ftabs-nav:hover { color: #FFFFFF; }
+#cbar-filter-modal .real-filter-card.active .real-filter-label,
+#cbar-filter-modal .filter-preset-card.active .real-filter-label {
+  color: #F5F3FF !important;
 }
 #cbar-filter-modal .fmodal-tab-btn,
 #cbar-filter-modal .filter-cat-tab {

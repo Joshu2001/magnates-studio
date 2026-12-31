@@ -2712,7 +2712,8 @@
           const alreadyOpen = Boolean(filterModal && filterModal.style.display === 'block');
           closeLeftDrawers('effects');
           if (alreadyOpen) {
-            filterModal.style.display = 'none';
+            if (typeof window.rgCloseFilterModal === 'function') window.rgCloseFilterModal(true);
+            else filterModal.style.display = 'none';
             setActiveRail('');
             return;
           }
