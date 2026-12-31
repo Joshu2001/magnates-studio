@@ -9199,9 +9199,9 @@ function initFilterModalController() {
       }
       fModal.style.left = `${Math.round(left)}px`;
     } else {
-      fModal.style.top = '96px';
+      fModal.style.top = '78px';
       fModal.style.bottom = 'auto';
-      fModal.style.left = '72px';
+      fModal.style.left = '80px';
     }
   };
   window.rgPositionFilterModal = positionFilterModal;
@@ -9241,8 +9241,9 @@ function initFilterModalController() {
     };
   }
 
-  // Close modal when clicking outside
+  // Close modal when clicking outside (ignore rail/quick-access filter triggers so they don't immediately re-close on bubble)
   document.addEventListener('click', (e) => {
+    if (e.target && typeof e.target.closest === 'function' && e.target.closest('[data-rail="effects"], [data-lib-id="filters"], [data-rg-open-filters]')) return;
     if (fModal.style.display === 'block' && !fModal.contains(e.target) && e.target !== fBtn && !fBtn.contains(e.target)) {
       fModal.style.display = 'none';
     }

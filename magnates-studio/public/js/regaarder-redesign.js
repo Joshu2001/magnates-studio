@@ -2681,7 +2681,7 @@
     }
 
     rail.querySelectorAll('.rg-rail-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', (e) => {
         const id = btn.getAttribute('data-rail');
         toggleInlineStoryboardMode(false);
         if (window.RegaarderAIDirector && typeof window.RegaarderAIDirector.close === 'function') {
@@ -2707,19 +2707,26 @@
           return;
         }
         if (id === 'effects') {
+          e?.stopPropagation?.();
+          const filterModal = document.getElementById('cbar-filter-modal');
+          const alreadyOpen = Boolean(filterModal && filterModal.style.display === 'block');
           closeLeftDrawers('effects');
+          if (alreadyOpen) {
+            filterModal.style.display = 'none';
+            setActiveRail('');
+            return;
+          }
           setActiveRail('effects');
           if (typeof window.rgOpenFilterModal === 'function') {
             window.rgOpenFilterModal();
           } else {
             const filterBtn = document.getElementById('btn-cbar-filter') || document.getElementById('btn-rail-filters');
-            const filterModal = document.getElementById('cbar-filter-modal');
             if (filterModal) {
               if (filterModal.parentElement !== document.body) document.body.appendChild(filterModal);
               filterModal.style.position = 'fixed';
               filterModal.style.zIndex = '2147483647';
-              filterModal.style.top = '96px';
-              filterModal.style.left = '78px';
+              filterModal.style.top = '78px';
+              filterModal.style.left = '80px';
               filterModal.style.display = 'block';
               if (typeof renderFilterPresetsUI === 'function') renderFilterPresetsUI();
             } else if (filterBtn) {
@@ -7120,9 +7127,12 @@
           const act = actionEl.dataset.overflowAction;
           if (act === 'zoom-out') applyStageZoom(stageZoom - 0.15);
           else if (act === 'zoom-in') applyStageZoom(stageZoom + 0.15);
-          else if (act === 'theater') outerWrapper.querySelector('#btn-tpl-modal-theater')?.click();
+          else if (act === 'trim') {
+            if (window.RegaarderTrimCut?.toggle) window.RegaarderTrimCut.toggle();
+            else outerWrapper.querySelector('#btn-tpl-modal-trim')?.click();
+          }
           else if (act === 'fullscreen') outerWrapper.querySelector('#btn-tpl-modal-fullscreen')?.click();
-          if (act === 'theater' || act === 'fullscreen') {
+          if (act === 'trim' || act === 'fullscreen') {
             overflowMenu.hidden = true;
             overflowBtn?.setAttribute('aria-expanded', 'false');
           }
