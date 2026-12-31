@@ -129,7 +129,7 @@
  const grid=document.getElementById('home-templates-grid'),count=document.getElementById('home-templates-count');
  if(grid)grid.dataset.hydration='pending';
  let selected='all';const tabs=controls.querySelector('.rm-library-types')||controls.firstElementChild;
- const labels={all:'All Templates',full:'Full Videos',scene:'Scenes',effect:'Effects & Layers',overlay:'Overlays',combo:'Combos',element:'Elements',intro:'Intro'};
+ const labels={all:'All Templates',full:'Full Videos',scene:'Scenes',effect:'Effects',overlay:'Overlays',combo:'Combos',element:'Elements',intro:'Intro'};
  if(tabs&&tabs.children.length===0){
    for(const [key,label] of Object.entries(labels)){const button=document.createElement('button');button.type='button';button.role='tab';button.textContent=label;button.dataset.libraryKind=key;button.id='rm-library-tab-'+key;button.setAttribute('aria-controls','home-templates-grid');tabs.appendChild(button);}
  }
@@ -169,8 +169,21 @@
    console.warn('[Regaarder] Main template renderer did not hydrate the gallery; rendered its template data through the shell fallback.');
    return true;
  };
+ const isEnginesPending=()=>Boolean(window.RegaarderEngineLoader && !window.RegaarderEngineLoader.isLoaded() && !window.__rgGalleryEngineGateBypassed);
  const hydrateGallery=()=>{
    if(!grid)return false;
+   if(isEnginesPending()){
+     grid.dataset.hydration='pending';
+     grid.setAttribute('aria-label','Loading templates');
+     const landingEl=document.getElementById('rg-landing-overlay');
+     const landingVisible=Boolean((landingEl && !landingEl.classList.contains('is-hidden') && !landingEl.classList.contains('is-leaving')) || document.documentElement.classList.contains('rg-lp-boot'));
+     if(!landingVisible)window.RegaarderEngineLoader.loadAll();
+     if(!window.__rgShellEnginesWaitBound){
+       window.__rgShellEnginesWaitBound=true;
+       window.addEventListener('rg:engines-loaded',()=>{hydrateGallery();},{once:true});
+     }
+     return true;
+   }
    if(grid.querySelector('.home-tpl-card')){grid.dataset.hydration='ready';return true;}
    try{if(typeof window.renderHomepageTemplates==='function')window.renderHomepageTemplates();}
    catch(error){console.error('[Regaarder] Template gallery render failed:',error);}
@@ -1351,7 +1364,7 @@
      });
    }
  })();
- function refineToggle(button){if(button.dataset.rmRefined)return;button.dataset.rmRefined='true';const label=button.querySelector('#label-3d-mode');if(!label)return;const update=()=>{const active=window.topCustomizerState?.is3DMode??(window.topCustomizerState?.paperPreviewMode==='3d');const text=active?'Disable editing':'Enable editing';if(label.textContent!==text)label.textContent=text;button.setAttribute('aria-pressed',String(active));button.classList.toggle('active',Boolean(active));button.title=active?'Editing enabled — click to disable direct editing':'Enable direct object editing';};new MutationObserver(update).observe(label,{childList:true,subtree:true});button.addEventListener('click',()=>setTimeout(update,0));update();}
+ function refineToggle(button){if(button.dataset.rmRefined)return;button.dataset.rmRefined='true';const label=button.querySelector('#label-3d-mode');if(!label)return;const update=()=>{const effSel=document.querySelector('#tpl-modal-preview-stage .motion-template-effect')?.impactSelection;const selectionVisible=Boolean(document.querySelector('.rg-ctx-toolbar.is-visible, .rg-ctx-selection-frame.is-visible')||(effSel&&!effSel.hidden));const active=Boolean(window.topCustomizerState?.isEditMode||window.topCustomizerState?.is3DMode||window.topCustomizerState?.paperPreviewMode==='3d'||selectionVisible);const text=active?'Disable editing':'Enable editing';if(label.textContent!==text)label.textContent=text;button.setAttribute('aria-pressed',String(active));button.classList.toggle('active',active);button.title=active?'Editing enabled — click to disable direct editing':'Enable direct object editing';};new MutationObserver(update).observe(label,{childList:true,subtree:true});button.addEventListener('click',()=>setTimeout(update,0));update();}
  function refineMeshInspector(section){
   if(section.dataset.rmPrecision||!section.querySelector('[data-n3d-prop="editTool"]'))return;
   section.dataset.rmPrecision='true';const body=section.querySelector('.rg-section-body');if(!body)return;

@@ -31872,6 +31872,38 @@ function renderHomepageTemplates() {
   const countEl = document.getElementById('home-templates-count');
   if (!grid) return;
 
+  // Keep the 6-card skeleton state visible until all lazy template engines finish loading
+  // so creators never land on half-ready cards that flash a hover loading spinner.
+  if (window.RegaarderEngineLoader && !window.RegaarderEngineLoader.isLoaded() && !window.__rgGalleryEngineGateBypassed) {
+    grid.dataset.hydration = 'pending';
+    grid.setAttribute('aria-label', 'Loading templates');
+    const landingEl = document.getElementById('rg-landing-overlay');
+    const landingVisible = Boolean(
+      (landingEl && !landingEl.classList.contains('is-hidden') && !landingEl.classList.contains('is-leaving')) ||
+      document.documentElement.classList.contains('rg-lp-boot')
+    );
+    if (!landingVisible) {
+      window.RegaarderEngineLoader.loadAll();
+      if (!window.__rgGalleryGateTimer) {
+        window.__rgGalleryGateTimer = setTimeout(() => {
+          window.__rgGalleryEngineGateBypassed = true;
+          renderHomepageTemplates();
+        }, 12000);
+      }
+    }
+    if (!window.__rgGalleryEnginesWaitBound) {
+      window.__rgGalleryEnginesWaitBound = true;
+      window.addEventListener('rg:engines-loaded', () => {
+        if (window.__rgGalleryGateTimer) { clearTimeout(window.__rgGalleryGateTimer); window.__rgGalleryGateTimer = null; }
+        renderHomepageTemplates();
+      }, { once: true });
+    }
+    return;
+  }
+  if (window.__rgGalleryGateTimer) { clearTimeout(window.__rgGalleryGateTimer); window.__rgGalleryGateTimer = null; }
+  grid.dataset.hydration = 'ready';
+  grid.removeAttribute('aria-label');
+
   // Merge user custom templates with built-in templates (deduplicated by id)
   const customTemplates = getCustomTemplates();
   const seenTplIds = new Set();

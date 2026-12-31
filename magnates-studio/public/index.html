@@ -177,7 +177,8 @@
 <style>#customizer-transform-box{border:1px solid #b77af7!important;box-shadow:none!important}#customizer-transform-box #tf-handle-label{display:none!important}#customizer-transform-box .tf-handle{border:1px solid #e5d1ff!important;background:#b77af7!important;box-shadow:none!important}</style>
 <style>#modal-top-template-customizer [data-rm-inspector="action"] label[hidden]{display:none!important}</style>
   <link rel="stylesheet" href="trailer-layer-editor.css?v=1">
-  <link rel="stylesheet" href="regaarder-settings.css?v=33">
+  <link rel="stylesheet" href="regaarder-settings.css?v=34">
+  <link rel="stylesheet" href="css/regaarder-trim-cut.css?v=1">
 </head>
 <body>
   <article id="rg-seo-landing" class="rg-seo-landing" aria-label="About Regaarder-Motion">
@@ -7677,9 +7678,9 @@
                   <button type="button" id="btn-tpl-stage-zoom-in" class="rg-stage-zoom-btn" title="Zoom in preview" aria-label="Zoom in preview">+</button>
                 </div>
                 <span class="rg-stage-divider rg-stage-divider-right" aria-hidden="true"></span>
-                <button type="button" id="btn-tpl-modal-theater" class="rg-stage-theater-btn" title="Toggle Theater View (Enlarge preview within workspace)">
-                  <span id="tpl-theater-icon" class="rg-theater-icon" aria-hidden="true"><svg viewBox="0 0 20 16" width="16" height="13" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1.5" width="18" height="13" rx="2.2"/><rect x="4" y="4.5" width="12" height="7" rx="1" fill="currentColor" fill-opacity="0.22" stroke="none"/></svg></span>
-                  <span id="tpl-theater-label">Theater</span>
+                <button type="button" id="btn-tpl-modal-trim" class="rg-stage-trim-btn" aria-pressed="false" title="Trim &amp; Cut clip">
+                  <span id="tpl-trim-icon" class="rg-trim-icon" aria-hidden="true"><svg viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="4.5" cy="4.7" r="2.2"/><circle cx="4.5" cy="13.3" r="2.2"/><path d="M6.2 6.2 15.2 13.6M6.2 11.8 15.2 4.4"/></svg></span>
+                  <span id="tpl-trim-label">Trim</span>
                 </button>
                 <button type="button" id="btn-tpl-modal-fullscreen" class="rg-stage-fullscreen-btn" title="Toggle Fullscreen Stage" aria-label="Toggle Fullscreen Stage">
                   <svg viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2.5H3.5a1 1 0 0 0-1 1V6M12 2.5h2.5a1 1 0 0 1 1 1V6M6 15.5H3.5a1 1 0 0 1-1-1V12M12 15.5h2.5a1 1 0 0 0 1-1V12"/></svg>
@@ -7694,7 +7695,7 @@
                       <span class="rg-stage-overflow-zoom-val">100%</span>
                       <button type="button" data-overflow-action="zoom-in" title="Zoom in preview">+</button>
                     </div>
-                    <button type="button" role="menuitem" data-overflow-action="theater">Theater View</button>
+                    <button type="button" role="menuitem" data-overflow-action="trim">Trim &amp; Cut</button>
                     <button type="button" role="menuitem" data-overflow-action="fullscreen">Fullscreen</button>
                   </div>
                 </div>
@@ -13815,7 +13816,7 @@
   <script defer src="js/regaarder-sfx-timeline.js?v=1"></script>
   <script defer src="js/power-meeting-3d-engine.js?v=36"></script>
   <script defer src="js/tv-power-off-3d-engine.js?v=11"></script>
-  <script defer src="js/app.js?v=553"></script>
+  <script defer src="js/app.js?v=554"></script>
   <script defer src="js/cutout-drafting-guides.js?v=4"></script>
   <script defer src="js/regaarder-unified-editor.js?v=29"></script>
   <script defer src="js/regaarder-landing.js?v=26"></script>
@@ -13839,7 +13840,7 @@
 <script defer src="js/globe-scene-inspector.js?v=2"></script>
 <script defer src="js/paper-blueprint-inspector.js?v=1"></script>
 <script defer src="js/selection-geometry.js?v=1"></script>
-<script defer src="js/regaarder-redesign.js?v=shell-v162"></script>
+<script defer src="js/regaarder-redesign.js?v=shell-v163"></script>
   <script defer src="js/video-frame-analyzer.js?v=1"></script>
   <script defer src="js/hp-documentary-engine.js?v=3"></script>
   <script defer src="js/regaarder-wallet-check-reveal.js?v=1"></script>
@@ -13862,7 +13863,8 @@
   <script defer src="js/regaarder-export-decision.js?v=1"></script>
   <script defer src="js/regaarder-analytics.js?v=2"></script>
   <script defer src="js/regaarder-settings.js?v=10"></script>
-  <script defer src="js/regaarder-shell.js?v=71-dedup"></script>
+  <script defer src="js/regaarder-shell.js?v=72-dedup"></script>
+  <script defer src="js/regaarder-trim-cut.js?v=1"></script>
   <script defer src="js/regaarder-ai-harness.js?v=1"></script>
 </body>
 </html>
