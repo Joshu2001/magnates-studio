@@ -1,8 +1,17 @@
 (() => {
   const ASSET_ROOT = '/assets/ponzi-desk-collapse/';
-  const ASSET_VER = '?v=1';
+  const ASSET_VER = '?v=2';
   // Maps 0.00 -> 9.00s directly 1:1 to REF 126.00 -> 135.00s (2:06 -> 2:15)
   const DURATION = 9.0;
+
+  // Prefetch the 3 lightweight WebP cutouts on idle so first frame opens instantaneously (zero pop-in!)
+  if (typeof window !== 'undefined' && typeof Image !== 'undefined') {
+    const _prefetch = () => ['sofa-man.webp', 'uncle-cigar.webp', 'desk-clerk.webp'].forEach(fn => {
+      const im = new Image(); im.decoding = 'async'; im.src = ASSET_ROOT + fn + ASSET_VER;
+    });
+    if (window.requestIdleCallback) window.requestIdleCallback(_prefetch, { timeout: 1500 });
+    else setTimeout(_prefetch, 400);
+  }
 
   const clamp = (n, lo = 0, hi = 1) => Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : lo;
   const mix = (a, b, t) => a + (b - a) * t;
@@ -410,20 +419,26 @@
     ctx.restore();
   }
 
-  // Fast directional shutter smear (3/5 samples)
+  // Fast 0.5x-resolution directional shutter smear (~4x faster during whip-pans, silkier motion blur!)
   function drawDirectionalSmear(ctx, w, h, amtX, amtY, drawFn, bufKey = 'pdSmear') {
     const mag = Math.hypot(amtX, amtY);
     if (mag < 0.005) { drawFn(ctx); return; }
-    const sb = getBuf(bufKey, w, h);
-    sb.ctx.clearRect(0, 0, w, h);
+    const sw = Math.max(160, Math.round(w * 0.5));
+    const sh = Math.max(90, Math.round(h * 0.5));
+    const sb = getBuf(bufKey, sw, sh);
+    sb.ctx.save();
+    sb.ctx.setTransform(1, 0, 0, 1, 0, 0);
+    sb.ctx.clearRect(0, 0, sw, sh);
+    sb.ctx.scale(sw / w, sh / h);
     drawFn(sb.ctx);
+    sb.ctx.restore();
     const steps = mag > 0.055 ? 5 : 3;
     ctx.save();
     for (let i = 0; i < steps; i++) {
       const f = (i / (steps - 1)) - 0.5;
       const dist = Math.abs(f) * 2;
       ctx.globalAlpha = i === Math.floor(steps / 2) ? 0.78 : (0.34 * (1 - dist * 0.42));
-      ctx.drawImage(sb.c, f * amtX * w, f * amtY * h);
+      ctx.drawImage(sb.c, f * amtX * w, f * amtY * h, w, h);
     }
     ctx.restore();
   }
@@ -462,9 +477,9 @@
     const deskImg = c.pdDeskImg ? loadImage(c.pdDeskImg) : loadImage(ASSET_ROOT + 'desk-clerk.webp' + ASSET_VER);
     const clockImg = c.pdClockImg ? loadImage(c.pdClockImg) : null;
 
-    // Gentle continuous 3D handheld camera breathing
-    const brX = Math.sin(t * 1.15) * 0.003 + Math.sin(t * 0.52 + 1.2) * 0.0018;
-    const brY = Math.cos(t * 0.94 + 0.6) * 0.0028 + Math.sin(t * 1.72) * 0.0012;
+    // Single unified calm camera drift (NO independent per-layer jitter -> text & props stay locked together!)
+    const camDriftX = Math.sin(t * 0.65) * 0.0018;
+    const camDriftY = Math.cos(t * 0.52 + 0.4) * 0.0015;
 
     // === Global continuous transition curves ===
     // Transition 1->2: R->L whip pushes Sofa Man left into background & pulls Uncle in from right (2.78 -> 3.30s)
@@ -473,13 +488,13 @@
     // Transition 2->3: L->R pan pushes Uncle far right while Desk Clerk emerges from left-center (4.55 -> 5.15s)
     const whip23 = smoother(span(t, 4.55, 5.15));
     const whip23Vel = (t >= 4.53 && t <= 5.17) ? Math.sin(span(t, 4.55, 5.15) * Math.PI) : 0;
-    // Exit whip: CCW tilt + upward diagonal whip out (7.92 -> 8.46s)
+    // Exit whip: clockwise tilt + upward diagonal whip out (7.92 -> 8.46s)
     const exitP = easeInCubic(span(t, 7.92, 8.46));
     const exitVel = (t >= 7.90 && t <= 8.50) ? Math.sin(span(t, 7.92, 8.46) * Math.PI) : 0;
 
     // Background tone smoothly tracks active act (#0a0101 -> #201414 -> #1b0f0d)
     const bgHex = t < 2.95 ? '#120504' : (t < 4.90 ? '#241614' : '#1b0f0d');
-    const bgParallax = whip12 * 0.9 - whip23 * 0.8 + brX * 2.0;
+    const bgParallax = whip12 * 0.9 - whip23 * 0.8 + camDriftX;
 
     ctx.clearRect(0, 0, w, h);
     drawDustyStage(ctx, w, h, t, bgHex, bgParallax);
@@ -490,9 +505,9 @@
       const enterP = easeOutCubic(span(t, 0.00, 0.30));
       const holdZoom = pw(t, [[0.00, 1.00], [0.32, 1.04], [1.40, 1.12], [2.78, 1.22]], smoother);
       const sScale = holdZoom * mix(1.00, 0.72, whip12);
-      // Anchor top of head near y=-0.02..+0.02h regardless of zoom (NEVER clips forehead!)
-      const sCx = mix(0.58, 0.502, enterP) - whip12 * 0.28 + brX;
-      const sBot = 1.02 + Math.max(0, holdZoom - 1.0) * 1.10 + (1 - enterP) * 0.03 + brY;
+      // Unified plane: Sofa Man + text + red slashes move as ONE rigid locked unit!
+      const sCx = mix(0.58, 0.502, enterP) - whip12 * 0.28 + camDriftX;
+      const sBot = 1.02 + Math.max(0, holdZoom - 1.0) * 1.10 + (1 - enterP) * 0.03 + camDriftY;
       const sBlur = Math.max((1 - enterP) * 4.5, whip12 * 5.2, whip12Vel * 4.0);
       const sAlpha = 1 - smooth(span(t, 3.30, 3.85));
       const sRot = mix(-0.04, 0.0, enterP) - whip12 * 0.02;
@@ -504,18 +519,18 @@
       drawDirectionalSmear(ctx, w, h, -whip12Vel * 0.065, 0, (g) => {
         drawCutoutBottom(g, 'pd_sofa', sofaImg, w, h, sCx, sBot, 1.04, sScale, sAlpha * mix(1.0, 0.58, whip12), sBlur, sRot);
 
-        // Text travels with Sofa Man!
-        const txtCx = mix(0.56, 0.505, enterP) - whip12 * 0.28 + brX * 1.15;
-        const txtCy = h * (mix(0.635, 0.655, smooth(span(t, 0.0, 2.78))) + brY * 1.1);
-        const txtSc = mix(0.98, 1.12, smooth(span(t, 0.0, 2.78))) * mix(1.00, 0.66, whip12);
+        // Text locked 1:1 to Sofa Man's plane (zero relative drift!)
+        const txtCx = sCx;
+        const txtCy = h * (0.642 + camDriftY);
+        const txtSc = mix(0.98, 1.10, smoother(span(t, 0.0, 2.78))) * mix(1.00, 0.66, whip12);
         const l1P = span(t, 0.00, 0.16);
         const l2P = span(t, 0.06, 0.34);
         const txtA = sAlpha * mix(1.0, 0.78, whip12);
 
-        drawGoldItalicSerif(g, studies1, w * txtCx, txtCy - h * 0.058 * txtSc, h * 0.114 * txtSc, {
+        drawGoldItalicSerif(g, studies1, w * txtCx, txtCy - h * 0.058 * txtSc, h * 0.112 * txtSc, {
           rotDeg: -5.7, scaleX: 0.86, accent, progress: l1P, alpha: txtA
         });
-        drawGoldItalicSerif(g, studies2, w * txtCx, txtCy + h * 0.054 * txtSc, h * 0.114 * txtSc, {
+        drawGoldItalicSerif(g, studies2, w * txtCx, txtCy + h * 0.054 * txtSc, h * 0.112 * txtSc, {
           rotDeg: -5.7, scaleX: 0.86, accent, progress: l2P, alpha: txtA
         });
 
@@ -541,10 +556,11 @@
     // === ACT 2: Bearded Uncle in Armchair + "His uncle offered him / work as a clerk" ===
     const uncleVis = t >= 2.75 && t < 5.75;
     if (uncleVis) {
+      const uZoomP = smoother(span(t, 3.65, 4.15));
       const uZoom = pw(t, [[2.80, 0.96], [3.65, 1.02], [4.15, 1.18], [4.55, 1.20]], smoother);
-      const uCx = mix(1.24, 0.680, whip12) - smooth(span(t, 3.65, 4.15)) * 0.070 + whip23 * 0.72 + brX;
+      const uCx = mix(1.24, 0.680, whip12) - uZoomP * 0.070 + whip23 * 0.72 + camDriftX;
       // Anchor crown cleanly near top of frame (NEVER clips Uncle's head!)
-      const uBot = 1.04 + Math.max(0, uZoom - 1.0) * 1.12 + brY;
+      const uBot = 1.04 + Math.max(0, uZoom - 1.0) * 1.12 + camDriftY;
       const uBlur = Math.max(whip12Vel * 3.8, whip23 * 6.5);
       const uAlpha = 1 - smooth(span(t, 4.88, 5.50));
       const uTxtA = 1 - smooth(span(t, 4.65, 5.05));
@@ -555,18 +571,18 @@
         if (uBlur < 3.5 && uAlpha > 0.2) {
           drawCigarSmoke(g, w * (uCx + 0.06 * uZoom), h * (uBot - 0.72 * uZoom), h * uZoom, t, uAlpha);
         }
-        // "His uncle offered him / work as a clerk" L->R soft write-on
+        // "His uncle offered him / work as a clerk" locked cleanly to Uncle's plane (zero independent wobble!)
         if (t >= 3.16 && uTxtA > 0.01) {
           const ul1P = span(t, 3.16, 3.82);
           const ul2P = span(t, 3.70, 4.16);
-          const tx = w * (mix(0.495, 0.405, smooth(span(t, 3.65, 4.15))) + whip23 * 0.72 + brX * 1.15);
-          const ty = h * (mix(0.500, 0.625, smooth(span(t, 3.65, 4.15))) + brY * 1.1);
-          const tSc = mix(0.88, 1.16, smooth(span(t, 3.65, 4.15)));
-          drawGoldItalicSerif(g, uncle1, tx, ty - h * 0.056 * tSc, h * 0.106 * tSc, {
+          const tx = w * (uCx - mix(0.20, 0.22, uZoomP));
+          const ty = h * (mix(0.515, 0.618, uZoomP) + camDriftY);
+          const tSc = mix(0.88, 1.14, uZoomP);
+          drawGoldItalicSerif(g, uncle1, tx, ty - h * 0.056 * tSc, h * 0.104 * tSc, {
             rotDeg: -4.2, scaleX: 0.86, accent, progress: ul1P, alpha: uTxtA
           });
           if (ul2P > 0.01) {
-            drawGoldItalicSerif(g, uncle2, tx, ty + h * 0.052 * tSc, h * 0.106 * tSc, {
+            drawGoldItalicSerif(g, uncle2, tx, ty + h * 0.052 * tSc, h * 0.104 * tSc, {
               rotDeg: -4.2, scaleX: 0.86, accent, progress: ul2P, alpha: uTxtA
             });
           }
@@ -581,46 +597,46 @@
       }
     }
 
-    // === ACT 3: Screaming Clerk at Desk + Giant Brass Pocket Watch + "repulsed Ponzi" + Exit Whip ===
+    // === ACT 3: Legless Tabletop Screaming Clerk + Giant Brass Pocket Watch + "repulsed Ponzi" + Exit Whip ===
     if (t >= 4.82) {
-      const dEnter = easeOutCubic(span(t, 4.82, 5.55));
-      const dPush = pw(t, [[4.82, 0.88], [5.55, 1.00], [6.65, 1.04], [7.35, 1.38], [7.92, 1.40]], smoother);
-      const dBlur = pw(t, [[4.82, 6.8], [5.25, 3.6], [5.78, 0.0], [7.92, 0.0]], smooth);
+      const dEnter = smoother(span(t, 4.82, 5.55));
+      const dZoomP = smoother(span(t, 6.80, 7.35));
+      const dPush = pw(t, [[4.82, 0.86], [5.55, 0.98], [6.65, 1.02], [7.35, 1.24], [7.92, 1.26]], smoother);
+      const dBlur = pw(t, [[4.82, 6.4], [5.25, 3.2], [5.78, 0.0], [7.92, 0.0]], smooth);
       const cPop = easeOutQuart(span(t, 5.66, 6.12));
-      const cBlur = pw(t, [[5.66, 6.5], [5.95, 1.4], [6.15, 0.0]], smooth);
-      const repP = span(t, 6.72, 7.22);
+      const cBlur = pw(t, [[5.66, 6.0], [5.95, 1.4], [6.15, 0.0]], smooth);
+      const repP = smoother(span(t, 6.72, 7.22));
 
-      // Entire desk ensemble tilts CLOCKWISE (+7.5deg) and whips UP-OFF top edge at 7.92 -> 8.46s (REF 134.12s!)
+      // Unified desk camera transform (clock, clerk, stacks, and text ALL move smoothly together!)
       const exitTiltDeg = 7.5 * exitP;
       const exitDy = -h * 0.96 * exitP;
       const exitDx = -w * 0.03 * exitP;
 
       drawDirectionalSmear(ctx, w, h, -exitVel * 0.03, -exitVel * 0.14, (g) => {
         g.save();
-        g.translate(w * 0.50 + exitDx, h * 0.50 + exitDy);
+        g.translate(w * (0.50 + camDriftX) + exitDx, h * (0.50 + camDriftY) + exitDy);
         if (Math.abs(exitTiltDeg) > 0.05) g.rotate(exitTiltDeg * Math.PI / 180);
+        g.scale(dPush, dPush);
         g.translate(-w * 0.50, -h * 0.50);
 
-        // 1. Giant Vintage Pocket Watch (tilted clockwise +11.5deg behind clerk's right arm, pops in at 5.66 -> 6.12s!)
+        // 1. Giant Vintage Pocket Watch tucked right behind clerk's right arm/paper stacks
         if (t >= 5.64) {
-          const clkZoom = dPush * mix(0.42, 1.00, cPop);
-          const clkCx = w * (0.810 + brX * 0.7 - smooth(span(t, 6.80, 7.35)) * 0.02);
-          const clkCy = h * (0.560 + brY * 0.7 + (1 - cPop) * 0.08);
-          const clkSize = h * 0.94 * clkZoom;
-          drawPocketWatch(g, clockImg, clkCx, clkCy, clkSize, t - 5.64, 0.20 + Math.sin(t * 1.4) * 0.02, 1.0, cPop, cBlur);
+          const clkCx = w * (0.765 - dZoomP * 0.02);
+          const clkCy = h * (0.545 + (1 - cPop) * 0.07);
+          const clkSize = h * 0.88 * mix(0.42, 1.00, cPop);
+          drawPocketWatch(g, clockImg, clkCx, clkCy, clkSize, t - 5.64, 0.18, 1.0, cPop, cBlur);
         }
 
-        // 2. Screaming Clerk behind paper stacks (clean framing, face & hands crisp!)
-        const dCx = mix(0.24, 0.315, dEnter) + smooth(span(t, 6.80, 7.35)) * 0.045 + brX;
-        const dBot = mix(1.08, 1.04, dEnter) + smooth(span(t, 6.80, 7.35)) * 0.24 + brY;
-        drawCutoutBottom(g, 'pd_desk', deskImg, w, h, dCx, dBot, 1.02, dPush, smooth(span(t, 4.82, 5.05)), dBlur, 0);
+        // 2. Legless Tabletop Screaming Clerk anchored flush at bottom (matches REF desk edge & stack proportions!)
+        const dCx = mix(0.28, 0.345, dEnter) + dZoomP * 0.025;
+        const dBot = mix(1.06, 1.02, dEnter) + dZoomP * 0.04;
+        drawCutoutBottom(g, 'pd_desk', deskImg, w, h, dCx, dBot, 0.88, 1.0, smooth(span(t, 4.82, 5.05)), dBlur, 0);
 
-        // 3. "repulsed Ponzi" bold golden-yellow italic serif across clerk's chest/mouth
+        // 3. "repulsed Ponzi" rigidly locked to the desk plane (zero relative shake — silky zoom with scene!)
         if (repP > 0.01) {
-          const rSc = mix(0.92, 1.18, smooth(span(t, 6.80, 7.35)));
-          const rx = w * (0.485 + brX * 1.2);
-          const ry = h * (mix(0.51, 0.47, smooth(span(t, 6.80, 7.35))) + brY * 1.1);
-          drawGoldItalicSerif(g, repulsed, rx, ry, h * 0.134 * rSc, {
+          const rx = w * 0.465;
+          const ry = h * 0.505;
+          drawGoldItalicSerif(g, repulsed, rx, ry, h * 0.128, {
             rotDeg: -4.2, scaleX: 0.88, accent, progress: repP, alpha: 1.0
           });
         }
