@@ -33272,14 +33272,19 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
       ['anim-dark-spotlight', 'spotlight-lens-sweep', 'gold-frame-spin', 'background-handoff', 'cinematic-parallax-reveal', 'power-meeting', 'spatial-3d-motion-suite', 'cinematic-card-flythrough'].includes(tplId)
     );
     if (!isEagerHoverTpl) {
+      cardEl.classList.add('is-loading-preview');
       window.RegaarderEngineLoader.loadAll().then(() => {
+        cardEl.classList.remove('is-loading-preview');
         if (cardEl && cardEl.isConnected && cardEl.matches?.(':hover')) {
           startTemplateHoverVideo(cardEl, tpl, false);
         }
+      }).catch(() => {
+        cardEl.classList.remove('is-loading-preview');
       });
       return;
     }
   }
+  cardEl.classList.remove('is-loading-preview');
   const fxContainer = cardEl.querySelector(`#fx-container-${tplId}`);
   const defaultImg = cardEl.querySelector(`#default-img-${tplId}`);
   const centerLabel = cardEl.querySelector(`#center-label-${tplId}`);
@@ -37792,6 +37797,7 @@ function stopTemplateHoverVideo(cardEl, tpl) {
     }
   }
   if (centerLabel) centerLabel.style.opacity = '1';
+  cardEl?.classList?.remove('is-loading-preview');
   if (playHover) playHover.style.display = '';
   if (badgeEl) {
     badgeEl.textContent = tpl.badge;

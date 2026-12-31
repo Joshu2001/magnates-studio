@@ -6678,13 +6678,16 @@ body.tool-slide-active {
 .home-tpl-play-hover {
   position: absolute;
   inset: 0;
-  background: rgba(88, 28, 135, 0.35);
+  background: rgba(10, 10, 18, 0.42);
   backdrop-filter: blur(2px);
   opacity: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: opacity 0.25s ease;
+  flex-direction: column;
+  gap: 8px;
+  transition: opacity 0.22s ease;
+  pointer-events: none;
 }
 
 .home-tpl-card:hover .home-tpl-play-hover {
@@ -6692,21 +6695,55 @@ body.tool-slide-active {
 }
 
 .home-tpl-play-circle {
-  width: 52px;
-  height: 52px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
-  background: #8b5cf6;
-  color: #fff;
+  background: rgba(20, 19, 28, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #f5f3fa;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
-  transform: scale(0.8);
-  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.52);
+  backdrop-filter: blur(8px);
+  transform: scale(0.9);
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease;
 }
 
 .home-tpl-card:hover .home-tpl-play-circle {
   transform: scale(1);
+}
+
+@keyframes rm-tpl-spinner {
+  to { transform: rotate(360deg); }
+}
+
+.home-tpl-card.is-loading-preview .home-tpl-play-hover {
+  opacity: 1;
+  background: rgba(10, 10, 18, 0.54);
+}
+
+.home-tpl-card.is-loading-preview .home-tpl-play-circle {
+  width: 36px;
+  height: 36px;
+  background: transparent;
+  border: 2.5px solid rgba(255, 255, 255, 0.18);
+  border-top-color: rgba(255, 255, 255, 0.9);
+  box-shadow: none;
+  transform: none;
+  animation: rm-tpl-spinner 0.75s linear infinite;
+}
+
+.home-tpl-card.is-loading-preview .home-tpl-play-circle svg {
+  display: none;
+}
+
+.home-tpl-card.is-loading-preview .home-tpl-play-hover::after {
+  content: "Loading preview...";
+  font-size: 11px;
+  font-weight: 500;
+  color: rgba(245, 243, 250, 0.88);
+  letter-spacing: 0.01em;
 }
 
 .home-tpl-badge {
@@ -14729,6 +14766,21 @@ body.tool-slide-active {
 @keyframes fdMoteFloat{0%{transform:translate(0,0) scale(0.9);opacity:0.3;}50%{opacity:0.85;}100%{transform:translate(12px,-18px) scale(1.1);opacity:0.4;}}
 
 /* Documentary 3D Living Paper Float Keyframes (Like 3D Newspaper Clipping) */
+@keyframes fdInvestReveal {
+  0%   { opacity: 0; transform: rotateX(29deg) rotateY(-11deg) rotateZ(-4deg) translate3d(42%, 6%, -32px) scale(0.88); }
+  100% { opacity: 0.92; transform: rotateX(29deg) rotateY(-11deg) rotateZ(-16deg) translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes fdSecretReveal {
+  0%   { opacity: 0; transform: rotateX(29deg) rotateY(-10deg) rotateZ(-1deg) translate3d(34%, 10%, -26px) scale(0.88); }
+  100% { opacity: 1; transform: rotateX(29deg) rotateY(-10deg) rotateZ(-8deg) translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes fdContractReveal {
+  0%   { opacity: 0; transform: rotateX(29deg) rotateY(-10deg) rotateZ(3deg) translate3d(-42%, 6%, -32px) scale(0.88); }
+  100% { opacity: 1; transform: rotateX(29deg) rotateY(-10deg) rotateZ(14deg) translate3d(0, 0, 0) scale(1); }
+}
+
 @keyframes fdInvestFloat {
   0% { transform: rotateX(29deg) rotateY(-11deg) rotateZ(-16deg) translate3d(0, 0, 0); }
   50% { transform: rotateX(26.5deg) rotateY(-8.5deg) rotateZ(-15deg) translate3d(-4px, -10px, 14px); }

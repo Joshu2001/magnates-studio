@@ -25,7 +25,7 @@
   </script>
   <script src="js/regaarder-basepath.js?v=1"></script>
   <title>Regaarder-Motion | Cinematic Video Editor for Creators</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23111116'/%3E%3Crect x='2' y='2' width='60' height='60' rx='14' fill='none' stroke='%239863E5' stroke-opacity='0.45' stroke-width='2'/%3E%3Cpath d='M14 44 L22 20 L32 34 L42 20 L50 44 L42.5 44 L38.5 31.5 L32 40 L25.5 31.5 L21.5 44 Z' fill='%23A855F7'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='rgGrad' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23A855F7'/%3E%3Cstop offset='100%25' stop-color='%237C3AED'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M2 52 L15.33 12 L32 35.33 L48.67 12 L62 52 L49.5 52 L42.83 31.17 L32 45.33 L21.17 31.17 L14.5 52 Z' fill='url(%23rgGrad)'/%3E%3C/svg%3E">
   <meta name="description" content="Turn still photos into cinematic documentary videos with editable cutouts, parallax motion and ready-made animation templates.">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://regaarder.com/">
@@ -99,14 +99,14 @@
       ]
     }
   </script>
-  <link rel="stylesheet" href="css/style.css?v=366">
+  <link rel="stylesheet" href="css/style.css?v=367">
   <link rel="stylesheet" href="css/window-flythrough.css?v=2">
   <link rel="stylesheet" href="js/tester-templates/tester-templates.scoped.css?v=1">
-  <link rel="stylesheet" href="css/regaarder-redesign.css?v=128">
+  <link rel="stylesheet" href="css/regaarder-redesign.css?v=151">
   <link rel="stylesheet" href="css/regaarder-unified.css?v=33">
   <link rel="stylesheet" href="css/regaarder-landing.css?v=36">
   <link rel="stylesheet" href="native3d-v97/editor.css?v=motion-v108">
-  <link rel="stylesheet" href="css/regaarder-shell.css?v=46">
+  <link rel="stylesheet" href="css/regaarder-shell.css?v=47">
   <style>
     #tpl-modal-storyboard-container.is-timeline-view #modal-scenes-storyboard-row { display: none !important; }
     #rg-preview-timeline { padding-top: 8px; border-top: 1px solid #302b38; }
@@ -153,7 +153,7 @@
 #home-templates-discovery .rm-library-controls{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:16px;min-width:0;max-width:1240px;margin:24px auto 0;padding:10px 0 4px;scroll-margin-top:28px}
 #home-templates-discovery .rm-library-types{flex:1 1 auto;min-width:0;max-width:100%;display:inline-flex;align-items:center;gap:2px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding:4px 2px;scrollbar-width:none}
 #home-templates-discovery .rm-library-types::-webkit-scrollbar{display:none}
-#home-templates-discovery .rm-library-types button{white-space:nowrap;flex-shrink:0;padding:6px 11px;font-size:12.5px}
+#home-templates-discovery .rm-library-types button{position:relative;isolation:isolate;white-space:nowrap;flex-shrink:0;padding:6px 11px;font-size:12.5px}
 #home-templates-discovery .rm-library-controls>div:last-child{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;flex-shrink:0;margin-left:auto}
 @container (max-width: 900px){#home-templates-discovery .rm-library-controls{flex-wrap:wrap;gap:12px}#home-templates-discovery .rm-library-types{flex-basis:100%}#home-templates-discovery .rm-library-controls>div:last-child{margin-left:0}}
 @media(max-width:800px){body:has(#home-templates-discovery:not([style*="display: none"])) .rm-floating-help{bottom:8px;right:8px}body:has(#home-templates-discovery:not([style*="display: none"])) .rm-floating-help .rm-help-fab{width:36px;height:36px;padding:6px}#home-templates-discovery .rm-library-controls{padding-right:44px}}
@@ -177,7 +177,7 @@
 <style>#customizer-transform-box{border:1px solid #b77af7!important;box-shadow:none!important}#customizer-transform-box #tf-handle-label{display:none!important}#customizer-transform-box .tf-handle{border:1px solid #e5d1ff!important;background:#b77af7!important;box-shadow:none!important}</style>
 <style>#modal-top-template-customizer [data-rm-inspector="action"] label[hidden]{display:none!important}</style>
   <link rel="stylesheet" href="trailer-layer-editor.css?v=1">
-  <link rel="stylesheet" href="regaarder-settings.css?v=30">
+  <link rel="stylesheet" href="regaarder-settings.css?v=33">
 </head>
 <body>
   <article id="rg-seo-landing" class="rg-seo-landing" aria-label="About Regaarder-Motion">
@@ -3829,7 +3829,7 @@
       <div style="max-width: 1240px; margin: 22px auto 0;">
         <p id="home-templates-count" role="status" aria-atomic="true"></p>
 
-        <div id="home-templates-grid" class="home-templates-grid" data-hydration="pending" aria-label="Loading templates"><div class="rm-gallery-skeleton" aria-hidden="true"><div></div><span></span><span></span><span></span></div><div class="rm-gallery-skeleton" aria-hidden="true"><div></div><span></span><span></span><span></span></div><div class="rm-gallery-skeleton" aria-hidden="true"><div></div><span></span><span></span><span></span></div></div>
+        <div id="home-templates-grid" class="home-templates-grid" data-hydration="pending" aria-label="Loading templates"><div class="rm-gallery-skeleton" aria-hidden="true"><div></div><span></span><span></span><span></span></div><div class="rm-gallery-skeleton" aria-hidden="true"><div></div><span></span><span></span><span></span></div><div class="rm-gallery-skeleton" aria-hidden="true"><div></div><span></span><span></span><span></span></div><div class="rm-gallery-skeleton" aria-hidden="true"><div></div><span></span><span></span><span></span></div><div class="rm-gallery-skeleton" aria-hidden="true"><div></div><span></span><span></span><span></span></div><div class="rm-gallery-skeleton" aria-hidden="true"><div></div><span></span><span></span><span></span></div></div>
 
         <footer class="rm-home-footer" style="max-width: 1240px; margin: 44px auto 0; padding: 18px 0 8px; border-top: 1px solid rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-size: 12px; color: #7e869c;">
           <span>&copy; 2026 Regaarder Motion</span>
@@ -13815,7 +13815,7 @@
   <script defer src="js/regaarder-sfx-timeline.js?v=1"></script>
   <script defer src="js/power-meeting-3d-engine.js?v=36"></script>
   <script defer src="js/tv-power-off-3d-engine.js?v=11"></script>
-  <script defer src="js/app.js?v=552"></script>
+  <script defer src="js/app.js?v=553"></script>
   <script defer src="js/cutout-drafting-guides.js?v=4"></script>
   <script defer src="js/regaarder-unified-editor.js?v=29"></script>
   <script defer src="js/regaarder-landing.js?v=26"></script>
@@ -13839,7 +13839,7 @@
 <script defer src="js/globe-scene-inspector.js?v=2"></script>
 <script defer src="js/paper-blueprint-inspector.js?v=1"></script>
 <script defer src="js/selection-geometry.js?v=1"></script>
-<script defer src="js/regaarder-redesign.js?v=shell-v143"></script>
+<script defer src="js/regaarder-redesign.js?v=shell-v161"></script>
   <script defer src="js/video-frame-analyzer.js?v=1"></script>
   <script defer src="js/hp-documentary-engine.js?v=3"></script>
   <script defer src="js/regaarder-wallet-check-reveal.js?v=1"></script>
@@ -13861,7 +13861,7 @@
   <script defer src="js/regaarder-draft-watermark.js?v=4"></script>
   <script defer src="js/regaarder-export-decision.js?v=1"></script>
   <script defer src="js/regaarder-analytics.js?v=2"></script>
-  <script defer src="js/regaarder-settings.js?v=7"></script>
+  <script defer src="js/regaarder-settings.js?v=10"></script>
   <script defer src="js/regaarder-shell.js?v=71-dedup"></script>
   <script defer src="js/regaarder-ai-harness.js?v=1"></script>
 </body>

@@ -175,7 +175,7 @@ html[data-rg-appearance] #home-templates-discovery .rm-library-types button[aria
   box-shadow: none !important;
   color: var(--rg-accent-ink) !important;
 }
-.rm-library-types button[aria-selected="true"]::before {
+html[data-rg-appearance] .rm-library-types button[aria-selected="true"]::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -336,6 +336,68 @@ html[data-rg-unread] :is(.rg-notif-dot,.rm-notif-badge) {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px 10px;
+}
+.rg-ambient-options {
+  display: grid;
+  gap: 8px;
+}
+.rg-ambient-hint {
+  margin: 0;
+  font-size: calc(11.5px + var(--rg-settings-size));
+  line-height: 1.4;
+  opacity: 0.7;
+}
+.rg-ambient-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.rg-ambient-motion-toggle {
+  margin-top: 2px;
+  font-size: calc(12.5px + var(--rg-settings-size));
+  opacity: 0.9;
+}
+.rg-settings fieldset .rg-ambient-chip {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 2px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+.rg-settings fieldset .rg-ambient-chip:hover {
+  background: color-mix(in srgb, currentColor 7%, transparent);
+}
+.rg-settings fieldset .rg-ambient-chip:has(input:checked) {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  border-color: color-mix(in srgb, currentColor 32%, transparent);
+}
+.rg-ambient-chip input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.rg-ambient-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.rg-ambient-chip:has(input:checked) .rg-ambient-swatch {
+  border-color: currentColor;
+  box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 24%, transparent);
+}
+.rg-ambient-label {
+  font-size: calc(10.5px + var(--rg-settings-size));
+  line-height: 1.1;
+  opacity: 0.85;
+  text-align: center;
+  white-space: nowrap;
 }
 .rg-category-sample {
   position: relative;

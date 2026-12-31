@@ -1,6 +1,6 @@
 (() => {
   const key = 'regaarder_appearance_v1';
-  const defaults = {font:'nunito', size:'default', accent:'#2E0A29', secondary:'#7a3e7c', finish:'solid', inspectorCustom:false, inspectorAccent:'', categoryHighlight:'underline'};
+  const defaults = {font:'nunito', size:'default', accent:'#2E0A29', secondary:'#7a3e7c', finish:'solid', inspectorCustom:false, inspectorAccent:'', categoryHighlight:'brush', ambientPreset:'auto', ambientMotion:true};
   const fonts = {nunito:'Nunito', dm:'DM Sans', manrope:'Manrope', system:'System'};
   const sizes = {compact:-1, default:0, large:2};
   const route = path => window.rgUrl ? window.rgUrl(path) : path;
@@ -18,6 +18,20 @@
   if(!/^#[0-9a-f]{6}$/i.test(appearance.inspectorAccent))appearance.inspectorAccent='';
   const categoryStyles=['brush','swipe','underline','pill'];
   if(!categoryStyles.includes(appearance.categoryHighlight))appearance.categoryHighlight=defaults.categoryHighlight;
+  const ambientPresets=[
+    {id:'auto',label:'Live',title:'Live (adapts as clip plays)',swatch:'linear-gradient(135deg, #564468 0%, #241F2D 55%, #16151E 100%)'},
+    {id:'nightsky',label:'Night Sky',title:'Night Sky (deep cerulean gradient)',swatch:'radial-gradient(circle at 22% 22%, #3D6E9E 0%, #162E4E 55%, #0A1626 100%)'},
+    {id:'obsidian',label:'Obsidian',title:'Obsidian (neutral dark gradient)',swatch:'radial-gradient(circle at 22% 22%, #3C3E4A 0%, #17181E 58%, #08090D 100%)'},
+    {id:'graphite',label:'Graphite',title:'Graphite (soft cool gray gradient)',swatch:'radial-gradient(circle at 22% 22%, #687082 0%, #2E323D 58%, #14161D 100%)'},
+    {id:'espresso',label:'Espresso',title:'Espresso (warm taupe gradient)',swatch:'radial-gradient(circle at 22% 22%, #805C44 0%, #3E2D24 58%, #171210 100%)'},
+    {id:'slate',label:'Slate',title:'Slate (muted midnight gradient)',swatch:'radial-gradient(circle at 22% 22%, #4A6086 0%, #222B3D 58%, #0E131D 100%)'},
+    {id:'midnight',label:'Midnight',title:'Midnight (deep indigo-black studio canvas)',swatch:'radial-gradient(circle at 22% 22%, #342B4F 0%, #141323 56%, #05050D 100%)'},
+    {id:'plumglow',label:'Plum Glow',title:'Plum Glow (moody violet-rose ambient glow)',swatch:'radial-gradient(circle at 22% 22%, #8C5873 0%, #3E274E 55%, #1A1124 100%)'},
+    {id:'warmolive',label:'Warm Olive',title:'Warm Olive (muted bronze-charcoal glow)',swatch:'radial-gradient(circle at 22% 22%, #746C4E 0%, #333028 56%, #111013 100%)'}
+  ];
+  const ambientPresetIds=ambientPresets.map(p=>p.id);
+  if(!ambientPresetIds.includes(appearance.ambientPreset))appearance.ambientPreset=defaults.ambientPreset;
+  appearance.ambientMotion=appearance.ambientMotion!==false;
   let saved={...appearance};
   const undo=[];
   const redo=[];
@@ -34,6 +48,10 @@
     const inspector=appearance.inspectorCustom && appearance.inspectorAccent || appearance.accent;
     root.dataset.rgAppearance=appearance.finish;
     root.dataset.rgCategoryHighlight=appearance.categoryHighlight;
+    root.dataset.rgAmbient=appearance.ambientPreset;
+    root.dataset.rgAmbientMotion=appearance.ambientMotion?'on':'off';
+    if(typeof window.RegaarderApplyAmbientBackdrop==='function')window.RegaarderApplyAmbientBackdrop();
+    else window.dispatchEvent(new CustomEvent('rg:ambient-change',{detail:{preset:appearance.ambientPreset,motion:appearance.ambientMotion}}));
     root.style.setProperty('--rg-inspector-accent',inspector);
     root.style.setProperty('--rg-inspector-ink',contrastInk(inspector));
     root.style.setProperty('--rg-secondary',appearance.secondary);
@@ -80,6 +98,11 @@
     for(const input of modal.querySelectorAll('[name=categoryHighlight]')){
       input.checked=input.value===appearance.categoryHighlight;
     }
+    for(const input of modal.querySelectorAll('[name=ambientPreset]')){
+      input.checked=input.value===appearance.ambientPreset;
+    }
+    const motionToggle=modal.querySelector('[name=ambientMotion]');
+    if(motionToggle)motionToggle.checked=appearance.ambientMotion;
     modal.querySelector('[name=inspectorCustom]').checked=appearance.inspectorCustom;
     const colors=[
       ['accent','Primary accent',appearance.accent],
@@ -140,6 +163,14 @@
           <legend>Category highlight</legend>
           ${categoryStyles.map((style,index)=>`<label><input type="radio" name="categoryHighlight" value="${style}"><span class="rg-category-sample" data-highlight="${style}">${['Sharp brush','Soft swipe','Underline','Pill'][index]}</span></label>`).join('')}
         </fieldset>
+        <fieldset class="rg-ambient-options">
+          <legend>Ambient backdrop</legend>
+          <p class="rg-ambient-hint">Live adapts dynamically with playback. Or choose a multi-tone gradient preset.</p>
+          <div class="rg-ambient-grid">
+            ${ambientPresets.map((p)=>`<label class="rg-ambient-chip" title="${p.title}"><input type="radio" name="ambientPreset" value="${p.id}"><span class="rg-ambient-swatch" style="background:${p.swatch}"></span><span class="rg-ambient-label">${p.label}</span></label>`).join('')}
+          </div>
+          <label class="rg-settings-toggle rg-ambient-motion-toggle"><input name="ambientMotion" type="checkbox"> Gentle gradient drift</label>
+        </fieldset>
         <div class="rg-settings-actions">
           <button type="button" data-reset>Reset</button>
           <button type="button" data-undo>Undo</button>
@@ -178,6 +209,12 @@
     for(const input of modal.querySelectorAll('[name=categoryHighlight]')){
       input.onchange=()=>update({...appearance,categoryHighlight:input.value});
     }
+    for(const input of modal.querySelectorAll('[name=ambientPreset]')){
+      input.onchange=()=>update({...appearance,ambientPreset:input.value});
+    }
+    modal.querySelector('[name=ambientMotion]').onchange=event=>{
+      update({...appearance,ambientMotion:event.target.checked});
+    };
     function restore(from,to){
       if(!from.length)return;
       to.push(appearance);

@@ -46,6 +46,9 @@
     pause: '<svg viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>',
     volume: '<svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>',
     maximize: '<svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>',
+    // Universal, frame-free icons for Regaarder Motion rail (Edit & Inspector sliders + Layout Template)
+    rgStudioCustom: '<svg viewBox="0 0 24 24" class="rg-custom-rail-ico" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="7.5" y2="6"/><line x1="12.5" y1="6" x2="21" y2="6"/><circle cx="10" cy="6" r="2.5"/><line x1="3" y1="12" x2="12.5" y2="12"/><line x1="17.5" y1="12" x2="21" y2="12"/><circle cx="15" cy="12" r="2.5"/><line x1="3" y1="18" x2="6.5" y2="18"/><line x1="11.5" y1="18" x2="21" y2="18"/><circle cx="9" cy="18" r="2.5"/></svg>',
+    rgTemplatesCustom: '<svg viewBox="0 0 24 24" class="rg-custom-rail-ico" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="7" rx="1.5"/><rect x="3" y="13.5" width="9" height="7.5" rx="1.5"/><rect x="15" y="13.5" width="6" height="7.5" rx="1.5"/></svg>',
     sliders: '<svg viewBox="0 0 24 24"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/><circle cx="9" cy="6" r="2" fill="#14141F"/><circle cx="15" cy="12" r="2" fill="#14141F"/><circle cx="9" cy="18" r="2" fill="#14141F"/></svg>',
     star: '<svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
     contentTab: '<svg viewBox="0 0 24 24"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>',
@@ -69,7 +72,12 @@
     shapeSquare: '<svg viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="3"/></svg>',
     boldIcon: '<svg viewBox="0 0 24 24"><path d="M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8"/></svg>',
     plus: '<svg viewBox="0 0 24 24"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>',
-    userPlus: '<svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg>'
+    userPlus: '<svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg>',
+    undo: '<svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
+    redo: '<svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>',
+    aspectResize: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7 9h3V7M17 15h-3v2"/></svg>',
+    arrowUp: '<svg viewBox="0 0 24 24"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>',
+    arrowRight: '<svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>'
   };
 
   /* --------------------------------------------------------------------------
@@ -156,39 +164,94 @@
 
   function createGlobalTopbar(options) {
     const bar = document.createElement('header');
-    bar.className = 'rg-global-topbar';
+    bar.className = 'rg-global-topbar rg-gemini-topbar';
+    const hasPager = options && !options.hidePager && options.showPager;
+    const titleText = (options && options.title) || 'Scene Editor';
+    const ribbonSrc = window.rgUrl ? window.rgUrl('/assets/regaarder-ribbon.svg') : '/assets/regaarder-ribbon.svg';
     bar.innerHTML = `
       <div class="rg-topbar-left">
-        <div class="rg-brand-group" data-action="close-to-home" title="Return to Regaarder Studio">
-          <div class="rg-brand-logo"><img src="/assets/regaarder-ribbon.svg" alt="" width="28" height="20"></div>
-          <span class="rg-brand-title">REGAARDER <span class="rm-brand-accent">MOTION</span></span>
+        <button type="button" class="rg-gemini-back-btn" data-action="close-to-home" title="Return to Regaarder Motion" aria-label="Back to Home">
+          ${LUCIDE_ICONS.arrowLeft}
+        </button>
+        <div class="rg-gemini-title-stack">
+          <img class="rg-gemini-brand-mark" src="${ribbonSrc}" alt="" aria-hidden="true" width="34" height="16">
+          <h2 class="rg-scene-title">${titleText}</h2>
+          <span class="rg-gemini-title-chevron" aria-hidden="true">${LUCIDE_ICONS.chevronDown}</span>
         </div>
+        ${hasPager ? `
+          <div class="rg-scene-toolbar-center rg-gemini-pager">
+            <span class="rg-scene-counter-text">${(options && options.counterText) || 'Scene 6 of 6'}</span>
+            <div class="rg-scene-pager-group">
+              <button type="button" class="rg-scene-pager-btn" data-action="prev-scene" title="Previous Scene" aria-label="Previous Scene">${LUCIDE_ICONS.chevronLeft}</button>
+              <button type="button" class="rg-scene-pager-btn" data-action="next-scene" title="Next Scene" aria-label="Next Scene">${LUCIDE_ICONS.chevronRight}</button>
+            </div>
+          </div>
+        ` : ''}
       </div>
-      <div class="rg-top-mode-pills">
-        <button type="button" class="rg-top-mode-pill is-active" data-mode="studio">
-          ${LUCIDE_ICONS.studio}
-          <span>Edit</span>
+      <div class="rg-topbar-right rg-gemini-topbar-right">
+        <div class="rg-gemini-history-group">
+          <button type="button" class="rg-gemini-icon-btn" data-action="undo" title="Undo (Ctrl+Z)" aria-label="Undo">${LUCIDE_ICONS.undo}</button>
+          <button type="button" class="rg-gemini-icon-btn is-dimmed" data-action="redo" title="Redo (Ctrl+Y)" aria-label="Redo" aria-disabled="true">${LUCIDE_ICONS.redo}</button>
+        </div>
+        <button type="button" class="rg-gemini-ghost-btn rg-gemini-invite-btn" data-action="invite-access" title="Invite collaborators &amp; share" aria-label="Invite">
+          ${LUCIDE_ICONS.userPlus}
+          <span>Invite</span>
         </button>
-        <button type="button" class="rg-top-mode-pill" data-mode="templates">
-          ${LUCIDE_ICONS.templatesTop}
-          <span>Templates</span>
-        </button>
-        <button type="button" class="rg-top-mode-pill" data-mode="assets">
-          ${LUCIDE_ICONS.assetsFolder}
-          <span>Assets</span>
-        </button>
-        <button type="button" class="rg-top-mode-pill" data-mode="export">
-          ${LUCIDE_ICONS.exportTray}
-          <span>Export</span>
-        </button>
-      </div>
-      <div class="rg-topbar-right">
-        <button type="button" class="rg-icon-btn" data-action="search" title="Search Studio">${LUCIDE_ICONS.search}</button>
-        <button type="button" class="rg-icon-btn" data-action="notifications" title="Notifications">
-          ${LUCIDE_ICONS.bell}
-          <span class="rg-notif-dot"></span>
-        </button>
-        <div class="rg-topbar-auth-slot" data-role="topbar-auth-slot"></div>
+        ${options && options.showApply && typeof options.onApply === 'function' ? `
+          <button type="button" class="rg-gemini-ghost-btn rg-top-mode-pill" data-mode="export" data-action="export" title="Export Video">
+            ${LUCIDE_ICONS.exportTray}
+            <span>Export</span>
+          </button>
+          <button type="button" class="rg-gemini-primary-btn" data-action="apply-to-timeline" title="Commit scene to main timeline">
+            <span>Apply to timeline</span>
+            ${LUCIDE_ICONS.arrowRight}
+          </button>
+        ` : `
+          <button type="button" class="rg-gemini-primary-btn rg-top-mode-pill" data-mode="export" data-action="export" title="Export Video">
+            ${LUCIDE_ICONS.exportTray}
+            <span>Export</span>
+          </button>
+        `}
+        <details class="rg-gemini-more-wrap">
+          <summary class="rg-gemini-icon-btn rg-gemini-more-btn" title="More actions" aria-label="More actions">
+            ${LUCIDE_ICONS.moreHorizontal}
+          </summary>
+          <div class="rg-gemini-more-menu" role="menu">
+            ${options && typeof options.onApply === 'function' && !options.showApply ? `
+              <button type="button" class="rg-gemini-menu-item" data-menu-action="open-full-editor" role="menuitem">
+                ${LUCIDE_ICONS.arrowRight}
+                <span>Open in full editor</span>
+              </button>
+            ` : ''}
+            <button type="button" class="rg-gemini-menu-item" data-menu-action="invite-access" role="menuitem">
+              ${LUCIDE_ICONS.userPlus}
+              <span>Invite &amp; share</span>
+            </button>
+            <button type="button" class="rg-gemini-menu-item" data-menu-action="turn-into-template" role="menuitem">
+              ${LUCIDE_ICONS.templatesTop}
+              <span>Turn into template</span>
+            </button>
+            <button type="button" class="rg-gemini-menu-item" data-menu-action="search" role="menuitem">
+              ${LUCIDE_ICONS.search}
+              <span>Search studio</span>
+            </button>
+            <button type="button" class="rg-gemini-menu-item" data-menu-action="storyboard-sketch" role="menuitem">
+              ${LUCIDE_ICONS.storyboard}
+              <span>Storyboard sketch</span>
+            </button>
+            <div class="rg-gemini-menu-sep" role="separator"></div>
+            <button type="button" class="rg-gemini-menu-item" data-menu-action="reset-scene" role="menuitem">
+              ${LUCIDE_ICONS.rotate}
+              <span>Reset defaults</span>
+            </button>
+            <button type="button" class="rg-gemini-menu-item" data-menu-action="settings" role="menuitem">
+              ${LUCIDE_ICONS.settings}
+              <span>Settings</span>
+            </button>
+            <div class="rg-gemini-menu-sep" role="separator"></div>
+            <div class="rg-topbar-auth-slot rg-gemini-menu-auth" data-role="topbar-auth-slot"></div>
+          </div>
+        </details>
       </div>
     `;
 
@@ -201,45 +264,102 @@
       if (options && typeof options.onClose === 'function') options.onClose();
     };
 
-    bar.querySelector('[data-action="close-to-home"]').addEventListener('click', handleCloseHome);
+    bar.querySelector('[data-action="close-to-home"]')?.addEventListener('click', handleCloseHome);
 
-    bar.querySelectorAll('.rg-top-mode-pill').forEach((pill) => {
-      pill.addEventListener('click', () => {
-        const mode = pill.getAttribute('data-mode');
-        bar.querySelectorAll('.rg-top-mode-pill').forEach((p) => p.classList.remove('is-active'));
-        pill.classList.add('is-active');
-
-        if (mode === 'templates') {
-          if (options && typeof options.onOpenTemplates === 'function') {
-            options.onOpenTemplates();
-          } else if (options && typeof options.onClose === 'function') {
-            options.onClose();
-          }
-        } else if (mode === 'assets') {
-          if (options && typeof options.onOpenAssets === 'function') {
-            options.onOpenAssets();
-          } else {
-            const contentTab = document.querySelector('.rg-inspector-tab[data-tab="content"]');
-            if (contentTab) contentTab.click();
-          }
-        } else if (mode === 'export') {
-          if (options && typeof options.onExport === 'function') {
-            options.onExport();
-          } else if (typeof window.openExportStudioModal === 'function') {
-            window.openExportStudioModal();
-          }
-        }
-      });
+    bar.querySelector('[data-action="prev-scene"]')?.addEventListener('click', () => {
+      if (options && typeof options.onPrevScene === 'function') options.onPrevScene();
+    });
+    bar.querySelector('[data-action="next-scene"]')?.addEventListener('click', () => {
+      if (options && typeof options.onNextScene === 'function') options.onNextScene();
     });
 
-    const searchBtn = bar.querySelector('[data-action="search"]');
-    if (searchBtn) {
-      searchBtn.addEventListener('click', () => {
-        if (typeof window.openRegaarderGlobalSearch === 'function') {
-          window.openRegaarderGlobalSearch();
-        } else if (options && typeof options.onOpenTemplates === 'function') {
-          options.onOpenTemplates();
-        }
+    const undoBtn = bar.querySelector('[data-action="undo"]');
+    const redoBtn = bar.querySelector('[data-action="redo"]');
+    const syncHistoryBtns = () => {
+      const srcRedo = document.getElementById('cbar-act-redo');
+      if (redoBtn) {
+        const canRedo = Boolean(srcRedo && srcRedo.style.pointerEvents !== 'none' && parseFloat(srcRedo.style.opacity || '0') > 0.5);
+        redoBtn.classList.toggle('is-dimmed', !canRedo);
+        redoBtn.setAttribute('aria-disabled', String(!canRedo));
+      }
+      const srcUndo = document.getElementById('cbar-act-undo');
+      if (undoBtn && srcUndo && srcUndo.style.opacity) {
+        const canUndo = srcUndo.style.pointerEvents !== 'none' && parseFloat(srcUndo.style.opacity) > 0.5;
+        undoBtn.classList.toggle('is-dimmed', !canUndo);
+        undoBtn.setAttribute('aria-disabled', String(!canUndo));
+      }
+    };
+    syncHistoryBtns();
+    ['cbar-act-undo', 'cbar-act-redo'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) new MutationObserver(syncHistoryBtns).observe(el, { attributes: true, attributeFilter: ['style', 'disabled'] });
+    });
+
+    undoBtn?.addEventListener('click', () => {
+      if (typeof options?.onUndo === 'function') options.onUndo();
+      else document.getElementById('cbar-act-undo')?.click();
+    });
+    redoBtn?.addEventListener('click', () => {
+      if (redoBtn.classList.contains('is-dimmed')) return;
+      if (typeof options?.onRedo === 'function') options.onRedo();
+      else document.getElementById('cbar-act-redo')?.click();
+    });
+
+    bar.querySelector('[data-action="invite-access"]')?.addEventListener('click', (e) => {
+      if (options && typeof options.onInvite === 'function') options.onInvite(e);
+      else if (typeof window.openGlobalShareModal === 'function') window.openGlobalShareModal(e);
+    });
+
+    bar.querySelector('[data-mode="export"]')?.addEventListener('click', () => {
+      if (options && typeof options.onExport === 'function') {
+        options.onExport();
+      } else if (typeof window.openExportStudioModal === 'function') {
+        window.openExportStudioModal();
+      }
+    });
+
+    bar.querySelector('[data-action="apply-to-timeline"]')?.addEventListener('click', () => {
+      if (options && typeof options.onApply === 'function') options.onApply();
+    });
+
+    const moreDetails = bar.querySelector('.rg-gemini-more-wrap');
+    if (moreDetails) {
+      bar.querySelectorAll('[data-menu-action]').forEach((item) => {
+        item.addEventListener('click', (e) => {
+          const act = item.getAttribute('data-menu-action');
+          moreDetails.open = false;
+          if (act === 'open-full-editor') {
+            if (options && typeof options.onApply === 'function') options.onApply();
+          } else if (act === 'invite-access') {
+            if (options && typeof options.onInvite === 'function') options.onInvite(e);
+            else if (typeof window.openGlobalShareModal === 'function') window.openGlobalShareModal(e);
+          } else if (act === 'turn-into-template') {
+            if (options && typeof options.onTurnIntoTemplate === 'function') options.onTurnIntoTemplate();
+            else if (typeof window.openSaveAsTemplateModal === 'function') window.openSaveAsTemplateModal();
+          } else if (act === 'search') {
+            if (typeof window.openRegaarderGlobalSearch === 'function') window.openRegaarderGlobalSearch();
+          } else if (act === 'storyboard-sketch') {
+            const modalRoot = bar.closest('#magnates-bp-modal-box, #modal-tpl-outer-wrapper, .vector-modal-box');
+            modalRoot?.querySelector('.rg-left-rail')?.dispatchEvent(new CustomEvent('rg:toggle-storyboard'));
+          } else if (act === 'reset-scene') {
+            if (options && typeof options.onMore === 'function') options.onMore();
+            else document.getElementById('btn-tpl-modal-reset-defaults')?.click();
+          } else if (act === 'settings') {
+            if (window.RegaarderSettings && typeof window.RegaarderSettings.open === 'function') {
+              window.RegaarderSettings.open(moreDetails.querySelector('summary'));
+            } else {
+              if (typeof window.RegaarderSetInspectorCollapsed === 'function') window.RegaarderSetInspectorCollapsed(false, false);
+              document.querySelector('.rg-inline-advanced-trigger')?.click();
+            }
+          }
+        });
+      });
+
+      document.addEventListener('pointerdown', (e) => {
+        if (moreDetails.open && !moreDetails.contains(e.target)) moreDetails.open = false;
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && moreDetails.open) moreDetails.open = false;
       });
     }
 
@@ -322,7 +442,7 @@
             search: q,
             onPick: () => {
               modal.hidden = true;
-              document.querySelector('#modal-tpl-outer-wrapper [data-mode="templates"]')?.click();
+              document.querySelector('#modal-tpl-outer-wrapper [data-rail="assets"], #modal-tpl-outer-wrapper [data-mode="templates"]')?.click();
               const drawer = document.getElementById('modal-tpl-sidebar-drawer');
               drawer?.querySelector('[data-role="tpl-lib-switcher"]')?.click();
               drawer?.querySelector('[data-lib-id="effects"]')?.click();
@@ -368,7 +488,7 @@
           const suggestions = recentItems.length ? recentItems : items.filter(item => item.kind === 'Templates').slice(0, 3);
           items.splice(0, items.length, ...suggestions.map(item => ({ ...item, kind: 'Recently opened' })));
           for (const query of readRecent('rg-search-recent-queries').slice(0, 3)) items.push({ kind: 'Recent searches', title: query, sub: 'Search again', onPick: () => { input.value = query; modal.dispatchEvent(new Event('rg:gsearch-render')); input.focus(); } });
-          for (const [label, id] of [['Templates', 'templates'], ['Filters & Looks', 'filters'], ['Effects', 'effects'], ['Transitions', 'transitions']]) items.push({ kind: 'Quick access', title: label, sub: 'Open library', onPick: () => { modal.hidden = true; if (id === 'filters') { window.rgOpenFilterModal?.(); return; } const drawer = document.getElementById('modal-tpl-sidebar-drawer'); if (drawer && getComputedStyle(drawer).display === 'none') document.querySelector('#modal-tpl-outer-wrapper [data-mode="templates"]')?.click(); if (id !== 'templates') { drawer?.querySelector('[data-role="tpl-lib-switcher"]')?.click(); drawer?.querySelector(`[data-lib-id="${id}"]`)?.click(); } } });
+          for (const [label, id] of [['Templates', 'templates'], ['Filters & Looks', 'filters'], ['Effects', 'effects'], ['Transitions', 'transitions']]) items.push({ kind: 'Quick access', title: label, sub: 'Open library', onPick: () => { modal.hidden = true; if (id === 'filters') { window.rgOpenFilterModal?.(); return; } const drawer = document.getElementById('modal-tpl-sidebar-drawer'); if (drawer && getComputedStyle(drawer).display === 'none') document.querySelector('#modal-tpl-outer-wrapper [data-rail="assets"], #modal-tpl-outer-wrapper [data-mode="templates"]')?.click(); if (id !== 'templates') { drawer?.querySelector('[data-role="tpl-lib-switcher"]')?.click(); drawer?.querySelector(`[data-lib-id="${id}"]`)?.click(); } } });
         }
         for (const kind of (q ? ['Templates', 'Filters & Looks', 'Effects'] : ['Recently opened', 'Recent searches', 'Quick access'])) {
           const matches = items.filter(item => item.kind === kind && (!q || item.search.includes(q))).slice(0, 10);
@@ -419,40 +539,119 @@
 
   function createLeftNavRail(options) {
     const rail = document.createElement('aside');
-    rail.className = 'rg-left-rail';
+    rail.className = 'rg-left-rail rg-gemini-rail';
+    rail.setAttribute('aria-label', 'Editor Tools');
 
-    const topItems = [
-      { id: 'home', label: 'Home', icon: LUCIDE_ICONS.home },
-      { id: 'studio', label: 'Edit', icon: LUCIDE_ICONS.studio, active: true },
+    // Clean 6-icon Gemini floating rail mapped 1:1 to real working Regaarder features
+    const items = [
+      { id: 'studio', label: 'Edit & Inspector', icon: LUCIDE_ICONS.rgStudioCustom, active: true },
+      { id: 'assets', label: 'Templates & Presets', icon: LUCIDE_ICONS.rgTemplatesCustom },
+      { id: 'effects', label: 'Filters & Looks', icon: LUCIDE_ICONS.effects },
       { id: 'layers', label: 'Scene Layers', icon: LUCIDE_ICONS.layers },
-      { id: 'audio', label: 'Audio & Score', icon: LUCIDE_ICONS.audio },
-      { id: 'text', label: 'Typography', icon: LUCIDE_ICONS.text },
-      { id: 'assets', label: 'Apps & Templates', icon: LUCIDE_ICONS.assets },
-      { id: 'effects', label: 'AI & Visual Effects', icon: LUCIDE_ICONS.effects },
-      ...(options?.showBackdrops ? [{ id: 'backdrops', label: 'Backdrops', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m3 16 5-5 4 4 3-3 6 5"/><circle cx="16" cy="8" r="1.5"/></svg>' }] : []),
-      { id: 'ai', label: 'AI Director Chat', icon: LUCIDE_ICONS.aiDirector, isAI: true },
-      { id: 'storyboard', label: 'Storyboard Mode', icon: LUCIDE_ICONS.storyboard, isStoryboard: true }
+      { id: 'resize', label: 'Resize & Format', icon: LUCIDE_ICONS.aspectResize },
+      { id: 'audio', label: 'Audio', icon: LUCIDE_ICONS.audio }
     ];
-    const settingsItem = { id: 'settings', label: 'Controls & Settings', icon: LUCIDE_ICONS.settings, isBottom: true };
-    const items = [...topItems, settingsItem];
 
-    let html = '';
-    items.forEach((item) => {
-      if (item.isAI) html += '<div class="rg-rail-divider" aria-hidden="true"></div>';
-      html += `
-        <button type="button" class="rg-rail-btn ${item.active ? 'is-active' : ''} ${item.isAI ? 'rg-rail-btn-ai' : ''} ${item.isStoryboard ? 'rg-rail-btn-storyboard' : ''} ${item.isBottom ? 'rg-rail-btn-bottom' : ''}" data-rail="${item.id}" data-tooltip="${item.label}" aria-label="${item.label}">
-          ${item.icon}
-        </button>
-      `;
-    });
-
-    rail.innerHTML = html;
+    rail.innerHTML = items.map((item) => `
+      <button type="button" class="rg-rail-btn ${item.active ? 'is-active' : ''}" data-rail="${item.id}" data-tooltip="${item.label}" aria-label="${item.label}">
+        ${item.icon}
+      </button>
+    `).join('');
 
     const setActiveRail = (targetId) => {
       rail.querySelectorAll('.rg-rail-btn').forEach((b) => {
-        b.classList.toggle('is-active', b.getAttribute('data-rail') === targetId);
+        b.classList.toggle('is-active', Boolean(targetId) && b.getAttribute('data-rail') === targetId);
       });
     };
+
+    const closeLeftDrawers = (except) => {
+      const body = rail.closest('.rg-studio-body');
+      if (!body) return;
+      if (except !== 'layers') {
+        body.querySelector('.rg-scene-layer-drawer')?.remove();
+        body.querySelector('.rg-sl-edit-pop')?.remove();
+      }
+      if (except !== 'resize') body.querySelector('.rg-gemini-resize-drawer')?.remove();
+      if (except !== 'assets') {
+        const tplDrawer = document.getElementById('modal-tpl-sidebar-drawer');
+        if (tplDrawer && tplDrawer.style.display !== 'none' && body.contains(tplDrawer)) {
+          tplDrawer.style.display = 'none';
+        }
+        const bpDrawer = document.getElementById('magnates-bp-tpl-drawer');
+        if (bpDrawer && bpDrawer.style.display !== 'none' && body.contains(bpDrawer)) {
+          bpDrawer.style.display = 'none';
+        }
+      }
+    };
+
+    function toggleResizeDrawer() {
+      const body = rail.closest('.rg-studio-body');
+      if (!body) return;
+      let drawer = body.querySelector('.rg-gemini-resize-drawer');
+      if (drawer) {
+        drawer.remove();
+        setActiveRail('');
+        return;
+      }
+      closeLeftDrawers('resize');
+      drawer = document.createElement('section');
+      drawer.className = 'rg-gemini-resize-drawer';
+      drawer.setAttribute('aria-label', 'Resize & Format');
+
+      const ratios = [
+        { ratio: '16:9', w: 20, h: 11 },
+        { ratio: '4:3', w: 18, h: 13 },
+        { ratio: '1:1', w: 15, h: 15 },
+        { ratio: '4:5', w: 13, h: 16 },
+        { ratio: '9:16', w: 11, h: 19 },
+        { ratio: '21:9', w: 22, h: 9 }
+      ];
+      const activeRatio = document.getElementById('tpl-modal-val-aspect')?.textContent?.trim() || '16:9';
+      const activeFitBtn = document.querySelector('#tpl-modal-aspect-menu .aspect-fit-btn.active');
+      const activeFit = activeFitBtn?.getAttribute('data-fit') || 'contain';
+
+      drawer.innerHTML = `
+        <header>
+          <strong>Resize</strong>
+          <button type="button" data-close aria-label="Close resize">&times;</button>
+        </header>
+        <div class="rg-gemini-resize-list">
+          ${ratios.map((r) => `
+            <button type="button" class="rg-gemini-resize-opt ${activeRatio === r.ratio ? 'is-active' : ''}" data-ratio="${r.ratio}">
+              <span class="rg-gemini-ratio-box" style="width:${r.w}px;height:${r.h}px;"></span>
+              <span>${r.ratio}</span>
+            </button>
+          `).join('')}
+        </div>
+        <div class="rg-gemini-fit-row">
+          <button type="button" class="rg-gemini-fit-opt ${activeFit === 'contain' ? 'is-active' : ''}" data-fit="contain">Fit</button>
+          <button type="button" class="rg-gemini-fit-opt ${activeFit === 'cover' ? 'is-active' : ''}" data-fit="cover">Fill</button>
+        </div>
+      `;
+      body.appendChild(drawer);
+      setActiveRail('resize');
+
+      drawer.querySelector('[data-close]').onclick = () => {
+        drawer.remove();
+        setActiveRail('');
+      };
+      drawer.querySelectorAll('[data-ratio]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const ratio = btn.getAttribute('data-ratio');
+          const nativeOpt = document.querySelector(`#tpl-modal-aspect-menu .aspect-menu-opt[data-ratio="${ratio}"]`);
+          if (nativeOpt) nativeOpt.click();
+          drawer.querySelectorAll('[data-ratio]').forEach((b) => b.classList.toggle('is-active', b === btn));
+        });
+      });
+      drawer.querySelectorAll('[data-fit]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const fit = btn.getAttribute('data-fit');
+          const nativeFit = document.querySelector(`#tpl-modal-aspect-menu .aspect-fit-btn[data-fit="${fit}"]`);
+          if (nativeFit) nativeFit.click();
+          drawer.querySelectorAll('[data-fit]').forEach((b) => b.classList.toggle('is-active', b === btn));
+        });
+      });
+    }
 
     function toggleInlineStoryboardMode(forceOpen) {
       const studioBody = rail.closest('.rg-studio-body');
@@ -485,44 +684,1800 @@
             onSaveAndBack: () => toggleInlineStoryboardMode(false)
           });
         }
-        setActiveRail('storyboard');
+        setActiveRail('studio');
       } else {
         if (window.RegaarderStoryboardSketch && typeof window.RegaarderStoryboardSketch.closeInline === 'function') {
           window.RegaarderStoryboardSketch.closeInline();
         }
         if (sbHost) sbHost.style.display = 'none';
         studioBody?.classList.remove('is-sketch-workspace');
-        if (window.RegaarderAIDirector?.isOpen?.()) {
-          setActiveRail('ai');
-        } else {
-          setActiveRail('edit');
-        }
+        setActiveRail('');
       }
     }
+
+    rail.addEventListener('rg:toggle-storyboard', () => toggleInlineStoryboardMode());
 
     function openSceneLayers() {
       const body=rail.closest('.rg-studio-body');if(!body)return;
       let drawer=body.querySelector('.rg-scene-layer-drawer');
-      if(drawer){drawer.remove();return;}
+      if(drawer){drawer.remove();body.querySelector('.rg-sl-edit-pop')?.remove();setActiveRail('');return;}
+      closeLeftDrawers('layers');
       drawer=document.createElement('section');drawer.className='rg-scene-layer-drawer';drawer.setAttribute('aria-label','Scene layers');
-      drawer.innerHTML='<header><strong>Scene layers</strong><button type="button" data-close aria-label="Close layers">×</button></header><p>Select a layer to edit it. Available actions depend on the template.</p><div data-layer-list></div><button type="button" data-cutout>Create cutout</button>';
-      body.appendChild(drawer);drawer.querySelector('[data-close]').onclick=()=>drawer.remove();
+      drawer.innerHTML=`
+        <header>
+          <strong>Scene layers</strong>
+          <div class="rg-sl-hdr-actions">
+            <button type="button" data-add-layer title="Add layer" aria-label="Add layer">+ Add</button>
+            <button type="button" data-close aria-label="Close layers">×</button>
+          </div>
+        </header>
+        <div class="rg-sl-view-tabs" data-role="sl-view-tabs" role="tablist" aria-label="Scene panel view">
+          <button type="button" role="tab" data-sl-tab="layers" aria-selected="true" class="is-active">Layers</button>
+          <button type="button" role="tab" data-sl-tab="animations" aria-selected="false">Animations</button>
+        </div>
+        <div class="rg-sl-controls" data-role="sl-controls">
+          <div class="rg-sl-target-row" data-role="sl-target-row">
+            <span data-role="sl-target-label">Select a layer to adjust</span>
+          </div>
+          <div class="rg-sl-ctrl-row">
+            <div class="rg-sl-blend-wrap" data-role="sl-blend-wrap">
+              <button type="button" class="rg-sl-blend-trigger" data-role="sl-blend-trigger" aria-haspopup="listbox" aria-expanded="false" disabled>
+                <span data-role="sl-blend-label">Normal</span>
+                <svg class="rg-sl-blend-caret" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+              </button>
+              <div class="rg-sl-blend-menu" data-role="sl-blend-menu" role="listbox" hidden>
+                ${[
+                  ['normal','Normal','Standard layer'],
+                  ['multiply','Multiply','Darken & drop whites'],
+                  ['screen','Screen','Brighten & drop blacks'],
+                  ['overlay','Overlay','Boost contrast'],
+                  ['soft-light','Soft light','Gentle colored glow'],
+                  ['lighten','Lighten','Keep lighter pixels'],
+                  ['darken','Darken','Keep darker pixels'],
+                  ['color-dodge','Color dodge','Intense highlight']
+                ].map(([val, lbl, hint]) => `<button type="button" role="option" data-blend="${val}" aria-selected="${val === 'normal'}"><span class="rg-sl-opt-name">${lbl}</span><span class="rg-sl-opt-hint">${hint}</span></button>`).join('')}
+              </div>
+            </div>
+            <div class="rg-sl-opacity-wrap" data-role="sl-opacity-wrap">
+              <button type="button" class="rg-sl-opacity-trigger" data-role="sl-opacity-trigger" aria-haspopup="true" aria-expanded="false" title="Adjust selected layer opacity" disabled>
+                <span>Opacity:</span><strong data-role="sl-opacity-pill-val">100%</strong>
+              </button>
+              <div class="rg-sl-opacity-pop" data-role="sl-opacity-pop" hidden>
+                <input type="range" min="0" max="100" value="100" data-role="sl-opacity" aria-label="Layer opacity" disabled />
+                <output data-role="sl-opacity-val">100%</output>
+              </div>
+            </div>
+            <button type="button" class="rg-sl-lock-btn" data-role="sl-lock" title="Lock layer" aria-label="Lock layer" aria-pressed="false" disabled>
+              <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+            </button>
+          </div>
+          <div class="rg-sl-tint-panel" data-role="sl-tint-panel" hidden>
+            <div class="rg-sl-tint-top">
+              <span class="rg-sl-tint-label" data-role="sl-tint-label">Light color</span>
+              <div class="rg-sl-tint-swatches" data-role="sl-tint-swatches">
+                ${['#FFFFFF','#F5C27D','#7EB8FF','#B794F6','#F472B6','#0A0E18'].map((hex) => `<button type="button" class="rg-sl-tint-dot" data-tint-hex="${hex}" style="background:${hex}" aria-label="Color ${hex}" title="${hex}"></button>`).join('')}
+                <label class="rg-sl-tint-custom" title="Custom color">
+                  <input type="color" data-role="sl-tint-color" value="#F5C27D" aria-label="Custom tint color" />
+                </label>
+              </div>
+            </div>
+            <div class="rg-sl-tint-slider-row">
+              <span>Intensity</span>
+              <input type="range" min="0" max="100" value="45" data-role="sl-tint-intensity" aria-label="Blend tint intensity" />
+              <output data-role="sl-tint-intensity-val">45%</output>
+            </div>
+          </div>
+        </div>
+        <div class="rg-sl-list" data-layer-list></div>
+        <div class="rg-sl-anim-pane" data-anim-list hidden></div>
+        <div class="rg-sl-footer" data-role="sl-footer">
+          <button type="button" data-depth-view>Depth view</button>
+          <button type="button" data-cutout>Create cutout</button>
+        </div>
+      `;
+      body.appendChild(drawer);
+      drawer.querySelectorAll('[data-close]').forEach((b) => { b.onclick = () => { drawer.remove(); setActiveRail(''); }; });
+      drawer.querySelector('[data-depth-view]')?.addEventListener('click', () => {
+        const dt = document.getElementById('rg-depth-toggle');
+        if (dt) dt.click();
+      });
+      drawer.querySelector('[data-add-layer]')?.addEventListener('click', () => {
+        const importBtn = body.closest('#modal-top-template-customizer')?.querySelector('[data-rm-import-asset]');
+        if (importBtn) { importBtn.click(); return; }
+        const fileIn = document.createElement('input');
+        fileIn.type = 'file';
+        fileIn.accept = 'image/*,video/*';
+        fileIn.onchange = () => {
+          const f = fileIn.files?.[0];
+          if (!f) return;
+          const url = URL.createObjectURL(f);
+          const stageEl = body.querySelector('#tpl-modal-preview-stage');
+          if (stageEl) {
+            const img = document.createElement('img');
+            img.src = url;
+            img.alt = f.name.replace(/\.[^.]+$/, '');
+            img.dataset.objectKey = `custom-${Date.now()}`;
+            img.dataset.rgUserLayer = '1';
+            img.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:48%;max-height:48%;object-fit:contain;z-index:20;pointer-events:auto;cursor:move;';
+            stageEl.appendChild(img);
+            selectedLayerId = img.dataset.objectKey;
+            render();
+            window.showTextTimingAlert?.(`Added layer: ${img.alt}`, 'success');
+          }
+        };
+        fileIn.click();
+      });
       const list=drawer.querySelector('[data-layer-list]');
+      const animList=drawer.querySelector('[data-anim-list]');
+      const controlsBox=drawer.querySelector('[data-role="sl-controls"]');
+      const footerBox=drawer.querySelector('[data-role="sl-footer"]');
+      const targetLabel=drawer.querySelector('[data-role="sl-target-label"]');
+      const tintPanel=drawer.querySelector('[data-role="sl-tint-panel"]');
+      const tintLabel=drawer.querySelector('[data-role="sl-tint-label"]');
+      const tintColorInput=drawer.querySelector('[data-role="sl-tint-color"]');
+      const tintIntensity=drawer.querySelector('[data-role="sl-tint-intensity"]');
+      const tintIntensityVal=drawer.querySelector('[data-role="sl-tint-intensity-val"]');
+      const blendWrap=drawer.querySelector('[data-role="sl-blend-wrap"]');
+      const blendTrigger=drawer.querySelector('[data-role="sl-blend-trigger"]');
+      const blendLabel=drawer.querySelector('[data-role="sl-blend-label"]');
+      const blendMenu=drawer.querySelector('[data-role="sl-blend-menu"]');
+      const opacityWrap=drawer.querySelector('[data-role="sl-opacity-wrap"]');
+      const opacityTrigger=drawer.querySelector('[data-role="sl-opacity-trigger"]');
+      const opacityPillVal=drawer.querySelector('[data-role="sl-opacity-pill-val"]');
+      const opacityPop=drawer.querySelector('[data-role="sl-opacity-pop"]');
+      const opacitySlider=drawer.querySelector('[data-role="sl-opacity"]');
+      const opacityOut=drawer.querySelector('[data-role="sl-opacity-val"]');
+      const lockBtn=drawer.querySelector('[data-role="sl-lock"]');
+      let activePanelTab = 'layers';
       let selectedDeviceLayer=null;
-      const render=()=>{
-        if(!drawer.isConnected)return;list.replaceChildren();
-        const rows=[...body.querySelectorAll('[data-device-layer]')];
-        if(rows.length){for(const source of rows){
-          const row=document.createElement('div');row.className='rg-scene-layer-row';
-          const name=document.createElement('button');name.type='button';name.className='rg-scene-layer-name';name.textContent=source.querySelector('strong')?.textContent||source.dataset.deviceLayer;name.onclick=()=>{selectedDeviceLayer=source;list.querySelectorAll('.rg-scene-layer-row').forEach(el=>el.classList.remove('is-selected'));row.classList.add('is-selected');};
-          const replace=document.createElement('button');replace.type='button';replace.textContent='Replace';replace.onclick=()=>source.querySelector('[data-replace]')?.click();
-          const toggle=document.createElement('button');toggle.type='button';toggle.textContent=source.querySelector('[data-toggle]')?.textContent||'Hide';toggle.onclick=()=>{source.querySelector('[data-toggle]')?.click();toggle.textContent=source.querySelector('[data-toggle]')?.textContent||'Hide';};
-          row.append(name,replace,toggle);list.append(row);
-        }} else {
-          const found=new Map();body.querySelectorAll('#tpl-modal-preview-stage [data-object-key]').forEach(el=>{const key=el.dataset.objectKey;if(key&&!found.has(key))found.set(key,el);});
-          for(const [key,source] of found){const b=document.createElement('button');b.type='button';b.className='rg-scene-layer-select';b.textContent=key.replace(/[-_]/g,' ');b.onclick=()=>source.dispatchEvent(new MouseEvent('click',{bubbles:true}));list.append(b);}
-          if(!found.size){const p=document.createElement('p');p.textContent='This template does not expose individual layers here. Open its Content inspector to edit the scene.';list.append(p);}
+      let selectedLayerId=null;
+      let textGroupExpanded = false;
+      const BLEND_LABELS = { normal: 'Normal', multiply: 'Multiply', screen: 'Screen', overlay: 'Overlay', 'soft-light': 'Soft light', lighten: 'Lighten', darken: 'Darken', 'color-dodge': 'Color dodge' };
+      const TINT_DEFAULTS = {
+        multiply: { color: '#1E293B', label: 'Shadow color', intensity: 40 },
+        screen: { color: '#7EB8FF', label: 'Light color', intensity: 35 },
+        overlay: { color: '#F5C27D', label: 'Tint color', intensity: 35 },
+        'soft-light': { color: '#F5C27D', label: 'Light color', intensity: 45 },
+        lighten: { color: '#FFFFFF', label: 'Light color', intensity: 30 },
+        darken: { color: '#0A0E18', label: 'Shadow color', intensity: 40 },
+        'color-dodge': { color: '#F5C27D', label: 'Glow color', intensity: 35 }
+      };
+      const layerMetaMap = (window._rgLayerMetaMap ||= new Map());
+      const getMeta = (key) => {
+        if (!layerMetaMap.has(key)) layerMetaMap.set(key, { opacity: 100, blend: 'normal', tintColor: '#F5C27D', tintIntensity: 45, locked: false, hidden: false });
+        return layerMetaMap.get(key);
+      };
+      let activeLayerTarget = null;
+      let openMenuEl = null;
+      const closeBlendMenu = () => {
+        if (blendMenu) blendMenu.hidden = true;
+        if (blendTrigger) blendTrigger.setAttribute('aria-expanded', 'false');
+      };
+      const closeOpacityPop = () => {
+        if (opacityPop) opacityPop.hidden = true;
+        if (opacityTrigger) opacityTrigger.setAttribute('aria-expanded', 'false');
+      };
+      const closeRowMenu = () => { if (openMenuEl) { openMenuEl.remove(); openMenuEl = null; } };
+      let layerEditPop = null;
+      const closeLayerEditPop = () => {
+        if (layerEditPop) { layerEditPop.remove(); layerEditPop = null; }
+      };
+      drawer.querySelectorAll('[data-close]').forEach((b) => {
+        b.onclick = () => { closeLayerEditPop(); drawer.remove(); setActiveRail(''); };
+      });
+      drawer.addEventListener('pointerdown', (e) => {
+        if (openMenuEl && !openMenuEl.contains(e.target) && !e.target.closest('.rg-sl-more-btn')) closeRowMenu();
+        if (blendWrap && !blendWrap.contains(e.target)) closeBlendMenu();
+        if (opacityWrap && !opacityWrap.contains(e.target)) closeOpacityPop();
+      });
+      list?.addEventListener('click', (e) => {
+        if (e.target === list) {
+          selectedLayerId = null;
+          selectedDeviceLayer = null;
+          closeLayerEditPop();
+          list.querySelectorAll('.rg-scene-layer-row').forEach(el => el.classList.remove('is-selected'));
+          list.querySelectorAll('.rg-sl-thumb').forEach(el => el.classList.remove('is-active-thumb'));
+          syncControlStrip(null);
         }
+      });
+
+      const ICO_EYE = '<svg viewBox="0 0 24 24"><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/></svg>';
+      const ICO_EYE_OFF = '<svg viewBox="0 0 24 24"><path d="m3 3 18 18"/><path d="M10.6 5.6A11 11 0 0 1 12 5.5c6.2 0 10 6.5 10 6.5a18 18 0 0 1-3.2 4.1"/><path d="M6.4 6.6A18.2 18.2 0 0 0 2 12s3.8 6.5 10 6.5c1.7 0 3.2-.4 4.5-1"/></svg>';
+      const ICO_MORE = '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="2" fill="currentColor" stroke="none"/></svg>';
+      const ICO_LOCK = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+      const ICO_FLASH = '<svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M4.9 6.9l2.8 2.8M16.3 14.3l2.8 2.8M3 12h4M17 12h4M6.9 19.1l2.8-2.8M16.3 9.7l2.8-2.8"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/></svg>';
+      const ICO_BEAM = '<svg viewBox="0 0 44 32" class="rg-sl-beam-svg"><defs><radialGradient id="rgSlBeamGlow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95"/><stop offset="40%" stop-color="#93C5FD" stop-opacity="0.48"/><stop offset="100%" stop-color="#93C5FD" stop-opacity="0"/></radialGradient><linearGradient id="rgSlBeamLine" x1="0%" y1="50%" x2="100%" y2="50%"><stop offset="0%" stop-color="#93C5FD" stop-opacity="0"/><stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.95"/><stop offset="100%" stop-color="#93C5FD" stop-opacity="0"/></linearGradient></defs><rect width="44" height="32" fill="transparent"/><ellipse cx="22" cy="16" rx="18" ry="8" fill="url(#rgSlBeamGlow)"/><rect x="3" y="15.2" width="38" height="1.6" rx="0.8" fill="url(#rgSlBeamLine)"/><circle cx="22" cy="16" r="2.1" fill="#FFFFFF"/></svg>';
+      const ICO_FX = ICO_FLASH;
+      const ICO_CHEV = '<svg viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg>';
+      const ICO_LAYER = '<svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/></svg>';
+      const ICO_BG = '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="m3 15 5-5 4 4 3-3 6 5"/></svg>';
+      const prettyName = (raw) => String(raw || 'Layer').replace(/[-_]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+      const looksLikeCutout = (src, label) => /cutout|pair|portrait|subject|person|official|merchant|\.png(\?|$)|data:image\/png/i.test(`${src || ''} ${label || ''}`);
+
+      // Crop a live thumbnail straight from the active stage canvas (full frame or cutout region)
+      const captureCanvasThumb = (stageEl, region) => {
+        const cvs = stageEl?.querySelector('canvas');
+        if (!cvs || !cvs.width || !cvs.height) return '';
+        try {
+          const out = document.createElement('canvas');
+          out.width = 96; out.height = 68;
+          const ctx = out.getContext('2d');
+          if (!ctx) return '';
+          if (region && region.width > 8 && region.height > 8) {
+            const sx = Math.max(0, Math.min(cvs.width - 1, region.x - region.width / 2));
+            const sy = Math.max(0, Math.min(cvs.height - 1, region.y - region.height / 2));
+            const sw = Math.max(8, Math.min(cvs.width - sx, region.width));
+            const sh = Math.max(8, Math.min(cvs.height - sy, region.height));
+            ctx.drawImage(cvs, sx, sy, sw, sh, 0, 0, out.width, out.height);
+          } else {
+            ctx.drawImage(cvs, 0, 0, out.width, out.height);
+          }
+          return out.toDataURL('image/jpeg', 0.72);
+        } catch (_) { return ''; }
+      };
+
+      const syncTintOverlay = (entry, m) => {
+        const stageEl = body.querySelector('#tpl-modal-preview-stage, #magnates-bp-stage');
+        if (!stageEl || !entry) return;
+        const safeKey = String(entry.key || '').replace(/[^a-z0-9_-]/gi, '_');
+        let overlay = stageEl.querySelector(`[data-rg-tint-for="${safeKey}"]`);
+        const active = m.blend && m.blend !== 'normal' && !m.hidden && (m.tintIntensity || 0) > 0;
+        if (!active) {
+          if (overlay) overlay.remove();
+          return;
+        }
+        if (!overlay) {
+          overlay = document.createElement('div');
+          overlay.setAttribute('data-rg-tint-for', safeKey);
+          overlay.setAttribute('aria-hidden', 'true');
+          overlay.style.cssText = 'position:absolute;inset:0;pointer-events:none;border-radius:inherit;z-index:12;transition:opacity 0.14s ease,background-color 0.14s ease;';
+          stageEl.appendChild(overlay);
+        }
+        overlay.style.backgroundColor = m.tintColor || '#F5C27D';
+        overlay.style.mixBlendMode = m.blend;
+        overlay.style.opacity = String((m.tintIntensity || 0) / 100);
+      };
+
+      const applyStyleToTarget = (entry) => {
+        if (!entry) return;
+        const m = getMeta(entry.key);
+        const el = entry.domEl || null;
+        if (el) {
+          el.style.opacity = m.hidden ? '0' : String(m.opacity / 100);
+          el.style.mixBlendMode = m.blend || 'normal';
+          el.style.pointerEvents = m.locked ? 'none' : '';
+        }
+        syncTintOverlay(entry, m);
+        if (entry.depthScene?.setVisible) {
+          try { entry.depthScene.setVisible(entry.id, !m.hidden); } catch (_) {}
+        }
+        if (entry.depthScene?.move && entry.depthLayer && !m.hidden) {
+          try { entry.depthScene.move(entry.id, { ...entry.depthLayer, opacity: m.opacity / 100, blend: m.blend }); } catch (_) {}
+        }
+      };
+
+      const syncControlStrip = (entry) => {
+        activeLayerTarget = entry || null;
+        const hasTarget = Boolean(entry);
+        const m = hasTarget ? getMeta(entry.key) : { opacity: 100, blend: 'normal', tintColor: '#F5C27D', tintIntensity: 45, locked: false };
+        if (controlsBox) controlsBox.classList.toggle('is-unselected', !hasTarget);
+        if (targetLabel) targetLabel.textContent = hasTarget ? entry.name : 'Select a layer to adjust';
+        if (blendLabel) blendLabel.textContent = BLEND_LABELS[m.blend] || 'Normal';
+        if (blendTrigger) blendTrigger.disabled = !hasTarget;
+        blendMenu?.querySelectorAll('[data-blend]').forEach((opt) => {
+          opt.setAttribute('aria-selected', String(opt.dataset.blend === m.blend));
+        });
+        if (opacityTrigger) opacityTrigger.disabled = !hasTarget;
+        if (opacitySlider) { opacitySlider.value = String(m.opacity); opacitySlider.disabled = !hasTarget; }
+        if (opacityOut) opacityOut.textContent = `${m.opacity}%`;
+        if (opacityPillVal) opacityPillVal.textContent = `${m.opacity}%`;
+        if (lockBtn) {
+          lockBtn.disabled = !hasTarget;
+          lockBtn.classList.toggle('is-locked', Boolean(m.locked));
+          lockBtn.setAttribute('aria-pressed', String(Boolean(m.locked)));
+          lockBtn.title = m.locked ? 'Unlock layer' : 'Lock layer';
+        }
+        const showTint = hasTarget && m.blend && m.blend !== 'normal';
+        if (tintPanel) tintPanel.hidden = !showTint;
+        if (showTint) {
+          const def = TINT_DEFAULTS[m.blend] || { label: 'Tint color' };
+          if (tintLabel) tintLabel.textContent = def.label;
+          if (tintColorInput) tintColorInput.value = m.tintColor || '#F5C27D';
+          if (tintIntensity) tintIntensity.value = String(m.tintIntensity ?? 45);
+          if (tintIntensityVal) tintIntensityVal.textContent = `${m.tintIntensity ?? 45}%`;
+          drawer.querySelectorAll('.rg-sl-tint-dot').forEach((dot) => {
+            dot.classList.toggle('is-active', dot.dataset.tintHex?.toLowerCase() === String(m.tintColor || '').toLowerCase());
+          });
+        }
+      };
+
+      const renderAnimationsList = () => {
+        if (!animList) return;
+        animList.replaceChildren();
+
+        const modalRoot = body.closest('#modal-tpl-outer-wrapper, #magnates-bp-modal-box, .vector-modal-box') || document;
+        const motionPane = modalRoot.querySelector('.rg-tab-pane[data-pane="motion"]');
+        const stageEl = body.querySelector('#tpl-modal-preview-stage, #magnates-bp-stage');
+
+        const openMotionInspector = () => {
+          if (typeof window.RegaarderSetInspectorCollapsed === 'function') window.RegaarderSetInspectorCollapsed(false, false);
+          document.querySelector('.rg-inspector-tab[data-tab="motion"]')?.click();
+        };
+
+        // Crisp subtle wireframe SVGs with live CSS motion class matching selected preset
+        const WIREFRAMES = {
+          'Direct Zoom (World → Region)': {
+            caption: 'Straight Optical Zoom',
+            anim: 'is-wf-zoom',
+            svg: '<rect x="10" y="8" width="76" height="44" rx="2" fill="none" stroke="rgba(220,218,232,0.34)" stroke-width="1"/><g class="rg-wf-inner"><rect x="30" y="18" width="36" height="24" rx="1.5" fill="rgba(167,139,250,0.16)" stroke="rgba(220,218,232,0.82)" stroke-width="1.2"/></g><path d="M10,8 L30,18 M86,8 L66,18 M10,52 L30,42 M86,52 L66,42" stroke="rgba(220,218,232,0.40)" stroke-width="0.9"/>'
+          },
+          'Pullback + Subject Rise': {
+            caption: '2.5D Pullback + Rise',
+            anim: 'is-wf-pullback',
+            svg: '<rect x="10" y="8" width="76" height="44" rx="2" fill="none" stroke="rgba(220,218,232,0.32)" stroke-dasharray="2.5 2"/><g class="rg-wf-inner"><rect x="28" y="15" width="40" height="24" rx="1.5" fill="rgba(167,139,250,0.16)" stroke="rgba(220,218,232,0.82)" stroke-width="1.2"/></g><path d="M28,15 L10,8 M68,15 L86,8 M28,39 L10,52 M68,39 L86,52" stroke="rgba(220,218,232,0.42)" stroke-width="0.9"/>'
+          },
+          'Zoom Punch + Settle': {
+            caption: 'Fast Punch + Settle',
+            anim: 'is-wf-punch',
+            svg: '<rect x="8" y="7" width="80" height="46" rx="2" fill="none" stroke="rgba(220,218,232,0.30)" stroke-dasharray="2 2"/><g class="rg-wf-inner"><rect x="24" y="14" width="48" height="32" rx="2" fill="rgba(167,139,250,0.20)" stroke="rgba(220,218,232,0.86)" stroke-width="1.25"/></g><path d="M8,7 L24,14 M88,7 L72,14 M8,53 L24,46 M88,53 L72,46" stroke="rgba(220,218,232,0.48)" stroke-width="1"/>'
+          },
+          'Cinematic Lateral Drift': {
+            caption: 'Lateral Parallax Glide',
+            anim: 'is-wf-lateral',
+            svg: '<rect x="12" y="14" width="32" height="28" rx="2" fill="none" stroke="rgba(220,218,232,0.30)" stroke-dasharray="2.5 2"/><g class="rg-wf-inner"><rect x="24" y="14" width="34" height="28" rx="2" fill="rgba(167,139,250,0.16)" stroke="rgba(220,218,232,0.82)" stroke-width="1.2"/></g><path d="M22,28 L66,28 M60,23 L67,28 L60,33" fill="none" stroke="rgba(220,218,232,0.68)" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>'
+          },
+          'Vertical Crane Reveal': {
+            caption: 'Vertical Crane Tilt',
+            anim: 'is-wf-crane',
+            svg: '<rect x="28" y="6" width="40" height="18" rx="2" fill="none" stroke="rgba(220,218,232,0.30)" stroke-dasharray="2.5 2"/><g class="rg-wf-inner"><rect x="28" y="18" width="40" height="20" rx="2" fill="rgba(167,139,250,0.16)" stroke="rgba(220,218,232,0.82)" stroke-width="1.2"/></g><path d="M48,14 L48,46 M44,41 L48,47 L52,41" fill="none" stroke="rgba(220,218,232,0.68)" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>'
+          },
+          'Static Framed': {
+            caption: 'Locked Composition',
+            anim: '',
+            svg: '<rect x="22" y="12" width="52" height="36" rx="2" fill="rgba(220,218,232,0.06)" stroke="rgba(220,218,232,0.72)" stroke-width="1.2"/>'
+          }
+        };
+
+        // Smart lookup for a real motion preset <select> (skip layer filters like "All layers")
+        const isRealMotionSelect = (sel) => {
+          if (!sel || !sel.options?.length) return false;
+          const meta = `${sel.id} ${sel.name} ${sel.getAttribute('aria-label') || ''} ${[...sel.options].map((o) => o.textContent).join(' ')}`;
+          if (/all layers/i.test(sel.options[0]?.textContent || '')) return false;
+          return /motion|camera|zoom|pullback|drift|crane|pan|tilt|slide|fade|punch|preset|paper|flight/i.test(meta);
+        };
+        let realMotionSelect = modalRoot.querySelector('#ts-paper-motion');
+        if (!isRealMotionSelect(realMotionSelect)) {
+          realMotionSelect = [...(motionPane?.querySelectorAll('select') || [])].find(isRealMotionSelect) || null;
+        }
+
+        const buildCustomMenu = ({ triggerEl, menuEl, wrapEl }) => {
+          const closeMenu = () => {
+            menuEl.hidden = true;
+            triggerEl.setAttribute('aria-expanded', 'false');
+          };
+          triggerEl.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            const open = menuEl.hidden;
+            animList.querySelectorAll('.rg-an-dd-menu').forEach((m) => { if (m !== menuEl) m.hidden = true; });
+            animList.querySelectorAll('[aria-expanded="true"]').forEach((t) => { if (t !== triggerEl) t.setAttribute('aria-expanded', 'false'); });
+            menuEl.hidden = !open;
+            triggerEl.setAttribute('aria-expanded', String(open));
+          });
+          document.addEventListener('pointerdown', (ev) => {
+            if (!menuEl.hidden && !wrapEl.contains(ev.target)) closeMenu();
+          });
+          return closeMenu;
+        };
+
+        // ================= CARD 1: CAMERA MOTION =================
+        const sceneMotionState = (window._rgSceneMotionState ||= { enabled: true, prevPreset: '' });
+        const camCard = document.createElement('div');
+        camCard.className = 'rg-an-card' + (sceneMotionState.enabled ? '' : ' is-motion-off');
+
+        const camHdr = document.createElement('div');
+        camHdr.className = 'rg-an-card-hdr';
+        const camLabel = document.createElement('div');
+        camLabel.className = 'rg-an-card-lbl';
+        camLabel.textContent = 'CAMERA MOTION';
+
+        const masterToggle = document.createElement('button');
+        masterToggle.type = 'button';
+        masterToggle.className = 'rg-an-master-toggle' + (sceneMotionState.enabled ? ' is-on' : '');
+        masterToggle.setAttribute('aria-pressed', String(sceneMotionState.enabled));
+        masterToggle.title = 'Turn whole-scene motion preset on or off';
+        masterToggle.textContent = sceneMotionState.enabled ? 'On' : 'Off';
+        camHdr.append(camLabel, masterToggle);
+        camCard.append(camHdr);
+
+        const wfKeys = Object.keys(WIREFRAMES);
+        const presetOptions = (realMotionSelect && realMotionSelect.options?.length)
+          ? [...realMotionSelect.options].map((o) => ({ value: o.value, label: (o.textContent || o.value).trim(), selected: o.selected }))
+          : wfKeys.map((k, idx) => ({ value: k, label: k, selected: idx === 0 }));
+        let activePresetVal = (presetOptions.find((o) => o.selected) || presetOptions[0]).value;
+        const getActivePresetLabel = () => (presetOptions.find((o) => o.value === activePresetVal) || presetOptions[0]).label;
+
+        // Dropdown 1: Motion Preset
+        const presetWrap = document.createElement('div');
+        presetWrap.className = 'rg-an-dd-wrap';
+        const presetBtn = document.createElement('button');
+        presetBtn.type = 'button';
+        presetBtn.className = 'rg-an-dd-box';
+        presetBtn.setAttribute('aria-haspopup', 'listbox');
+        presetBtn.setAttribute('aria-expanded', 'false');
+        presetBtn.innerHTML = `<span class="rg-an-dd-text">${getActivePresetLabel()}</span><span class="rg-an-caret" aria-hidden="true">${ICO_CHEV}</span>`;
+        const presetMenu = document.createElement('div');
+        presetMenu.className = 'rg-an-dd-menu';
+        presetMenu.setAttribute('role', 'listbox');
+        presetMenu.hidden = true;
+        presetWrap.append(presetBtn, presetMenu);
+        const closePresetMenu = buildCustomMenu({ triggerEl: presetBtn, menuEl: presetMenu, wrapEl: presetWrap });
+
+        // Dropdown 2: Target Layer
+        const targetWrap = document.createElement('div');
+        targetWrap.className = 'rg-an-dd-wrap';
+        const targetNames = ['Whole Scene (Parallax)'];
+        drawer.querySelectorAll('.rg-sl-title').forEach((el) => {
+          const c = String(el.textContent || '').trim();
+          if (c && !targetNames.includes(c)) targetNames.push(c);
+        });
+        let activeTarget = (activeLayerTarget && activeLayerTarget.name) || targetNames[0];
+        if (!targetNames.includes(activeTarget)) targetNames.splice(1, 0, activeTarget);
+
+        const targetBtn = document.createElement('button');
+        targetBtn.type = 'button';
+        targetBtn.className = 'rg-an-dd-box rg-an-dd-target';
+        targetBtn.setAttribute('aria-haspopup', 'listbox');
+        targetBtn.setAttribute('aria-expanded', 'false');
+        targetBtn.innerHTML = `<span class="rg-an-dd-text"><span class="rg-an-dd-prefix">Target:</span> ${activeTarget}</span><span class="rg-an-caret" aria-hidden="true">${ICO_CHEV}</span>`;
+        const targetMenu = document.createElement('div');
+        targetMenu.className = 'rg-an-dd-menu';
+        targetMenu.setAttribute('role', 'listbox');
+        targetMenu.hidden = true;
+        targetWrap.append(targetBtn, targetMenu);
+        const closeTargetMenu = buildCustomMenu({ triggerEl: targetBtn, menuEl: targetMenu, wrapEl: targetWrap });
+
+        // Per-layer override row (highest priority over Scene Motion preset)
+        const overrideRow = document.createElement('div');
+        overrideRow.className = 'rg-an-override-row';
+        overrideRow.hidden = activeTarget === 'Whole Scene (Parallax)';
+
+        const findLayerDomByName = (nm) => {
+          if (!stageEl || !nm || nm === 'Whole Scene (Parallax)') return null;
+          const lower = nm.toLowerCase();
+          if (/anamorphic|beam/.test(lower)) return stageEl.querySelector('[id^="jani-forbes-beam-"]');
+          if (/paparazzi|flash/.test(lower)) return stageEl.querySelector('[id^="jani-forbes-flash-overlay-"]');
+          if (/background|canvas/.test(lower)) return stageEl.querySelector('canvas');
+          return [...stageEl.querySelectorAll('[data-object-key], [data-rg-user-layer="1"], img')].find((el) => {
+            const label = `${el.getAttribute('alt') || ''} ${el.dataset?.objectKey || ''} ${el.id || ''}`.toLowerCase().replace(/[-_]+/g, ' ');
+            return label.includes(lower) || lower.includes(label.trim());
+          }) || null;
+        };
+
+        const applyLayerHoldStill = (layerName, hold) => {
+          const m = getMeta(`ovr:${layerName}`);
+          m.holdStill = hold;
+          const el = findLayerDomByName(layerName);
+          if (el) {
+            el.classList.toggle('rg-layer-hold-still', hold);
+            if (typeof el.getAnimations === 'function') {
+              el.getAnimations({ subtree: true }).forEach((a) => {
+                try { if (hold) a.pause(); else a.play(); } catch (_) {}
+              });
+            }
+          }
+          // Sync matching entry inside layerMetaMap if present
+          layerMetaMap.forEach((meta, key) => {
+            if (key.toLowerCase().includes(layerName.toLowerCase().replace(/\s+/g, '-'))) meta.holdStill = hold;
+          });
+        };
+
+        const overrideLbl = document.createElement('span');
+        overrideLbl.className = 'rg-an-ovr-lbl';
+        overrideLbl.textContent = 'Layer';
+        const overrideSeg = document.createElement('div');
+        overrideSeg.className = 'rg-an-ovr-seg';
+        const btnFollow = document.createElement('button');
+        btnFollow.type = 'button';
+        btnFollow.className = 'rg-an-ovr-btn';
+        btnFollow.textContent = 'Follow scene';
+        const btnHold = document.createElement('button');
+        btnHold.type = 'button';
+        btnHold.className = 'rg-an-ovr-btn';
+        btnHold.textContent = 'Hold still';
+        overrideSeg.append(btnFollow, btnHold);
+        overrideRow.append(overrideLbl, overrideSeg);
+
+        const syncOverrideUI = () => {
+          const isLayer = activeTarget && activeTarget !== 'Whole Scene (Parallax)';
+          overrideRow.hidden = !isLayer;
+          if (!isLayer) return;
+          const held = Boolean(getMeta(`ovr:${activeTarget}`).holdStill);
+          btnFollow.classList.toggle('is-active', !held);
+          btnHold.classList.toggle('is-active', held);
+        };
+        syncOverrideUI();
+
+        btnFollow.addEventListener('click', () => {
+          applyLayerHoldStill(activeTarget, false);
+          syncOverrideUI();
+          render();
+        });
+        btnHold.addEventListener('click', () => {
+          applyLayerHoldStill(activeTarget, true);
+          syncOverrideUI();
+          render();
+        });
+
+        targetNames.forEach((nm) => {
+          const opt = document.createElement('button');
+          opt.type = 'button';
+          opt.className = 'rg-an-dd-opt';
+          opt.setAttribute('role', 'option');
+          opt.setAttribute('aria-selected', String(nm === activeTarget));
+          opt.textContent = nm;
+          opt.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            activeTarget = nm;
+            targetBtn.querySelector('.rg-an-dd-text').innerHTML = `<span class="rg-an-dd-prefix">Target:</span> ${nm}`;
+            targetMenu.querySelectorAll('.rg-an-dd-opt').forEach((b) => b.setAttribute('aria-selected', String(b === opt)));
+            closeTargetMenu();
+            syncOverrideUI();
+          });
+          targetMenu.append(opt);
+        });
+
+        // Horizontal Preview Row (wireframe SVG left + title & inline Preview link right)
+        const prevRow = document.createElement('div');
+        prevRow.className = 'rg-an-prev-row';
+        const wfBox = document.createElement('div');
+        wfBox.className = 'rg-an-wf-box';
+        const wfSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        wfSvg.setAttribute('viewBox', '0 0 96 60');
+        wfSvg.classList.add('rg-an-wf-svg');
+        wfBox.append(wfSvg);
+
+        const prevMeta = document.createElement('div');
+        prevMeta.className = 'rg-an-prev-meta';
+        const wfCap = document.createElement('div');
+        wfCap.className = 'rg-an-wf-cap';
+        const prevBtn = document.createElement('button');
+        prevBtn.type = 'button';
+        prevBtn.className = 'rg-an-prev-btn';
+        prevBtn.innerHTML = '<span class="rg-an-play-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><polygon points="10 8.5 16 12 10 15.5 10 8.5" fill="currentColor" stroke="none"/></svg></span><span>Preview motion</span>';
+        prevBtn.addEventListener('click', () => {
+          const restartBtn = document.getElementById('btn-tpl-modal-restart') || document.getElementById('magnates-bp-restart');
+          const playBtn = document.getElementById('btn-tpl-modal-play') || document.getElementById('magnates-bp-play');
+          const vid = stageEl?.querySelector('video');
+          if (restartBtn) restartBtn.click();
+          else if (vid) { try { vid.currentTime = 0; vid.play(); } catch (_) {} }
+          else if (playBtn) playBtn.click();
+        });
+        prevMeta.append(wfCap, prevBtn);
+        prevRow.append(wfBox, prevMeta);
+
+        const updateWireframe = () => {
+          const val = activePresetVal || '';
+          const match = !sceneMotionState.enabled ? WIREFRAMES['Static Framed'] : (WIREFRAMES[val]
+            || (/pullback|rise/i.test(val) ? WIREFRAMES['Pullback + Subject Rise']
+              : /punch|settle|snap/i.test(val) ? WIREFRAMES['Zoom Punch + Settle']
+              : /drift|lateral|slide|pan/i.test(val) ? WIREFRAMES['Cinematic Lateral Drift']
+              : /crane|tilt|drop|vertical|flip/i.test(val) ? WIREFRAMES['Vertical Crane Reveal']
+              : /static|none|locked/i.test(val) ? WIREFRAMES['Static Framed']
+              : WIREFRAMES['Direct Zoom (World → Region)']));
+          wfSvg.innerHTML = match.svg;
+          wfBox.className = 'rg-an-wf-box' + (match.anim ? ` ${match.anim}` : '');
+          wfCap.textContent = !sceneMotionState.enabled ? 'Scene motion off' : (realMotionSelect ? getActivePresetLabel() : match.caption);
+        };
+
+        masterToggle.addEventListener('click', () => {
+          const next = !sceneMotionState.enabled;
+          sceneMotionState.enabled = next;
+          masterToggle.classList.toggle('is-on', next);
+          masterToggle.setAttribute('aria-pressed', String(next));
+          masterToggle.textContent = next ? 'On' : 'Off';
+          camCard.classList.toggle('is-motion-off', !next);
+
+          if (!next) {
+            sceneMotionState.prevPreset = activePresetVal;
+            if (realMotionSelect) {
+              const staticOpt = [...realMotionSelect.options].find((o) => /static|none|off|locked|still/i.test(`${o.value} ${o.textContent}`));
+              if (staticOpt) {
+                realMotionSelect.value = staticOpt.value;
+                realMotionSelect.dispatchEvent(new Event('change', { bubbles: true }));
+                realMotionSelect.dispatchEvent(new Event('input', { bubbles: true }));
+              }
+            }
+            stageEl?.classList.add('rg-scene-motion-off');
+            stageEl?.getAnimations?.({ subtree: true }).forEach((a) => { try { a.pause(); } catch (_) {} });
+          } else {
+            if (realMotionSelect && sceneMotionState.prevPreset) {
+              realMotionSelect.value = sceneMotionState.prevPreset;
+              realMotionSelect.dispatchEvent(new Event('change', { bubbles: true }));
+              realMotionSelect.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+            stageEl?.classList.remove('rg-scene-motion-off');
+            stageEl?.getAnimations?.({ subtree: true }).forEach((a) => {
+              const held = a.effect?.target?.classList?.contains?.('rg-layer-hold-still');
+              if (!held) { try { a.play(); } catch (_) {} }
+            });
+          }
+          updateWireframe();
+        });
+
+        presetOptions.forEach((p) => {
+          const opt = document.createElement('button');
+          opt.type = 'button';
+          opt.className = 'rg-an-dd-opt';
+          opt.setAttribute('role', 'option');
+          opt.setAttribute('aria-selected', String(p.value === activePresetVal));
+          opt.textContent = p.label;
+          opt.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            activePresetVal = p.value;
+            presetBtn.querySelector('.rg-an-dd-text').textContent = p.label;
+            presetMenu.querySelectorAll('.rg-an-dd-opt').forEach((b) => b.setAttribute('aria-selected', String(b === opt)));
+            closePresetMenu();
+            if (realMotionSelect) {
+              realMotionSelect.value = p.value;
+              realMotionSelect.dispatchEvent(new Event('change', { bubbles: true }));
+              realMotionSelect.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+            updateWireframe();
+          });
+          presetMenu.append(opt);
+        });
+        updateWireframe();
+
+        camCard.append(presetWrap, targetWrap, overrideRow, prevRow);
+        animList.append(camCard);
+
+        // ================= CARD 2: MOTION CONTROLS =================
+        const ctrlCard = document.createElement('div');
+        ctrlCard.className = 'rg-an-card rg-an-card-controls';
+
+        const ctrlLabel = document.createElement('div');
+        ctrlLabel.className = 'rg-an-card-lbl';
+        ctrlLabel.textContent = 'MOTION CONTROLS';
+        ctrlCard.append(ctrlLabel);
+
+        const slidersWrap = document.createElement('div');
+        slidersWrap.className = 'rg-an-sliders';
+
+        const MOTION_KW = /speed|motion|flight|intensity|parallax|depth|duration|delay|zoom|tilt|angle|strength|drift|pan|shake|flatten|particle|camera|scale/i;
+        const discovered = [];
+        const seenInputs = new Set();
+
+        const getLabelForRange = (input) => {
+          const row = input.closest('.rg-control-row, .rg-slider-row, .control-group, label, div');
+          const labelEl = input.id && modalRoot.querySelector(`label[for="${input.id}"]`)
+            || input.closest('label')
+            || row?.querySelector('label, .rg-field-label, .control-label, span:first-child')
+            || input.parentElement?.previousElementSibling;
+          let txt = (labelEl?.textContent || input.getAttribute('aria-label') || input.id || '').replace(/[\d.%°×x]+$/g, '').trim();
+          txt = txt.replace(/\s+/g, ' ');
+          return txt || 'Motion';
+        };
+
+        const addMirroredSlider = (realInput, customLabel, unitHint) => {
+          if (!realInput || seenInputs.has(realInput)) return;
+          seenInputs.add(realInput);
+          const min = realInput.min !== '' ? Number(realInput.min) : 0;
+          const max = realInput.max !== '' ? Number(realInput.max) : 100;
+          const step = realInput.step !== '' ? Number(realInput.step) : 0.01;
+          const cur = Number(realInput.value);
+          const label = customLabel || getLabelForRange(realInput);
+          const rawUnitText = (realInput.parentElement?.querySelector('output, .rg-val, [data-val]')?.textContent || '').trim();
+          const detectedUnit = /%$/.test(rawUnitText) ? '%' : /ms$/i.test(rawUnitText) ? 'ms' : /s$/i.test(rawUnitText) ? 's' : /[×x]$/i.test(rawUnitText) ? 'x' : /°$/.test(rawUnitText) ? '°' : '';
+          const unit = unitHint !== undefined ? unitHint : (detectedUnit || (/duration|delay/i.test(label) ? 's' : /angle|tilt/i.test(label) ? '°' : (max <= 5 ? 'x' : '')));
+          discovered.push({ realInput, label, min, max, step, cur, unit });
+        };
+
+        // Explicit Deal Term Sheet motion controls first
+        [
+          ['#ts-paper-speed', 'Flight Speed', 'x'],
+          ['#ts-paper-strength', 'Strength', ''],
+          ['#ts-paper-delay', 'Delay', 's'],
+          ['#ts-paper-duration', 'Flattening', 's'],
+          ['#ts-hl-start', 'Highlight Start', 's'],
+          ['#ts-hl-span', 'Highlight Span', 's'],
+          ['#ts-dust-speed', 'Particle Speed', 'x']
+        ].forEach(([sel, lbl, u]) => {
+          const el = modalRoot.querySelector(sel);
+          if (el) addMirroredSlider(el, lbl, u);
+        });
+
+        // All range controls inside the template's real Motion pane
+        motionPane?.querySelectorAll('input[type="range"]').forEach((el) => {
+          if (el.closest('.rg-scene-layer-drawer')) return;
+          addMirroredSlider(el);
+        });
+
+        if (discovered.length < 3) {
+          modalRoot.querySelectorAll('input[type="range"]').forEach((el) => {
+            if (el.closest('.rg-scene-layer-drawer') || seenInputs.has(el)) return;
+            const lbl = getLabelForRange(el);
+            if (MOTION_KW.test(`${el.id} ${el.name} ${lbl}`)) addMirroredSlider(el, lbl);
+          });
+        }
+
+        const formatVal = (v, step, unit) => {
+          const num = Number(v);
+          const dec = step < 0.1 ? 2 : (step < 1 ? 1 : 0);
+          return `${num.toFixed(dec)}${unit}`;
+        };
+
+        const syncTrackFill = (rangeEl) => {
+          const min = Number(rangeEl.min) || 0;
+          const max = Number(rangeEl.max) || 100;
+          const pct = max > min ? ((Number(rangeEl.value) - min) / (max - min)) * 100 : 0;
+          rangeEl.style.setProperty('--rg-pct', `${Math.max(0, Math.min(100, pct))}%`);
+        };
+
+        const renderSliderRow = ({ label, min, max, step, value, unit, onInput }) => {
+          const row = document.createElement('div');
+          row.className = 'rg-an-slider-row';
+          const lblEl = document.createElement('span');
+          lblEl.className = 'rg-an-slider-lbl';
+          lblEl.textContent = label;
+          lblEl.setAttribute('title', label);
+          lblEl.setAttribute('data-full-label', label);
+
+          const trackWrap = document.createElement('div');
+          trackWrap.className = 'rg-an-track-wrap';
+          const input = document.createElement('input');
+          input.type = 'range';
+          input.className = 'rg-me-range';
+          input.min = String(min);
+          input.max = String(max);
+          input.step = String(step);
+          input.value = String(value);
+          input.setAttribute('aria-label', label);
+          const bubble = document.createElement('span');
+          bubble.className = 'rg-an-thumb-bubble';
+          bubble.setAttribute('aria-hidden', 'true');
+          const formattedInit = formatVal(value, step, unit);
+          bubble.textContent = formattedInit;
+          syncTrackFill(input);
+          const syncBubblePos = () => {
+            const pct = max > min ? ((Number(input.value) - min) / (max - min)) * 100 : 0;
+            bubble.style.left = `${Math.max(0, Math.min(100, pct))}%`;
+          };
+          syncBubblePos();
+          trackWrap.append(input, bubble);
+
+          const valEl = document.createElement('span');
+          valEl.className = 'rg-an-slider-val';
+          valEl.textContent = formattedInit;
+          const setDragging = (on) => trackWrap.classList.toggle('is-dragging', on);
+          input.addEventListener('pointerdown', () => setDragging(true));
+          input.addEventListener('pointerup', () => setDragging(false));
+          input.addEventListener('pointercancel', () => setDragging(false));
+          input.addEventListener('blur', () => setDragging(false));
+          input.addEventListener('input', () => {
+            const f = formatVal(input.value, step, unit);
+            valEl.textContent = f;
+            bubble.textContent = f;
+            syncTrackFill(input);
+            syncBubblePos();
+            onInput(input.value);
+          });
+          // Reference order: Label LEFT | Purple slider + live bubble MIDDLE | Value RIGHT
+          row.append(lblEl, trackWrap, valEl);
+          slidersWrap.append(row);
+        };
+
+        if (discovered.length) {
+          discovered.slice(0, 6).forEach((d) => {
+            renderSliderRow({
+              label: d.label,
+              min: d.min,
+              max: d.max,
+              step: d.step,
+              value: d.cur,
+              unit: d.unit,
+              onInput: (val) => {
+                d.realInput.value = val;
+                d.realInput.dispatchEvent(new Event('input', { bubbles: true }));
+                d.realInput.dispatchEvent(new Event('change', { bubbles: true }));
+              }
+            });
+          });
+        } else {
+          const vid = stageEl?.querySelector('video');
+          renderSliderRow({
+            label: 'Flight Speed', min: 0.25, max: 2.5, step: 0.05, value: vid?.playbackRate || 1, unit: 'x',
+            onInput: (val) => {
+              const rate = Number(val);
+              if (vid) vid.playbackRate = rate;
+              stageEl?.getAnimations?.({ subtree: true }).forEach((a) => { try { a.playbackRate = rate; } catch (_) {} });
+            }
+          });
+          renderSliderRow({ label: 'Motion Intensity', min: 0, max: 2, step: 0.05, value: 1, unit: 'x', onInput: () => {} });
+          renderSliderRow({ label: 'Parallax Depth', min: 0, max: 2.5, step: 0.05, value: 1.25, unit: 'x', onInput: () => {} });
+        }
+
+        const openBtn = document.createElement('button');
+        openBtn.type = 'button';
+        openBtn.className = 'rg-sl-open-motion-btn';
+        openBtn.textContent = 'Customize curves & speed';
+        openBtn.addEventListener('click', openMotionInspector);
+
+        ctrlCard.append(slidersWrap, openBtn);
+        animList.append(ctrlCard);
+      };
+
+      const setPanelTab = (tab) => {
+        activePanelTab = tab === 'animations' ? 'animations' : 'layers';
+        drawer.querySelectorAll('[data-sl-tab]').forEach((btn) => {
+          const active = btn.dataset.slTab === activePanelTab;
+          btn.classList.toggle('is-active', active);
+          btn.setAttribute('aria-selected', String(active));
+        });
+        const isAnim = activePanelTab === 'animations';
+        if (isAnim) closeLayerEditPop();
+        if (controlsBox) controlsBox.hidden = isAnim;
+        if (list) list.hidden = isAnim;
+        if (footerBox) footerBox.hidden = isAnim;
+        if (animList) animList.hidden = !isAnim;
+        if (isAnim) renderAnimationsList();
+      };
+
+      drawer.querySelectorAll('[data-sl-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => setPanelTab(btn.dataset.slTab));
+      });
+
+      // Auto-sync Scene layers & Animations immediately when switching templates (no Ctrl+Shift+R needed!)
+      let lastTplSig = '';
+      const getTplSig = () => {
+        const root = body.closest('#modal-tpl-outer-wrapper, #magnates-bp-modal-box, .vector-modal-box');
+        const id = window.topCustomizerState?.currentTpl?.id || '';
+        const title = root?.querySelector('.rg-scene-title')?.textContent?.trim() || '';
+        const motionSig = root?.querySelector('.rg-tab-pane[data-pane="motion"]')?.innerHTML?.length || 0;
+        return `${id}|${title}|${motionSig}`;
+      };
+      lastTplSig = getTplSig();
+      const tplSyncTimer = setInterval(() => {
+        if (!drawer.isConnected) { clearInterval(tplSyncTimer); return; }
+        const sig = getTplSig();
+        if (sig !== lastTplSig) {
+          lastTplSig = sig;
+          activeLayerTarget = null;
+          selectedLayerId = null;
+          selectedDeviceLayer = null;
+          textGroupExpanded = false;
+          if (activePanelTab === 'animations') closeLayerEditPop();
+          render();
+          if (activePanelTab === 'animations') renderAnimationsList();
+        }
+      }, 320);
+
+      blendTrigger?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!blendMenu) return;
+        const willOpen = blendMenu.hidden;
+        closeRowMenu();
+        closeOpacityPop();
+        blendMenu.hidden = !willOpen;
+        blendTrigger.setAttribute('aria-expanded', String(willOpen));
+      });
+      opacityTrigger?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!opacityPop) return;
+        const willOpen = opacityPop.hidden;
+        closeRowMenu();
+        closeBlendMenu();
+        opacityPop.hidden = !willOpen;
+        opacityTrigger.setAttribute('aria-expanded', String(willOpen));
+      });
+      blendMenu?.querySelectorAll('[data-blend]').forEach((opt) => {
+        opt.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closeBlendMenu();
+          if (!activeLayerTarget) return;
+          const m = getMeta(activeLayerTarget.key);
+          const nextBlend = opt.dataset.blend || 'normal';
+          m.blend = nextBlend;
+          if (nextBlend !== 'normal' && TINT_DEFAULTS[nextBlend]) {
+            m.tintColor = TINT_DEFAULTS[nextBlend].color;
+            if (!m.tintIntensity) m.tintIntensity = TINT_DEFAULTS[nextBlend].intensity;
+          }
+          applyStyleToTarget(activeLayerTarget);
+          syncControlStrip(activeLayerTarget);
+        });
+      });
+      drawer.querySelectorAll('.rg-sl-tint-dot').forEach((dot) => {
+        dot.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (!activeLayerTarget) return;
+          const m = getMeta(activeLayerTarget.key);
+          m.tintColor = dot.dataset.tintHex || '#F5C27D';
+          applyStyleToTarget(activeLayerTarget);
+          syncControlStrip(activeLayerTarget);
+        });
+      });
+      tintColorInput?.addEventListener('input', () => {
+        if (!activeLayerTarget) return;
+        const m = getMeta(activeLayerTarget.key);
+        m.tintColor = tintColorInput.value;
+        drawer.querySelectorAll('.rg-sl-tint-dot').forEach((dot) => dot.classList.remove('is-active'));
+        applyStyleToTarget(activeLayerTarget);
+      });
+      tintIntensity?.addEventListener('input', () => {
+        if (!activeLayerTarget) return;
+        const m = getMeta(activeLayerTarget.key);
+        m.tintIntensity = Math.round(Number(tintIntensity.value));
+        if (tintIntensityVal) tintIntensityVal.textContent = `${m.tintIntensity}%`;
+        applyStyleToTarget(activeLayerTarget);
+      });
+      opacitySlider?.addEventListener('input', () => {
+        if (!activeLayerTarget) return;
+        const m = getMeta(activeLayerTarget.key);
+        m.opacity = Math.round(Number(opacitySlider.value));
+        if (opacityOut) opacityOut.textContent = `${m.opacity}%`;
+        if (opacityPillVal) opacityPillVal.textContent = `${m.opacity}%`;
+        applyStyleToTarget(activeLayerTarget);
+      });
+      lockBtn?.addEventListener('click', () => {
+        if (!activeLayerTarget) return;
+        const m = getMeta(activeLayerTarget.key);
+        m.locked = !m.locked;
+        applyStyleToTarget(activeLayerTarget);
+        syncControlStrip(activeLayerTarget);
+        render();
+      });
+
+      // Dynamic contextual floating editor popover anchored to the exact tapped layer row
+      const positionPopoverToRow = (pop, rowEl) => {
+        if (!pop || !rowEl) return;
+        const bodyRect = body.getBoundingClientRect();
+        const drawerRect = drawer.getBoundingClientRect();
+        const rowRect = rowEl.getBoundingClientRect();
+        const popHeight = pop.offsetHeight || 400;
+        const leftPx = Math.round(drawerRect.right - bodyRect.left + 12);
+        const rowCenterY = rowRect.top + rowRect.height / 2;
+        const maxTop = Math.max(18, bodyRect.height - popHeight - 18);
+        const desiredTop = Math.max(18, Math.min(maxTop, rowCenterY - bodyRect.top - Math.min(180, popHeight * 0.42)));
+        const tailY = Math.max(22, Math.min(popHeight - 22, (rowCenterY - bodyRect.top) - desiredTop));
+        pop.style.left = `${leftPx}px`;
+        pop.style.top = `${Math.round(desiredTop)}px`;
+        pop.style.setProperty('--rg-tail-y', `${Math.round(tailY)}px`);
+      };
+
+      const wireCustomDropdown = (wrap, onPick) => {
+        const trig = wrap.querySelector('[data-pop-dd-trig]');
+        const menu = wrap.querySelector('[data-pop-dd-menu]');
+        const lbl = wrap.querySelector('[data-pop-dd-lbl]');
+        if (!trig || !menu) return;
+        const close = () => { menu.hidden = true; trig.setAttribute('aria-expanded', 'false'); };
+        trig.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const willOpen = menu.hidden;
+          wrap.closest('.rg-sl-edit-pop')?.querySelectorAll('[data-pop-dd-menu]').forEach((m) => { if (m !== menu) m.hidden = true; });
+          wrap.closest('.rg-sl-edit-pop')?.querySelectorAll('[data-pop-dd-trig]').forEach((t) => { if (t !== trig) t.setAttribute('aria-expanded', 'false'); });
+          menu.hidden = !willOpen;
+          trig.setAttribute('aria-expanded', String(willOpen));
+        });
+        menu.querySelectorAll('[data-opt-val]').forEach((opt) => {
+          opt.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            const val = opt.dataset.optVal;
+            if (lbl) lbl.textContent = opt.textContent;
+            menu.querySelectorAll('[data-opt-val]').forEach((o) => o.setAttribute('aria-selected', String(o === opt)));
+            close();
+            onPick?.(val, opt.textContent);
+          });
+        });
+        document.addEventListener('pointerdown', (ev) => {
+          if (!menu.hidden && !wrap.contains(ev.target)) close();
+        });
+      };
+
+      const buildPopDd = (id, value, options) => {
+        const cur = options.find((o) => o[0] === value) || options[0];
+        return `
+          <div class="rg-ep-dd-wrap" data-pop-dd="${id}">
+            <button type="button" class="rg-ep-dd-trig" data-pop-dd-trig aria-haspopup="listbox" aria-expanded="false">
+              <span data-pop-dd-lbl>${cur[1]}</span>
+              ${ICO_CHEV}
+            </button>
+            <div class="rg-ep-dd-menu" data-pop-dd-menu role="listbox" hidden>
+              ${options.map(([v, l]) => `<button type="button" class="rg-ep-dd-opt" role="option" data-opt-val="${v}" aria-selected="${v === cur[0]}">${l}</button>`).join('')}
+            </div>
+          </div>
+        `;
+      };
+
+      const openLayerEditPopover = (entry, rowEl) => {
+        closeRowMenu();
+        closeBlendMenu();
+        closeOpacityPop();
+        closeLayerEditPop();
+
+        const m = getMeta(entry.key);
+        const modalRoot = body.closest('#modal-tpl-outer-wrapper, #magnates-bp-modal-box, .vector-modal-box') || document;
+        const pop = document.createElement('section');
+        pop.className = 'rg-sl-edit-pop';
+        pop.setAttribute('role', 'dialog');
+        pop.setAttribute('aria-label', `Edit ${entry.name}`);
+
+        const displayName = m.customName || entry.name;
+        const titlePrefix = entry.type === 'text' ? 'Edit Text'
+          : entry.type === 'fx' ? 'Edit Effect'
+          : entry.type === 'bg' ? 'Edit Background'
+          : 'Edit Layer';
+
+        const colorPickerHtml = (key, hex) => (
+          typeof window.tplBuildColorSwatchHtml === 'function'
+            ? `<div class="rg-ep-cp-slot">${window.tplBuildColorSwatchHtml(key, '', hex)}</div>`
+            : `<div class="rg-ep-hex-fallback">${hex}</div>`
+        );
+
+        const collectContentTextInputs = () => {
+          const contentPane = modalRoot.querySelector('.rg-tab-pane[data-pane="content"]');
+          if (!contentPane) return [];
+          return [...contentPane.querySelectorAll('input[type="text"], textarea')].filter((inp) => {
+            if (inp.closest('.rg-cp-panel, .rg-cp-footer, .rg-sl-edit-pop, .rg-scene-layer-drawer')) return false;
+            if (/hex|color|search|filter/i.test(`${inp.className} ${inp.id} ${inp.name}`)) return false;
+            if (inp.offsetParent === null && inp.type !== 'text') return false;
+            return (inp.value || '').trim().length > 0 && (inp.value || '').trim().length <= 80;
+          });
+        };
+
+        const realTextInputs = entry.type === 'text' ? collectContentTextInputs() : [];
+        const textParts = Array.isArray(entry.textParts) && entry.textParts.length
+          ? entry.textParts
+          : realTextInputs.map((inp, idx) => ({
+              id: `inp:${idx}`,
+              label: (inp.value || '').trim().replace(/\s+/g, ' ').slice(0, 28) || `Text ${idx + 1}`,
+              inputEl: inp,
+              domEl: null
+            }));
+
+        const hasMultiParts = entry.type === 'text' && textParts.length > 1;
+        let activePartId = entry.activePartId || (entry.isGroup ? '__all__' : (entry.realInput ? 'single' : (textParts[0]?.id || 'single')));
+        const getActivePart = () => (activePartId === '__all__' ? null : textParts.find((p) => p.id === activePartId) || textParts[0] || null);
+
+        const realTextInput = entry.type === 'text'
+          ? (entry.realInput || getActivePart()?.inputEl || realTextInputs[0] || null)
+          : null;
+        const initialText = activePartId === '__all__'
+          ? ''
+          : (m.textValue !== undefined ? m.textValue : (realTextInput?.value || displayName));
+        const fontOpts = [
+          ['DM Sans', 'DM Sans'], ['Inter', 'Inter'], ['Playfair Display', 'Playfair Display'],
+          ['Montserrat', 'Montserrat'], ['Bebas Neue', 'Bebas Neue'], ['Georgia', 'Georgia'], ['Courier New', 'Courier New']
+        ];
+        const motionOpts = [
+          ['word-by-word', 'Kinetic: Word by Word'], ['fade-up', 'Fade Up'],
+          ['pop-scale', 'Pop Scale'], ['slide-left', 'Slide Left'],
+          ['typewriter', 'Typewriter'], ['static', 'Static (No motion)']
+        ];
+        const blendOpts = [
+          ['normal', 'Normal'], ['multiply', 'Multiply'], ['screen', 'Screen'],
+          ['overlay', 'Overlay'], ['soft-light', 'Soft light'], ['lighten', 'Lighten'],
+          ['darken', 'Darken'], ['color-dodge', 'Color dodge']
+        ];
+
+        const curFont = m.fontFamily || 'DM Sans';
+        const curSize = m.fontSize || 32;
+        const curColor = m.textColor || (entry.type === 'text' ? '#FFFFFF' : (m.tintColor || '#F5C27D'));
+        const curAlign = m.textAlign || 'left';
+        const curTextMotion = m.textMotion || 'word-by-word';
+        const curPhase = m.motionPhase || 'entry';
+        const curDur = m.motionDuration ?? 1.2;
+        const curEase = m.motionEase || 'ease-out';
+
+        if (entry.type === 'text') {
+          const partSwitcherHtml = hasMultiParts
+            ? buildPopDd('part', activePartId, [
+                ['__all__', `All text (${textParts.length})`],
+                ...textParts.map((p) => [p.id, p.label])
+              ])
+            : '';
+          pop.innerHTML = `
+            <header class="rg-ep-hdr">
+              <strong>${titlePrefix}: ${displayName}</strong>
+              <button type="button" class="rg-ep-close" data-ep-close aria-label="Close editor">×</button>
+            </header>
+            ${partSwitcherHtml}
+            <input type="text" class="rg-ep-input" data-ep-text value="${String(initialText).replace(/"/g, '&quot;')}" placeholder="${activePartId === '__all__' ? 'Editing all text styles below…' : 'Enter text…'}" ${activePartId === '__all__' ? 'disabled' : ''} aria-label="Layer text" />
+            <div class="rg-ep-row-2">
+              ${buildPopDd('font', curFont, fontOpts)}
+              <div class="rg-ep-size-box">
+                <input type="number" class="rg-ep-size-inp" data-ep-size min="8" max="240" value="${curSize}" aria-label="Font size" />
+                <span>px</span>
+              </div>
+            </div>
+            <div class="rg-ep-row-color">
+              ${colorPickerHtml('ep-text-color', curColor)}
+              <div class="rg-ep-align-group" role="group" aria-label="Text alignment">
+                ${[
+                  ['left', '<svg viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="15" y2="12"/><line x1="3" y1="18" x2="18" y2="18"/></svg>'],
+                  ['center', '<svg viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="6" y1="12" x2="18" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>'],
+                  ['right', '<svg viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="9" y1="12" x2="21" y2="12"/><line x1="6" y1="18" x2="21" y2="18"/></svg>']
+                ].map(([al, svg]) => `<button type="button" class="rg-ep-align-btn ${curAlign === al ? 'is-active' : ''}" data-ep-align="${al}" aria-pressed="${curAlign === al}" title="Align ${al}">${svg}</button>`).join('')}
+              </div>
+            </div>
+            <div class="rg-ep-sep"></div>
+            <div class="rg-ep-sec-lbl">TEXT MOTION</div>
+            ${buildPopDd('motion', curTextMotion, motionOpts)}
+            <div class="rg-ep-phase-tabs" role="tablist">
+              ${[['entry','Entry'],['loop','Loop'],['exit','Exit']].map(([p, l]) => `<button type="button" role="tab" class="${curPhase === p ? 'is-active' : ''}" data-ep-phase="${p}" aria-selected="${curPhase === p}">${l}</button>`).join('')}
+            </div>
+            <div class="rg-ep-prev-tile ${curTextMotion === 'static' ? 'is-static' : ''}" data-ep-prev>
+              <svg viewBox="0 0 180 68" class="rg-ep-prev-svg" aria-hidden="true">
+                <line x1="115" y1="18" x2="174" y2="6" stroke="rgba(167,139,250,0.22)" stroke-width="1"/>
+                <line x1="115" y1="34" x2="178" y2="34" stroke="rgba(167,139,250,0.34)" stroke-width="1"/>
+                <line x1="115" y1="50" x2="174" y2="62" stroke="rgba(167,139,250,0.22)" stroke-width="1"/>
+                <g class="rg-ep-bars">
+                  <rect x="64" y="21" width="44" height="5" rx="2.5" fill="#E8E4F3"/>
+                  <rect x="54" y="31" width="60" height="6" rx="3" fill="#B794F6"/>
+                  <rect x="68" y="42" width="38" height="4.5" rx="2.2" fill="#CFCAD9"/>
+                </g>
+              </svg>
+            </div>
+            <div class="rg-ep-dur-row">
+              <div class="rg-ep-dur-left">
+                <div class="rg-ep-dur-lbl"><span>Duration:</span><strong data-ep-dur-val>${Number(curDur).toFixed(1)}s</strong></div>
+                <input type="range" class="rg-ep-range" data-ep-dur min="0.2" max="4" step="0.1" value="${curDur}" />
+              </div>
+              <div class="rg-ep-curves" role="group" aria-label="Easing curve">
+                ${[
+                  ['ease-in', '<svg viewBox="0 0 24 24"><path d="M4 19C12 19 16 14 20 5"/></svg>'],
+                  ['ease-out', '<svg viewBox="0 0 24 24"><path d="M4 19C8 10 12 5 20 5"/></svg>'],
+                  ['ease-in-out', '<svg viewBox="0 0 24 24"><path d="M4 19C10 19 14 5 20 5"/></svg>']
+                ].map(([ec, svg]) => `<button type="button" class="rg-ep-curve-btn ${curEase === ec ? 'is-active' : ''}" data-ep-ease="${ec}" title="${ec}">${svg}</button>`).join('')}
+              </div>
+            </div>
+          `;
+        } else {
+          // Image / Effect / Background contextual editor (using the exact same custom color picker & dropdowns!)
+          pop.innerHTML = `
+            <header class="rg-ep-hdr">
+              <strong>${titlePrefix}: ${displayName}</strong>
+              <button type="button" class="rg-ep-close" data-ep-close aria-label="Close editor">×</button>
+            </header>
+            <div class="rg-ep-sec-lbl">BLEND &amp; COLOR</div>
+            ${buildPopDd('blend', m.blend || 'normal', blendOpts)}
+            ${colorPickerHtml('ep-tint-color', m.tintColor || '#F5C27D')}
+            <div class="rg-ep-dur-lbl"><span>Tint intensity:</span><strong data-ep-tint-val>${m.tintIntensity ?? 45}%</strong></div>
+            <input type="range" class="rg-ep-range" data-ep-tint-int min="0" max="100" step="1" value="${m.tintIntensity ?? 45}" />
+            <div class="rg-ep-sep"></div>
+            <div class="rg-ep-dur-lbl"><span>Layer opacity:</span><strong data-ep-op-val>${m.opacity ?? 100}%</strong></div>
+            <input type="range" class="rg-ep-range" data-ep-op min="0" max="100" step="1" value="${m.opacity ?? 100}" />
+            ${entry.type === 'image' ? `
+              <div class="rg-ep-actions-row">
+                <button type="button" class="rg-ep-act-btn" data-ep-cutout>Create cutout</button>
+                <button type="button" class="rg-ep-act-btn" data-ep-hide>${m.hidden ? 'Show layer' : 'Hide layer'}</button>
+              </div>
+            ` : `
+              <div class="rg-ep-actions-row">
+                <button type="button" class="rg-ep-act-btn" data-ep-reset>Reset wash</button>
+              </div>
+            `}
+          `;
+        }
+
+        body.appendChild(pop);
+        layerEditPop = pop;
+        positionPopoverToRow(pop, rowEl);
+
+        // Close button
+        pop.querySelector('[data-ep-close]')?.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          closeLayerEditPop();
+        });
+
+        // Sync purple track fills on all range inputs inside popover
+        const syncPopRange = (inp) => {
+          const mn = Number(inp.min) || 0;
+          const mx = Number(inp.max) || 100;
+          const pct = mx > mn ? ((Number(inp.value) - mn) / (mx - mn)) * 100 : 0;
+          inp.style.setProperty('--rg-pct', `${Math.max(0, Math.min(100, pct))}%`);
+        };
+        pop.querySelectorAll('.rg-ep-range').forEach(syncPopRange);
+
+        // Wire custom text-part switcher inside Edit Text (supports "All text" or individual line!)
+        const getTargetDomEls = () => {
+          if (activePartId === '__all__') return textParts.map((p) => p.domEl).filter(Boolean);
+          const part = getActivePart();
+          return [part?.domEl || entry.domEl].filter(Boolean);
+        };
+        const partDd = pop.querySelector('[data-pop-dd="part"]');
+        if (partDd) wireCustomDropdown(partDd, (val) => {
+          activePartId = val;
+          const tInp = pop.querySelector('[data-ep-text]');
+          if (tInp) {
+            if (val === '__all__') {
+              tInp.value = '';
+              tInp.disabled = true;
+              tInp.placeholder = 'Editing all text styles below…';
+            } else {
+              const p = getActivePart();
+              tInp.disabled = false;
+              tInp.placeholder = 'Enter text…';
+              tInp.value = p?.inputEl?.value || p?.domEl?.textContent?.trim() || p?.label || '';
+            }
+          }
+        });
+
+        // Wire exact existing Inspector custom color picker (Image 2 — HSV square + hue + hex + eyedropper!)
+        if (typeof window.tplWireColorPickers === 'function') {
+          window.tplWireColorPickers(pop, (_k, hex) => {
+            if (entry.type === 'text') {
+              m.textColor = hex;
+              getTargetDomEls().forEach((el) => { el.style.color = hex; });
+            } else {
+              m.tintColor = hex;
+              if (!m.blend || m.blend === 'normal') m.blend = 'soft-light';
+              applyStyleToTarget(entry);
+              syncControlStrip(entry);
+            }
+          });
+        }
+
+        // Wire custom dropdowns
+        const fontDd = pop.querySelector('[data-pop-dd="font"]');
+        if (fontDd) wireCustomDropdown(fontDd, (val) => {
+          m.fontFamily = val;
+          getTargetDomEls().forEach((el) => { el.style.fontFamily = `"${val}", sans-serif`; });
+        });
+        const motionDd = pop.querySelector('[data-pop-dd="motion"]');
+        if (motionDd) wireCustomDropdown(motionDd, (val) => {
+          m.textMotion = val;
+          pop.querySelector('[data-ep-prev]')?.classList.toggle('is-static', val === 'static');
+        });
+        const blendDd = pop.querySelector('[data-pop-dd="blend"]');
+        if (blendDd) wireCustomDropdown(blendDd, (val) => {
+          m.blend = val;
+          applyStyleToTarget(entry);
+          syncControlStrip(entry);
+        });
+
+        // Text layer live wiring
+        const textInp = pop.querySelector('[data-ep-text]');
+        textInp?.addEventListener('input', () => {
+          if (activePartId === '__all__') return;
+          m.textValue = textInp.value;
+          const part = getActivePart();
+          const liveInp = part?.inputEl || realTextInput;
+          const liveEl = part?.domEl || entry.domEl;
+          if (liveInp) {
+            liveInp.value = textInp.value;
+            liveInp.dispatchEvent(new Event('input', { bubbles: true }));
+          } else if (liveEl) {
+            liveEl.textContent = textInp.value;
+          }
+        });
+        const sizeInp = pop.querySelector('[data-ep-size]');
+        sizeInp?.addEventListener('input', () => {
+          m.fontSize = Math.max(8, Math.min(240, Number(sizeInp.value) || 32));
+          getTargetDomEls().forEach((el) => { el.style.fontSize = `${m.fontSize}px`; });
+        });
+        pop.querySelectorAll('[data-ep-align]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            m.textAlign = btn.dataset.epAlign;
+            pop.querySelectorAll('[data-ep-align]').forEach((b) => {
+              const on = b === btn;
+              b.classList.toggle('is-active', on);
+              b.setAttribute('aria-pressed', String(on));
+            });
+            getTargetDomEls().forEach((el) => { el.style.textAlign = m.textAlign; });
+          });
+        });
+        pop.querySelectorAll('[data-ep-phase]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            m.motionPhase = btn.dataset.epPhase;
+            pop.querySelectorAll('[data-ep-phase]').forEach((b) => {
+              const on = b === btn;
+              b.classList.toggle('is-active', on);
+              b.setAttribute('aria-selected', String(on));
+            });
+          });
+        });
+        const durInp = pop.querySelector('[data-ep-dur]');
+        durInp?.addEventListener('input', () => {
+          m.motionDuration = Number(durInp.value);
+          const o = pop.querySelector('[data-ep-dur-val]');
+          if (o) o.textContent = `${m.motionDuration.toFixed(1)}s`;
+          syncPopRange(durInp);
+        });
+        pop.querySelectorAll('[data-ep-ease]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            m.motionEase = btn.dataset.epEase;
+            pop.querySelectorAll('[data-ep-ease]').forEach((b) => b.classList.toggle('is-active', b === btn));
+          });
+        });
+
+        // Non-text layer live wiring
+        const tintIntInp = pop.querySelector('[data-ep-tint-int]');
+        tintIntInp?.addEventListener('input', () => {
+          m.tintIntensity = Math.round(Number(tintIntInp.value));
+          const o = pop.querySelector('[data-ep-tint-val]');
+          if (o) o.textContent = `${m.tintIntensity}%`;
+          syncPopRange(tintIntInp);
+          applyStyleToTarget(entry);
+          syncControlStrip(entry);
+        });
+        const opInp = pop.querySelector('[data-ep-op]');
+        opInp?.addEventListener('input', () => {
+          m.opacity = Math.round(Number(opInp.value));
+          const o = pop.querySelector('[data-ep-op-val]');
+          if (o) o.textContent = `${m.opacity}%`;
+          syncPopRange(opInp);
+          applyStyleToTarget(entry);
+          syncControlStrip(entry);
+        });
+        pop.querySelector('[data-ep-cutout]')?.addEventListener('click', () => {
+          drawer.querySelector('[data-cutout]')?.click();
+        });
+        pop.querySelector('[data-ep-hide]')?.addEventListener('click', () => {
+          m.hidden = !m.hidden;
+          applyStyleToTarget(entry);
+          render();
+          closeLayerEditPop();
+        });
+        pop.querySelector('[data-ep-reset]')?.addEventListener('click', () => {
+          m.blend = 'normal';
+          m.tintIntensity = 0;
+          m.opacity = 100;
+          applyStyleToTarget(entry);
+          syncControlStrip(entry);
+          openLayerEditPopover(entry, rowEl);
+        });
+      };
+
+      list?.addEventListener('scroll', () => {
+        if (!layerEditPop || !selectedLayerId) return;
+        const activeRow = list.querySelector('.rg-scene-layer-row.is-selected');
+        if (activeRow) positionPopoverToRow(layerEditPop, activeRow);
+      });
+
+      const openRowDropdown = (anchorBtn, entry, onAction) => {
+        closeRowMenu();
+        const m = getMeta(entry.key);
+        const menu = document.createElement('div');
+        menu.className = 'rg-sl-dropdown';
+        menu.setAttribute('role', 'menu');
+        const SVG = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+        const ICO = {
+          up: SVG('<path d="M12 19V5M6 11l6-6 6 6"/>'),
+          down: SVG('<path d="M12 5v14M6 13l6 6 6-6"/>'),
+          eyeOff: SVG('<path d="m3 3 18 18"/><path d="M10.6 5.6A11 11 0 0 1 12 5.5c6.2 0 10 6.5 10 6.5a18 18 0 0 1-3.2 4.1"/><path d="M6.4 6.6A18.2 18.2 0 0 0 2 12s3.8 6.5 10 6.5c1.7 0 3.2-.4 4.5-1"/>'),
+          eye: SVG('<path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/>'),
+          lock: SVG('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
+          cutout: SVG('<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>'),
+          dup: SVG('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'),
+          rename: SVG('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>'),
+          replace: SVG('<path d="m17 2 4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>'),
+          trash: SVG('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>'),
+          xc: SVG('<circle cx="12" cy="12" r="8.5"/><path d="m9.2 9.2 5.6 5.6M14.8 9.2l-5.6 5.6"/>')
+        };
+        const groups = [
+          { label: 'LAYER ORDER', items: [
+            ['Bring forward', 'up', ICO.up],
+            ['Send backward', 'down', ICO.down]
+          ]},
+          { label: 'LAYER STATE', items: [
+            [m.hidden ? 'Show layer' : 'Hide layer', 'vis', m.hidden ? ICO.eye : ICO.eyeOff],
+            [m.locked ? 'Unlock layer' : 'Lock layer', 'lock', ICO.lock]
+          ]},
+          { label: 'EDIT & ACTIONS', items: [
+            ['Create cutout', 'cutout', ICO.cutout],
+            ['Duplicate', 'dup', ICO.dup],
+            ['Rename', 'rename', ICO.rename],
+            ['Replace', 'replace', ICO.replace]
+          ]},
+          { label: 'DESTRUCTIVE', items: [
+            ['Remove layer', 'del', ICO.trash, 'is-danger', ICO.xc]
+          ]}
+        ];
+        groups.forEach((g, gi) => {
+          if (gi > 0) { const hr = document.createElement('div'); hr.className = 'rg-sl-dd-sep'; menu.append(hr); }
+          const hdr = document.createElement('div');
+          hdr.className = 'rg-sl-dd-group';
+          hdr.textContent = g.label;
+          menu.append(hdr);
+          g.items.forEach(([label, act, ico, cls, trailIco]) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.role = 'menuitem';
+            b.className = `rg-sl-dd-item ${cls || ''}`.trim();
+            b.innerHTML = `<span class="rg-sl-dd-ico">${ico}</span><span class="rg-sl-dd-lbl">${label}</span>${trailIco ? `<span class="rg-sl-dd-trail">${trailIco}</span>` : ''}`;
+            b.addEventListener('click', (ev) => { ev.stopPropagation(); closeRowMenu(); onAction(act); });
+            menu.append(b);
+          });
+        });
+        drawer.appendChild(menu);
+        const dRect = drawer.getBoundingClientRect();
+        const aRect = anchorBtn.getBoundingClientRect();
+        const realH = menu.getBoundingClientRect().height || 396;
+        const maxTopInViewport = window.innerHeight - realH - 14;
+        const desiredViewportTop = Math.max(14, Math.min(maxTopInViewport, aRect.top - 12));
+        menu.style.left = 'calc(100% + 10px)';
+        menu.style.right = 'auto';
+        menu.style.top = `${Math.round(desiredViewportTop - dRect.top)}px`;
+        openMenuEl = menu;
+      };
+
+      const render=()=>{
+        if(!drawer.isConnected)return;
+        closeRowMenu();
+        list.replaceChildren();
+        const state = window.topCustomizerState;
+        const tplId = state?.currentTpl?.id || '';
+        const stageEl = body.querySelector('#tpl-modal-preview-stage');
+        const entries = [];
+        const seen = new Set();
+
+        // 1) Device-layer controls (if exposed by template)
+        const deviceRows=[...body.querySelectorAll('[data-device-layer]')];
+        for (const source of deviceRows) {
+          const key = `dev:${source.dataset.deviceLayer}`;
+          if (seen.has(key)) continue; seen.add(key);
+          const isHidden = /show/i.test(source.querySelector('[data-toggle]')?.textContent || '');
+          const m = getMeta(key); m.hidden = isHidden;
+          entries.push({
+            key, id: source.dataset.deviceLayer,
+            name: source.querySelector('strong')?.textContent || prettyName(source.dataset.deviceLayer),
+            kind: 'Image layer', type: 'image', isCutout: false,
+            thumbSrc: source.querySelector('.wf-thumb img')?.src || '',
+            deviceSource: source
+          });
+        }
+
+        // 2) Live Depth adapter layers (Ponzi, Forbes 3D, Parallax, Flythrough, Chapters)
+        const adapters = window.RegaarderDepthAdapters || {};
+        const adapter = tplId && (adapters[tplId] || (window.EditorialFlythrough?.fields?.[tplId] && adapters.flythrough) || adapters.chapter);
+        let depthScene = null;
+        try { depthScene = adapter?.(tplId, state?.currentTime || 0) || null; } catch (_) {}
+        if (depthScene?.layers?.length) {
+          const ordered = depthScene.layers.slice().sort((a, b) => (Number(b.z) || 0) - (Number(a.z) || 0));
+          for (const layer of ordered) {
+            const key = `depth:${layer.id}`;
+            if (seen.has(key)) continue; seen.add(key);
+            const rawSrc = layer.image?.currentSrc || layer.image?.src || (typeof layer.thumb === 'string' ? layer.thumb : '');
+            const croppedSrc = rawSrc || captureCanvasThumb(stageEl, layer);
+            const nameStr = prettyName(layer.name || layer.id);
+            const isText = /text|title|headline|caption|typography/i.test(nameStr + ' ' + (layer.kind || ''));
+            const isCutout = !isText && looksLikeCutout(rawSrc, nameStr + ' ' + (layer.kind || ''));
+            entries.push({
+              key, id: layer.id,
+              name: nameStr,
+              kind: isText ? 'Text layer' : (isCutout ? 'Cutout' : 'Image layer'),
+              type: isText ? 'text' : 'image', isCutout,
+              thumbSrc: isText ? '' : croppedSrc,
+              depthScene, depthLayer: layer, domEl: layer.element || stageEl?.querySelector('canvas') || null
+            });
+          }
+        }
+
+        // 3) Live Stage Text & Effects & Custom User DOM layers (discovers Forbes masthead, headlines, kicker, flashes, beam!)
+        if (stageEl) {
+          const textEls = [...stageEl.querySelectorAll('[data-forbes-text-key], [data-tpl-target="text"], [data-text-key]')].filter((el) => {
+            if (el.closest('.rm-stage-watermark-corner, .rm-stage-draft-pill, #rg-stage-playback-indicator, .rg-depth-view')) return false;
+            return (el.textContent || '').trim().length > 0;
+          });
+          if (textEls.length === 1) {
+            const el = textEls[0];
+            const txt = (el.textContent || '').trim().slice(0, 28);
+            const key = `txt:${el.dataset?.forbesTextKey || el.dataset?.textKey || el.id || 'main'}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              entries.unshift({ key, id: key, name: txt, kind: 'Text layer', type: 'text', isCutout: false, thumbSrc: '', domEl: el });
+            }
+          } else if (textEls.length > 1) {
+            // Grouped Text Layers row (tap row itself to expand — zero extra chevron clutter next to ⋯!)
+            const groupEl = stageEl.querySelector('[id^="jani-forbes-text-layer-"]') || textEls[0].parentElement;
+            const groupKey = `txtgrp:${tplId}`;
+            const parts = textEls.map((el, i) => ({
+              id: `txt:${el.dataset?.forbesTextKey || el.dataset?.textKey || el.id || i}`,
+              label: (el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 26) || `Text ${i + 1}`,
+              domEl: el, inputEl: null
+            }));
+            entries.unshift({
+              key: groupKey, id: groupKey,
+              name: `Text (${textEls.length})`,
+              kind: textGroupExpanded ? 'Tap to collapse' : `Text group · ${textEls.length} items`,
+              type: 'text', isCutout: false, thumbSrc: '',
+              domEl: groupEl, isGroup: true, textParts: parts,
+              groupToggle: () => { textGroupExpanded = !textGroupExpanded; render(); }
+            });
+            if (textGroupExpanded) {
+              const kids = [{
+                key: `txtall:${tplId}`, id: `txtall:${tplId}`,
+                name: 'All text',
+                kind: `Apply to all ${textEls.length} items`,
+                type: 'text', isCutout: false, thumbSrc: '',
+                domEl: groupEl, indented: true, isAllText: true,
+                textParts: parts, activePartId: '__all__'
+              }];
+              textEls.forEach((el, i) => {
+                const rawTxt = (el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 26);
+                const roleName = prettyName(el.dataset?.forbesTextKey || el.dataset?.textKey || `Text ${i + 1}`);
+                kids.push({
+                  key: `txt:${el.dataset?.forbesTextKey || el.dataset?.textKey || el.id || i}`,
+                  id: el.id || `txt-${i}`,
+                  name: rawTxt || roleName,
+                  kind: roleName,
+                  type: 'text', isCutout: false, thumbSrc: '',
+                  domEl: el, indented: true, textParts: parts, activePartId: parts[i].id
+                });
+              });
+              entries.splice(1, 0, ...kids);
+            }
+          }
+
+          // Detect FX layers (e.g. Paparazzi strobe / Anamorphic light beam)
+          stageEl.querySelectorAll('[id^="jani-forbes-beam-"], [id^="jani-forbes-flash-overlay-"]').forEach((fxEl) => {
+            if (/-(wash|core|flare)-/.test(fxEl.id)) return;
+            const isBeam = fxEl.id.includes('beam');
+            const key = `fx:${fxEl.id}`;
+            if (seen.has(key)) return; seen.add(key);
+            entries.push({
+              key, id: fxEl.id,
+              name: isBeam ? 'Anamorphic beam' : 'Paparazzi flash',
+              kind: 'Effect layer', type: 'fx', isCutout: false, thumbSrc: '', domEl: fxEl
+            });
+          });
+
+          // Custom user-added layers / overlay objects
+          stageEl.querySelectorAll('[data-rg-user-layer="1"], [data-object-key]').forEach((el) => {
+            if (el.closest('.rm-stage-watermark-corner, .rm-stage-draft-pill, #rg-stage-playback-indicator, .rg-depth-view')) return;
+            const rawKey = el.dataset?.objectKey || el.id || `dom-${entries.length}`;
+            const key = `dom:${rawKey}`;
+            if (seen.has(key)) return;
+            // Skip duplicating an image already surfaced by depthScene
+            if (entries.some(e => e.domEl === el)) return;
+            seen.add(key);
+            const src = (el instanceof HTMLImageElement && (el.currentSrc || el.src)) || '';
+            const nm = prettyName(el.getAttribute('alt') || rawKey);
+            const isCut = looksLikeCutout(src, nm);
+            entries.push({
+              key, id: rawKey, name: nm,
+              kind: isCut ? 'Cutout' : (el.dataset?.rgUserLayer === '1' ? 'Added layer' : 'Image layer'),
+              type: 'image', isCutout: isCut, thumbSrc: src, domEl: el
+            });
+          });
+
+          // 4) Typography placeholder + Photoshop-style Background row for canvas scenes
+          const activeCaption = (state?.mainText || state?.currentTpl?.title || '').trim();
+          const hasTextRow = entries.some(e => e.type === 'text');
+          const bgCanvas = stageEl.querySelector('canvas');
+          if (bgCanvas && !entries.some(e => e.type === 'bg')) {
+            if (!hasTextRow && activeCaption) {
+              // Discover ALL real content text inputs so templates like Ponzi Voyage expand cleanly!
+              const contentPane = body.closest('#modal-tpl-outer-wrapper, #magnates-bp-modal-box, .vector-modal-box')?.querySelector('.rg-tab-pane[data-pane="content"]');
+              const cInputs = contentPane ? [...contentPane.querySelectorAll('input[type="text"], textarea')].filter((inp) => {
+                if (inp.closest('.rg-cp-panel, .rg-cp-footer, .rg-sl-edit-pop, .rg-scene-layer-drawer')) return false;
+                if (/hex|color|search|filter/i.test(`${inp.className} ${inp.id} ${inp.name}`)) return false;
+                return (inp.value || '').trim().length > 0 && (inp.value || '').trim().length <= 80;
+              }) : [];
+              const insertAt = Math.min(1, entries.length);
+              if (cInputs.length > 1) {
+                const parts = cInputs.map((inp, idx) => ({
+                  id: `inp:${idx}`,
+                  label: (inp.value || '').trim().replace(/\s+/g, ' ').slice(0, 26) || `Text ${idx + 1}`,
+                  inputEl: inp, domEl: null
+                }));
+                entries.splice(insertAt, 0, {
+                  key: `txtgrp:${tplId}`, id: `txtgrp:${tplId}`,
+                  name: `Text (${parts.length})`,
+                  kind: textGroupExpanded ? 'Tap to collapse' : `Text group · ${parts.length} items`,
+                  type: 'text', isCutout: false, thumbSrc: '', domEl: null,
+                  isGroup: true, textParts: parts,
+                  groupToggle: () => { textGroupExpanded = !textGroupExpanded; render(); }
+                });
+                if (textGroupExpanded) {
+                  const kids = [{
+                    key: `txtall:${tplId}`, id: `txtall:${tplId}`,
+                    name: 'All text',
+                    kind: `Apply to all ${parts.length} items`,
+                    type: 'text', isCutout: false, thumbSrc: '', domEl: null,
+                    indented: true, isAllText: true, textParts: parts, activePartId: '__all__'
+                  }, ...parts.map((p, idx) => ({
+                    key: `cap:${tplId}:${idx}`, id: `cap:${idx}`,
+                    name: p.label,
+                    kind: 'Text layer',
+                    type: 'text', isCutout: false, thumbSrc: '', domEl: null,
+                    indented: true, realInput: p.inputEl, textParts: parts, activePartId: p.id
+                  }))];
+                  entries.splice(insertAt + 1, 0, ...kids);
+                }
+              } else {
+                entries.splice(insertAt, 0, {
+                  key: `cap:${tplId}`, id: 'scene-caption',
+                  name: activeCaption.replace(/\([^)]*\)/g, '').trim().slice(0, 28) || 'Scene Typography',
+                  kind: 'Text layer', type: 'text', isCutout: false, thumbSrc: '', domEl: null,
+                  realInput: cInputs[0] || null
+                });
+              }
+            }
+            const bgThumb = captureCanvasThumb(stageEl, null);
+            entries.push({
+              key: `bg:${tplId}`, id: 'scene-background',
+              name: 'Background', kind: 'Canvas frame', type: 'bg', isCutout: false,
+              thumbSrc: bgThumb, domEl: bgCanvas
+            });
+          } else if (!entries.some(e => e.type === 'bg')) {
+            const bgPlate = stageEl.querySelector('[id^="jani-forbes-rig-"] > div:first-child, .jani-forbes-viewport');
+            if (bgPlate) {
+              entries.push({
+                key: `bg:${tplId}`, id: 'scene-background',
+                name: 'Background', kind: 'Studio plate', type: 'bg', isCutout: false,
+                thumbSrc: '', domEl: bgPlate
+              });
+            }
+          }
+        }
+
+        if (!entries.length) {
+          const p = document.createElement('p');
+          p.className = 'rg-sl-empty';
+          p.textContent = 'No editable layers found yet. Tap + above to add a layer.';
+          list.append(p);
+          syncControlStrip(null);
+          return;
+        }
+
+        // Keep all rows unselected on initial open (matching reference — highlight only after user clicks a layer)
+        const currentEntry = selectedLayerId ? (entries.find(e => e.key === selectedLayerId) || null) : null;
+        if (!currentEntry) selectedLayerId = null;
+        syncControlStrip(currentEntry);
+
+        list.classList.toggle('is-text-expanded', Boolean(textGroupExpanded && entries.some((e) => e.isGroup)));
+        entries.forEach((entry, idx) => {
+          const m = getMeta(entry.key);
+          const row = document.createElement('div');
+          row.className = 'rg-scene-layer-row' +
+            (entry.key === selectedLayerId ? ' is-selected' : '') +
+            (m.hidden ? ' is-hidden' : '') +
+            (entry.indented ? ' is-clipped' : '') +
+            (entry.isAllText ? ' is-all-text' : '') +
+            (textGroupExpanded && entry.type !== 'text' ? ' is-muted-for-text' : '');
+
+          // Left column: Eye visibility button (reverted to previous Image 2 layout!)
+          const eyeBtn = document.createElement('button');
+          eyeBtn.type = 'button';
+          eyeBtn.className = 'rg-sl-eye-btn' + (m.hidden ? ' is-off' : '');
+          eyeBtn.title = m.hidden ? 'Show layer' : 'Hide layer';
+          eyeBtn.setAttribute('aria-label', eyeBtn.title);
+          eyeBtn.innerHTML = m.hidden ? ICO_EYE_OFF : ICO_EYE;
+          eyeBtn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            if (entry.deviceSource) { entry.deviceSource.querySelector('[data-toggle]')?.click(); setTimeout(render, 20); return; }
+            m.hidden = !m.hidden;
+            applyStyleToTarget(entry);
+            render();
+          });
+
+          // Compact rounded thumbnail (44x32, crisp light checkerboard for cutouts!)
+          const thumb = document.createElement('div');
+          thumb.className = 'rg-sl-thumb' +
+            (entry.isCutout ? ' has-checker' : '') +
+            (entry.type === 'text' ? ' is-text' : '') +
+            (entry.type === 'fx' ? ' is-fx' : '') +
+            (entry.key === selectedLayerId ? ' is-active-thumb' : '');
+          if (entry.type === 'text') thumb.innerHTML = '<span class="rg-sl-t-glyph">T</span>';
+          else if (entry.type === 'fx') thumb.innerHTML = /beam/i.test(entry.name || entry.id) ? ICO_BEAM : ICO_FLASH;
+          else if (entry.thumbSrc) thumb.innerHTML = `<img src="${entry.thumbSrc}" alt="">`;
+          else thumb.innerHTML = entry.type === 'bg' ? ICO_BG : ICO_LAYER;
+
+          const textBox = document.createElement('button');
+          textBox.type = 'button';
+          textBox.className = 'rg-scene-layer-name';
+          textBox.innerHTML = `<span class="rg-sl-title">${m.customName || entry.name}</span><span class="rg-sl-kind">${entry.kind}</span>`;
+          textBox.addEventListener('click', () => {
+            selectedLayerId = entry.key;
+            selectedDeviceLayer = entry.deviceSource || null;
+            if (entry.isGroup && entry.groupToggle) {
+              entry.groupToggle();
+              // Re-locate the freshly rendered group row to anchor Edit Text cleanly
+              requestAnimationFrame(() => {
+                const freshRow = list.querySelector('.rg-scene-layer-row.is-selected') || row;
+                openLayerEditPopover(entry, freshRow);
+              });
+              return;
+            }
+            syncControlStrip(entry);
+            list.querySelectorAll('.rg-scene-layer-row').forEach(el => el.classList.remove('is-selected'));
+            list.querySelectorAll('.rg-sl-thumb').forEach(el => el.classList.remove('is-active-thumb'));
+            row.classList.add('is-selected');
+            thumb.classList.add('is-active-thumb');
+            openLayerEditPopover(entry, row);
+            if (entry.domEl && entry.type !== 'bg') entry.domEl.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+          });
+
+          // Right controls: lock mark, ⋯ options menu (zero extra chevron clutter!)
+          const right = document.createElement('div');
+          right.className = 'rg-sl-row-right';
+          if (m.locked) {
+            const lk = document.createElement('span');
+            lk.className = 'rg-sl-locked-mark';
+            lk.title = 'Locked';
+            lk.innerHTML = ICO_LOCK;
+            right.append(lk);
+          }
+          const moreBtn = document.createElement('button');
+          moreBtn.type = 'button';
+          moreBtn.className = 'rg-sl-more-btn';
+          moreBtn.title = 'Layer options';
+          moreBtn.setAttribute('aria-label', 'Layer options');
+          moreBtn.innerHTML = ICO_MORE;
+          moreBtn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            selectedLayerId = entry.key;
+            syncControlStrip(entry);
+            openRowDropdown(moreBtn, entry, (act) => {
+              if (act === 'vis') { eyeBtn.click(); }
+              else if (act === 'lock') { m.locked = !m.locked; applyStyleToTarget(entry); render(); }
+              else if (act === 'up') {
+                if (entry.depthScene?.move && entry.depthLayer) entry.depthScene.move(entry.id, { ...entry.depthLayer, z: Number(entry.depthLayer.z || 0) + 18 });
+                else if (entry.domEl && entry.type !== 'bg') {
+                  if (window.getComputedStyle(entry.domEl).position === 'static') entry.domEl.style.position = 'relative';
+                  const z = parseInt(window.getComputedStyle(entry.domEl).zIndex, 10);
+                  entry.domEl.style.zIndex = String((Number.isFinite(z) ? z : idx) + 1);
+                }
+                render();
+              } else if (act === 'down') {
+                if (entry.depthScene?.move && entry.depthLayer) entry.depthScene.move(entry.id, { ...entry.depthLayer, z: Number(entry.depthLayer.z || 0) - 18 });
+                else if (entry.domEl && entry.type !== 'bg') {
+                  if (window.getComputedStyle(entry.domEl).position === 'static') entry.domEl.style.position = 'relative';
+                  const z = parseInt(window.getComputedStyle(entry.domEl).zIndex, 10);
+                  entry.domEl.style.zIndex = String(Math.max(0, (Number.isFinite(z) ? z : idx) - 1));
+                }
+                render();
+              } else if (act === 'cutout') {
+                drawer.querySelector('[data-cutout]')?.click();
+              } else if (act === 'rename') {
+                const next = window.prompt('Rename layer', m.customName || entry.name);
+                if (next && next.trim()) { m.customName = next.trim(); render(); }
+              } else if (act === 'replace') {
+                if (entry.deviceSource) entry.deviceSource.querySelector('[data-replace]')?.click();
+                else if (entry.domEl instanceof HTMLImageElement) {
+                  const fileIn = document.createElement('input');
+                  fileIn.type = 'file'; fileIn.accept = 'image/*';
+                  fileIn.onchange = () => {
+                    const f = fileIn.files?.[0];
+                    if (f) { entry.domEl.src = URL.createObjectURL(f); render(); }
+                  };
+                  fileIn.click();
+                } else {
+                  body.closest('#modal-top-template-customizer')?.querySelector('[data-rm-import-asset]')?.click();
+                }
+              } else if (act === 'dup') {
+                if (entry.domEl instanceof HTMLImageElement && stageEl) {
+                  const clone = entry.domEl.cloneNode(true);
+                  clone.dataset.objectKey = `copy-${Date.now()}`;
+                  clone.dataset.rgUserLayer = '1';
+                  clone.style.transform = 'translate(-44%, -44%)';
+                  stageEl.appendChild(clone);
+                  selectedLayerId = clone.dataset.objectKey;
+                  render();
+                } else {
+                  window.showTextTimingAlert?.('Duplicate is available for image layers.', 'info');
+                }
+              } else if (act === 'del') {
+                if (m.locked) { window.showTextTimingAlert?.('Unlock this layer first to remove it.', 'info'); return; }
+                if (entry.depthScene?.remove) entry.depthScene.remove(entry.id);
+                else if (entry.domEl?.dataset?.rgUserLayer === '1') entry.domEl.remove();
+                else { m.hidden = true; applyStyleToTarget(entry); }
+                render();
+              }
+            });
+          });
+          right.append(moreBtn);
+
+          // Also allow classic right-click (Photoshop/Figma) anywhere on the row to open the same menu
+          row.addEventListener('contextmenu', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            moreBtn.click();
+          });
+
+          row.append(eyeBtn, thumb, textBox, right);
+          list.append(row);
+        });
       };
       drawer.querySelector('[data-cutout]').onclick=()=>{
         if(selectedDeviceLayer){
@@ -541,41 +2496,82 @@
     rail.querySelectorAll('.rg-rail-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         const id = btn.getAttribute('data-rail');
-        if (id === 'home') {
-          toggleInlineStoryboardMode(false);
-          if (window.RegaarderContextualToolbar) window.RegaarderContextualToolbar.hide();
-          if (typeof window.deselectMagnatesBPLayer === 'function') window.deselectMagnatesBPLayer();
-          if (options && typeof options.onClose === 'function') options.onClose();
-          return;
-        }
-        if (id === 'storyboard') {
-          toggleInlineStoryboardMode();
-          return;
-        }
-        if (id === 'ai') {
-          toggleInlineStoryboardMode(false);
-          const shell = rail.closest('.rg-studio-body')?.querySelector('.rg-inspector-shell');
-          if (window.RegaarderAIDirector && typeof window.RegaarderAIDirector.toggle === 'function') {
-            window.RegaarderAIDirector.toggle(shell);
-          }
-          return;
-        }
+        toggleInlineStoryboardMode(false);
         if (window.RegaarderAIDirector && typeof window.RegaarderAIDirector.close === 'function') {
           const shell = rail.closest('.rg-studio-body')?.querySelector('.rg-inspector-shell');
           window.RegaarderAIDirector.close(shell);
         }
-        setActiveRail(id);
 
-        if (id === 'settings') {
-          const advTrigger = document.querySelector('.rg-inline-advanced-trigger');
-          if (advTrigger) advTrigger.click();
+        if (id === 'layers') {
+          setActiveRail('layers');
+          openSceneLayers();
+          return;
+        }
+        if (id === 'resize') {
+          toggleResizeDrawer();
+          return;
+        }
+        if (id === 'audio') {
+          closeLeftDrawers();
+          const audioBtn = document.getElementById('btn-modal-customizer-add-audio');
+          const audioInput = document.getElementById('modal-customizer-audio-file-input');
+          if (audioInput) audioInput.click();
+          else if (audioBtn) audioBtn.click();
+          return;
+        }
+        if (id === 'effects') {
+          closeLeftDrawers('effects');
+          setActiveRail('effects');
+          if (typeof window.rgOpenFilterModal === 'function') {
+            window.rgOpenFilterModal();
+          } else {
+            const filterBtn = document.getElementById('btn-cbar-filter') || document.getElementById('btn-rail-filters');
+            const filterModal = document.getElementById('cbar-filter-modal');
+            if (filterModal) {
+              if (filterModal.parentElement !== document.body) document.body.appendChild(filterModal);
+              filterModal.style.position = 'fixed';
+              filterModal.style.zIndex = '2147483647';
+              filterModal.style.top = '96px';
+              filterModal.style.left = '78px';
+              filterModal.style.display = 'block';
+              if (typeof renderFilterPresetsUI === 'function') renderFilterPresetsUI();
+            } else if (filterBtn) {
+              filterBtn.click();
+            }
+          }
+          return;
+        }
+        if (id === 'assets') {
+          closeLeftDrawers('assets');
+          if (typeof options?.onOpenTemplates === 'function') {
+            options.onOpenTemplates();
+            const body = rail.closest('.rg-studio-body');
+            const openTpl = body?.querySelector('#modal-tpl-sidebar-drawer, #magnates-bp-tpl-drawer');
+            setActiveRail(openTpl && window.getComputedStyle(openTpl).display !== 'none' ? 'assets' : '');
+          }
+          return;
         }
 
+        // Edit ('studio') & Effects ('effects') open/toggle the collapsible right Inspector
+        closeLeftDrawers();
+        if (id === 'studio') {
+          const ws = rail.closest('.rg-studio-body')?.querySelector('.rg-template-layout');
+          const isCollapsed = ws?.classList.contains('is-inspector-collapsed');
+          if (!isCollapsed && typeof window.RegaarderSetInspectorCollapsed === 'function') {
+            window.RegaarderSetInspectorCollapsed(true, false);
+            return;
+          }
+          if (typeof window.RegaarderSetInspectorCollapsed === 'function') window.RegaarderSetInspectorCollapsed(false, false);
+          setActiveRail('studio');
+          if (options && typeof options.onSelectRail === 'function') options.onSelectRail('studio');
+          return;
+        }
+
+        if (typeof window.RegaarderSetInspectorCollapsed === 'function') window.RegaarderSetInspectorCollapsed(false, false);
+        setActiveRail(id);
         if (options && typeof options.onSelectRail === 'function') {
           options.onSelectRail(id);
         }
-        if (id === 'layers') openSceneLayers();
-        else rail.closest('.rg-studio-body')?.querySelector('.rg-scene-layer-drawer')?.remove();
       });
     });
 
@@ -659,6 +2655,591 @@
     });
 
     return toolbar;
+  }
+
+  function mountGeminiPromptPill(hostContainer, getShell) {
+    if (!hostContainer || hostContainer.querySelector('.rg-gemini-prompt-dock')) return null;
+    const dock = document.createElement('div');
+    dock.className = 'rg-gemini-prompt-dock';
+    dock.innerHTML = `
+      <form class="rg-gemini-prompt-pill" autocomplete="off">
+        <button type="button" class="rg-gemini-pill-icon" data-role="attach" title="Attach image or asset" aria-label="Attach image or asset">
+          ${LUCIDE_ICONS.plus}
+        </button>
+        <input type="text" class="rg-gemini-pill-input" data-role="prompt" placeholder="Describe your edit" aria-label="Describe your edit" />
+        <button type="submit" class="rg-gemini-pill-send" data-role="send" title="Send prompt" aria-label="Send prompt">
+          ${LUCIDE_ICONS.arrowUp}
+        </button>
+      </form>
+    `;
+    hostContainer.appendChild(dock);
+
+    const form = dock.querySelector('form');
+    const input = dock.querySelector('[data-role="prompt"]');
+    const attachBtn = dock.querySelector('[data-role="attach"]');
+
+    attachBtn?.addEventListener('click', () => {
+      const shell = typeof getShell === 'function' ? getShell() : document.querySelector('#modal-top-template-customizer .rg-inspector-shell, .rg-inspector-shell');
+      if (typeof window.RegaarderSetInspectorCollapsed === 'function') window.RegaarderSetInspectorCollapsed(false, false);
+      window.RegaarderAIDirector?.triggerAttach?.(shell);
+    });
+
+    form?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = (input?.value || '').trim();
+      const shell = typeof getShell === 'function' ? getShell() : document.querySelector('#modal-top-template-customizer .rg-inspector-shell, .rg-inspector-shell');
+      if (!text) {
+        if (typeof window.RegaarderSetInspectorCollapsed === 'function') window.RegaarderSetInspectorCollapsed(false, false);
+        window.RegaarderAIDirector?.open?.(shell);
+        return;
+      }
+      input.value = '';
+      if (typeof window.RegaarderSetInspectorCollapsed === 'function') window.RegaarderSetInspectorCollapsed(false, false);
+      if (window.RegaarderAIDirector?.submitPrompt) {
+        window.RegaarderAIDirector.submitPrompt(shell, text);
+      } else {
+        window.RegaarderAIDirector?.open?.(shell);
+      }
+    });
+
+    return dock;
+  }
+
+  function mountSceneDockComboButton(layoutContainer, outerWrapper) {
+    if (!layoutContainer || !outerWrapper || layoutContainer.querySelector('#rg-scene-dock-combo-btn')) return null;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'rg-scene-dock-combo-btn';
+    btn.className = 'rg-scene-dock-combo';
+    btn.setAttribute('aria-pressed', 'true');
+    btn.setAttribute('aria-label', 'Hide scene bar');
+    btn.setAttribute('data-tooltip', 'Hide scene bar');
+    btn.innerHTML = `
+      <svg class="rg-combo-svg" viewBox="0 0 48 48" aria-hidden="true">
+        <!-- Segmented status arcs inspired by minimalist circular complication gauges -->
+        <path class="rg-combo-arc rg-combo-arc-left" d="M 10.5 31.5 A 15.5 15.5 0 0 1 16 10.8" />
+        <path class="rg-combo-arc rg-combo-arc-right" d="M 32 10.8 A 15.5 15.5 0 0 1 37.5 31.5" />
+        <!-- Live duration readout tucked in top arc gap -->
+        <text class="rg-combo-val" x="24" y="13.2" text-anchor="middle" data-role="combo-dur">5s</text>
+        <!-- Center minimal storyboard/timeline bar glyph -->
+        <g class="rg-combo-glyph">
+          <rect x="16.5" y="19.5" width="6.2" height="5.4" rx="1.6" />
+          <rect x="24.3" y="20.6" width="7.2" height="1.3" rx="0.65" />
+          <rect x="24.3" y="23.1" width="5.2" height="1.3" rx="0.65" />
+        </g>
+        <!-- Subtle strike slash shown only when the dock is hidden -->
+        <line class="rg-combo-slash" x1="15" y1="26.5" x2="33" y2="17.5" />
+        <!-- Micro 2x4 track-dot matrix (echoes active scene & timeline lanes) -->
+        <g class="rg-combo-dots">
+          <circle cx="18.2" cy="30.6" r="1.15" class="is-on" />
+          <circle cx="22.1" cy="30.6" r="1.15" class="is-on" />
+          <circle cx="26.0" cy="30.6" r="1.15" class="is-on" />
+          <circle cx="29.9" cy="30.6" r="1.15" />
+          <circle cx="18.2" cy="34.1" r="1.15" class="is-on" />
+          <circle cx="22.1" cy="34.1" r="1.15" />
+          <circle cx="26.0" cy="34.1" r="1.15" class="is-on" />
+          <circle cx="29.9" cy="34.1" r="1.15" />
+        </g>
+      </svg>
+    `;
+
+    layoutContainer.appendChild(btn);
+
+    const durTextEl = btn.querySelector('[data-role="combo-dur"]');
+    const syncComboMeta = () => {
+      const sbContainer = outerWrapper.querySelector('#tpl-modal-storyboard-container');
+      const isHidden = outerWrapper.classList.contains('is-scene-dock-hidden');
+      const isTimeline = Boolean(sbContainer?.classList.contains('is-timeline-view'));
+      btn.classList.toggle('is-dock-hidden', isHidden);
+      btn.classList.toggle('is-timeline-active', isTimeline);
+      btn.setAttribute('aria-pressed', String(!isHidden));
+      const label = isHidden ? 'Show scene bar' : 'Hide scene bar';
+      btn.setAttribute('aria-label', label);
+      btn.setAttribute('data-tooltip', label);
+
+      // Sync short duration readout (e.g. "5s", "45s") from active scene bar
+      const rawText = sbContainer?.textContent || '';
+      const durMatch = rawText.match(/(\d+(?:\.\d+)?)\s*s\b/i);
+      if (durTextEl) {
+        durTextEl.textContent = durMatch ? `${Math.round(parseFloat(durMatch[1]))}s` : '—';
+      }
+    };
+
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      outerWrapper.classList.toggle('is-scene-dock-hidden');
+      syncComboMeta();
+    });
+
+    // Keep readout & Timeline state ring synced dynamically
+    const sbEl = outerWrapper.querySelector('#tpl-modal-storyboard-container');
+    if (sbEl && typeof MutationObserver === 'function') {
+      const mo = new MutationObserver(syncComboMeta);
+      mo.observe(sbEl, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true, characterData: true });
+    }
+    syncComboMeta();
+    return btn;
+  }
+
+  // Compact Gemini-style Export Popover (matches Image 2 with progressive disclosure)
+  function enhanceGeminiExportModal() {
+    const modal = document.getElementById('export-studio-modal');
+    const box = modal?.querySelector('.export-modal-box');
+    const body = modal?.querySelector('.export-modal-body');
+    if (!modal || !box || !body || modal.dataset.rgGeminiExport === '1') return;
+    modal.dataset.rgGeminiExport = '1';
+    modal.classList.add('rg-gemini-export-modal');
+
+    // Sync title to concise "Export Video" with soft lavender sparkle icon
+    const titleEl = box.querySelector('.export-title');
+    if (titleEl) titleEl.textContent = 'Export Video';
+    const badgeEl = box.querySelector('.export-icon-badge');
+    if (badgeEl) {
+      badgeEl.innerHTML = '<svg viewBox="0 0 24 24" class="rg-exp-spark"><path d="M12 2.6c.8 4.4 4.8 8.4 9.2 9.2-4.4.8-8.4 4.8-9.2 9.2-.8-4.4-4.8-8.4-9.2-9.2 4.4-.8 8.4-4.8 9.2-9.2Z"/></svg>';
+    }
+
+    // Wrap existing real controls inside a collapsible advanced drawer
+    const advDrawer = document.createElement('div');
+    advDrawer.className = 'rg-exp-adv-drawer';
+    const progressEl = body.querySelector('#export-progress-container');
+    [...body.children].forEach((child) => {
+      if (child !== progressEl) advDrawer.appendChild(child);
+    });
+
+    // Build compact Image 2 top block: 3 pills + Duration/Est. size + Customize settings + Remove watermark
+    const compact = document.createElement('div');
+    compact.className = 'rg-exp-compact';
+    compact.innerHTML = `
+      <div class="rg-exp-chips" data-role="exp-chips">
+        <span class="rg-exp-chip" data-chip="ratio">16:9 Landscape</span>
+        <span class="rg-exp-chip" data-chip="res">1080p HD (MP4)</span>
+        <span class="rg-exp-chip" data-chip="fps">30 fps</span>
+      </div>
+      <div class="rg-exp-meta" data-role="exp-meta">Duration: 0:30 · Est. size: ~38 MB</div>
+      <button type="button" class="rg-exp-row-btn" data-role="exp-toggle-settings" aria-expanded="false">
+        <span class="rg-exp-row-left">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.4 1.09H21a2 2 0 1 1 0 4h-.09c-.63.07-1.14.49-1.51 1Z"/></svg>
+          <span>Customize settings</span>
+        </span>
+        <svg class="rg-exp-row-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg>
+      </button>
+      <button type="button" class="rg-exp-row-btn rg-exp-wm-row" data-role="exp-wm-btn">
+        <span class="rg-exp-row-left">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18"/><path d="M12 3.5c2.7 3.6 5.5 6.9 5.5 10a5.5 5.5 0 0 1-.8 2.8"/><path d="M9.1 9.1C7.4 11 6.5 12.6 6.5 14a5.5 5.5 0 0 0 8.9 4.3"/></svg>
+          <span data-role="exp-wm-label">Remove watermark</span>
+        </span>
+        <span class="rg-exp-pro-pill" data-role="exp-wm-pill">Upgrade/Pro</span>
+      </button>
+    `;
+
+    body.prepend(advDrawer);
+    body.prepend(compact);
+
+    // Swap Start Export button icon to clean download-tray arrow (matches Image 2)
+    const startBtn = box.querySelector('#btn-export-start');
+    const renderIcon = startBtn?.querySelector('svg');
+    if (renderIcon) {
+      renderIcon.innerHTML = '<path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 19h16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>';
+    }
+
+    // Reorder footer cleanly: full-width Start Export CTA above centered "Cancel · Share"
+    const footer = box.querySelector('.export-modal-footer');
+    if (footer && startBtn) {
+      const cancelBtn = footer.querySelector('#btn-export-modal-cancel');
+      const shareBtn = footer.querySelector('#btn-export-modal-share');
+      const links = document.createElement('div');
+      links.className = 'rg-exp-footer-links';
+      if (cancelBtn) links.appendChild(cancelBtn);
+      if (cancelBtn && shareBtn) {
+        const dot = document.createElement('span');
+        dot.className = 'rg-exp-footer-dot';
+        dot.textContent = '·';
+        links.appendChild(dot);
+      }
+      if (shareBtn) links.appendChild(shareBtn);
+      footer.innerHTML = '';
+      footer.append(startBtn, links);
+    }
+
+    // Toggle Customize settings drawer
+    const toggleBtn = compact.querySelector('[data-role="exp-toggle-settings"]');
+    toggleBtn?.addEventListener('click', () => {
+      const open = modal.classList.toggle('is-settings-open');
+      toggleBtn.setAttribute('aria-expanded', String(open));
+    });
+
+    // Wire Remove watermark button to existing upgrade/sign-in flow
+    compact.querySelector('[data-role="exp-wm-btn"]')?.addEventListener('click', () => {
+      const upBtn = document.getElementById('rm-export-upgrade-btn') || document.getElementById('rm-export-signin-btn');
+      if (upBtn) { upBtn.click(); return; }
+      window.RegaarderDraftMode?.openPlanInfoModal?.('creator');
+    });
+
+    // Live sync summary chips, duration, est. size, watermark badge, and scene ambient tint
+    const syncSummary = () => {
+      // Keep dynamically injected decision panel tucked cleanly inside Customize settings drawer
+      const decPanel = body.querySelector(':scope > #rm-export-decision-panel');
+      if (decPanel && decPanel.parentElement !== advDrawer) {
+        advDrawer.appendChild(decPanel);
+      }
+      const ambHost = document.querySelector('#modal-tpl-outer-wrapper, #magnates-bp-modal-box');
+      if (ambHost) {
+        const cs = window.getComputedStyle(ambHost);
+        ['--rg-amb-r', '--rg-amb-g', '--rg-amb-b'].forEach((v) => {
+          const val = cs.getPropertyValue(v).trim();
+          if (val) box.style.setProperty(v, val);
+        });
+      }
+      const ratioTxt = box.querySelector('.export-card-option.active .export-card-title')?.textContent?.trim() || '16:9 Landscape';
+      const resRaw = box.querySelector('#export-resolution-chips .export-chip.active')?.textContent?.trim() || '1080p FHD';
+      const resShort = resRaw.replace(/\s*FHD/i, ' HD').replace(/\s*UHD/i, '').trim();
+      const codecTxt = (box.querySelector('input[name="export-format"]:checked')?.value || 'mp4').toUpperCase();
+      const fpsRaw = box.querySelector('#export-fps-chips .export-chip.active')?.textContent?.trim() || '30 fps';
+      const fpsShort = (fpsRaw.match(/\d+\s*fps/i) || ['30 fps'])[0];
+      const durTxt = box.querySelector('#summary-dur')?.textContent?.trim() || '0:30';
+      const sizeTxt = box.querySelector('#summary-size')?.textContent?.trim() || '~38 MB';
+      const rEl = compact.querySelector('[data-chip="ratio"]');
+      const sEl = compact.querySelector('[data-chip="res"]');
+      const fEl = compact.querySelector('[data-chip="fps"]');
+      const mEl = compact.querySelector('[data-role="exp-meta"]');
+      const nextDur = `Duration: ${durTxt.replace(/^00:/, '0:')} · Est. size: ${sizeTxt}`;
+      const nextRes = `${resShort} (${codecTxt})`;
+      if (rEl && rEl.textContent !== ratioTxt) rEl.textContent = ratioTxt;
+      if (sEl && sEl.textContent !== nextRes) sEl.textContent = nextRes;
+      if (fEl && fEl.textContent !== fpsShort) fEl.textContent = fpsShort;
+      if (mEl && mEl.textContent !== nextDur) mEl.textContent = nextDur;
+
+      const isClean = Boolean(box.querySelector('.rm-export-wm-pill.is-clean'));
+      const wmLbl = compact.querySelector('[data-role="exp-wm-label"]');
+      const wmPill = compact.querySelector('[data-role="exp-wm-pill"]');
+      const nextWmLbl = isClean ? 'No watermark' : 'Remove watermark';
+      const nextWmPill = isClean ? 'Included' : 'Upgrade/Pro';
+      if (wmLbl && wmLbl.textContent !== nextWmLbl) wmLbl.textContent = nextWmLbl;
+      if (wmPill && wmPill.textContent !== nextWmPill) wmPill.textContent = nextWmPill;
+      compact.querySelector('[data-role="exp-wm-btn"]')?.classList.toggle('is-clean', isClean);
+    };
+
+    const mo = new MutationObserver(syncSummary);
+    mo.observe(modal, { attributes: true, attributeFilter: ['style', 'class'], childList: true, subtree: true });
+    modal.addEventListener('click', () => setTimeout(syncSummary, 20));
+    syncSummary();
+  }
+
+  // Big centered white Pause / Play indicator inside the preview stage (synced to Space & Play/Pause buttons)
+  let _rgPlaybackHideTimer = null;
+  window.rgUpdateStagePlaybackOverlay = function rgUpdateStagePlaybackOverlay(isPlaying, opts) {
+    const canvasBox = document.getElementById('tpl-modal-preview-canvas-box');
+    if (!canvasBox) return;
+    let overlay = canvasBox.querySelector('#rg-stage-playback-indicator');
+    if (opts?.silent && isPlaying) {
+      clearTimeout(_rgPlaybackHideTimer);
+      canvasBox.classList.remove('is-stage-paused');
+      overlay?.classList.remove('is-flashing', 'is-paused');
+      return;
+    }
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'rg-stage-playback-indicator';
+      overlay.className = 'rg-stage-playback-indicator';
+      overlay.setAttribute('aria-hidden', 'true');
+      canvasBox.appendChild(overlay);
+    }
+    clearTimeout(_rgPlaybackHideTimer);
+    canvasBox.classList.toggle('is-stage-paused', !isPlaying);
+    overlay.innerHTML = isPlaying
+      ? '<svg viewBox="0 0 24 24" class="rg-spi-icon rg-spi-play"><polygon points="7 4.5 20 12 7 19.5 7 4.5" /></svg>'
+      : '<svg viewBox="0 0 24 24" class="rg-spi-icon rg-spi-pause"><rect x="6" y="4.5" width="4.4" height="15" rx="1.4" /><rect x="13.6" y="4.5" width="4.4" height="15" rx="1.4" /></svg>';
+    overlay.classList.remove('is-flashing', 'is-paused');
+    // Force reflow so rapid Space taps cleanly replay the animation
+    void overlay.offsetWidth;
+    if (!isPlaying) {
+      overlay.classList.add('is-paused');
+    } else {
+      overlay.classList.add('is-flashing');
+      _rgPlaybackHideTimer = setTimeout(() => {
+        overlay.classList.remove('is-flashing');
+      }, 580);
+    }
+  };
+
+  const RG_AMBIENT_PRESETS = {
+    auto: { label: 'Live' },
+    nightsky: {
+      label: 'Night Sky',
+      rgb: [44, 68, 106],
+      bg: '#091525',
+      key: 'rgba(62, 114, 166, 0.58)',
+      bounce: 'rgba(72, 78, 134, 0.44)',
+      accent: 'rgba(32, 76, 122, 0.46)',
+      deep: 'rgba(6, 14, 26, 0.78)'
+    },
+    obsidian: {
+      label: 'Obsidian',
+      rgb: [28, 28, 36],
+      bg: '#08090D',
+      key: 'rgba(68, 70, 86, 0.36)',
+      bounce: 'rgba(46, 44, 60, 0.34)',
+      accent: 'rgba(36, 38, 48, 0.30)',
+      deep: 'rgba(5, 6, 9, 0.84)'
+    },
+    graphite: {
+      label: 'Graphite',
+      rgb: [54, 58, 68],
+      bg: '#14161D',
+      key: 'rgba(112, 120, 140, 0.46)',
+      bounce: 'rgba(76, 80, 102, 0.36)',
+      accent: 'rgba(58, 64, 78, 0.40)',
+      deep: 'rgba(12, 14, 20, 0.78)'
+    },
+    espresso: {
+      label: 'Espresso',
+      rgb: [74, 56, 46],
+      bg: '#171210',
+      key: 'rgba(136, 96, 70, 0.50)',
+      bounce: 'rgba(92, 66, 62, 0.36)',
+      accent: 'rgba(78, 54, 42, 0.42)',
+      deep: 'rgba(14, 10, 9, 0.80)'
+    },
+    slate: {
+      label: 'Slate',
+      rgb: [42, 52, 72],
+      bg: '#0E131D',
+      key: 'rgba(80, 104, 144, 0.46)',
+      bounce: 'rgba(58, 66, 104, 0.38)',
+      accent: 'rgba(38, 54, 82, 0.42)',
+      deep: 'rgba(8, 12, 20, 0.80)'
+    },
+    midnight: {
+      label: 'Midnight',
+      rgb: [18, 16, 30],
+      bg: '#080812',
+      key: 'rgba(38, 30, 62, 0.44)',
+      bounce: 'rgba(28, 28, 52, 0.36)',
+      accent: 'rgba(46, 36, 68, 0.32)',
+      deep: 'rgba(5, 5, 13, 0.88)'
+    },
+    plumglow: {
+      label: 'Plum Glow',
+      rgb: [64, 42, 74],
+      bg: '#1A1124',
+      key: 'rgba(138, 86, 114, 0.56)',
+      bounce: 'rgba(92, 56, 98, 0.48)',
+      accent: 'rgba(66, 42, 86, 0.44)',
+      deep: 'rgba(20, 12, 28, 0.80)'
+    },
+    warmolive: {
+      label: 'Warm Olive',
+      rgb: [52, 49, 40],
+      bg: '#11100E',
+      key: 'rgba(116, 108, 78, 0.52)',
+      bounce: 'rgba(72, 68, 56, 0.40)',
+      accent: 'rgba(56, 54, 45, 0.36)',
+      deep: 'rgba(12, 12, 13, 0.84)'
+    }
+  };
+
+  function getActiveAmbientPreset() {
+    const raw = document.documentElement?.dataset?.rgAmbient || 'auto';
+    return Object.prototype.hasOwnProperty.call(RG_AMBIENT_PRESETS, raw) ? raw : 'auto';
+  }
+
+  function isAmbientMotionEnabled() {
+    return document.documentElement?.dataset?.rgAmbientMotion !== 'off';
+  }
+
+  function applyAmbientVars(wrapperEl, cr, cg, cb) {
+    wrapperEl.style.setProperty('--rg-amb-r', String(cr));
+    wrapperEl.style.setProperty('--rg-amb-g', String(cg));
+    wrapperEl.style.setProperty('--rg-amb-b', String(cb));
+    wrapperEl.style.setProperty('--rg-amb-hi', `rgb(${Math.min(255, cr + 145)}, ${Math.min(255, cg + 135)}, ${Math.min(255, cb + 145)})`);
+  }
+
+  const _rgAmbientHandlers = new WeakMap();
+
+  function applyAllAmbientBackdrops() {
+    document.querySelectorAll('.rg-gemini-ambient-bg').forEach((bgLayer) => {
+      const handler = _rgAmbientHandlers.get(bgLayer);
+      if (typeof handler === 'function') handler();
+    });
+  }
+  window.RegaarderApplyAmbientBackdrop = applyAllAmbientBackdrops;
+  window.addEventListener('rg:ambient-change', applyAllAmbientBackdrops);
+
+  function syncGeminiAmbientBackdrop(wrapperEl) {
+    if (!wrapperEl) return;
+    let bgLayer = wrapperEl.querySelector(':scope > .rg-gemini-ambient-bg');
+    if (!bgLayer) {
+      bgLayer = document.createElement('div');
+      bgLayer.className = 'rg-gemini-ambient-bg';
+      bgLayer.setAttribute('aria-hidden', 'true');
+      const mirror = document.createElement('canvas');
+      mirror.className = 'rg-gemini-ambient-canvas';
+      mirror.width = 96;
+      mirror.height = 54;
+      bgLayer.appendChild(mirror);
+      wrapperEl.prepend(bgLayer);
+    }
+
+    const mirrorCanvas = bgLayer.querySelector('.rg-gemini-ambient-canvas');
+    const setFallbackUrl = () => {
+      const tpl = window.topCustomizerState?.currentTpl;
+      const rawUrl = window.topCustomizerState?.primaryUrl
+        || (tpl && typeof window.tplGetSnapshot === 'function' && window.tplGetSnapshot(tpl.id))
+        || tpl?.defaultImage
+        || wrapperEl.querySelector('.rg-sb-scene[data-active="true"] img')?.src
+        || '';
+      if (rawUrl && bgLayer.dataset.src !== rawUrl) {
+        bgLayer.dataset.src = rawUrl;
+        bgLayer.style.backgroundImage = `url("${String(rawUrl).replace(/"/g, '%22')}")`;
+      }
+    };
+    if (getActiveAmbientPreset() === 'auto') setFallbackUrl();
+
+    if (bgLayer.dataset.mirrorBound === '1' || !mirrorCanvas) {
+      const existing = _rgAmbientHandlers.get(bgLayer);
+      if (typeof existing === 'function') existing();
+      return;
+    }
+    bgLayer.dataset.mirrorBound = '1';
+    const ctx = mirrorCanvas.getContext('2d', { alpha: false });
+    if (!ctx) return;
+
+    const modalEl = wrapperEl.closest('#modal-top-template-customizer, #modal-magnates-paper-blueprint-suite, .vector-export-modal') || wrapperEl;
+
+    const sampleLiveFrame = () => {
+      if (!wrapperEl.isConnected) return;
+      const modalStyle = window.getComputedStyle(modalEl);
+      if (modalStyle.display === 'none' || modalStyle.visibility === 'hidden') return;
+
+      const presetKey = getActiveAmbientPreset();
+      const preset = RG_AMBIENT_PRESETS[presetKey];
+
+      // Gradient preset mode: rich multi-point atmospheric gradient with optional gentle drift
+      if (presetKey !== 'auto' && preset.rgb) {
+        bgLayer.classList.add('is-static-preset');
+        bgLayer.classList.toggle('is-animated-gradient', isAmbientMotionEnabled());
+        bgLayer.classList.remove('has-live-mirror');
+        bgLayer.style.backgroundImage = '';
+        bgLayer.style.backgroundColor = preset.bg;
+        bgLayer.style.setProperty('--rg-amb-grad-key', preset.key);
+        bgLayer.style.setProperty('--rg-amb-grad-bounce', preset.bounce);
+        bgLayer.style.setProperty('--rg-amb-grad-accent', preset.accent);
+        bgLayer.style.setProperty('--rg-amb-grad-deep', preset.deep);
+        mirrorCanvas.style.opacity = '0';
+        applyAmbientVars(wrapperEl, preset.rgb[0], preset.rgb[1], preset.rgb[2]);
+        return;
+      }
+
+      // Live mode: restore original live-mirrored blurred backdrop + playback color shifting
+      bgLayer.classList.remove('is-static-preset', 'is-animated-gradient');
+      bgLayer.style.backgroundColor = '';
+      bgLayer.style.removeProperty('--rg-amb-grad-key');
+      bgLayer.style.removeProperty('--rg-amb-grad-bounce');
+      bgLayer.style.removeProperty('--rg-amb-grad-accent');
+      bgLayer.style.removeProperty('--rg-amb-grad-deep');
+
+      const stage = wrapperEl.querySelector('#tpl-modal-preview-stage, #magnates-bp-stage, .rg-stage-frame');
+      let drawn = false;
+
+      if (stage) {
+        // 1. Live WebGL/2D Canvas (largest visible non-zero canvas inside stage)
+        const canvases = [...stage.querySelectorAll('canvas')].filter((c) => {
+          const r = c.getBoundingClientRect();
+          return c.width > 0 && c.height > 0 && r.width > 40 && r.height > 40 && window.getComputedStyle(c).opacity !== '0' && window.getComputedStyle(c).display !== 'none';
+        }).sort((a, b) => {
+          const ra = a.getBoundingClientRect();
+          const rb = b.getBoundingClientRect();
+          return (rb.width * rb.height) - (ra.width * ra.height);
+        });
+        for (const srcCanvas of canvases) {
+          try {
+            ctx.drawImage(srcCanvas, 0, 0, mirrorCanvas.width, mirrorCanvas.height);
+            drawn = true;
+            break;
+          } catch (_) { /* tainted canvas fallback */ }
+        }
+
+        // 2. Playing or decoded <video> inside stage
+        if (!drawn) {
+          const vids = [...stage.querySelectorAll('video')].filter((v) => v.readyState >= 2 && v.videoWidth > 0 && window.getComputedStyle(v).display !== 'none');
+          for (const v of vids) {
+            try {
+              ctx.drawImage(v, 0, 0, mirrorCanvas.width, mirrorCanvas.height);
+              drawn = true;
+              break;
+            } catch (_) { /* tainted video fallback */ }
+          }
+        }
+
+        // 3. Largest visible <img> inside stage (composite background/portrait glow)
+        if (!drawn) {
+          const imgs = [...stage.querySelectorAll('img')].filter((img) => {
+            const r = img.getBoundingClientRect();
+            return img.complete && img.naturalWidth > 0 && r.width > 40 && r.height > 40 && window.getComputedStyle(img).display !== 'none';
+          }).sort((a, b) => {
+            const ra = a.getBoundingClientRect();
+            const rb = b.getBoundingClientRect();
+            return (rb.width * rb.height) - (ra.width * ra.height);
+          });
+          if (imgs.length) {
+            ctx.fillStyle = '#09090e';
+            ctx.fillRect(0, 0, mirrorCanvas.width, mirrorCanvas.height);
+            for (const img of imgs.slice(0, 2)) {
+              try {
+                ctx.drawImage(img, 0, 0, mirrorCanvas.width, mirrorCanvas.height);
+                drawn = true;
+              } catch (_) { /* CORS fallback */ }
+            }
+          }
+        }
+      }
+
+      if (drawn) {
+        mirrorCanvas.style.opacity = '1';
+        bgLayer.classList.add('has-live-mirror');
+        try {
+          const data = ctx.getImageData(0, 0, mirrorCanvas.width, mirrorCanvas.height).data;
+          let r = 0, g = 0, b = 0, count = 0;
+          const stepX = Math.max(1, Math.floor(mirrorCanvas.width / 8));
+          const stepY = Math.max(1, Math.floor(mirrorCanvas.height / 6));
+          for (let y = 0; y < mirrorCanvas.height; y += stepY) {
+            for (let x = 0; x < mirrorCanvas.width; x += stepX) {
+              const idx = (y * mirrorCanvas.width + x) * 4;
+              r += data[idx];
+              g += data[idx + 1];
+              b += data[idx + 2];
+              count++;
+            }
+          }
+          if (count > 0) {
+            r /= count; g /= count; b /= count;
+            const avg = (r + g + b) / 3;
+            const sat = 1.28;
+            r = Math.max(0, Math.min(255, avg + (r - avg) * sat));
+            g = Math.max(0, Math.min(255, avg + (g - avg) * sat));
+            b = Math.max(0, Math.min(255, avg + (b - avg) * sat));
+            const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+            const targetLum = Math.max(36, Math.min(72, lum * 0.68 + 18));
+            const scale = lum > 1 ? targetLum / lum : 1;
+            const cr = Math.max(18, Math.min(115, Math.round(r * scale)));
+            const cg = Math.max(18, Math.min(105, Math.round(g * scale)));
+            const cb = Math.max(20, Math.min(125, Math.round(b * scale)));
+            applyAmbientVars(wrapperEl, cr, cg, cb);
+          }
+        } catch (_) { /* tainted canvas keeps default neutral glass */ }
+      } else {
+        mirrorCanvas.style.opacity = '0';
+        bgLayer.classList.remove('has-live-mirror');
+        setFallbackUrl();
+      }
+    };
+
+    _rgAmbientHandlers.set(bgLayer, sampleLiveFrame);
+
+    // Sample immediately + track frame-by-frame color shifts smoothly at ~8fps in Live mode
+    sampleLiveFrame();
+    setInterval(sampleLiveFrame, 125);
   }
 
   function createUnifiedPlaybackBar(options) {
@@ -3132,7 +5713,10 @@
               <button type="button" class="rg-tpl-lib-expand" data-role="tpl-lib-expand" aria-label="Expand library width" title="Expand / collapse width">
                 <svg viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
               </button>
-              <button type="button" class="rg-tpl-lib-close" data-role="tpl-lib-close" aria-label="Close library">&#x2715;</button>
+              <button type="button" class="rg-tpl-lib-search-toggle" data-role="tpl-lib-search-toggle" aria-label="Search templates" aria-expanded="true" title="Search templates">
+                ${LUCIDE_ICONS.search}
+              </button>
+              <button type="button" class="rg-tpl-lib-close" data-role="tpl-lib-close" aria-label="Close library" hidden>&#x2715;</button>
             </div>
             <div class="rg-tpl-lib-menu" data-role="tpl-lib-menu" role="menu" hidden>
               <div class="rg-tpl-lib-menu-label">Browse library</div>
@@ -3151,7 +5735,8 @@
           <div class="rg-tpl-lib-search-row">
             <div class="rg-tpl-lib-search-wrap">
               <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-              <input type="search" aria-label="Search templates" class="rg-tpl-lib-search-input" data-role="tpl-lib-search" placeholder="Search templates..." /><span class="rg-tpl-lib-search-count" data-role="tpl-lib-search-count"></span>
+              <input type="search" aria-label="Search video templates" class="rg-tpl-lib-search-input" data-role="tpl-lib-search" placeholder="Search video templates..." /><span class="rg-tpl-lib-search-count" data-role="tpl-lib-search-count"></span>
+              <span class="rg-tpl-lib-ai-sparkle" aria-hidden="true">${LUCIDE_ICONS.aiDirector}</span>
             </div>
           </div>
           <div class="rg-tpl-lib-cats" data-role="tpl-lib-cats" role="group" aria-label="Template categories">
@@ -3172,6 +5757,301 @@
         const switcherMenu = drawerEl.querySelector('[data-role="tpl-lib-menu"]');
         const expandBtn = drawerEl.querySelector('[data-role="tpl-lib-expand"]');
         const closeBtn = drawerEl.querySelector('[data-role="tpl-lib-close"]');
+        const searchToggleBtn = drawerEl.querySelector('[data-role="tpl-lib-search-toggle"]');
+        const searchInputEl = drawerEl.querySelector('[data-role="tpl-lib-search"]');
+        // Show search bar by default when Templates opens; tapping 🔍 toggles it hidden/shown
+        drawerEl.classList.add('is-search-open');
+        if (searchToggleBtn) searchToggleBtn.setAttribute('aria-expanded', 'true');
+        if (searchToggleBtn && searchInputEl) {
+          searchToggleBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const willOpen = !drawerEl.classList.contains('is-search-open');
+            drawerEl.classList.toggle('is-search-open', willOpen);
+            searchToggleBtn.setAttribute('aria-expanded', String(willOpen));
+            if (willOpen) {
+              setTimeout(() => searchInputEl.focus(), 40);
+            } else if (searchInputEl.value) {
+              searchInputEl.value = '';
+              searchInputEl.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+          });
+        }
+        // Vertical grab-to-scroll + auto-reveal scrollbar on template list
+        const libGridEl = drawerEl.querySelector('[data-role="tpl-lib-grid"]');
+        if (libGridEl && !libGridEl.dataset.rgVScrollBound) {
+          libGridEl.dataset.rgVScrollBound = '1';
+          let scrollFadeTimer = null;
+          libGridEl.addEventListener('scroll', () => {
+            libGridEl.classList.add('is-scrolling');
+            clearTimeout(scrollFadeTimer);
+            scrollFadeTimer = setTimeout(() => libGridEl.classList.remove('is-scrolling'), 700);
+          }, { passive: true });
+          let vDown = false, startY = 0, startTop = 0, vDragged = false;
+          libGridEl.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0 || e.target.closest('input, textarea, .rg-tpl-lib-thumb')) return;
+            // Ignore clicks on the native scrollbar track/thumb
+            const rect = libGridEl.getBoundingClientRect();
+            if (e.clientX - rect.left >= libGridEl.clientWidth) return;
+            vDown = true;
+            vDragged = false;
+            startY = e.clientY;
+            startTop = libGridEl.scrollTop;
+          });
+          window.addEventListener('pointermove', (e) => {
+            if (!vDown) return;
+            const dy = e.clientY - startY;
+            if (Math.abs(dy) > 5) {
+              vDragged = true;
+              libGridEl.classList.add('is-dragging');
+            }
+            if (vDragged) libGridEl.scrollTop = startTop - dy;
+          });
+          window.addEventListener('pointerup', () => {
+            if (!vDown) return;
+            vDown = false;
+            libGridEl.classList.remove('is-dragging');
+          });
+          libGridEl.addEventListener('click', (e) => {
+            if (vDragged) {
+              e.preventDefault();
+              e.stopPropagation();
+              vDragged = false;
+            }
+          }, true);
+
+          // Floating glowing looping-preview popover on template hover (matches reference)
+          let hoverPop = document.getElementById('rg-tpl-hover-preview');
+          if (!hoverPop) {
+            hoverPop = document.createElement('div');
+            hoverPop.id = 'rg-tpl-hover-preview';
+            hoverPop.className = 'rg-tpl-hover-preview';
+            hoverPop.setAttribute('aria-hidden', 'true');
+            document.body.appendChild(hoverPop);
+          }
+          let showTimer = null, hideTimer = null, activeCard = null;
+          const hidePop = () => {
+            clearTimeout(showTimer);
+            hoverPop.classList.remove('is-visible');
+            hoverPop.setAttribute('aria-hidden', 'true');
+            const vid = hoverPop.querySelector('video');
+            if (vid) { try { vid.pause(); } catch (_) {} }
+            activeCard = null;
+          };
+          const scheduleHide = () => {
+            clearTimeout(showTimer);
+            clearTimeout(hideTimer);
+            hideTimer = setTimeout(hidePop, 150);
+          };
+          hoverPop.addEventListener('pointerenter', () => clearTimeout(hideTimer));
+          hoverPop.addEventListener('pointerleave', scheduleHide);
+          libGridEl.addEventListener('pointerleave', scheduleHide);
+          libGridEl.addEventListener('scroll', hidePop, { passive: true });
+          drawerEl.addEventListener('pointerdown', (e) => { if (e.target.closest('.rg-tpl-lib-card')) hidePop(); });
+
+          const showPopForCard = (card) => {
+            if (!drawerEl.isConnected || window.getComputedStyle(drawerEl).display === 'none') return;
+            const tplId = card.dataset.tplId || card.dataset.templateId || '';
+            const tpl = (typeof EFFECT_TEMPLATES_DATA !== 'undefined' ? EFFECT_TEMPLATES_DATA.find(t => t.id === tplId) : null) || null;
+            const title = card.querySelector('.rg-tpl-lib-title')?.textContent?.trim() || tpl?.title || 'Template';
+            const imgEl = card.querySelector('.rg-tpl-lib-thumb img');
+            const thumbSrc = imgEl?.currentSrc || imgEl?.src || tpl?.defaultImage || '';
+            const videoSrc = tpl?.previewVideo || tpl?.demoVideo || tpl?.videoUrl || '';
+            const rawDur = tpl?.timeToApply || tpl?.duration || '';
+            const durMatch = String(rawDur).match(/(\d+(?:\.\d+)?)/);
+            const durLabel = durMatch ? `0:${String(Math.round(parseFloat(durMatch[1]))).padStart(2, '0')}` : '0:12';
+            const toReadableCase = (raw) => String(raw || '').split(/\s+/).map((w) => {
+              if (!w) return '';
+              if (/^\d+[a-z]{1,2}$/i.test(w)) return w.toLowerCase(); // keep e.g. "5s"
+              if (/^[A-Z]{2,}$/.test(w)) return w.charAt(0) + w.slice(1).toLowerCase();
+              return w;
+            }).join(' ');
+            const subParts = [tpl?.category, tpl?.badge].filter(Boolean).map(toReadableCase).filter((v, i, a) => a.indexOf(v) === i);
+            const subLabel = subParts.join(' · ') || 'Motion Template';
+
+            // Pull live ambient hue from the active wrapper so the card surface, snake border & CTA match the scene
+            const ambHost = drawerEl.closest('#modal-tpl-outer-wrapper, #magnates-bp-modal-box') || drawerEl;
+            const cs = window.getComputedStyle(ambHost);
+            const ar = parseFloat(cs.getPropertyValue('--rg-amb-r')) || 92;
+            const ag = parseFloat(cs.getPropertyValue('--rg-amb-g')) || 72;
+            const ab = parseFloat(cs.getPropertyValue('--rg-amb-b')) || 58;
+            const maxC = Math.max(ar, ag, ab, 1);
+            // Warm/soft ambient rim glow (matches reference muted gold/amber, never harsh neon)
+            const glowBoost = 198 / maxC;
+            const hr = Math.min(240, Math.round(ar * glowBoost * 0.88 + 24));
+            const hg = Math.min(230, Math.round(ag * glowBoost * 0.84 + 20));
+            const hb = Math.min(235, Math.round(ab * glowBoost * 0.82 + 18));
+            // Subtle warm-tinted glass background for the metadata band (matches REF RGB(73,57,50))
+            const br = Math.min(96, Math.max(24, Math.round(ar * 0.68 + 18)));
+            const bg = Math.min(90, Math.max(22, Math.round(ag * 0.64 + 16)));
+            const bb = Math.min(96, Math.max(24, Math.round(ab * 0.62 + 18)));
+            // Pastel ambient start stop for the Use Template pill gradient
+            const sr = Math.min(248, Math.round(hr * 0.36 + 246 * 0.64));
+            const sg = Math.min(240, Math.round(hg * 0.36 + 236 * 0.64));
+            const sb = Math.min(240, Math.round(hb * 0.36 + 232 * 0.64));
+            hoverPop.style.setProperty('--rg-hp-amb', `rgb(${hr}, ${hg}, ${hb})`);
+            hoverPop.style.setProperty('--rg-hp-amb-rgba', `rgba(${hr}, ${hg}, ${hb}, 0.48)`);
+            hoverPop.style.setProperty('--rg-hp-amb-soft', `rgb(${sr}, ${sg}, ${sb})`);
+            hoverPop.style.setProperty('--rg-hp-bg', `rgba(${br}, ${bg}, ${bb}, 0.92)`);
+
+            const safeTitle = title.replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+            const safeSub = subLabel.replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+            const mediaHtml = videoSrc
+              ? `<video src="${videoSrc}" poster="${thumbSrc}" muted loop playsinline autoplay></video>`
+              : `<img src="${thumbSrc}" alt="" class="is-ken-burns" />`;
+
+            hoverPop.innerHTML = `
+              <div class="rg-tpl-hp-inner">
+                <div class="rg-tpl-hp-media">
+                  ${mediaHtml}
+                  <div class="rg-tpl-hp-badge">▸ Looping preview · ${durLabel}</div>
+                  <button type="button" class="rg-tpl-hp-use">
+                    ${LUCIDE_ICONS.aiDirector}
+                    <span>Use Template</span>
+                  </button>
+                  <div class="rg-tpl-hp-progress" role="slider" aria-label="Preview progress">
+                    <i class="rg-tpl-hp-progress-fill"><span class="rg-tpl-hp-knob" aria-hidden="true"></span></i>
+                  </div>
+                </div>
+                <div class="rg-tpl-hp-meta">
+                  <strong>${safeTitle}</strong>
+                  <span>${safeSub}</span>
+                </div>
+              </div>
+            `;
+            hoverPop.querySelector('.rg-tpl-hp-use')?.addEventListener('click', (ev) => {
+              ev.stopPropagation();
+              hidePop();
+              // Select this template card and immediately insert/apply it onto the stage
+              const targetTplId = card.dataset.templateId || card.dataset.tplId || '';
+              if (targetTplId && drawerEl.dataset.activeLib !== 'transitions') {
+                drawerEl.querySelectorAll('.rg-tpl-lib-card').forEach((item) => {
+                  const active = item === card;
+                  item.classList.toggle('is-selected', active);
+                  item.setAttribute('aria-pressed', String(active));
+                  item.querySelector('.rg-tpl-lib-check')?.remove();
+                });
+                const check = document.createElement('span');
+                check.className = 'rg-tpl-lib-check';
+                check.setAttribute('aria-hidden', 'true');
+                check.textContent = '✓';
+                card.querySelector('.rg-tpl-lib-thumb')?.append(check);
+                drawerEl.dataset.selectedTemplateId = targetTplId;
+                const applyBtn = drawerEl.querySelector('[data-role="tpl-lib-footer-apply"]');
+                if (applyBtn) applyBtn.click();
+                else if (typeof window.modalSelectTemplateCard === 'function') {
+                  drawerEl.style.display = 'none';
+                  window.modalSelectTemplateCard(targetTplId);
+                }
+                document.querySelectorAll('.rg-rail-btn[data-rail="assets"]').forEach((b) => b.classList.remove('is-active'));
+              } else {
+                card.click();
+              }
+            });
+            // Real scrubbable drag knob when a preview <video> is playing
+            const hpVid = hoverPop.querySelector('video');
+            const hpBar = hoverPop.querySelector('.rg-tpl-hp-progress');
+            const hpFill = hoverPop.querySelector('.rg-tpl-hp-progress-fill');
+            if (hpVid && hpBar && hpFill) {
+              hpFill.classList.add('is-video-driven');
+              hpVid.addEventListener('timeupdate', () => {
+                if (hpVid.duration > 0) {
+                  hpFill.style.width = `${Math.min(100, (hpVid.currentTime / hpVid.duration) * 100)}%`;
+                }
+              });
+              let scrubbing = false;
+              const seekFromEvent = (ev) => {
+                if (!(hpVid.duration > 0)) return;
+                const r = hpBar.getBoundingClientRect();
+                const ratio = Math.max(0, Math.min(1, (ev.clientX - r.left) / Math.max(1, r.width)));
+                hpVid.currentTime = ratio * hpVid.duration;
+                hpFill.style.width = `${ratio * 100}%`;
+              };
+              hpBar.addEventListener('pointerdown', (ev) => {
+                ev.stopPropagation();
+                scrubbing = true;
+                hpBar.setPointerCapture?.(ev.pointerId);
+                seekFromEvent(ev);
+              });
+              hpBar.addEventListener('pointermove', (ev) => { if (scrubbing) seekFromEvent(ev); });
+              hpBar.addEventListener('pointerup', () => { scrubbing = false; });
+              hpBar.addEventListener('pointercancel', () => { scrubbing = false; });
+            }
+
+            const drawerRect = drawerEl.getBoundingClientRect();
+            const cardRect = card.getBoundingClientRect();
+            const popW = 336, popH = 252;
+            let left = drawerRect.right + 10;
+            if (left + popW > window.innerWidth - 16) left = Math.max(16, drawerRect.left - popW - 10);
+            let top = cardRect.top + (cardRect.height / 2) - (popH / 2);
+            top = Math.max(16, Math.min(window.innerHeight - popH - 16, top));
+            hoverPop.style.left = `${Math.round(left)}px`;
+            hoverPop.style.top = `${Math.round(top)}px`;
+            hoverPop.classList.add('is-visible');
+            hoverPop.setAttribute('aria-hidden', 'false');
+            activeCard = card;
+          };
+
+          libGridEl.addEventListener('pointerover', (e) => {
+            if (libGridEl.classList.contains('is-dragging')) return;
+            const card = e.target.closest?.('.rg-tpl-lib-card');
+            if (!card) return;
+            clearTimeout(hideTimer);
+            if (card === activeCard && hoverPop.classList.contains('is-visible')) return;
+            clearTimeout(showTimer);
+            showTimer = setTimeout(() => showPopForCard(card), 180);
+          });
+        }
+        // Make category list grab-scrollable and wheel-scrollable horizontally on hover
+        const catsBar = drawerEl.querySelector('[data-role="tpl-lib-cats"]');
+        if (catsBar && !catsBar.dataset.rgDragScroll) {
+          catsBar.dataset.rgDragScroll = '1';
+          let isDown = false, startX = 0, startLeft = 0, dragged = false;
+          catsBar.addEventListener('wheel', (e) => {
+            if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+              e.preventDefault();
+              catsBar.scrollLeft += e.deltaY;
+            }
+          }, { passive: false });
+          catsBar.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0) return;
+            isDown = true;
+            dragged = false;
+            startX = e.clientX;
+            startLeft = catsBar.scrollLeft;
+          });
+          window.addEventListener('pointermove', (e) => {
+            if (!isDown) return;
+            const dx = e.clientX - startX;
+            if (Math.abs(dx) > 4) {
+              dragged = true;
+              catsBar.classList.add('is-dragging');
+            }
+            catsBar.scrollLeft = startLeft - dx;
+          });
+          window.addEventListener('pointerup', () => {
+            if (!isDown) return;
+            isDown = false;
+            catsBar.classList.remove('is-dragging');
+          });
+          catsBar.addEventListener('click', (e) => {
+            if (dragged) {
+              e.preventDefault();
+              e.stopPropagation();
+              dragged = false;
+            }
+          }, true);
+        }
+        // Close floating Templates card on outside click or Escape (since exit X is replaced by search icon)
+        if (!drawerEl.dataset.rgOutsideCloseBound) {
+          drawerEl.dataset.rgOutsideCloseBound = '1';
+          document.addEventListener('pointerdown', (e) => {
+            if (drawerEl.style.display === 'none') return;
+            if (drawerEl.contains(e.target) || e.target.closest?.('.rg-rail-btn[data-rail="assets"]')) return;
+            closeMenu();
+            drawerEl.style.display = 'none';
+            document.querySelectorAll('.rg-rail-btn[data-rail="assets"]').forEach(b => b.classList.remove('is-active'));
+          });
+        }
         const closeMenu = () => {
           if (switcherMenu) switcherMenu.hidden = true;
           if (switcherBtn) switcherBtn.setAttribute('aria-expanded', 'false');
@@ -3362,7 +6242,9 @@
               const tplId = selected.dataset.templateId;
               const tpl = EFFECT_TEMPLATES_DATA.find(item => item.id === tplId);
               drawerEl.style.display = 'none';
-              if (typeof options.onSelectTemplate === 'function') options.onSelectTemplate(tplId, tpl);
+              document.querySelectorAll('.rg-rail-btn[data-rail="assets"]').forEach((b) => b.classList.remove('is-active'));
+              const activeCb = drawerEl._rgOnSelectTemplate || options.onSelectTemplate;
+              if (typeof activeCb === 'function') activeCb(tplId, tpl);
               else if (BP_TPL_ID_TO_PRESET[tplId]) switchScene(BP_TPL_ID_TO_PRESET[tplId]);
               else if (typeof window.modalSelectTemplateCard === 'function') { closeSuite(); window.modalSelectTemplateCard(tplId); }
               else if (tpl && typeof window.openTopTemplateCustomizer === 'function') { closeSuite(); window.openTopTemplateCustomizer(tpl); }
@@ -3370,6 +6252,9 @@
           });
         }
       }
+
+      // Keep latest apply callback accessible across re-renders
+      drawerEl._rgOnSelectTemplate = options.onSelectTemplate || null;
 
       const gridContainer = drawerEl.querySelector('[data-role="tpl-lib-grid"]');
       if (!gridContainer || typeof EFFECT_TEMPLATES_DATA === 'undefined') return;
@@ -3447,9 +6332,14 @@
           check.textContent = '✓';
           card.querySelector('.rg-tpl-lib-thumb').append(check);
           drawerEl.dataset.selectedTemplateId = tplId;
-          footerStatusEl.textContent = `Selected: ${getCleanTemplateCardMeta(tpl).shortTitle}`;
-          footerApplyEl.classList.add('is-ready');
-          drawerEl.querySelector('[data-role="tpl-lib-footer"]').hidden = false;
+          if (footerStatusEl) footerStatusEl.textContent = `Selected: ${getCleanTemplateCardMeta(tpl).shortTitle}`;
+          if (footerApplyEl) footerApplyEl.classList.add('is-ready');
+          const footerWrap = drawerEl.querySelector('[data-role="tpl-lib-footer"]');
+          if (footerWrap) footerWrap.hidden = false;
+          // Immediately insert/show the selected template on the live stage (since footer apply button is hidden in Gemini mode)
+          if (drawerEl.dataset.activeLib !== 'transitions' && footerApplyEl) {
+            footerApplyEl.click();
+          }
         });
       });
 
@@ -3481,29 +6371,14 @@
     };
 
     const topbar = createGlobalTopbar({
-      onClose: closeSuite,
-      onOpenTemplates: toggleBpTemplatesDrawer,
-      onExport: applySuite
-    });
-
-    const leftRail = createLeftNavRail({
-      onClose: closeSuite,
-      showBackdrops: true,
-      onSelectRail: (railId) => {
-        const map = { assets: 'content', text: 'content', layers: 'content', studio: 'motion', effects: 'effects', backdrops: 'look' };
-        const targetTab = map[railId];
-        if (targetTab) {
-          const tabBtn = inspectorCol.querySelector(`.rg-inspector-tab[data-tab="${targetTab}"]`);
-          if (tabBtn) tabBtn.click();
-        }
-      }
-    });
-
-    const sceneToolbar = createSceneToolbar({
       title: 'Cinematic White Glitch & Floating Card Reveal',
       counterText: 'Scene 6 of 6',
+      showPager: true,
+      showApply: true,
       onClose: closeSuite,
       onApply: applySuite,
+      onOpenTemplates: toggleBpTemplatesDrawer,
+      onExport: applySuite,
       onTurnIntoTemplate: () => {
         const turnBtn = document.getElementById('btn-cancel-magnates-bp-suite');
         if (turnBtn) turnBtn.click();
@@ -3522,6 +6397,20 @@
         switchScene(BLUEPRINT_SCENE_ORDER[nextIdx]);
       }
     });
+    const sceneToolbar = topbar;
+
+    const leftRail = createLeftNavRail({
+      onClose: closeSuite,
+      onOpenTemplates: toggleBpTemplatesDrawer,
+      onSelectRail: (railId) => {
+        const map = { assets: 'content', text: 'content', layers: 'content', studio: 'content', effects: 'effects', backdrops: 'look' };
+        const targetTab = map[railId];
+        if (targetTab) {
+          const tabBtn = inspectorCol.querySelector(`.rg-inspector-tab[data-tab="${targetTab}"]`);
+          if (tabBtn) tabBtn.click();
+        }
+      }
+    });
 
     const studioBody = document.createElement('div');
     studioBody.className = 'rg-studio-body';
@@ -3530,12 +6419,12 @@
     studioMain.className = 'rg-studio-main';
 
     modalBox.insertBefore(topbar, modalBox.firstChild);
-    modalBox.insertBefore(sceneToolbar, topbar.nextSibling);
-    modalBox.insertBefore(studioBody, sceneToolbar.nextSibling);
+    modalBox.insertBefore(studioBody, topbar.nextSibling);
 
     studioBody.appendChild(leftRail);
     studioBody.appendChild(studioMain);
     if (workspaceRow) studioMain.appendChild(workspaceRow);
+    syncGeminiAmbientBackdrop(modalBox);
 
     // Build 4-Tab Contextual Inspector with Stacked SVG Icon + Label + Inline Advanced Controls Card
     const shell = document.createElement('div');
@@ -3838,8 +6727,8 @@
       preferences.inspectorCollapsed = preferences.inspectorCollapsed !== true;
       syncInspector();
     });
-    // Always start with the sidebar open in Storyboard mode; only auto-hide when user clicks Timeline
-    preferences.inspectorCollapsed = false;
+    // Canvas-first Gemini default: start with the right Inspector collapsed behind the quiet edge chevron
+    preferences.inspectorCollapsed = true;
     workspace.append(toggle);
     syncInspector();
 
@@ -3939,63 +6828,59 @@
       else if (typeof window.openSaveAsTemplateModal === 'function') window.openSaveAsTemplateModal();
     };
 
-    const topbar = createGlobalTopbar({
-      onClose: closeModal,
-      onOpenTemplates: () => {
-        const drawer = document.getElementById('modal-tpl-sidebar-drawer');
-        if (!drawer) return;
-        const isHidden = window.getComputedStyle(drawer).display === 'none';
-        if (isHidden) {
-          if (typeof window.rgRenderUnifiedTemplatesLibrary === 'function') {
-            window.rgRenderUnifiedTemplatesLibrary(drawer, {
-              getActiveTemplateId: () => window.topCustomizerState?.currentTpl?.id,
-              onSelectTemplate: (tplId, tpl) => {
-                if (typeof window.modalSelectTemplateCard === 'function') {
-                  window.modalSelectTemplateCard(tplId);
-                } else if (tpl && typeof window.openTopTemplateCustomizer === 'function') {
-                  window.openTopTemplateCustomizer(tpl);
-                }
+    const openTplDrawer = () => {
+      const drawer = document.getElementById('modal-tpl-sidebar-drawer');
+      if (!drawer) return;
+      const isHidden = window.getComputedStyle(drawer).display === 'none';
+      if (isHidden) {
+        if (typeof window.rgRenderUnifiedTemplatesLibrary === 'function') {
+          window.rgRenderUnifiedTemplatesLibrary(drawer, {
+            getActiveTemplateId: () => window.topCustomizerState?.currentTpl?.id,
+            onSelectTemplate: (tplId, tpl) => {
+              if (typeof window.modalSelectTemplateCard === 'function') {
+                window.modalSelectTemplateCard(tplId);
+              } else if (tpl && typeof window.openTopTemplateCustomizer === 'function') {
+                window.openTopTemplateCustomizer(tpl);
               }
-            });
-          }
-          drawer.style.display = 'flex';
-        } else {
-          drawer.style.display = 'none';
+            }
+          });
         }
-      },
+        drawer.style.display = 'flex';
+      } else {
+        drawer.style.display = 'none';
+      }
+    };
+
+    const topbar = createGlobalTopbar({
+      title: 'Studio Scene Editor',
+      counterText: 'Active Scene',
+      hidePager: true,
+      onClose: closeModal,
+      onApply: applyTemplate,
+      onTurnIntoTemplate: turnIntoTemplate,
+      onOpenTemplates: openTplDrawer,
       onExport: () => {
         if (typeof window.exportTopCustomizerDirectly === 'function') window.exportTopCustomizerDirectly();
         else applyTemplate();
+      },
+      onMore: () => {
+        const resetBtn = document.getElementById('btn-tpl-modal-reset-defaults');
+        if (resetBtn) resetBtn.click();
       }
     });
+    const sceneToolbar = topbar;
 
     const leftRail = createLeftNavRail({
       onClose: closeModal,
+      onOpenTemplates: openTplDrawer,
       onSelectRail: (railId) => {
-        const map = { assets: 'content', text: 'content', layers: 'content', studio: 'motion', effects: 'effects', backdrops: 'look' };
+        const map = { assets: 'content', text: 'content', layers: 'content', studio: 'content', effects: 'effects', backdrops: 'look' };
         const targetTab = map[railId];
         if (targetTab && universalShellRefs) {
           const btn = universalShellRefs.shell.querySelector(`.rg-inspector-tab[data-tab="${targetTab}"]`);
           if (btn) btn.click();
           if (railId === 'backdrops') universalShellRefs.shell.querySelector('[data-stage-backdrops]')?.scrollIntoView({ block: 'nearest' });
         }
-      }
-    });
-
-    const sceneToolbar = createSceneToolbar({
-      title: 'Studio Scene Editor',
-      counterText: 'Active Scene',
-      hidePager: true,
-      onClose: closeModal,
-      onApply: applyTemplate,
-      onExportDirect: () => {
-        if (typeof window.exportTopCustomizerDirectly === 'function') window.exportTopCustomizerDirectly();
-        else applyTemplate();
-      },
-      onTurnIntoTemplate: turnIntoTemplate,
-      onMore: () => {
-        const resetBtn = document.getElementById('btn-tpl-modal-reset-defaults');
-        if (resetBtn) resetBtn.click();
       }
     });
 
@@ -4006,13 +6891,16 @@
     studioMain.className = 'rg-studio-main';
 
     outerWrapper.insertBefore(topbar, outerWrapper.firstChild);
-    outerWrapper.insertBefore(sceneToolbar, topbar.nextSibling);
-    outerWrapper.insertBefore(studioBody, sceneToolbar.nextSibling);
+    outerWrapper.insertBefore(studioBody, topbar.nextSibling);
 
     studioBody.appendChild(leftRail);
     studioBody.appendChild(studioMain);
     if (workspaceSplit) studioMain.appendChild(workspaceSplit);
     if (workspaceSplit) mountTemplateLayoutDividers(workspaceSplit, previewCol, stageContainer, layersPanel);
+    if (previewCol) mountGeminiPromptPill(previewCol, () => universalShellRefs?.shell);
+    if (workspaceSplit) mountSceneDockComboButton(workspaceSplit, outerWrapper);
+    syncGeminiAmbientBackdrop(outerWrapper);
+    enhanceGeminiExportModal();
 
     // Wire preview zoom controls & narrow-screen overflow inside #tpl-modal-stage-toolbar
     const stageToolbarEl = outerWrapper.querySelector('#tpl-modal-stage-toolbar');
@@ -5361,6 +8249,18 @@
       window.RegionSpotlightEngine.inspectorPanes(panes);
       return;
     }
+    if (activeTplId === 'barnum-library-sequence' && window.BarnumLibraryEngine?.inspectorPanes) {
+      window.BarnumLibraryEngine.inspectorPanes(panes);
+      return;
+    }
+    if (activeTplId === 'herald-courtroom-reveal' && window.HeraldCourtroomEngine?.inspectorPanes) {
+      window.HeraldCourtroomEngine.inspectorPanes(panes, advDrawer);
+      return;
+    }
+    if (activeTplId === 'editorial-cutout-card' && window.EditorialCutoutCardEngine?.inspectorPanes) {
+      window.EditorialCutoutCardEngine.inspectorPanes(panes);
+      return;
+    }
     if (activeTplId === 'corporate-logo-wall' && window.CorporateLogoWall?.inspectorPanes) {
       window.CorporateLogoWall.inspectorPanes(panes,advDrawer);return;
     }
@@ -5632,6 +8532,7 @@
       window.RegaarderStudioPreviewFx?.appendToInspector(activeTplId, universalShellRefs.panes);
     }
     window.RegaarderStudioPreviewFx?.applyToStage(document.getElementById('tpl-modal-preview-stage'), activeTplId);
+    syncGeminiAmbientBackdrop(document.getElementById('modal-tpl-outer-wrapper'));
   }
   window.organizeUniversalTemplateControls = organizeUniversalTemplateControls;
 
@@ -5707,14 +8608,14 @@
       if (applyBtn) applyBtn.click();
     };
 
-    const topbar = createGlobalTopbar({ onClose: closeSuite });
-    const leftRail = createLeftNavRail({ onClose: closeSuite });
-    const sceneToolbar = createSceneToolbar({
+    const topbar = createGlobalTopbar({
       title: suiteTitle,
       hidePager: true,
+      showApply: true,
       onClose: closeSuite,
       onApply: applySuite
     });
+    const leftRail = createLeftNavRail({ onClose: closeSuite });
 
     const contentArea = box.children[1] || box.lastElementChild;
     const studioBody = document.createElement('div');
@@ -5724,8 +8625,7 @@
     studioMain.className = 'rg-studio-main';
 
     box.insertBefore(topbar, box.firstChild);
-    box.insertBefore(sceneToolbar, topbar.nextSibling);
-    box.insertBefore(studioBody, sceneToolbar.nextSibling);
+    box.insertBefore(studioBody, topbar.nextSibling);
     studioBody.appendChild(leftRail);
     studioBody.appendChild(studioMain);
     if (contentArea) {
@@ -9519,7 +12419,15 @@ setInterval(() => {
       });
     });
     const balance = opts.targetEl?.closest('.b-sheet-asset')?.closest('.tpl-balance');
-    const documentMotions = window.DocumentArticleFxEngine?.actions;
+    const documentMotions = [
+      { id: 'punch-zoom', label: 'Add Punch Zoom' },
+      { id: 'loupe', label: 'Add Loupe Callout' },
+      { id: 'dark-spotlight', label: 'Add Dark Spotlight' },
+      { id: 'whiteout', label: 'Add Whiteout Fade' },
+      { id: 'highlighter', label: 'Add Animated Highlighter' },
+      { id: 'motion-blur', label: 'Motion Blur Crowds' },
+      { id: 'camera-scroll', label: 'Document Camera Scroll (Down)' }
+    ];
     if (balance && documentMotions) {
       const panel = document.createElement('details');
       panel.className = 'rg-cta-document-motions';
