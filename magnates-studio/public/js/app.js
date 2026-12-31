@@ -15834,7 +15834,7 @@ async function startStudioExport() {
       .map(clip => clip.motionTemplateEffect)
       .filter(effect => {
         const id = String(effect?.template?.id || '');
-        return id.includes('ponzi-zoom-punch') || id.includes('ponzi-desk-collapse') || id.includes('untold-truth-scam');
+        return id.includes('ponzi-zoom-punch') || id.includes('ponzi-desk-collapse') || id.includes('ponzi-voyage-italy') || id.includes('untold-truth-scam');
       });
     const useWorkshopEncoder = (workshopClips.length > 0 || ponziClips.length > 0)
       && !timelineClips.video.length && !timelineClips.voiceover.length && !timelineClips.music.length && !(timelineClips.audio || []).length
@@ -28680,6 +28680,21 @@ const EFFECT_TEMPLATES_DATA = [
     tags: ['Ponzi', 'Documentary', 'Red Slash', 'Whip Pan', 'Pocket Watch', 'Biography'],
     defaultImage: '/assets/ponzi-desk-collapse/preview.webp',
     previewGradient: 'linear-gradient(130deg, #1b0f0d, #dc1212)'
+  },
+  {
+    id: 'ponzi-voyage-italy',
+    title: 'Ponzi Voyage: 1903 to Italy',
+    category: 'Documentary',
+    origCategory: 'Documentary',
+    badge: 'Real Assets',
+    difficulty: '1-Click',
+    timeToApply: '14.9 sec',
+    duration: 14.9,
+    previewDuration: 14.9,
+    description: 'Layered clouds parting over Boston harbor with flying birds, digit-by-digit 1903 stamp, bobbing SS Vancouver steamship with zoom-through text, stormy couple reveal, Italian church dome, letter-by-letter Italy, and blue-tinted falling money.',
+    tags: ['Ponzi', 'Documentary', 'Clouds', 'Steamship', 'Italy', 'Money Rain'],
+    defaultImage: '/assets/ponzi-voyage-italy/preview.webp',
+    previewGradient: 'linear-gradient(130deg, #2d4258, #fff028)'
   },
   {
     id: 'untold-truth-scam',

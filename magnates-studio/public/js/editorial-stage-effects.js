@@ -569,6 +569,7 @@
   const storefrontCloud = window.StorefrontCloudWipe;
   const ponziZoomPunch = window.PonziZoomPunch;
   const ponziDeskCollapse = window.PonziDeskCollapse;
+  const ponziVoyageItaly = window.PonziVoyageItaly;
   const untoldTruthScam = window.UntoldTruthScam;
   const tentCrowdParallax = window.TentCrowdParallax;
   const freakShowFields = [
@@ -639,6 +640,7 @@
     'storefront-cloud-wipe': [...(storefrontCloud?.fields || [])],
     'ponzi-zoom-punch': [...(ponziZoomPunch?.fields || [])],
     'ponzi-desk-collapse': [...(ponziDeskCollapse?.fields || [])],
+    'ponzi-voyage-italy': [...(ponziVoyageItaly?.fields || [])],
     'untold-truth-scam': [...(untoldTruthScam?.fields || [])],
     'tent-crowd-parallax': [...(tentCrowdParallax?.fields || [])],
     'carnival-archive-reveal': [...archive.fields],
@@ -6190,6 +6192,8 @@
       ponziZoomPunch.draw(ctx, w, h, c, time, loadImage);
     } else if (ponziDeskCollapse && tpl.id === 'ponzi-desk-collapse') {
       ponziDeskCollapse.draw(ctx, w, h, c, time, loadImage);
+    } else if (ponziVoyageItaly && tpl.id === 'ponzi-voyage-italy') {
+      ponziVoyageItaly.draw(ctx, w, h, c, time, loadImage);
     } else if (untoldTruthScam && tpl.id === 'untold-truth-scam') {
       untoldTruthScam.draw(ctx, w, h, c, time, loadImage);
     } else if (storefrontCloud && tpl.id === 'storefront-cloud-wipe') {
