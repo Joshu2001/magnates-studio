@@ -31885,10 +31885,11 @@ function renderHomepageTemplates() {
     if (!landingVisible) {
       window.RegaarderEngineLoader.loadAll();
       if (!window.__rgGalleryGateTimer) {
+        // Emergency safety net only (45s) — never tear down skeletons at 12s while engines are still downloading.
         window.__rgGalleryGateTimer = setTimeout(() => {
           window.__rgGalleryEngineGateBypassed = true;
           renderHomepageTemplates();
-        }, 12000);
+        }, 45000);
       }
     }
     if (!window.__rgGalleryEnginesWaitBound) {
@@ -33296,7 +33297,18 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
   const tplId = tpl.id;
   // Never hide defaultImg/playHover before lazy engines finish loading — avoids blank or throwing hover previews
   if (!manual && window.RegaarderEngineLoader && !window.RegaarderEngineLoader.isLoaded()) {
+    const isTemplateReadyNow = (id) => {
+      if (id === 'jani-forbes-fraud-reveal') return typeof window.buildForbesHtml === 'function';
+      if (id === 'jani-cross-section-reveal') return typeof window.buildCrossSectionHtml === 'function';
+      if (id === 'jani-ftx-logo-reveal') return typeof window.tplBuildJaniFtxLogoInspector === 'function';
+      if (id === 'jani-flash-quad-sequence') return typeof window.buildFlashQuadHtml === 'function';
+      if (id === 'jani-spin-flash-glitch-reveal') return typeof window.buildSpinFlashGlitchHtml === 'function';
+      if (id === 'money-stack') return typeof window.tplBuildMoneyStackInspector === 'function';
+      if (id === 'wire-transfer') return typeof window.tplBuildWireTransferInspector === 'function';
+      return false;
+    };
     const isEagerHoverTpl = Boolean(
+      isTemplateReadyNow(tplId) ||
       window.ImageReveal?.has?.(tplId) ||
       window.MotionTemplateEffects?.supportsEditorial?.(tplId) ||
       window.MotionTemplateEffects?.supports?.(tplId) ||
