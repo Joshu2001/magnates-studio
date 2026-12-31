@@ -35,6 +35,33 @@
     return `${m}:${s}`;
   }
 
+  function hasUsedStudio() {
+    try {
+      if (localStorage.getItem('regaarder_has_used_studio') === '1') return true;
+      if (localStorage.getItem('magnates_active_project_id')) return true;
+      const list = JSON.parse(localStorage.getItem('magnates_projects_list') || '[]');
+      if (Array.isArray(list) && list.length > 0) return true;
+    } catch (_) {}
+    return false;
+  }
+
+  function setHomeNavActive(target) {
+    const nav = document.querySelector('#main-nav-rail .rg-home-sidebar-nav');
+    if (!nav) return;
+    nav.querySelectorAll('.rg-home-nav-item').forEach(b => {
+      b.classList.toggle('is-active', b.dataset.homeNav === target);
+    });
+  }
+
+  function goToTemplates(instant) {
+    setHomeNavActive('templates');
+    const target = document.querySelector('#home-templates-discovery .rm-library-controls')
+      || document.getElementById('home-templates-grid');
+    if (target) {
+      target.scrollIntoView({ behavior: instant ? 'auto' : 'smooth', block: 'start' });
+    }
+  }
+
   // --- 1. HOMEPAGE 220PX LABELED SIDEBAR (Image 6) ---
   function mountHomepageSidebarNav() {
     const rail = document.getElementById('main-nav-rail');
@@ -67,23 +94,28 @@
     `;
     nav.querySelectorAll('[data-home-nav]').forEach(btn => {
       btn.addEventListener('click', () => {
-        nav.querySelectorAll('.rg-home-nav-item').forEach(b => b.classList.remove('is-active'));
-        btn.classList.add('is-active');
         const target = btn.dataset.homeNav;
+        if (target === 'settings') {
+          if (typeof window.RegaarderSettings?.open === 'function') {
+            window.RegaarderSettings.open(btn);
+          } else {
+            window.openRegaarderSettingsModal?.();
+          }
+          return;
+        }
+        setHomeNavActive(target);
         if (target === 'home') {
           document.getElementById('home-templates-discovery')?.scrollTo({ top: 0, behavior: 'smooth' });
         } else if (target === 'projects') {
           document.getElementById('rg-home-recents')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         } else if (target === 'templates') {
-          document.getElementById('home-templates-grid')?.scrollIntoView({ behavior: 'smooth' });
+          goToTemplates(false);
         } else if (target === 'assets') {
           if (typeof window.RegaarderAssetWorkbench?.open === 'function') {
             window.RegaarderAssetWorkbench.open();
           } else {
             openUnifiedBlankProject();
           }
-        } else if (target === 'settings') {
-          window.openRegaarderSettingsModal?.();
         }
       });
     });
@@ -469,6 +501,7 @@
       layer: '<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 3 21 8 12 13 3 8 12 3"/><polyline points="3 13 12 18 21 13"/><polyline points="3 17.5 12 22 21 17.5"/></svg>',
       transition: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l9 6-9 6V6Zm18 0-9 6 9 6V6Z"/></svg>',
       scene: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M12 9v6M9 12h6"/></svg>',
+      template: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="7" rx="1.5"/><rect x="13" y="3" width="8" height="10" rx="1.5"/><rect x="3" y="12" width="8" height="9" rx="1.5"/><rect x="13" y="15" width="8" height="6" rx="1.5"/></svg>',
       audio: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v0M8 8v8M12 5v14M16 9v6M20 12v0"/></svg>',
       sfx: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>',
     };
@@ -477,11 +510,13 @@
         { id: 'layer', label: 'Add overlay / layer', sub: 'Graphics, text, or media' },
         { id: 'transition', label: 'Add transition', sub: 'Between scenes' },
         { id: 'scene', label: 'Add footage / scene', sub: 'Append to V1 Footage' },
+        { id: 'template', label: 'Add template', sub: 'Browse Templates library' },
       ],
       V1: [
         { id: 'scene', label: 'Add footage / scene', sub: 'New clip on Footage' },
         { id: 'transition', label: 'Add transition', sub: 'Blend between clips' },
         { id: 'layer', label: 'Add overlay / layer', sub: 'Place on V2 track' },
+        { id: 'template', label: 'Add template', sub: 'Browse Templates library' },
       ],
       A1: [
         { id: 'audio', label: 'Add audio file', sub: 'Music or voiceover' },
@@ -513,6 +548,8 @@
           openStudioLibraryOnTab('transitions', activeIdx, anchorBtn);
         } else if (act === 'layer') {
           openStudioLibraryOnTab('layers', activeIdx, anchorBtn);
+        } else if (act === 'template') {
+          openStudioLibraryOnTab('templates', activeIdx, anchorBtn);
         } else if (act === 'sfx') {
           openStudioLibraryOnTab('sfx', activeIdx, anchorBtn);
         } else if (act === 'scene') {
@@ -1227,6 +1264,14 @@
         }
       });
     });
+    // Allow tapping ANY timeline clip (Footage, Overlay, Audio) to move the active purple selection highlight
+    ui.querySelectorAll('.rg-utl-clip').forEach(el => {
+      el.addEventListener('click', (e) => {
+        if (e.target.closest?.('.rg-utl-ov-remove, .rg-utl-trans')) return;
+        ui.querySelectorAll('.rg-utl-clip.is-active').forEach(other => other.classList.remove('is-active'));
+        el.classList.add('is-active');
+      });
+    });
     syncStageOverlays();
   }
 
@@ -1604,7 +1649,8 @@
         density.open = false;
         density.querySelector('summary').focus();
       });
-      controls.append(density);
+      const rightControls = controls.querySelector(':scope > div:last-child');
+      (rightControls || controls).append(density);
     }
     if (seeAll) {
       const hasMore = allProjects.length > 3;
@@ -1669,6 +1715,10 @@
     document.getElementById('modal-top-template-customizer')?.addEventListener('change', (e) => {
       if (e.target.closest?.('input, select, textarea')) scheduleAutoSave();
     }, true);
+    // First-time direct visitors land on Templates without slow scrolling; returning users land on Home.
+    if (!hasUsedStudio() && !document.body.classList.contains('rg-has-landing')) {
+      requestAnimationFrame(() => goToTemplates(true));
+    }
     setTimeout(() => { interceptBlankComposition(); retireStudioEditorRedirects(); healStrippedInspectorIfNeeded(); window.ensureCustomHudSpeedMenu?.(); ensureStickySearchBar(); }, 600);
     setTimeout(decorateRecentProjectCards, 400);
   }
@@ -1680,6 +1730,9 @@
     scheduleAutoSave,
     decorateRecentProjectCards,
     upgradeStoryboardSwitch,
+    hasUsedStudio,
+    goToTemplates,
+    setHomeNavActive,
   };
 
   if (document.readyState === 'loading') {
