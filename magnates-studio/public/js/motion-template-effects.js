@@ -178,6 +178,7 @@
     if (id === 'storefront-sky-drop') return window.StorefrontSkyDrop?.duration || 8.2;
     if (id === 'storefront-cloud-wipe') return window.StorefrontCloudWipe?.duration || 6.2;
     if (id === 'ponzi-zoom-punch') return window.PonziZoomPunch?.duration || 22.8;
+    if (id === 'ponzi-desk-collapse') return window.PonziDeskCollapse?.duration || 9.0;
     if (id === 'untold-truth-scam') return window.UntoldTruthScam?.duration || 3.55;
     if (id === 'tent-crowd-parallax') return window.TentCrowdParallax?.duration || 11.4;
     if (id === 'sideshow-archive-scroll') return window.SideshowArchiveScroll?.duration || 7.2;
@@ -205,7 +206,7 @@
     return c.reveal === 'Left slide' ? Math.max(base, 2 * c.revealAt + c.revealTime + .25) : base;
   }
   function syncDuration(id, root) {
-    if (!root || ![punch, 'tension-text', 'flash-frame', 'paper-cutout-transitions', 'mask-reveal', 'freak-show-circus-25d', 'freak-show-phoenix-rise', 'circus-bigtop-quote', 'bethel-origin-reveal', 'sideshow-archive-scroll', 'tent-crowd-parallax', 'empire-hall-traverse', 'dual-comparison-bars', 'grid-timeline-callout', 'sunburst-map-train', 'hands-portal-dossier', 'price-tag-persuasion', 'framed-dollar-carousel', 'diagonal-split-partners', 'storefront-sky-drop', 'storefront-cloud-wipe', 'ponzi-zoom-punch', 'untold-truth-scam'].includes(id)) return;
+    if (!root || ![punch, 'tension-text', 'flash-frame', 'paper-cutout-transitions', 'mask-reveal', 'freak-show-circus-25d', 'freak-show-phoenix-rise', 'circus-bigtop-quote', 'bethel-origin-reveal', 'sideshow-archive-scroll', 'tent-crowd-parallax', 'empire-hall-traverse', 'dual-comparison-bars', 'grid-timeline-callout', 'sunburst-map-train', 'hands-portal-dossier', 'price-tag-persuasion', 'framed-dollar-carousel', 'diagonal-split-partners', 'storefront-sky-drop', 'storefront-cloud-wipe', 'ponzi-zoom-punch', 'ponzi-desk-collapse', 'untold-truth-scam'].includes(id)) return;
     const duration = sceneDuration(id, id === 'paper-cutout-transitions' ? 1 : id === 'tension-text' ? 3 : 2);
     root.dataset.duration = duration;
     if (window.topCustomizerState) window.topCustomizerState.duration = duration;
@@ -633,7 +634,7 @@
     root.className = 'motion-template-effect';
     root.dataset.effect = tpl.id;
     root.dataset.duration = String(tpl.previewDuration || parseFloat(tpl.timeToApply) || 2);
-    if (['paper-cutout-transitions', 'freak-show-circus-25d', 'freak-show-phoenix-rise', 'circus-bigtop-quote', 'bethel-origin-reveal', 'sideshow-archive-scroll', 'tent-crowd-parallax', 'empire-hall-traverse', 'dual-comparison-bars', 'grid-timeline-callout', 'sunburst-map-train', 'hands-portal-dossier', 'price-tag-persuasion', 'framed-dollar-carousel', 'diagonal-split-partners', 'storefront-sky-drop', 'storefront-cloud-wipe', 'ponzi-zoom-punch', 'untold-truth-scam'].includes(tpl.id)) {
+    if (['paper-cutout-transitions', 'freak-show-circus-25d', 'freak-show-phoenix-rise', 'circus-bigtop-quote', 'bethel-origin-reveal', 'sideshow-archive-scroll', 'tent-crowd-parallax', 'empire-hall-traverse', 'dual-comparison-bars', 'grid-timeline-callout', 'sunburst-map-train', 'hands-portal-dossier', 'price-tag-persuasion', 'framed-dollar-carousel', 'diagonal-split-partners', 'storefront-sky-drop', 'storefront-cloud-wipe', 'ponzi-zoom-punch', 'ponzi-desk-collapse', 'untold-truth-scam'].includes(tpl.id)) {
       root.dataset.duration = sceneDuration(tpl.id, Number(root.dataset.duration));
     }
     const media = [punch, mono].includes(tpl.id) ? tpl.defaultImage : tpl.secondaryImage || tpl.defaultImage;
@@ -1372,6 +1373,7 @@
   depthAdapters['storefront-sky-drop'] = editorialLayerDepth;
   depthAdapters['storefront-cloud-wipe'] = editorialLayerDepth;
   depthAdapters['ponzi-zoom-punch'] = editorialLayerDepth;
+  depthAdapters['ponzi-desk-collapse'] = editorialLayerDepth;
   depthAdapters['untold-truth-scam'] = editorialLayerDepth;
   depthAdapters['tent-crowd-parallax'] = editorialLayerDepth;
 
