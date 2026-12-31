@@ -568,6 +568,7 @@
   const storefrontSky = window.StorefrontSkyDrop;
   const storefrontCloud = window.StorefrontCloudWipe;
   const ponziZoomPunch = window.PonziZoomPunch;
+  const untoldTruthScam = window.UntoldTruthScam;
   const tentCrowdParallax = window.TentCrowdParallax;
   const freakShowFields = [
     ['freakScene', 'Scene', ['Circus Stage', archive.scene, ...(phoenixRise ? [phoenixRise.scene] : [])]],
@@ -636,6 +637,7 @@
     'storefront-sky-drop': [...(storefrontSky?.fields || [])],
     'storefront-cloud-wipe': [...(storefrontCloud?.fields || [])],
     'ponzi-zoom-punch': [...(ponziZoomPunch?.fields || [])],
+    'untold-truth-scam': [...(untoldTruthScam?.fields || [])],
     'tent-crowd-parallax': [...(tentCrowdParallax?.fields || [])],
     'carnival-archive-reveal': [...archive.fields],
     'cinematic-parallax-reveal': [...(window.CinematicParallaxReveal?.fields || [])],
@@ -1783,29 +1785,176 @@
     }
   }
 
-  // The print, fibers and shadow share a silhouette but occupy separate layers.
-  function drawPaperContact(ctx, surface, x, y, w, h, amount) {
+  // Unified top-left documentary key light matching cast shadow direction across all pieces and flaps.
+  const PAPER_LIGHT = { x: 0.58, y: 0.81 };
+
+  function paperShadowRGB(tone) {
+    return tone === 'Cool gray' ? '14,17,22' : '18,12,8';
+  }
+
+  // Deterministic PRNG for procedural cotton fiber wisps (zero per-frame strobe).
+  function hashSeed(str) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
+    return () => {
+      h = (h + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(h ^ (h >>> 15), 1 | h);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // Draw hair-thin anisotropic cellulose micro-fibrils breaking out past the torn edge silhouette.
+  function drawCottonEdgeWisps(ctx, edgeMask, w, h, seedKey, tone) {
+    const sw = Math.max(160, Math.round(w * 0.35));
+    const sh = Math.max(90, Math.round(h * 0.35));
+    const probe = document.createElement('canvas');
+    probe.width = sw; probe.height = sh;
+    const pctx = probe.getContext('2d', { willReadFrequently: true });
+    pctx.drawImage(edgeMask, 0, 0, sw, sh);
+    const data = pctx.getImageData(0, 0, sw, sh).data;
+    const rng = hashSeed(seedKey);
+    const scaleX = w / sw, scaleY = h / sh;
+    const unit = Math.min(w, h) / 540;
+    const rgb = tone === 'Cool gray' ? '228,230,234' : tone === 'Warm cream' ? '240,229,207' : '244,239,230';
+
     ctx.save();
-    ctx.shadowColor=`rgba(17,11,8,${amount*.62})`;
-    ctx.shadowBlur=Math.min(w,h)*.012*amount;
-    ctx.shadowOffsetY=Math.min(w,h)*.004*amount;
-    ctx.drawImage(surface,x,y,w,h);
+    ctx.globalCompositeOperation = 'destination-over';
+    ctx.lineCap = 'round';
+    for (let y = 1; y < sh - 1; y += 2) {
+      for (let x = 1; x < sw - 1; x += 2) {
+        const a = data[(y * sw + x) * 4 + 3];
+        if (a < 105 || a > 246) continue;
+        const gx = data[(y * sw + (x + 1)) * 4 + 3] - data[(y * sw + (x - 1)) * 4 + 3];
+        const gy = data[((y + 1) * sw + x) * 4 + 3] - data[((y - 1) * sw + x) * 4 + 3];
+        const mag = Math.hypot(gx, gy);
+        if (mag < 26 || rng() > 0.42) continue;
+        const nx = -gx / mag, ny = -gy / mag;
+        const baseAng = Math.atan2(ny, nx);
+        const wisps = rng() > 0.45 ? 2 : 1;
+        for (let k = 0; k < wisps; k++) {
+          const ang = baseAng + (rng() - 0.5) * 1.15;
+          const len = (2.8 + rng() * (k === 0 ? 11.5 : 5.4)) * unit;
+          const sx = (x + (rng() - 0.5) * 0.9) * scaleX;
+          const sy = (y + (rng() - 0.5) * 0.9) * scaleY;
+          const bend = (rng() - 0.5) * len * 0.45;
+          const cx = sx + Math.cos(ang) * len * 0.52 - Math.sin(ang) * bend;
+          const cy = sy + Math.sin(ang) * len * 0.52 + Math.cos(ang) * bend;
+          const ex = sx + Math.cos(ang) * len;
+          const ey = sy + Math.sin(ang) * len;
+          ctx.strokeStyle = `rgba(${rgb},${(0.32 + rng() * 0.44).toFixed(3)})`;
+          ctx.lineWidth = Math.max(0.38, (0.38 + rng() * 0.54) * unit);
+          ctx.beginPath();
+          ctx.moveTo(sx - nx * 0.9 * unit, sy - ny * 0.9 * unit);
+          ctx.quadraticCurveTo(cx, cy, ex, ey);
+          ctx.stroke();
+        }
+      }
+    }
     ctx.restore();
   }
 
-  function shadePrintEdge(ctx, mask, w, h) {
-    // An inset shadow is formed by moving the opaque exterior inward, then
-    // retaining the shading only where the printed face already exists.
-    const rim=document.createElement('canvas');
-    rim.width=Math.round(w); rim.height=Math.round(h);
-    const shade=rim.getContext('2d');
-    shade.fillStyle='rgba(31,20,13,.29)';
-    shade.fillRect(0,0,w,h);
-    shade.globalCompositeOperation='destination-out';
-    shade.filter=`blur(${Math.max(.8,h*.0035)}px)`;
-    shade.drawImage(mask,0,0,w,h);
-    ctx.globalCompositeOperation='source-atop';
-    ctx.drawImage(rim,0,0,w,h);
+  // 3-tier physically grounded contact + elevation shadow (~0.55 compound peak; tighter cap for holes).
+  function drawPaperContact(ctx, surface, x, y, w, h, amount, opts = {}) {
+    const s = Math.min(w, h);
+    const strength = Math.max(0, amount);
+    if (strength < 0.01) {
+      ctx.drawImage(surface, x, y, w, h);
+      return;
+    }
+    const lift = clamp(opts.lift ?? 0.35, opts.minLift ?? 0, 1);
+    const isHole = Boolean(opts.isHole);
+    const rgb = paperShadowRGB(opts.tone);
+    const lx = PAPER_LIGHT.x;
+    const ly = PAPER_LIGHT.y;
+
+    // Tier 1: Airy ambient lift penumbra (capped tightly for hole cutouts to prevent sky smudges).
+    if (lift > 0.08) {
+      const penDist = s * (isHole ? (0.005 + lift * 0.010) : (0.009 + lift * 0.022));
+      const penBlur = s * (isHole ? (0.008 + lift * 0.014) : (0.015 + lift * 0.032));
+      const penAlpha = strength * (isHole ? 0.11 : (0.09 + 0.08 * (1 - lift * 0.5)));
+      ctx.save();
+      ctx.shadowColor = `rgba(${rgb},${penAlpha.toFixed(3)})`;
+      ctx.shadowBlur = penBlur;
+      ctx.shadowOffsetX = lx * penDist;
+      ctx.shadowOffsetY = ly * penDist;
+      ctx.drawImage(surface, x, y, w, h);
+      ctx.restore();
+    }
+
+    // Tier 2: Directional cast shadow (balanced for bright overcast sky).
+    const castDist = s * (isHole ? (0.003 + lift * 0.006) : (0.004 + lift * 0.011));
+    const castBlur = s * (isHole ? (0.005 + lift * 0.008) : (0.007 + lift * 0.013));
+    const castAlpha = strength * (isHole ? 0.24 : (0.24 + 0.10 * (1 - lift * 0.35)));
+    ctx.save();
+    ctx.shadowColor = `rgba(${rgb},${castAlpha.toFixed(3)})`;
+    ctx.shadowBlur = castBlur;
+    ctx.shadowOffsetX = lx * castDist;
+    ctx.shadowOffsetY = ly * castDist;
+    ctx.drawImage(surface, x, y, w, h);
+    ctx.restore();
+
+    // Tier 3: Razor-tight micro-AO contact hairline (separates white cotton fibers on all angles).
+    const aoDist = s * 0.0012;
+    const aoBlur = Math.max(0.85, s * 0.0022);
+    const aoAlpha = strength * 0.40;
+    ctx.save();
+    ctx.shadowColor = `rgba(${rgb},${aoAlpha.toFixed(3)})`;
+    ctx.shadowBlur = aoBlur;
+    ctx.shadowOffsetX = lx * aoDist * 0.65;
+    ctx.shadowOffsetY = ly * aoDist * 0.85;
+    ctx.drawImage(surface, x, y, w, h);
+    ctx.restore();
+  }
+
+  // Directional inner bevel AO (multiply) + cotton micro-bevel key-light rim (screen).
+  function shadePrintEdge(ctx, mask, w, h, opts = {}) {
+    const rw = Math.max(1, Math.round(w));
+    const rh = Math.max(1, Math.round(h));
+    const s = Math.min(rw, rh);
+    const shift = Math.max(1, s * 0.0028);
+    const blurPx = Math.max(0.8, s * 0.004);
+    const tone = opts.tone || '';
+
+    const rim = document.createElement('canvas');
+    rim.width = rw;
+    rim.height = rh;
+    const rctx = rim.getContext('2d');
+
+    // Pass 1: Shadow-facing bevel AO (multiply), strictly masked to the printed face silhouette.
+    rctx.fillStyle = tone === 'Cool gray' ? 'rgba(18,22,30,.58)' : 'rgba(34,21,13,.62)';
+    rctx.fillRect(0, 0, rw, rh);
+    rctx.globalCompositeOperation = 'destination-out';
+    rctx.filter = `blur(${blurPx.toFixed(2)}px)`;
+    rctx.drawImage(mask, -PAPER_LIGHT.x * shift, -PAPER_LIGHT.y * shift, rw, rh);
+    rctx.filter = 'none';
+    rctx.globalCompositeOperation = 'destination-in';
+    rctx.drawImage(mask, 0, 0, rw, rh);
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.globalAlpha = 0.64;
+    ctx.drawImage(rim, 0, 0, w, h);
+    ctx.restore();
+
+    // Pass 2: Key-lit cotton micro-bevel rim (screen), strictly masked to the printed face silhouette.
+    rctx.globalCompositeOperation = 'source-over';
+    rctx.filter = 'none';
+    rctx.clearRect(0, 0, rw, rh);
+    rctx.fillStyle = tone === 'Cool gray' ? 'rgba(238,245,255,.50)' : 'rgba(255,248,232,.54)';
+    rctx.fillRect(0, 0, rw, rh);
+    rctx.globalCompositeOperation = 'destination-out';
+    rctx.filter = `blur(${Math.max(0.6, blurPx * 0.42).toFixed(2)}px)`;
+    rctx.drawImage(mask, PAPER_LIGHT.x * shift * 0.85, PAPER_LIGHT.y * shift * 0.85, rw, rh);
+    rctx.filter = 'none';
+    rctx.globalCompositeOperation = 'destination-in';
+    rctx.drawImage(mask, 0, 0, rw, rh);
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.globalAlpha = 0.62;
+    ctx.drawImage(rim, 0, 0, w, h);
+    ctx.restore();
   }
 
   // Cache the assembled pieces so playback only moves the cutouts.
@@ -1821,18 +1970,22 @@
     const layer=slab.getContext('2d');
     layer.drawImage(mask,0,0,w,h);
     layer.globalCompositeOperation='source-in';
+    layer.save();
     layer.translate(w/2,h/2);
     layer.rotate(-angle);
     const quarterTurn=Math.abs(Math.sin(angle))>.5;
     const frameW=quarterTurn?h:w, frameH=quarterTurn?w:h;
     layer.translate(-frameW/2,-frameH/2);
     image(layer,outgoing,frameW,frameH);
-    layer.resetTransform();
-    shadePrintEdge(layer,mask,w,h);
+    layer.restore();
+    shadePrintEdge(layer,mask,w,h,{tone});
     layer.globalCompositeOperation='destination-over';
-    if (tone==='Warm cream') layer.filter='sepia(.38)';
-    if (tone==='Cool gray') layer.filter='brightness(.85)';
+    if (tone==='Warm cream') layer.filter='sepia(.16) saturate(.92) brightness(.99)';
+    else if (tone==='Cool gray') layer.filter='saturate(.25) brightness(.91) contrast(1.04)';
+    else layer.filter='saturate(.72) brightness(1.02) contrast(1.03)';
     layer.drawImage(edge,0,0,w,h);
+    layer.filter='none';
+    drawCottonEdgeWisps(layer,edge,w,h,`${style}:${part}:${tone}`,tone);
     paperPieces.set(part,slab);
     return slab;
   }
@@ -1849,14 +2002,36 @@
     const ctx=canvas.getContext('2d',{willReadFrequently:true});
     ctx.drawImage(mask,0,0,192,192);
     const pixels=ctx.getImageData(0,0,192,192).data;
-    const contour=Array.from({length:120},(_,i)=>{
-      const angle=2*Math.PI*i/120;
+    const N=120;
+    const radii=new Array(N);
+    for(let i=0;i<N;i++) {
+      const angle=2*Math.PI*i/N;
       const dx=Math.cos(angle), dy=Math.sin(angle);
-      for(let r=1;r<95;r++) {
-        const x=Math.round(96+r*dx), y=Math.round(96+r*dy);
-        if(pixels[(y*192+x)*4+3]>144) return {x:x/192-.5,y:y/192-.5,dx,dy};
+      let found=84;
+      // Require 3 consecutive opaque pixels to reject stray fiber dust islands.
+      for(let r=10;r<92;r++) {
+        const a0=pixels[(Math.round(96+r*dy)*192+Math.round(96+r*dx))*4+3];
+        const a1=pixels[(Math.round(96+(r+1)*dy)*192+Math.round(96+(r+1)*dx))*4+3];
+        const a2=pixels[(Math.round(96+(r+2)*dy)*192+Math.round(96+(r+2)*dx))*4+3];
+        if(a0>144 && a1>144 && a2>144) { found=r; break; }
       }
-      return {x:dx*.45,y:dy*.45,dx,dy};
+      radii[i]=clamp(found/192, 0.06, 0.49);
+    }
+    // Circular 5-tap median filter kills isolated radial spikes.
+    let smoothR=radii.map((_,i)=>{
+      const win=[];
+      for(let k=-2;k<=2;k++) win.push(radii[(i+k+N)%N]);
+      win.sort((a,b)=>a-b);
+      return win[2];
+    });
+    // 2 passes of circular Gaussian smoothing for continuous hinge curves.
+    for(let p=0;p<2;p++) {
+      smoothR=smoothR.map((r,i)=>0.25*smoothR[(i-1+N)%N]+0.5*r+0.25*smoothR[(i+1)%N]);
+    }
+    const contour=smoothR.map((r,i)=>{
+      const angle=2*Math.PI*i/N;
+      const dx=Math.cos(angle), dy=Math.sin(angle);
+      return {x:dx*r, y:dy*r, dx, dy};
     });
     holeContours.set(mask,contour);
     return contour;
@@ -1868,6 +2043,7 @@
     const count=style==='heart-tear'?6:style==='puncture-tear'?5:8;
     const order={Right:0,Bottom:1,Left:2,Top:3}[c.peelFrom] ?? 3;
     const curl=Math.min(mw,mh)*c.paperCurl;
+    const rgb=paperShadowRGB(c.tone);
     for(let flap=0;flap<count;flap++) {
       const from=Math.round(flap*120/count)+30*order;
       const end=Math.round((flap+1)*120/count)+30*order;
@@ -1876,54 +2052,96 @@
         const point=contour[i%120];
         points.push([cx+point.x*mw,cy+point.y*mh]);
       }
-      const center=Math.floor((from+end)/2)%120;
-      const {dx,dy}=contour[center];
-      const [x,y]=points[Math.floor(points.length/2)];
+      const [sx,sy]=points[0], [ex,ey]=points.at(-1);
+      const chordX=ex-sx, chordY=ey-sy;
+      const chordLen=Math.hypot(chordX,chordY);
+      if (chordLen<3) continue;
+      // Compute true chord tangent and outward normal away from hole center.
+      const tx=chordX/chordLen, ty=chordY/chordLen;
+      let nx=ty, ny=-tx;
+      const midX=(sx+ex)*0.5, midY=(sy+ey)*0.5;
+      if (nx*(midX-cx)+ny*(midY-cy)<0) { nx=-nx; ny=-ny; }
+
       const delay=motion==='Rolling scroll'?flap*.055:motion==='Rolling peel'?flap*.026:flap*.043;
-      const turn=smooth((progress-delay)/.32);
+      const turn=smooth((progress-delay)/.34);
       if (!turn) continue;
-      const foldAngle=turn*(Math.PI*.84+c.paperLift*.4);
-      const length=curl*(.73+.27*Math.sin(flap*2.31+1))*smooth(turn*4);
+      const foldAngle=turn*(Math.PI*.82+c.paperLift*.36);
+      // Cap flap length strictly so large hole scales never project white spikes across viewport.
+      const maxFlapLen=Math.min(chordLen*0.78, Math.min(w,h)*0.21);
+      const length=Math.min(curl*(0.76+0.24*Math.sin(flap*2.31+1)), maxFlapLen)*smooth(turn*3.5);
       const projected=-Math.cos(foldAngle)*length;
       const elevation=Math.sin(foldAngle)*length;
       const depth=Math.abs(projected);
-      if (depth<.5) continue;
-      const tipX=x+dx*projected, tipY=y+dy*projected;
-      const underside=projected>0;
-      const [sx,sy]=points[0], [ex,ey]=points.at(-1);
+      if (depth<2.2) continue;
+
+      const tipX=midX+nx*projected, tipY=midY+ny*projected;
+      const cpShift=chordLen*0.24;
+      const nOff=projected*0.55;
+
+      const drawPetalPath=()=>{
+        ctx.beginPath();
+        ctx.moveTo(sx+nx*1.2,sy+ny*1.2);
+        points.slice(1).forEach(([px,py])=>ctx.lineTo(px+nx*1.2,py+ny*1.2));
+        ctx.bezierCurveTo(
+          ex+nx*nOff, ey+ny*nOff,
+          tipX+tx*cpShift, tipY+ty*cpShift,
+          tipX, tipY
+        );
+        ctx.bezierCurveTo(
+          tipX-tx*cpShift, tipY-ty*cpShift,
+          sx+nx*nOff, sy+ny*nOff,
+          sx+nx*1.2, sy+ny*1.2
+        );
+        ctx.closePath();
+      };
+
+      // Fade cast shadow smoothly on nearly edge-on petals so zero detached smudges appear over sky.
+      const depthRatio=Math.min(1, depth/Math.max(10, length*0.42));
       ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(sx,sy);
-      points.slice(1).forEach(([px,py])=>ctx.lineTo(px,py));
-      ctx.bezierCurveTo(ex+dx*projected*.58,ey+dy*projected*.58,tipX-dy*depth*.36,tipY+dx*depth*.36,tipX,tipY);
-      ctx.quadraticCurveTo(tipX+dy*depth*.31,tipY-dx*depth*.31,sx,sy);
-      ctx.closePath();
-      ctx.shadowColor=`rgba(22,16,9,${c.shadow*.76})`;
-      ctx.shadowBlur=1+elevation*.2;
-      ctx.shadowOffsetX=elevation*.16;
-      ctx.shadowOffsetY=elevation*.32;
-      ctx.fillStyle=c.tone==='Cool gray'?'#d9dadd':'#e2d0b6';
+      drawPetalPath();
+      const sDist=Math.min(depth*0.42, Math.max(1.0, elevation*0.24));
+      ctx.shadowColor=`rgba(${rgb},${(c.shadow*0.46*depthRatio).toFixed(3)})`;
+      ctx.shadowBlur=Math.max(1.6, Math.min(depth*0.52, elevation*0.24));
+      ctx.shadowOffsetX=PAPER_LIGHT.x*sDist;
+      ctx.shadowOffsetY=PAPER_LIGHT.y*sDist;
+      ctx.fillStyle=c.tone==='Cool gray'?'#d4d7dc':'#dfd0b8';
       ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      drawPetalPath();
       ctx.clip();
-      ctx.shadowColor='transparent';
-      if (underside) {
-        if(texture?.naturalWidth) ctx.drawImage(texture,x-length*2,y-length*2,length*4,length*4);
-      } else {
-        // Carry the printed face until the flap turns far enough to expose its back.
-        image(ctx,outgoing,w,h);
+      // Always render the cotton underside aligned to the chord tangent — never stamp static
+      // untransformed world-space background image which causes white sky streaks on folded flaps.
+      const chordAng=Math.atan2(ty,tx);
+      if(texture?.naturalWidth) {
+        ctx.save();
+        ctx.translate(midX,midY);
+        ctx.rotate(chordAng);
+        const tw=Math.max(40, chordLen*1.45);
+        const th=Math.max(40, maxFlapLen*1.45);
+        if (c.tone==='Cool gray') ctx.filter='saturate(.25) brightness(.94)';
+        else if (c.tone==='Warm cream') ctx.filter='sepia(.16) brightness(.97)';
+        ctx.drawImage(texture, -tw*0.5, -th*0.5, tw, th);
+        ctx.filter='none';
+        ctx.restore();
       }
-      const shade=ctx.createLinearGradient(x,y,tipX,tipY);
-      shade.addColorStop(0,'rgba(49,33,21,.68)');
-      shade.addColorStop(.32,'rgba(90,67,43,.28)');
-      shade.addColorStop(.69,'rgba(255,250,236,.22)');
-      shade.addColorStop(1,'rgba(74,54,35,.24)');
+      // Broad Lambertian matte cotton shading with crisp crease valley and restrained crest.
+      const shade=ctx.createLinearGradient(midX,midY,tipX,tipY);
+      shade.addColorStop(0.00,'rgba(26,16,10,.70)');
+      shade.addColorStop(0.16,'rgba(56,38,24,.36)');
+      shade.addColorStop(0.34,'rgba(92,68,44,.12)');
+      shade.addColorStop(0.52,'rgba(255,248,232,.20)');
+      shade.addColorStop(0.72,'rgba(215,196,166,.06)');
+      shade.addColorStop(1.00,'rgba(38,25,15,.36)');
       ctx.fillStyle=shade;
-      ctx.fillRect(x-mw,y-mh,mw*2,mh*2);
+      const pad=Math.max(chordLen, maxFlapLen)*1.8;
+      ctx.fillRect(midX-pad, midY-pad, pad*2, pad*2);
       ctx.restore();
     }
   }
 
-  let holeSlab;
+  let holeSlab, holeRim;
   function drawHoleCutout(ctx,w,h,c,outgoing,progress,style,motion) {
     const path=paperPath(style,0);
     const edge=loadImage(path);
@@ -1942,8 +2160,11 @@
     const mw=mask.naturalWidth*fit*size, mh=mask.naturalHeight*fit*size;
     const mx=cx-mw/2, my=cy-mh/2;
 
+    const rw=Math.round(w), rh=Math.round(h);
     holeSlab ||= document.createElement('canvas');
-    holeSlab.width=Math.round(w); holeSlab.height=Math.round(h);
+    if (holeSlab.width!==rw || holeSlab.height!==rh) {
+      holeSlab.width=rw; holeSlab.height=rh;
+    }
     const layer=holeSlab.getContext('2d');
     layer.clearRect(0,0,w,h);
     layer.fillStyle='#fff';
@@ -1955,6 +2176,26 @@
     layer.drawImage(mask,mx,my,mw,mh);
     layer.globalCompositeOperation='source-in';
     image(layer,outgoing,w,h);
+
+    // Fast 0.5x directional inner AO rim (multiply, crisp lip falloff without muddy haze).
+    holeRim ||= document.createElement('canvas');
+    const qw=Math.max(1,Math.round(rw*0.5)), qh=Math.max(1,Math.round(rh*0.5));
+    if (holeRim.width!==qw || holeRim.height!==qh) {
+      holeRim.width=qw; holeRim.height=qh;
+    }
+    const hr=holeRim.getContext('2d');
+    hr.clearRect(0,0,qw,qh);
+    hr.globalCompositeOperation='source-over';
+    hr.fillStyle=c.tone==='Cool gray'?'rgba(18,22,30,.50)':'rgba(32,20,12,.52)';
+    hr.fillRect(0,0,qw,qh);
+    hr.globalCompositeOperation='destination-out';
+    const qShift=Math.max(0.7,Math.min(qw,qh)*0.0048);
+    hr.drawImage(mask,mx*0.5-PAPER_LIGHT.x*qShift,my*0.5-PAPER_LIGHT.y*qShift,mw*0.5,mh*0.5);
+    layer.save();
+    layer.globalCompositeOperation='source-atop';
+    layer.globalAlpha=0.72;
+    layer.drawImage(holeRim,0,0,w,h);
+    layer.restore();
     layer.globalCompositeOperation='source-over';
 
     if (spreading) {
@@ -1962,9 +2203,10 @@
       ctx.save();
       ctx.lineCap='round';
       ctx.lineJoin='round';
-      ctx.shadowColor=`rgba(21,12,8,${c.shadow*.68})`;
-      ctx.shadowBlur=h*.009*c.shadow;
-      ctx.shadowOffsetY=h*.004*c.shadow;
+      ctx.shadowColor=`rgba(${paperShadowRGB(c.tone)},${(c.shadow*.68).toFixed(3)})`;
+      ctx.shadowBlur=h*.011*c.shadow;
+      ctx.shadowOffsetX=PAPER_LIGHT.x*h*.005*c.shadow;
+      ctx.shadowOffsetY=PAPER_LIGHT.y*h*.005*c.shadow;
       ctx.strokeStyle=c.tone==='Warm cream'?'#e7d5bb':'#eae7df';
       for(let i=0;i<contour.length;i+=3) {
         const fiber=Math.max(0,paperBite(i*.39)+.22);
@@ -1979,86 +2221,188 @@
         ctx.stroke();
       }
       ctx.restore();
-      drawPaperContact(ctx,holeSlab,0,0,w,h,c.shadow*.5);
+      drawPaperContact(ctx,holeSlab,0,0,w,h,c.shadow*Math.min(1,progress*7),{lift:clamp(0.22+smooth(progress)*0.54,0,1),tone:c.tone,isHole:true});
       return;
     }
-    drawPaperContact(ctx,holeSlab,0,0,w,h,c.shadow*.5);
-    if (peeling || style==='puncture-tear') {
-      drawHoleFlaps(ctx,mask,cx,cy,mw,mh,c,progress,motion,style,outgoing,w,h);
-      return;
-    }
+    const holeLift=clamp(0.24+smooth(progress)*0.56,0,1);
+    const holeShadow=c.shadow*Math.min(1,progress*7);
+    drawPaperContact(ctx,holeSlab,0,0,w,h,holeShadow,{lift:holeLift,tone:c.tone,isHole:true});
 
+    // Always draw the continuous torn cotton rim so gaps between flaps are never bare alpha cuts.
     ctx.save();
-    ctx.shadowColor=`rgba(14,9,6,${c.shadow*.8*Math.min(1,progress*8)})`;
-    ctx.shadowBlur=h*.024*c.shadow;
-    ctx.shadowOffsetY=h*.012*c.shadow;
-    if (c.tone==='Warm cream') ctx.filter='sepia(.38)';
-    if (c.tone==='Cool gray') ctx.filter='brightness(.85)';
+    ctx.shadowColor=`rgba(${paperShadowRGB(c.tone)},${(c.shadow*.52*Math.min(1,progress*8)).toFixed(3)})`;
+    ctx.shadowBlur=h*.014*c.shadow;
+    ctx.shadowOffsetX=PAPER_LIGHT.x*h*.006*c.shadow;
+    ctx.shadowOffsetY=PAPER_LIGHT.y*h*.006*c.shadow;
+    if (c.tone==='Warm cream') ctx.filter='sepia(.14) brightness(1.01) contrast(1.03)';
+    else if (c.tone==='Cool gray') ctx.filter='saturate(.22) brightness(.94) contrast(1.04)';
+    else ctx.filter='saturate(.68) brightness(1.02) contrast(1.02)';
     ctx.translate(cx,cy);
     ctx.drawImage(edge,-mw/2,-mh/2,mw,mh);
+    ctx.filter='none';
     ctx.restore();
+
+    if (peeling || style==='puncture-tear') {
+      drawHoleFlaps(ctx,mask,cx,cy,mw,mh,c,progress,motion,style,outgoing,w,h);
+    }
+  }
+
+  function smoothEdgePoints(raw, passes = 3) {
+    if (raw.length < 3) return raw;
+    // 5-tap median clamp removes isolated torn fiber spikes so the rolled crest never sawtooths.
+    let pts = raw.map((p, i) => {
+      const win = [];
+      for (let k = -2; k <= 2; k++) win.push(raw[Math.max(0, Math.min(raw.length - 1, i + k))][1]);
+      win.sort((a, b) => a - b);
+      return [p[0], win[2]];
+    });
+    // Gaussian smoothing [0.25, 0.5, 0.25] keeping endpoints anchored.
+    for (let pass = 0; pass < passes; pass++) {
+      pts = pts.map((p, i) => {
+        if (i === 0 || i === pts.length - 1) return p;
+        const prev = pts[i - 1], next = pts[i + 1];
+        return [prev[0] * 0.25 + p[0] * 0.5 + next[0] * 0.25, prev[1] * 0.25 + p[1] * 0.5 + next[1] * 0.25];
+      });
+    }
+    return pts;
   }
 
   const curlEdges=new WeakMap();
-  function drawPieceCurl(ctx,piece,w,h,dx,dy,c,progress,motion) {
+  function drawPieceCurl(ctx,piece,w,h,dx,dy,c,progress,motion,curlScale=1) {
     const horizontal=Math.abs(dx)>Math.abs(dy);
-    const sign=Math.sign(horizontal?dx:dy);
+    const sign=Math.sign(horizontal?dx:dy) || 1;
     const cross=horizontal?h:w, depth=horizontal?w:h;
     if (!curlEdges.has(piece)) curlEdges.set(piece,new Map());
     const cache=curlEdges.get(piece), key=`${horizontal}:${sign}`;
     if (!cache.has(key)) {
       const pixels=piece.getContext('2d').getImageData(0,0,piece.width,piece.height).data;
-      const edge=[];
-      for(let i=1;i<64;i++) {
-        const across=i/64;
+      const raw=[];
+      const samples=96;
+      for(let i=1;i<samples;i++) {
+        const across=i/samples;
         for(let j=1;j<128;j++) {
           const along=sign<0?1-j/128:j/128;
           const x=Math.floor((horizontal?along:across)*piece.width);
           const y=Math.floor((horizontal?across:along)*piece.height);
-          if(pixels[(y*piece.width+x)*4+3]>150) {
-            if(along>.018&&along<.982) edge.push([across,along]);
+          if(pixels[(y*piece.width+x)*4+3]>96) {
+            if(along>.015&&along<.985) raw.push([across,along]);
             break;
           }
         }
       }
-      cache.set(key,edge);
+      // 1-sided morphological envelope seats the roll base lip flush over the outermost deckle teeth.
+      const lipRaw = raw.map((p, i) => {
+        let ext = p[1];
+        for (let k = -2; k <= 2; k++) {
+          const v = raw[Math.max(0, Math.min(raw.length - 1, i + k))][1];
+          ext = sign < 0 ? Math.max(ext, v) : Math.min(ext, v);
+        }
+        return [p[0], ext];
+      });
+      const smoothed=smoothEdgePoints(lipRaw, 3);
+      // Precompute cumulative arc-length u in [0,1] for uniform cylindrical roll envelope.
+      let totalS=0;
+      const arcS=[0];
+      for(let i=1;i<smoothed.length;i++) {
+        totalS+=Math.hypot((smoothed[i][0]-smoothed[i-1][0])*cross,(smoothed[i][1]-smoothed[i-1][1])*depth);
+        arcS.push(totalS);
+      }
+      const packed=smoothed.map((p,i)=>({
+        x:(p[0]-.5)*cross,
+        y:(p[1]-.5)*depth,
+        u:totalS>1e-3?arcS[i]/totalS:i/Math.max(1,smoothed.length-1)
+      }));
+      cache.set(key,packed);
     }
     const edge=cache.get(key);
-    if(edge.length<2) return;
-    const curl=c.paperCurl*depth*Math.sin(Math.PI*progress)**.65;
-    const profile=motion==='Rolling scroll'?.35:motion==='Rolling peel'?.6:1;
+    if(edge.length<3) return;
+    const curl=c.paperCurl*curlScale*depth*Math.sin(Math.PI*clamp(progress,0,1))**.62;
+    if (curl<1.2) return;
+    const profile=motion==='Rolling scroll'?.35:motion==='Rolling peel'?.58:.88;
+
+    // Project rolled outer crest strictly along local curve normals (zero gap / zero shear).
+    const outer=edge.map((pt,i)=>{
+      const prev=edge[Math.max(0,i-1)], next=edge[Math.min(edge.length-1,i+1)];
+      const tx=next.x-prev.x, ty=next.y-prev.y;
+      const tlen=Math.hypot(tx,ty) || 1;
+      let nx=-ty/tlen, ny=tx/tlen;
+      if (ny*sign<0) { nx=-nx; ny=-ny; }
+      const env=0.18+0.82*Math.sin(Math.PI*pt.u)**profile;
+      const rad=curl*env;
+      return {x:pt.x+nx*rad, y:pt.y+ny*rad, nx, ny};
+    });
+
+    const first=edge[0], last=edge.at(-1);
+    const tangentAng=Math.atan2(last.y-first.y, last.x-first.x);
+    let avgNx=-Math.sin(tangentAng), avgNy=Math.cos(tangentAng);
+    if (avgNy*sign<0) { avgNx=-avgNx; avgNy=-avgNy; }
+    const mid=edge[Math.floor(edge.length/2)];
+    const rgb=paperShadowRGB(c.tone);
+
+    const drawRollPath=()=>{
+      ctx.beginPath();
+      edge.forEach((pt,i)=>{ if(i) ctx.lineTo(pt.x,pt.y); else ctx.moveTo(pt.x,pt.y); });
+      for(let i=outer.length-1;i>=0;i--) ctx.lineTo(outer[i].x,outer[i].y);
+      ctx.closePath();
+    };
+
     ctx.save();
     if(horizontal) ctx.transform(0,1,1,0,0,0);
-    ctx.beginPath();
-    edge.forEach(([x,y],i)=>{
-      const px=(x-.5)*cross, py=(y-.5)*depth;
-      if(i) ctx.lineTo(px,py); else ctx.moveTo(px,py);
-    });
-    [...edge].reverse().forEach(([x,y],i)=>ctx.lineTo((x-.5)*cross,(y-.5)*depth+sign*curl*Math.sin(Math.PI*i/(edge.length-1))**profile));
-    ctx.closePath();
-    ctx.shadowColor=`rgba(24,14,8,${c.shadow*.55})`;
-    ctx.shadowBlur=Math.min(depth*.017,curl*.35)*c.shadow;
-    ctx.shadowOffsetY=depth*.005*c.shadow;
-    ctx.fillStyle='#baa68c';
+
+    // Cast soft cylindrical shadow behind roll onto the sheet/scene below.
+    ctx.save();
+    drawRollPath();
+    const sDist=Math.min(depth*0.02, curl*0.38)*c.shadow;
+    ctx.shadowColor=`rgba(${rgb},${(c.shadow*0.58).toFixed(3)})`;
+    ctx.shadowBlur=Math.max(2, Math.min(depth*.022, curl*.42)*c.shadow);
+    ctx.shadowOffsetX=PAPER_LIGHT.x*sDist;
+    ctx.shadowOffsetY=PAPER_LIGHT.y*sDist;
+    ctx.fillStyle=c.tone==='Cool gray'?'#cfd2d6':'#c5b296';
     ctx.fill();
+    ctx.restore();
+
+    drawRollPath();
     ctx.clip();
-    ctx.shadowColor='transparent';
+
+    // Tiled CanvasPattern ensures 100% of V-shaped & sloped roll arms receive real cotton grain.
     const texture=motion!=='Procedural curl' && loadImage('/assets/paper-cutout-transitions/peel-stock.webp');
-    if(texture?.naturalWidth) ctx.drawImage(texture,-cross/2,-depth*.65,cross,depth*1.3);
-    // One light field for the whole fold. Using a gradient for each narrow
-    // strip made the underside read as a row of disconnected bands.
-    const first=edge[0], last=edge.at(-1);
-    const slope=(last[1]-first[1])*depth/Math.max(1,(last[0]-first[0])*cross);
-    const mid=edge[Math.floor(edge.length/2)];
-    const x=(mid[0]-.5)*cross, y=(mid[1]-.5)*depth;
-    const normalY=sign*curl/(1+slope*slope);
-    if (Math.abs(normalY)>.01) {
-      const shade=ctx.createLinearGradient(x,y,x-slope*normalY,y+normalY);
-      shade.addColorStop(0,'rgba(42,27,17,.53)');
-      shade.addColorStop(.46,'rgba(255,245,220,.24)');
-      shade.addColorStop(1,'rgba(67,43,25,.27)');
-      ctx.fillStyle=shade;
-      ctx.fillRect(-cross/2,-depth, cross,depth*2);
+    if(texture?.naturalWidth) {
+      ctx.save();
+      const pat=ctx.createPattern(texture,'repeat');
+      if(pat) {
+        ctx.translate(mid.x,mid.y);
+        ctx.rotate(tangentAng);
+        if (c.tone==='Cool gray') ctx.filter='saturate(.25) brightness(.94)';
+        else if (c.tone==='Warm cream') ctx.filter='sepia(.16) brightness(.97)';
+        ctx.fillStyle=pat;
+        const pad=Math.max(cross,depth)*1.2;
+        ctx.fillRect(-pad,-pad,pad*2,pad*2);
+        ctx.filter='none';
+      }
+      ctx.restore();
+    }
+
+    // Per-quad local-normal cylindrical shading so diagonal V-arms never flood flat tan/brown.
+    for(let i=0;i<edge.length-1;i++) {
+      const a=edge[i], b=edge[i+1];
+      const oa=outer[i], ob=outer[i+1];
+      const g=ctx.createLinearGradient(
+        (a.x+b.x)*0.5,(a.y+b.y)*0.5,
+        (oa.x+ob.x)*0.5,(oa.y+ob.y)*0.5
+      );
+      g.addColorStop(0.00,'rgba(28,18,11,.68)');
+      g.addColorStop(0.20,'rgba(68,48,30,.22)');
+      g.addColorStop(0.50,'rgba(255,248,230,.26)');
+      g.addColorStop(0.80,'rgba(195,175,145,.06)');
+      g.addColorStop(1.00,'rgba(42,28,18,.40)');
+      ctx.fillStyle=g;
+      ctx.beginPath();
+      ctx.moveTo(a.x,a.y);
+      ctx.lineTo(b.x,b.y);
+      ctx.lineTo(ob.x,ob.y);
+      ctx.lineTo(oa.x,oa.y);
+      ctx.closePath();
+      ctx.fill();
     }
     ctx.restore();
   }
@@ -3587,7 +3931,18 @@
       image(ctx,outgoing,w,h);
       return;
     }
-    if (!c.foregroundPass) image(ctx,incoming,w,h);
+    if (!c.foregroundPass) {
+      image(ctx,incoming,w,h);
+      // Brief crevice AO while opposing halves are narrowly separated.
+      if (progress < 0.32) {
+        const crevice = (1 - smooth(progress / 0.32)) * Math.min(1, progress * 10);
+        ctx.save();
+        ctx.globalCompositeOperation = 'multiply';
+        ctx.fillStyle = `rgba(${paperShadowRGB(c.tone)},${(crevice * 0.28 * c.shadow).toFixed(3)})`;
+        ctx.fillRect(0, 0, w, h);
+        ctx.restore();
+      }
+    }
     if (progress===1) {
       loadImage(outgoing);
       return;
@@ -3620,17 +3975,26 @@
     }
 
     const burst=[[0,-1],[1,0],[0,1],[-1,0]];
+    const isBurst = count===4 && !curling && motion!=='Staggered strips';
+    const burstDelays=[0.0, 0.045, 0.022, 0.072];
+    const burstAngles=[-0.082, 0.068, 0.092, -0.060];
+    const burstSpeeds=[1.04, 0.96, 1.08, 0.93];
     const peelOrder={Top:0,Right:1,Bottom:2,Left:3}[c.peelFrom] ?? 0;
     pieces.forEach((piece,part)=>{
       const side=part%2===0?-1:1;
       const peelRank=(part-peelOrder%count+count)%count;
-      const delay=motion==='Staggered strips'?part*.13:curling?peelRank*(motion==='Rolling scroll'?.12:.06):
-        ['Spreading reveal','Procedural spread'].includes(motion)?part*.09:motion==='Jagged sweep'&&part===0?.18:0;
-      const spread=smooth((progress-delay)/(1-delay)) ** 1.45;
+      const delay=motion==='Staggered strips'?part*.13
+        : curling?peelRank*(motion==='Rolling scroll'?.12:.06)
+        : isBurst?burstDelays[part%4]
+        : ['Spreading reveal','Procedural spread'].includes(motion)?part*.09
+        : motion==='Jagged sweep'&&part===0?.18:0;
+      const localT=clamp((progress-delay)/Math.max(.01,1-delay));
+      const spread=smooth(localT) ** (isBurst?1.28:1.45);
       let [dx,dy]=count===4?burst[part]:[0,side];
       if (motion==='Staggered strips') [dx,dy]=[side,0];
       if (motion==='Jagged sweep') [dx,dy]=[side*.74,side*.62];
       if (motion==='Diagonal tear') dx=dy*.65;
+      const speedMul=isBurst?burstSpeeds[part%4]:1;
       const clearance=motion==='Staggered strips'?1.09:.98;
       ctx.save();
       ctx.translate(w/2,h/2);
@@ -3642,7 +4006,7 @@
         ctx.scale(recScale, recScale);
         ctx.globalAlpha*=1-smooth((progress-.82)/.18);
       } else {
-        ctx.translate(dx*dw*spread*clearance,dy*dh*spread*clearance);
+        ctx.translate(dx*dw*spread*clearance*speedMul,dy*dh*spread*clearance*speedMul);
       }
       if (motion==='Rolling scroll') {
         const compression=1-.34*Math.sin(Math.PI*spread);
@@ -3653,11 +4017,17 @@
         ctx.rotate(side*spread*.48);
         ctx.scale(1-spread*.52,1-spread*.65);
         ctx.translate(side*dw*spread*.19,0);
+      } else if (isBurst) {
+        ctx.rotate(burstAngles[part%4]*smooth(localT));
+        const liftScale=1+0.042*Math.sin(Math.PI*Math.min(1,localT*1.12));
+        ctx.scale(liftScale,liftScale);
       } else if (motion==='Split and scatter') {
-        ctx.rotate(side*spread*.19);
+        ctx.rotate(side*spread*.16);
       }
-      drawPaperContact(ctx,piece,-dw/2,-dh/2,dw,dh,c.shadow*Math.min(1,progress*9));
+      const lift=clamp(0.18+spread*0.72+(curling?0.14:0),0,1);
+      drawPaperContact(ctx,piece,-dw/2,-dh/2,dw,dh,c.shadow*Math.min(1,progress*7),{lift,tone:c.tone});
       if (curling) drawPieceCurl(ctx,piece,dw,dh,dx,dy,c,spread,motion);
+      else if (isBurst) drawPieceCurl(ctx,piece,dw,dh,dx,dy,c,spread,'Lift and peel',0.24);
       ctx.restore();
     });
   }
@@ -5816,6 +6186,8 @@
       storefrontSky.draw(ctx, w, h, c, time, loadImage);
     } else if (ponziZoomPunch && tpl.id === 'ponzi-zoom-punch') {
       ponziZoomPunch.draw(ctx, w, h, c, time, loadImage);
+    } else if (untoldTruthScam && tpl.id === 'untold-truth-scam') {
+      untoldTruthScam.draw(ctx, w, h, c, time, loadImage);
     } else if (storefrontCloud && tpl.id === 'storefront-cloud-wipe') {
       storefrontCloud.draw(ctx, w, h, c, time, loadImage);
     } else if (tentCrowdParallax && tpl.id === 'tent-crowd-parallax') {
