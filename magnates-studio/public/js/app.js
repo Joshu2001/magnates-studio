@@ -15834,7 +15834,7 @@ async function startStudioExport() {
       .map(clip => clip.motionTemplateEffect)
       .filter(effect => {
         const id = String(effect?.template?.id || '');
-        return id.includes('ponzi-zoom-punch') || id.includes('ponzi-desk-collapse') || id.includes('ponzi-voyage-italy') || id.includes('untold-truth-scam');
+        return id.includes('ponzi-zoom-punch') || id.includes('ponzi-desk-collapse') || id.includes('ponzi-voyage-italy') || id.includes('ponzi-route-pin-map') || id.includes('untold-truth-scam');
       });
     const useWorkshopEncoder = (workshopClips.length > 0 || ponziClips.length > 0)
       && !timelineClips.video.length && !timelineClips.voiceover.length && !timelineClips.music.length && !(timelineClips.audio || []).length
@@ -28680,6 +28680,21 @@ const EFFECT_TEMPLATES_DATA = [
     tags: ['Ponzi', 'Documentary', 'Red Slash', 'Whip Pan', 'Pocket Watch', 'Biography'],
     defaultImage: '/assets/ponzi-desk-collapse/preview.webp',
     previewGradient: 'linear-gradient(130deg, #1b0f0d, #dc1212)'
+  },
+  {
+    id: 'ponzi-route-pin-map',
+    title: 'Documentary Route Pin-Drop Map',
+    category: 'Documentary',
+    origCategory: 'Documentary',
+    badge: '177 Countries + Draw',
+    difficulty: '1-Click',
+    timeToApply: '5.0 sec',
+    duration: 5.0,
+    previewDuration: 5.0,
+    description: 'Pick any two countries or world regions (defaults to New York -> Florida), upload custom silhouette cutouts, or draw borders manually—with 3D red pushpin slams, dashed route whip-pan, and swappable stage backdrop.',
+    tags: ['Map', 'Ponzi', 'Route', 'Pin Drop', 'Countries', 'Custom Draw', 'Documentary'],
+    defaultImage: '/assets/ponzi-route-pin-map/preview.webp',
+    previewGradient: 'linear-gradient(130deg, #1a0805, #e0161c)'
   },
   {
     id: 'ponzi-voyage-italy',
