@@ -169,13 +169,14 @@
     ctx.fillStyle = '#090b08';
     ctx.fillRect(0, 0, w, h);
 
-    // === LAYER 0 (Z=0): Stormy Mountain Landscape (continuous push-in + gentle parallax drift) ===
+    // === LAYER 0 (Z=0): Stormy Mountain Landscape (continuous push-in + rack-focus out 35.52->35.92s) ===
+    const rackOutP = smoother(span(r, 35.52, 35.92));
     const bgZoom = pw(r, [
       [34.50, 1.02], [35.46, 1.10], [36.20, 1.14], [37.50, 1.19]
     ], smoother) * (1 + Math.sin(tLocal * 1.4) * 0.003);
     const bgPanX = mix(0.0, -0.022, smoother(span(r, 34.50, 37.50))) * w;
     const bgPanY = mix(0.0, 0.015, smoother(span(r, 34.50, 37.50))) * h + bounceChairY * 0.25;
-    const bgBlur = smooth(span(r, 35.50, 36.20)) * 2.2;
+    const bgBlur = rackOutP * 4.2;
     drawCover(ctx, bgImg, w, h, bgZoom, bgPanX, bgPanY, bgBlur);
 
     // Subtle cool-dark moody edge grading matching REF
@@ -196,15 +197,21 @@
     const leftX = w * (0.270 + textPushLeft);
     const rightX = w * (0.713 + textPushLeft * 0.5);
 
+    // Render UNTOLD / TRUTH + Chair Man through cached rack-focus blur when bribe man slides in (35.52->35.92s)
+    const fgRackBlur = rackOutP * 3.8;
+    const midBuf = fgRackBlur > 0.25 ? getBuf('utMidLayer', w, h) : null;
+    const mc = midBuf ? midBuf.ctx : ctx;
+    if (midBuf) mc.clearRect(0, 0, w, h);
+
     if (untoldIn > 0.01) {
-      drawGoldTitle(ctx, leftWord, leftX, utY, utSize, {
+      drawGoldTitle(mc, leftWord, leftX, utY, utSize, {
         alpha: untoldIn,
         scaleX: 0.78,
         accent
       });
     }
     if (truthIn > 0.01 && r < 36.25) {
-      drawGoldTitle(ctx, rightWord, rightX, utY, utSize, {
+      drawGoldTitle(mc, rightWord, rightX, utY, utSize, {
         alpha: truthIn,
         scaleX: 0.80,
         accent
@@ -231,13 +238,28 @@
       const chW = chH * ((chairImg.naturalWidth || chairImg.width) / Math.max(1, chairImg.naturalHeight || chairImg.height));
       const chCx = w * (0.491 + chairPushLeft);
       const chBot = h * chBotFrac + bounceChairY;
-      ctx.save();
-      setHQ(ctx);
-      ctx.drawImage(chairImg, chCx - chW * 0.5, chBot - chH, chW, chH);
-      ctx.restore();
+      mc.save();
+      setHQ(mc);
+      mc.drawImage(chairImg, chCx - chW * 0.5, chBot - chH, chW, chH);
+      mc.restore();
       if (capture) {
         capture({ id: 'ut-chair-man', label: 'Chair Man', x: chCx, y: chBot - chH * 0.34, width: chW * 0.24, height: chH * 0.66, visible: true });
       }
+    }
+
+    if (midBuf) {
+      // Half-res rack-focus blur composite for silky speed + authentic optical defocus (lap 177->92)
+      const mw = Math.max(96, Math.round(w * 0.5));
+      const mh = Math.max(54, Math.round(h * 0.5));
+      const mb = getBuf('utMidBlur', mw, mh);
+      mb.ctx.clearRect(0, 0, mw, mh);
+      if (typeof mb.ctx.filter === 'string') mb.ctx.filter = `blur(${(fgRackBlur * 0.5).toFixed(2)}px)`;
+      mb.ctx.drawImage(midBuf.c, 0, 0, mw, mh);
+      if (typeof mb.ctx.filter === 'string') mb.ctx.filter = 'none';
+      ctx.save();
+      setHQ(ctx);
+      ctx.drawImage(mb.c, 0, 0, w, h);
+      ctx.restore();
     }
 
     // === LAYER 3 (Z=3): Cash-Hands Cutout (slides R->L with horizontal blur, then zooms onto hands!) ===
