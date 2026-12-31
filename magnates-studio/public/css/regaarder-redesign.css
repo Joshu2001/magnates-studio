@@ -10939,6 +10939,25 @@ body:has(#cbar-filter-modal[style*="block"]) #modal-top-template-customizer #mod
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  position: relative;
+}
+
+.rg-scene-layer-drawer .rg-sl-add-menu {
+  position: absolute !important;
+  top: 52px !important;
+  right: 12px !important;
+  left: auto !important;
+  min-width: 196px !important;
+  z-index: 160 !important;
+}
+
+.rg-scene-layer-drawer .rg-scene-layer-row.is-out-of-range:not(.is-selected) {
+  opacity: 0.56;
+  transition: opacity 0.16s ease;
+}
+
+.rg-scene-layer-drawer .rg-scene-layer-row.is-out-of-range:not(.is-selected):hover {
+  opacity: 0.9;
 }
 
 .rg-scene-layer-drawer button[data-add-layer] {

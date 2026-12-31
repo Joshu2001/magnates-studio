@@ -1359,5 +1359,279 @@
     return { kind: 'mountain' };
   }
 
-  window.CinematicParallaxReveal = { scene, fields, draw, hitTest, media, mediaSource, matches, foregroundMode, foregroundPreview, foregroundLayers, storyFor, storyLayers, activeMedia };
+  function getSceneLayers(rawCfg, currentTime = 0, duration = 9.0) {
+    const c = rawCfg || {};
+    const dur = Math.max(0.5, Number(duration) || 9.0);
+    const t = Math.max(0, Math.min(dur, Number(currentTime) || 0));
+    const story = storyFor(c);
+    const choice = (value, fallback) => !value || value === 'Story default' ? fallback : value;
+    const transStyle = choice(c.cprTransStyle, story?.transition || 'Soft Volumetric Fog');
+    const transStart = clamp((c.cprTransStart ?? 5.02) / dur) * dur;
+    const transDur = Math.max(0.15, Number(c.cprTransDuration ?? 0.92) || 0.92);
+    const transEnd = Math.min(dur, transStart + transDur);
+    const result = [];
+    const pushLayer = (item) => {
+      const inT = Math.max(0, Math.min(dur, Number(item.inTime) || 0));
+      const outT = Math.max(inT, Math.min(dur, item.outTime === undefined ? dur : Number(item.outTime)));
+      result.push({
+        ...item,
+        inTime: inT,
+        outTime: outT,
+        activeNow: t >= inT - 0.02 && t <= outT + 0.02
+      });
+    };
+
+    // 1) Fire explosion (procedural overlay)
+    const fireOn = c.cprStoryFire === 'On' || (c.cprStoryFire !== 'Off' && (!story || transStyle === 'Fire'));
+    if ((c.cprLightLeak ?? 1.18) > 0.01) {
+      pushLayer({
+        id: 'cpr-fire-explosion',
+        name: 'Fire explosion',
+        kind: 'Procedural effect',
+        type: 'fx',
+        z: 90,
+        inTime: c.cprLightLeakStart ?? 7.38,
+        outTime: dur,
+        visible: fireOn,
+        toggleField: { key: 'cprStoryFire', onVal: 'On', offVal: 'Off' }
+      });
+    }
+
+    // 2) Transition layer (Soft Volumetric Fog, Billowing Clouds, Fire, etc.)
+    if (transStyle && transStyle !== 'Off') {
+      pushLayer({
+        id: 'cpr-transition',
+        name: transStyle,
+        kind: 'Transition layer',
+        type: 'fx',
+        z: 80,
+        inTime: transStart,
+        outTime: transEnd,
+        visible: true
+      });
+    }
+
+    // 3) Optical flares (procedural streak/bloom)
+    const flareStyle = c.cprFlareStyle || 'Anamorphic Classic';
+    if ((c.cprFlareIntensity ?? 0.88) > 0.01) {
+      pushLayer({
+        id: 'cpr-optical-flares',
+        name: flareStyle === 'Off' ? 'Optical flares' : flareStyle,
+        kind: 'Optical flare',
+        type: 'fx',
+        z: 75,
+        inTime: transStart,
+        outTime: dur,
+        visible: flareStyle !== 'Off',
+        toggleField: { key: 'cprFlareStyle', onVal: 'Anamorphic Classic', offVal: 'Off' }
+      });
+    }
+
+    // 4) Ambient particles (when enabled)
+    if (c.cprDustStyle && c.cprDustStyle !== 'Off' && (c.cprDustAmount ?? 0.7) > 0.01) {
+      pushLayer({
+        id: 'cpr-particles',
+        name: c.cprDustStyle,
+        kind: 'Procedural particles',
+        type: 'fx',
+        z: 70,
+        inTime: 0,
+        outTime: dur,
+        visible: true,
+        toggleField: { key: 'cprDustStyle', onVal: 'Warm Dust Motes', offVal: 'Off' }
+      });
+    }
+
+    // 5) Procedural overlay graphics (grouped Glowing clocks / Chronometer rings)
+    const clockStyle = choice(c.cprClockOn, story ? 'Off' : 'Chronometer Rings');
+    const clockStart = Number(c.cprClockStart ?? 2.25);
+    const extraCount = Math.max(0, Math.round(c.cprExtraClocks ?? 7));
+    if (!story || clockStyle !== 'Off') {
+      const clockLabel = clockStyle === 'Off' ? 'Chronometer Rings' : clockStyle;
+      const children = [{
+        id: 'cpr-clock-main',
+        name: 'Main clock',
+        kind: 'Procedural dial',
+        type: 'fx',
+        z: 61,
+        inTime: clockStart,
+        outTime: transStart,
+        activeNow: t >= clockStart - 0.02 && t <= transStart + 0.02
+      }];
+      edgeClocks.slice(0, extraCount).forEach((defaults, index) => {
+        const delay = Number(c['cprRing-' + index + '-delay'] ?? defaults.delay);
+        const startT = Math.min(transStart, clockStart + delay);
+        children.push({
+          id: `cpr-clock-${index + 2}`,
+          name: `Edge clock ${index + 2}`,
+          kind: 'Procedural dial',
+          type: 'fx',
+          z: 60 - index * 0.1,
+          inTime: startT,
+          outTime: transStart,
+          activeNow: t >= startT - 0.02 && t <= transStart + 0.02
+        });
+      });
+      pushLayer({
+        id: 'cpr-clocks-group',
+        name: `${clockLabel} (${children.length})`,
+        kind: 'Procedural graphic',
+        type: 'fx',
+        isGroup: true,
+        children,
+        z: 60,
+        inTime: clockStart,
+        outTime: transStart,
+        visible: clockStyle !== 'Off',
+        toggleField: { key: 'cprClockOn', onVal: 'Story default', offVal: 'Off' }
+      });
+    }
+
+    // 6) Optional scene overlay object (Parachute parcels, Balls, etc.)
+    if (c.cprObject && c.cprObject !== 'Off') {
+      const objStart = Number(c.cprObjectStart ?? 0);
+      const objDur = Number(c.cprObjectDuration ?? 5);
+      pushLayer({
+        id: 'cpr-scene-element',
+        name: c.cprObject,
+        kind: 'Overlay element',
+        type: 'fx',
+        z: 55,
+        inTime: objStart,
+        outTime: objStart + objDur,
+        visible: true,
+        toggleField: { key: 'cprObject', onVal: 'Parachute parcels', offVal: 'Off' }
+      });
+    }
+
+    // 7) Real scene text ONLY when non-empty
+    const sceneText = String(c.cprText || '').trim();
+    if (sceneText) {
+      const txtStart = Number(c.cprTextStart ?? 0);
+      const txtDur = Number(c.cprTextDuration ?? 5);
+      pushLayer({
+        id: 'cpr-scene-text',
+        name: sceneText.slice(0, 28),
+        kind: 'Text layer',
+        type: 'text',
+        z: 52,
+        inTime: txtStart,
+        outTime: txtStart + txtDur,
+        visible: true
+      });
+    }
+
+    // 8) Foreground cutout layers (opening scene)
+    const activeFg = story ? (storyLayers(c) || []) : foregroundLayers(foregroundMode(c));
+    activeFg.forEach((layer, idx) => {
+      pushLayer({
+        id: layer.key,
+        name: media[layer.key] || layer.label || layer.key,
+        kind: 'Cutout',
+        type: 'image',
+        isCutout: true,
+        thumb: mediaSource(layer.key, c),
+        z: 40 + (Number(layer.order) || idx) * 0.1,
+        inTime: 0,
+        outTime: transStart,
+        visible: true
+      });
+    });
+
+    // 9) Closing scene foreground & background layers (mountain reveal or story ending)
+    if (story) {
+      pushLayer({
+        id: story.ending,
+        name: media[story.ending] || 'Closing background',
+        kind: 'Closing scene',
+        type: 'image',
+        thumb: mediaSource(story.ending, c),
+        z: 15,
+        inTime: transStart,
+        outTime: dur,
+        visible: true
+      });
+    } else {
+      const legacyMtn = (c.cprMountainRig || 'Connected man & rocks (2-layer)') === 'Legacy separate layers (3-layer)';
+      if (legacyMtn) {
+        pushLayer({
+          id: 'summit-man',
+          name: media['summit-man'] || 'Summit silhouette man',
+          kind: 'Closing cutout',
+          type: 'image',
+          isCutout: true,
+          thumb: mediaSource('summit-man', c),
+          z: 24,
+          inTime: transStart,
+          outTime: dur,
+          visible: true
+        });
+        pushLayer({
+          id: 'summit-rocks',
+          name: media['summit-rocks'] || 'Foreground summit rocks',
+          kind: 'Closing cutout',
+          type: 'image',
+          isCutout: true,
+          thumb: mediaSource('summit-rocks', c),
+          z: 22,
+          inTime: transStart,
+          outTime: dur,
+          visible: true
+        });
+        pushLayer({
+          id: 'mountain-background',
+          name: media['mountain-background'] || 'Mountain sky & valley',
+          kind: 'Closing background',
+          type: 'image',
+          thumb: mediaSource('mountain-background', c),
+          z: 12,
+          inTime: transStart,
+          outTime: dur,
+          visible: true
+        });
+      } else {
+        pushLayer({
+          id: 'summit-man-rocks',
+          name: media['summit-man-rocks'] || 'Man & rocky ledge',
+          kind: 'Closing cutout',
+          type: 'image',
+          isCutout: true,
+          thumb: mediaSource('summit-man-rocks', c),
+          z: 24,
+          inTime: transStart,
+          outTime: dur,
+          visible: true
+        });
+        pushLayer({
+          id: 'mountain-sunset',
+          name: media['mountain-sunset'] || 'Sunset valley & sky',
+          kind: 'Closing background',
+          type: 'image',
+          thumb: mediaSource('mountain-sunset', c),
+          z: 12,
+          inTime: transStart,
+          outTime: dur,
+          visible: true
+        });
+      }
+    }
+
+    // 10) Opening background pinned at the bottom
+    const openBgKey = story ? story.background : 'workshop';
+    pushLayer({
+      id: openBgKey,
+      name: media[openBgKey] || 'Background',
+      kind: 'Opening background',
+      type: 'bg',
+      thumb: mediaSource(openBgKey, c),
+      z: 0,
+      inTime: 0,
+      outTime: transStart,
+      visible: true
+    });
+
+    return result.sort((a, b) => (Number(b.z) || 0) - (Number(a.z) || 0));
+  }
+
+  window.CinematicParallaxReveal = { scene, fields, draw, hitTest, media, mediaSource, matches, foregroundMode, foregroundPreview, foregroundLayers, storyFor, storyLayers, activeMedia, getSceneLayers };
 })();

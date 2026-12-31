@@ -781,31 +781,131 @@
         const dt = document.getElementById('rg-depth-toggle');
         if (dt) dt.click();
       });
-      drawer.querySelector('[data-add-layer]')?.addEventListener('click', () => {
-        const importBtn = body.closest('#modal-top-template-customizer')?.querySelector('[data-rm-import-asset]');
-        if (importBtn) { importBtn.click(); return; }
-        const fileIn = document.createElement('input');
-        fileIn.type = 'file';
-        fileIn.accept = 'image/*,video/*';
-        fileIn.onchange = () => {
-          const f = fileIn.files?.[0];
-          if (!f) return;
-          const url = URL.createObjectURL(f);
-          const stageEl = body.querySelector('#tpl-modal-preview-stage');
-          if (stageEl) {
-            const img = document.createElement('img');
-            img.src = url;
-            img.alt = f.name.replace(/\.[^.]+$/, '');
-            img.dataset.objectKey = `custom-${Date.now()}`;
-            img.dataset.rgUserLayer = '1';
-            img.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:48%;max-height:48%;object-fit:contain;z-index:20;pointer-events:auto;cursor:move;';
-            stageEl.appendChild(img);
-            selectedLayerId = img.dataset.objectKey;
-            render();
-            window.showTextTimingAlert?.(`Added layer: ${img.alt}`, 'success');
+      const addBtn = drawer.querySelector('[data-add-layer]');
+      let addMenuEl = null;
+      const closeAddMenu = () => {
+        if (addMenuEl) { addMenuEl.remove(); addMenuEl = null; }
+        addBtn?.setAttribute('aria-expanded', 'false');
+      };
+      addBtn?.setAttribute('aria-haspopup', 'menu');
+      addBtn?.setAttribute('aria-expanded', 'false');
+      const openAddMenu = () => {
+        if (addMenuEl) { closeAddMenu(); return; }
+        closeRowMenu();
+        closeBlendMenu();
+        closeOpacityPop();
+        const menu = document.createElement('div');
+        menu.className = 'rg-sl-dropdown rg-sl-add-menu';
+        menu.setAttribute('role', 'menu');
+        menu.setAttribute('aria-label', 'Add layer');
+        const ADD_ITEMS = [
+          ['text', 'Text', '<svg viewBox="0 0 24 24"><path d="M5 6h14M12 6v12M8 18h8"/></svg>'],
+          ['media', 'Image or Video', '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m21 16-5-5-6 6-3-3-4 4"/></svg>'],
+          ['cutout', 'Cutout', '<svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="m20 4-11.5 11.5M14.5 14.5 20 20"/></svg>'],
+          ['assets', 'From Assets', '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg>'],
+          'sep',
+          ['effect', 'Effect / Overlay', '<svg viewBox="0 0 24 24"><path d="m12 3 1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3Z"/><path d="M19 16v4M17 18h4"/></svg>'],
+          ['background', 'Background', '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="m3 15 5-5 4 4 3-3 6 5"/></svg>'],
+          ['audio', 'Audio', '<svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>']
+        ];
+        ADD_ITEMS.forEach((item) => {
+          if (item === 'sep') {
+            const s = document.createElement('div');
+            s.className = 'rg-sl-dd-sep';
+            menu.append(s);
+            return;
           }
-        };
-        fileIn.click();
+          const [act, label, ico] = item;
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.role = 'menuitem';
+          b.className = 'rg-sl-dd-item';
+          b.innerHTML = `<span class="rg-sl-dd-ico">${ico}</span><span class="rg-sl-dd-lbl">${label}</span>`;
+          b.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            closeAddMenu();
+            const stageEl = body.querySelector('#tpl-modal-preview-stage');
+            if (act === 'text') {
+              if (!stageEl) return;
+              const tKey = `user-text-${Date.now()}`;
+              const el = document.createElement('div');
+              el.textContent = 'New text';
+              el.dataset.textKey = tKey;
+              el.dataset.objectKey = tKey;
+              el.dataset.rgUserLayer = '1';
+              el.dataset.rgUserText = '1';
+              el.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:45;color:#FFFFFF;font-family:"DM Sans",sans-serif;font-size:32px;font-weight:600;line-height:1.2;text-align:center;white-space:pre-wrap;pointer-events:auto;cursor:move;text-shadow:0 2px 12px rgba(0,0,0,0.55);';
+              stageEl.appendChild(el);
+              selectedLayerId = `txt:${tKey}`;
+              render();
+              requestAnimationFrame(() => {
+                const freshRow = list.querySelector('.rg-scene-layer-row.is-selected');
+                const freshEntry = { key: `txt:${tKey}`, id: tKey, name: 'New text', kind: 'Text layer', type: 'text', isCutout: false, thumbSrc: '', domEl: el };
+                if (freshRow) openLayerEditPopover(freshEntry, freshRow);
+              });
+              window.showTextTimingAlert?.('Added text layer', 'success');
+            } else if (act === 'media') {
+              const importBtn = body.closest('#modal-top-template-customizer')?.querySelector('[data-rm-import-asset]');
+              if (importBtn) { importBtn.click(); return; }
+              const fileIn = document.createElement('input');
+              fileIn.type = 'file';
+              fileIn.accept = 'image/*,video/*';
+              fileIn.onchange = () => {
+                const f = fileIn.files?.[0];
+                if (!f || !stageEl) return;
+                const url = URL.createObjectURL(f);
+                const isVideo = f.type.startsWith('video/');
+                const mediaEl = document.createElement(isVideo ? 'video' : 'img');
+                mediaEl.src = url;
+                if (isVideo) { mediaEl.muted = true; mediaEl.loop = true; mediaEl.playsInline = true; mediaEl.autoplay = true; }
+                else mediaEl.alt = f.name.replace(/\.[^.]+$/, '');
+                mediaEl.setAttribute('aria-label', f.name.replace(/\.[^.]+$/, ''));
+                mediaEl.dataset.objectKey = `custom-${Date.now()}`;
+                mediaEl.dataset.rgUserLayer = '1';
+                mediaEl.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:48%;max-height:48%;object-fit:contain;z-index:20;pointer-events:auto;cursor:move;';
+                stageEl.appendChild(mediaEl);
+                selectedLayerId = `dom:${mediaEl.dataset.objectKey}`;
+                render();
+                window.showTextTimingAlert?.(`Added layer: ${f.name.replace(/\.[^.]+$/, '')}`, 'success');
+              };
+              fileIn.click();
+            } else if (act === 'cutout') {
+              drawer.querySelector('[data-cutout]')?.click();
+            } else if (act === 'assets') {
+              const assetsRailBtn = rail.querySelector('[data-rail="assets"]');
+              if (assetsRailBtn) assetsRailBtn.click();
+              else if (typeof window.RegaarderAssetWorkbench?.open === 'function') window.RegaarderAssetWorkbench.open();
+            } else if (act === 'effect') {
+              const fxRailBtn = rail.querySelector('[data-rail="effects"]');
+              if (fxRailBtn) fxRailBtn.click();
+            } else if (act === 'background') {
+              const bgRow = [...list.querySelectorAll('.rg-scene-layer-row')].find((r) => /background|canvas frame|studio plate/i.test(r.textContent || ''));
+              if (bgRow) {
+                bgRow.querySelector('.rg-scene-layer-name')?.click();
+              } else if (window.RegaarderSettings && typeof window.RegaarderSettings.open === 'function') {
+                window.RegaarderSettings.open(addBtn);
+              }
+            } else if (act === 'audio') {
+              const audioRailBtn = rail.querySelector('[data-rail="audio"]');
+              if (audioRailBtn) {
+                audioRailBtn.click();
+              } else {
+                const audioInput = document.getElementById('modal-customizer-audio-file-input');
+                const audioBtn = document.getElementById('btn-modal-customizer-add-audio');
+                if (audioInput) audioInput.click();
+                else if (audioBtn) audioBtn.click();
+              }
+            }
+          });
+          menu.append(b);
+        });
+        drawer.appendChild(menu);
+        addBtn?.setAttribute('aria-expanded', 'true');
+        addMenuEl = menu;
+      };
+      addBtn?.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        openAddMenu();
       });
       const list=drawer.querySelector('[data-layer-list]');
       const animList=drawer.querySelector('[data-anim-list]');
@@ -832,6 +932,7 @@
       let selectedDeviceLayer=null;
       let selectedLayerId=null;
       let textGroupExpanded = false;
+      const expandedGroups = new Set();
       const BLEND_LABELS = { normal: 'Normal', multiply: 'Multiply', screen: 'Screen', overlay: 'Overlay', 'soft-light': 'Soft light', lighten: 'Lighten', darken: 'Darken', 'color-dodge': 'Color dodge' };
       const TINT_DEFAULTS = {
         multiply: { color: '#1E293B', label: 'Shadow color', intensity: 40 },
@@ -863,13 +964,24 @@
         if (layerEditPop) { layerEditPop.remove(); layerEditPop = null; }
       };
       drawer.querySelectorAll('[data-close]').forEach((b) => {
-        b.onclick = () => { closeLayerEditPop(); drawer.remove(); setActiveRail(''); };
+        b.onclick = () => { closeAddMenu(); closeLayerEditPop(); drawer.remove(); setActiveRail(''); };
       });
       drawer.addEventListener('pointerdown', (e) => {
         if (openMenuEl && !openMenuEl.contains(e.target) && !e.target.closest('.rg-sl-more-btn')) closeRowMenu();
+        if (addMenuEl && !addMenuEl.contains(e.target) && !e.target.closest('[data-add-layer]')) closeAddMenu();
         if (blendWrap && !blendWrap.contains(e.target)) closeBlendMenu();
         if (opacityWrap && !opacityWrap.contains(e.target)) closeOpacityPop();
       });
+      const onDrawerDocKey = (e) => {
+        if (!drawer.isConnected) { document.removeEventListener('keydown', onDrawerDocKey); return; }
+        if (e.key === 'Escape' && addMenuEl) { e.stopPropagation(); closeAddMenu(); }
+      };
+      document.addEventListener('keydown', onDrawerDocKey);
+      const onDrawerOutsidePointer = (e) => {
+        if (!drawer.isConnected) { document.removeEventListener('pointerdown', onDrawerOutsidePointer); return; }
+        if (addMenuEl && !addMenuEl.contains(e.target) && !e.target.closest('[data-add-layer]')) closeAddMenu();
+      };
+      document.addEventListener('pointerdown', onDrawerOutsidePointer);
       list?.addEventListener('click', (e) => {
         if (e.target === list) {
           selectedLayerId = null;
@@ -2126,12 +2238,74 @@
           });
         }
 
-        // 2) Live Depth adapter layers (Ponzi, Forbes 3D, Parallax, Flythrough, Chapters)
+        // 2) Full-scene manifest (shows ALL foreground, procedural & closing layers immediately across the full duration!)
         const adapters = window.RegaarderDepthAdapters || {};
         const adapter = tplId && (adapters[tplId] || (window.EditorialFlythrough?.fields?.[tplId] && adapters.flythrough) || adapters.chapter);
         let depthScene = null;
         try { depthScene = adapter?.(tplId, state?.currentTime || 0) || null; } catch (_) {}
-        if (depthScene?.layers?.length) {
+        const fmtSec = (v) => `${Number(v || 0).toFixed(1)}s`;
+        const curPlayTime = Number(state?.currentTime || 0);
+        const curSceneDur = Number(state?.duration || state?.currentTpl?.duration || 9.0) || 9.0;
+        let usedFullManifest = false;
+        if (tplId === 'cinematic-parallax-reveal' && typeof window.CinematicParallaxReveal?.getSceneLayers === 'function') {
+          const ctxData = (typeof window.tplGetContextualData === 'function' ? window.tplGetContextualData(tplId) : null) || {};
+          const cprCfg = ctxData.motionEffect || ctxData;
+          const manifestLayers = window.CinematicParallaxReveal.getSceneLayers(cprCfg, curPlayTime, curSceneDur) || [];
+          if (manifestLayers.length) {
+            usedFullManifest = true;
+            for (const ml of manifestLayers) {
+              const key = `mfx:${ml.id}`;
+              if (seen.has(key)) continue; seen.add(key);
+              const m = getMeta(key);
+              if (ml.toggleField) m.hidden = ml.visible === false;
+              const timingLabel = ml.activeNow === false
+                ? (curPlayTime < ml.inTime ? `Enters at ${fmtSec(ml.inTime)}` : `${fmtSec(ml.inTime)}–${fmtSec(ml.outTime)}`)
+                : `${fmtSec(ml.inTime)}–${fmtSec(ml.outTime)}`;
+              const hasKids = Array.isArray(ml.children) && ml.children.length > 0;
+              const isExp = hasKids && expandedGroups.has(key);
+              const depthMatch = depthScene?.layers?.find((dl) => dl.id === ml.id) || null;
+              entries.push({
+                key, id: ml.id,
+                name: ml.name,
+                kind: `${ml.kind} · ${timingLabel}`,
+                type: ml.type || 'image',
+                isCutout: Boolean(ml.isCutout),
+                thumbSrc: ml.type === 'text' || ml.type === 'fx' ? '' : (ml.thumb || ''),
+                domEl: depthMatch?.element || (ml.type === 'bg' ? stageEl?.querySelector('canvas') : null),
+                depthScene: depthMatch ? depthScene : null,
+                depthLayer: depthMatch,
+                toggleField: ml.toggleField || null,
+                inTime: ml.inTime,
+                outTime: ml.outTime,
+                activeNow: ml.activeNow !== false,
+                isGroup: hasKids,
+                groupToggle: hasKids ? () => { if (expandedGroups.has(key)) expandedGroups.delete(key); else expandedGroups.add(key); render(); } : null
+              });
+              if (isExp) {
+                for (const kid of ml.children) {
+                  const kKey = `mfx:${kid.id}`;
+                  const kTime = kid.activeNow === false
+                    ? (curPlayTime < kid.inTime ? `Enters at ${fmtSec(kid.inTime)}` : `${fmtSec(kid.inTime)}–${fmtSec(kid.outTime)}`)
+                    : `${fmtSec(kid.inTime)}–${fmtSec(kid.outTime)}`;
+                  entries.push({
+                    key: kKey, id: kid.id,
+                    name: kid.name,
+                    kind: `${kid.kind} · ${kTime}`,
+                    type: kid.type || 'fx',
+                    isCutout: false,
+                    thumbSrc: '',
+                    indented: true,
+                    activeNow: kid.activeNow !== false,
+                    inTime: kid.inTime,
+                    outTime: kid.outTime
+                  });
+                }
+              }
+            }
+          }
+        }
+        // Fallback to live Depth adapter layers for templates without a full-scene manifest
+        if (!usedFullManifest && depthScene?.layers?.length) {
           const ordered = depthScene.layers.slice().sort((a, b) => (Number(b.z) || 0) - (Number(a.z) || 0));
           for (const layer of ordered) {
             const key = `depth:${layer.id}`;
@@ -2240,13 +2414,12 @@
             });
           });
 
-          // 4) Typography placeholder + Photoshop-style Background row for canvas scenes
-          const activeCaption = (state?.mainText || state?.currentTpl?.title || '').trim();
+          // 4) Real content text inputs (NO fake fallback to template title!) + Photoshop-style Background row
           const hasTextRow = entries.some(e => e.type === 'text');
           const bgCanvas = stageEl.querySelector('canvas');
           if (bgCanvas && !entries.some(e => e.type === 'bg')) {
-            if (!hasTextRow && activeCaption) {
-              // Discover ALL real content text inputs so templates like Ponzi Voyage expand cleanly!
+            if (!hasTextRow) {
+              // Discover ONLY real content text inputs (never synthesize a fake row from the template title)
               const contentPane = body.closest('#modal-tpl-outer-wrapper, #magnates-bp-modal-box, .vector-modal-box')?.querySelector('.rg-tab-pane[data-pane="content"]');
               const cInputs = contentPane ? [...contentPane.querySelectorAll('input[type="text"], textarea')].filter((inp) => {
                 if (inp.closest('.rg-cp-panel, .rg-cp-footer, .rg-sl-edit-pop, .rg-scene-layer-drawer')) return false;
@@ -2284,12 +2457,13 @@
                   }))];
                   entries.splice(insertAt + 1, 0, ...kids);
                 }
-              } else {
+              } else if (cInputs.length === 1) {
+                const singleVal = (cInputs[0].value || '').trim().replace(/\s+/g, ' ').slice(0, 28);
                 entries.splice(insertAt, 0, {
                   key: `cap:${tplId}`, id: 'scene-caption',
-                  name: activeCaption.replace(/\([^)]*\)/g, '').trim().slice(0, 28) || 'Scene Typography',
+                  name: singleVal,
                   kind: 'Text layer', type: 'text', isCutout: false, thumbSrc: '', domEl: null,
-                  realInput: cInputs[0] || null
+                  realInput: cInputs[0]
                 });
               }
             }
@@ -2332,6 +2506,7 @@
           row.className = 'rg-scene-layer-row' +
             (entry.key === selectedLayerId ? ' is-selected' : '') +
             (m.hidden ? ' is-hidden' : '') +
+            (entry.activeNow === false ? ' is-out-of-range' : '') +
             (entry.indented ? ' is-clipped' : '') +
             (entry.isAllText ? ' is-all-text' : '') +
             (textGroupExpanded && entry.type !== 'text' ? ' is-muted-for-text' : '');
@@ -2347,6 +2522,18 @@
             ev.stopPropagation();
             if (entry.deviceSource) { entry.deviceSource.querySelector('[data-toggle]')?.click(); setTimeout(render, 20); return; }
             m.hidden = !m.hidden;
+            if (entry.toggleField && tplId && typeof window.tplSetContextualData === 'function') {
+              const cur = (typeof window.tplGetContextualData === 'function' ? window.tplGetContextualData(tplId) : null) || {};
+              const curFx = cur.motionEffect || {};
+              const nextVal = m.hidden ? entry.toggleField.offVal : entry.toggleField.onVal;
+              window.tplSetContextualData(tplId, { ...cur, motionEffect: { ...curFx, [entry.toggleField.key]: nextVal } });
+              const tNow = Number(window.topCustomizerState?.currentTime || 0);
+              if (window.MotionTemplateEffects?.step && stageEl) {
+                window.MotionTemplateEffects.step(stageEl, tplId, tNow);
+              } else if (typeof window.renderCustomizerFrameAtTime === 'function') {
+                window.renderCustomizerFrameAtTime(tNow);
+              }
+            }
             applyStyleToTarget(entry);
             render();
           });
