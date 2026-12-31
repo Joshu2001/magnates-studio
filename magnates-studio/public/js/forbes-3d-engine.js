@@ -735,207 +735,192 @@
           </div>
         </div>
 
-        <!-- 2. 3D Camera Dolly & Perspective Section -->
-        <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
-          <div style="display: flex; align-items: center; justify-content: space-between;">
-            <span style="font-size: 11px; font-weight: 700; color: #cbd5e1;">🎥 3D Camera Dolly & Perspective</span>
-            <span style="font-size: 9px; color: #38bdf8;">Zoom Out & Settle Flat</span>
-          </div>
+        <!-- 2. Camera -->
+        <section style="display: flex; flex-direction: column; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,0.06);">
+          <strong style="font-size: 13px; font-weight: 600; color: #EDEBF2;">Camera</strong>
 
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
             <div>
-              <div style="display: flex; justify-content: space-between; font-size: 9.5px; color: #94a3b8;">
-                <span>Start Zoom (Macro)</span><span id="val-forbes-start-zoom">${d.startZoom}x</span>
+              <div style="display: flex; justify-content: space-between; font-size: 11px; color: #AEABB8; margin-bottom: 4px;">
+                <span>Start zoom</span><span id="val-forbes-start-zoom">${d.startZoom}x</span>
               </div>
               <input type="range" id="slider-forbes-start-zoom" min="1.4" max="3.5" step="0.05" value="${d.startZoom}" style="width: 100%;" />
             </div>
             <div>
-              <div style="display: flex; justify-content: space-between; font-size: 9.5px; color: #94a3b8;">
-                <span>End Zoom (Cover)</span><span id="val-forbes-end-zoom">${d.endZoom}x</span>
+              <div style="display: flex; justify-content: space-between; font-size: 11px; color: #AEABB8; margin-bottom: 4px;">
+                <span>End zoom</span><span id="val-forbes-end-zoom">${d.endZoom}x</span>
               </div>
               <input type="range" id="slider-forbes-end-zoom" min="0.8" max="1.5" step="0.05" value="${d.endZoom}" style="width: 100%;" />
             </div>
           </div>
 
-          <!-- 3D Rotation Sliders -->
-          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px;">
+          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
             <div>
-              <div style="font-size: 8.5px; color: #94a3b8;">Pitch X: <b id="val-forbes-tilt-x">${d.startTiltX}°</b></div>
+              <div style="display: flex; justify-content: space-between; font-size: 10.5px; color: #AEABB8; margin-bottom: 4px;"><span>Pitch</span><span id="val-forbes-tilt-x">${d.startTiltX}°</span></div>
               <input type="range" id="slider-forbes-tilt-x" min="-30" max="30" value="${d.startTiltX}" style="width: 100%;" />
             </div>
             <div>
-              <div style="font-size: 8.5px; color: #94a3b8;">Yaw Y: <b id="val-forbes-tilt-y">${d.startTiltY}°</b></div>
+              <div style="display: flex; justify-content: space-between; font-size: 10.5px; color: #AEABB8; margin-bottom: 4px;"><span>Yaw</span><span id="val-forbes-tilt-y">${d.startTiltY}°</span></div>
               <input type="range" id="slider-forbes-tilt-y" min="-30" max="30" value="${d.startTiltY}" style="width: 100%;" />
             </div>
             <div>
-              <div style="font-size: 8.5px; color: #94a3b8;">Roll Z: <b id="val-forbes-tilt-z">${d.startTiltZ}°</b></div>
+              <div style="display: flex; justify-content: space-between; font-size: 10.5px; color: #AEABB8; margin-bottom: 4px;"><span>Roll</span><span id="val-forbes-tilt-z">${d.startTiltZ}°</span></div>
               <input type="range" id="slider-forbes-tilt-z" min="-20" max="20" value="${d.startTiltZ}" style="width: 100%;" />
             </div>
           </div>
-        </div>
+        </section>
 
-        <!-- 3. Depth-of-Field & Text Blur Section -->
-        <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
-          <div style="display: flex; align-items: center; justify-content: space-between;">
-            <span style="font-size: 11px; font-weight: 700; color: #cbd5e1;">🌫️ Typography Blur & Ghost Bloom (Image 2)</span>
-            <span style="font-size: 9px; color: #38bdf8;">Depth-of-Field Focus</span>
-          </div>
+        <!-- 3. Focus & bloom -->
+        <section style="display: flex; flex-direction: column; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,0.06);">
+          <strong style="font-size: 13px; font-weight: 600; color: #EDEBF2;">Focus &amp; bloom</strong>
 
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
             <div>
-              <div style="display: flex; justify-content: space-between; font-size: 9.5px; color: #94a3b8;">
-                <span>Start Text Blur</span><span id="val-forbes-start-blur">${d.startBlur}px</span>
+              <div style="display: flex; justify-content: space-between; font-size: 11px; color: #AEABB8; margin-bottom: 4px;">
+                <span>Start blur</span><span id="val-forbes-start-blur">${d.startBlur}px</span>
               </div>
               <input type="range" id="slider-forbes-start-blur" min="0" max="35" value="${d.startBlur}" style="width: 100%;" />
             </div>
             <div>
-              <div style="display: flex; justify-content: space-between; font-size: 9.5px; color: #94a3b8;">
-                <span>Ghost Bloom Opacity</span><span id="val-forbes-ghost-opacity">${d.ghostBloomOpacity}%</span>
+              <div style="display: flex; justify-content: space-between; font-size: 11px; color: #AEABB8; margin-bottom: 4px;">
+                <span>Ghost bloom</span><span id="val-forbes-ghost-opacity">${d.ghostBloomOpacity}%</span>
               </div>
               <input type="range" id="slider-forbes-ghost-opacity" min="0" max="100" value="${d.ghostBloomOpacity}" style="width: 100%;" />
             </div>
           </div>
 
           <div>
-            <div style="display: flex; justify-content: space-between; font-size: 9.5px; color: #94a3b8;">
-              <span>Blur Clears Up At</span><span id="val-forbes-resolve-time">${d.blurResolveTime}s</span>
+            <div style="display: flex; justify-content: space-between; font-size: 11px; color: #AEABB8; margin-bottom: 4px;">
+              <span>Clears at</span><span id="val-forbes-resolve-time">${d.blurResolveTime}s</span>
             </div>
             <input type="range" id="slider-forbes-resolve-time" min="1.5" max="4.5" step="0.1" value="${d.blurResolveTime}" style="width: 100%;" />
           </div>
-        </div>
+        </section>
 
-        <!-- 4. Paparazzi Shutter Flashes Section -->
-        <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
-          <div style="display: flex; align-items: center; justify-content: space-between;">
-            <span style="font-size: 11px; font-weight: 700; color: #cbd5e1;">⚡ 4 Rapid Paparazzi Flashes</span>
-            <label style="font-size: 9px; color: #94a3b8; display: flex; align-items: center; gap: 4px; cursor: pointer;">
-              <input type="checkbox" id="chk-forbes-sfx" ${d.enableFlashSFX !== false ? 'checked' : ''} /> Shutter Audio SFX
+        <!-- 4. Paparazzi flashes -->
+        <section style="display: flex; flex-direction: column; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,0.06);">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+            <strong style="font-size: 13px; font-weight: 600; color: #EDEBF2; white-space: nowrap;">Paparazzi flashes</strong>
+            <label style="font-size: 11px; color: #AEABB8; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap; flex: 0 0 auto;">
+              <span>Shutter SFX</span>
+              <input type="checkbox" id="chk-forbes-sfx" class="ts-uni-switch" ${d.enableFlashSFX !== false ? 'checked' : ''} />
             </label>
           </div>
 
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
             <div>
-              <div style="display: flex; justify-content: space-between; font-size: 9.5px; color: #94a3b8;">
-                <span>Peak Exposure</span><span id="val-forbes-peak-flash">${d.flashPeakIntensity}%</span>
+              <div style="display: flex; justify-content: space-between; font-size: 11px; color: #AEABB8; margin-bottom: 4px;">
+                <span>Peak exposure</span><span id="val-forbes-peak-flash">${d.flashPeakIntensity}%</span>
               </div>
               <input type="range" id="slider-forbes-peak-flash" min="120" max="320" value="${d.flashPeakIntensity}" style="width: 100%;" />
             </div>
             <div>
-              <div style="display: flex; justify-content: space-between; font-size: 9.5px; color: #94a3b8;">
-                <span>Between Shadow Dip</span><span id="val-forbes-ambient-dip">${d.flashAmbientDip}%</span>
+              <div style="display: flex; justify-content: space-between; font-size: 11px; color: #AEABB8; margin-bottom: 4px;">
+                <span>Shadow dip</span><span id="val-forbes-ambient-dip">${d.flashAmbientDip}%</span>
               </div>
               <input type="range" id="slider-forbes-ambient-dip" min="15" max="80" value="${d.flashAmbientDip}" style="width: 100%;" />
             </div>
           </div>
-        </div>
+        </section>
 
-        <!-- 5. Anamorphic CRT TV Light Beam Section (Image 3) -->
-        <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(56,189,248,0.25); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
-          <div style="display: flex; align-items: center; justify-content: space-between;">
-            <div style="display: flex; align-items: center; gap: 6px;">
-              <span style="font-size: 13px;">💫</span>
-              <span style="font-size: 11px; font-weight: 700; color: #38bdf8;">Anamorphic CRT TV Beam (Image 3)</span>
-            </div>
-            <span style="font-size: 8.5px; color: #94a3b8;">Streak Across Eyes</span>
-          </div>
+        <!-- 5. Anamorphic beam -->
+        <section style="display: flex; flex-direction: column; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,0.06);">
+          <strong style="font-size: 13px; font-weight: 600; color: #EDEBF2;">Anamorphic beam</strong>
 
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
             <div>
-              <div style="display: flex; justify-content: space-between; font-size: 9.5px; color: #94a3b8;">
-                <span>Beam Trigger Time</span><span id="val-forbes-beam-time">${d.beamTriggerTime}s</span>
+              <div style="display: flex; justify-content: space-between; font-size: 11px; color: #AEABB8; margin-bottom: 4px;">
+                <span>Trigger time</span><span id="val-forbes-beam-time">${d.beamTriggerTime}s</span>
               </div>
               <input type="range" id="slider-forbes-beam-time" min="1.8" max="3.5" step="0.05" value="${d.beamTriggerTime}" style="width: 100%;" />
             </div>
             <div>
-              <div style="display: flex; justify-content: space-between; font-size: 9.5px; color: #94a3b8;">
-                <span>Face Bloom Surge</span><span id="val-forbes-beam-bloom">${d.beamFaceBloom}%</span>
+              <div style="display: flex; justify-content: space-between; font-size: 11px; color: #AEABB8; margin-bottom: 4px;">
+                <span>Face bloom</span><span id="val-forbes-beam-bloom">${d.beamFaceBloom}%</span>
               </div>
               <input type="range" id="slider-forbes-beam-bloom" min="120" max="260" value="${d.beamFaceBloom}" style="width: 100%;" />
             </div>
           </div>
 
-          <div style="display: flex; gap: 8px; align-items: center;">
-            <div style="flex: 1;">
-              <div style="font-size: 9.5px; color: #94a3b8; margin-bottom: 2px;">Beam Flare Tint</div>
-              <input type="color" id="picker-forbes-beam-color" value="${d.beamColor || '#38bdf8'}" style="width: 100%; height: 26px; border: 1px solid rgba(255,255,255,0.2); border-radius: 4px; background: transparent; cursor: pointer;" />
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end;">
+            <div>
+              <div style="font-size: 11px; color: #AEABB8; margin-bottom: 4px;">Beam color</div>
+              <input type="color" id="picker-forbes-beam-color" value="${d.beamColor || '#38bdf8'}" style="width: 100%; height: 30px; border: 1px solid rgba(255,255,255,0.14); border-radius: 7px; background: transparent; cursor: pointer;" />
             </div>
-            <div style="flex: 1;">
-              <div style="display: flex; justify-content: space-between; font-size: 9.5px; color: #94a3b8; margin-bottom: 2px;">
-                <span>Line Thickness</span><span id="val-forbes-beam-thick">${d.beamThickness}px</span>
+            <div>
+              <div style="display: flex; justify-content: space-between; font-size: 11px; color: #AEABB8; margin-bottom: 4px;">
+                <span>Thickness</span><span id="val-forbes-beam-thick">${d.beamThickness}px</span>
               </div>
               <input type="range" id="slider-forbes-beam-thick" min="1" max="8" step="0.5" value="${d.beamThickness}" style="width: 100%;" />
             </div>
           </div>
-        </div>
+        </section>
 
-        <!-- 6. Magazine Layout & Copy Section -->
-        <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
-          <div style="display: flex; align-items: center; justify-content: space-between;">
-            <span style="font-size: 11px; font-weight: 700; color: #cbd5e1;">📰 Forbes Magazine Typography & Details</span>
-            <span style="font-size: 9px; color: #94a3b8;">Editable Text</span>
-          </div>
+        <!-- 6. Cover typography -->
+        <section style="display: flex; flex-direction: column; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,0.06);">
+          <strong style="font-size: 13px; font-weight: 600; color: #EDEBF2;">Cover typography</strong>
 
           <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 8px;">
             <div>
-              <div style="font-size: 9px; color: #94a3b8; margin-bottom: 2px;">Magazine Masthead</div>
-              <input type="text" id="inp-forbes-title" value="${d.magazineTitle}" style="width: 100%; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.15); border-radius: 4px; padding: 5px 8px; color: #fff; font-size: 11px;" />
+              <div style="font-size: 11px; color: #AEABB8; margin-bottom: 4px;">Masthead</div>
+              <input type="text" id="inp-forbes-title" value="${d.magazineTitle}" style="width: 100%; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); border-radius: 7px; padding: 6px 9px; color: #F4F2F8; font-size: 12px;" />
             </div>
             <div>
-              <div style="font-size: 9px; color: #94a3b8; margin-bottom: 2px;">Kicker Badge</div>
-              <input type="text" id="inp-forbes-kicker" value="${d.kickerBadge}" style="width: 100%; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.15); border-radius: 4px; padding: 5px 8px; color: #ef4444; font-weight: 800; font-size: 10px;" />
+              <div style="font-size: 11px; color: #AEABB8; margin-bottom: 4px;">Kicker</div>
+              <input type="text" id="inp-forbes-kicker" value="${d.kickerBadge}" style="width: 100%; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); border-radius: 7px; padding: 6px 9px; color: #F4F2F8; font-weight: 600; font-size: 12px;" />
             </div>
           </div>
 
           <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 8px;">
             <div>
-              <div style="font-size: 9px; color: #94a3b8; margin-bottom: 2px;">Issue Tag</div>
-              <input type="text" id="inp-forbes-feature-tag" value="${d.featureTag}" style="width: 100%; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.15); border-radius: 4px; padding: 5px 8px; color: #fff; font-size: 10px;" />
+              <div style="font-size: 11px; color: #AEABB8; margin-bottom: 4px;">Issue tag</div>
+              <input type="text" id="inp-forbes-feature-tag" value="${d.featureTag}" style="width: 100%; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); border-radius: 7px; padding: 6px 9px; color: #F4F2F8; font-size: 12px;" />
             </div>
             <div>
-              <div style="font-size: 9px; color: #94a3b8; margin-bottom: 2px;">Headline Feature</div>
-              <input type="text" id="inp-forbes-feature-title" value="${d.featureTitle}" style="width: 100%; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.15); border-radius: 4px; padding: 5px 8px; color: #fff; font-weight: 800; font-size: 11px;" />
+              <div style="font-size: 11px; color: #AEABB8; margin-bottom: 4px;">Headline</div>
+              <input type="text" id="inp-forbes-feature-title" value="${d.featureTitle}" style="width: 100%; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); border-radius: 7px; padding: 6px 9px; color: #F4F2F8; font-weight: 600; font-size: 12px;" />
             </div>
           </div>
 
           <div>
-            <div style="font-size: 9px; color: #94a3b8; margin-bottom: 2px;">Sub-Headline 1 (Record)</div>
-            <input type="text" id="inp-forbes-sub1" value="${d.subHeadline1}" style="width: 100%; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.15); border-radius: 4px; padding: 5px 8px; color: #cbd5e1; font-size: 10px;" />
+            <div style="font-size: 11px; color: #AEABB8; margin-bottom: 4px;">Sub-headline 1</div>
+            <input type="text" id="inp-forbes-sub1" value="${d.subHeadline1}" style="width: 100%; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); border-radius: 7px; padding: 6px 9px; color: #F4F2F8; font-size: 12px;" />
           </div>
 
           <div>
-            <div style="font-size: 9px; color: #94a3b8; margin-bottom: 2px;">Sub-Headline 2 (Question / Hook)</div>
-            <input type="text" id="inp-forbes-sub2" value="${d.subHeadline2}" style="width: 100%; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.15); border-radius: 4px; padding: 5px 8px; color: #cbd5e1; font-size: 10px;" />
+            <div style="font-size: 11px; color: #AEABB8; margin-bottom: 4px;">Sub-headline 2</div>
+            <input type="text" id="inp-forbes-sub2" value="${d.subHeadline2}" style="width: 100%; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); border-radius: 7px; padding: 6px 9px; color: #F4F2F8; font-size: 12px;" />
           </div>
 
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
             <div>
-              <div style="font-size: 9px; color: #94a3b8; margin-bottom: 2px;">Subject Name</div>
-              <input type="text" id="inp-forbes-subj-name" value="${d.subjectName}" style="width: 100%; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.15); border-radius: 4px; padding: 5px 8px; color: #fff; font-size: 10px;" />
+              <div style="font-size: 11px; color: #AEABB8; margin-bottom: 4px;">Subject name</div>
+              <input type="text" id="inp-forbes-subj-name" value="${d.subjectName}" style="width: 100%; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); border-radius: 7px; padding: 6px 9px; color: #F4F2F8; font-size: 12px;" />
             </div>
             <div>
-              <div style="font-size: 9px; color: #94a3b8; margin-bottom: 2px;">Subject Quote</div>
-              <input type="text" id="inp-forbes-subj-quote" value="${d.subjectQuote}" style="width: 100%; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.15); border-radius: 4px; padding: 5px 8px; color: #cbd5e1; font-size: 10px;" />
+              <div style="font-size: 11px; color: #AEABB8; margin-bottom: 4px;">Quote</div>
+              <input type="text" id="inp-forbes-subj-quote" value="${d.subjectQuote}" style="width: 100%; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); border-radius: 7px; padding: 6px 9px; color: #F4F2F8; font-size: 12px;" />
             </div>
           </div>
-        </div>
+        </section>
 
-        <!-- 7. Interactive Scrubber & Quick Actions -->
-        <div style="background: rgba(2,6,23,0.6); border: 1px solid rgba(56,189,248,0.2); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
+        <!-- 7. Playback -->
+        <section style="display: flex; flex-direction: column; gap: 10px;">
           <div style="display: flex; justify-content: space-between; align-items: center;">
-            <span style="font-size: 10px; font-weight: 700; color: #38bdf8;">⏱️ Sequence Scrubber (0s - 5s)</span>
-            <span id="val-forbes-playhead" style="font-family: monospace; font-size: 10px; color: #f8fafc;">0.00s</span>
+            <strong style="font-size: 13px; font-weight: 600; color: #EDEBF2;">Playback</strong>
+            <span id="val-forbes-playhead" style="font-variant-numeric: tabular-nums; font-size: 11.5px; color: #AEABB8;">0.00s</span>
           </div>
           <input type="range" id="slider-forbes-scrub" min="0" max="${d.duration || 5.0}" step="0.02" value="0" style="width: 100%;" />
-          
-          <div style="display: flex; gap: 8px; margin-top: 4px;">
-            <button type="button" id="btn-forbes-toggle-play" class="btn btn-secondary btn-sm" style="flex: 1; font-size: 10px; padding: 6px;">
-              ▶ Play Animation
+
+          <div style="display: flex; gap: 8px;">
+            <button type="button" id="btn-forbes-toggle-play" style="flex: 1; height: 34px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.08); color: #F4F2F8; font-size: 12px; font-weight: 500; cursor: pointer;">
+              Play
             </button>
-            <button type="button" id="btn-forbes-reset-defaults" class="btn btn-secondary btn-sm" style="font-size: 10px; padding: 6px; color: #94a3b8;">
-              ↺ Reset
+            <button type="button" id="btn-forbes-reset-defaults" style="height: 34px; padding: 0 14px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.08); background: transparent; color: #AEABB8; font-size: 12px; font-weight: 500; cursor: pointer;">
+              Reset
             </button>
           </div>
-        </div>
+        </section>
 
       </div>
     `;
@@ -1207,7 +1192,7 @@
     scrub?.addEventListener('input', (e) => {
       if (isPlaying) {
         isPlaying = false;
-        if (playBtn) playBtn.textContent = '▶ Play Animation';
+        if (playBtn) playBtn.textContent = 'Play';
         cancelAnimationFrame(animId);
       }
       const tVal = parseFloat(e.target.value);
@@ -1218,7 +1203,7 @@
     playBtn?.addEventListener('click', () => {
       isPlaying = !isPlaying;
       if (isPlaying) {
-        playBtn.textContent = '⏸ Pause';
+        playBtn.textContent = 'Pause';
         playStart = performance.now() - (scrubOffset * 1000);
         function loop() {
           if (!isPlaying) return;
