@@ -169,14 +169,18 @@
     ctx.fillStyle = '#090b08';
     ctx.fillRect(0, 0, w, h);
 
-    // === LAYER 0 (Z=0): Stormy Mountain Landscape (continuous push-in + rack-focus out 35.52->35.92s) ===
-    const rackOutP = smoother(span(r, 35.52, 35.92));
+    // === LAYER 0 (Z=0): Stormy Mountain Landscape (continuous push-in + exact 25fps-measured optical rack-focus blur) ===
+    // OpenCV native 25fps Laplacian: bg_UNT 223.1 (35.68s) -> 177.2 (35.80s) -> 88.5 (35.92s) -> 58.1 (36.28s) -> 54.2 (36.56s)!
+    // Starts right as bribe man slides left, hits FULL shallow-DoF bokeh as bills sharpen, and STAYS blurred under him!
+    const rackOutP = pw(r, [
+      [35.64, 0.00], [35.76, 0.16], [35.84, 0.36], [35.92, 0.68], [36.02, 0.88], [36.24, 1.00], [37.80, 1.00]
+    ], smooth);
     const bgZoom = pw(r, [
       [34.50, 1.02], [35.46, 1.10], [36.20, 1.14], [37.50, 1.19]
     ], smoother) * (1 + Math.sin(tLocal * 1.4) * 0.003);
     const bgPanX = mix(0.0, -0.022, smoother(span(r, 34.50, 37.50))) * w;
     const bgPanY = mix(0.0, 0.015, smoother(span(r, 34.50, 37.50))) * h + bounceChairY * 0.25;
-    const bgBlur = rackOutP * 4.2;
+    const bgBlur = rackOutP * 8.4;
     drawCover(ctx, bgImg, w, h, bgZoom, bgPanX, bgPanY, bgBlur);
 
     // Subtle cool-dark moody edge grading matching REF
@@ -197,8 +201,9 @@
     const leftX = w * (0.270 + textPushLeft);
     const rightX = w * (0.713 + textPushLeft * 0.5);
 
-    // Render UNTOLD / TRUTH + Chair Man through cached rack-focus blur when bribe man slides in (35.52->35.92s)
-    const fgRackBlur = rackOutP * 3.8;
+    // Render ENTIRE layer under the bribe man (UNTOLD / TRUTH + Chair Man) through optical rack-focus bokeh blur!
+    // Matches REF shallow DoF: text + mountain + chair all heavily blurred while bribe man & $100 bills stay razor sharp!
+    const fgRackBlur = rackOutP * 8.0;
     const midBuf = fgRackBlur > 0.25 ? getBuf('utMidLayer', w, h) : null;
     const mc = midBuf ? midBuf.ctx : ctx;
     if (midBuf) mc.clearRect(0, 0, w, h);
