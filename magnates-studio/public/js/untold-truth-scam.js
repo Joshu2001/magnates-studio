@@ -217,17 +217,20 @@
       capture({ id: 'ut-truth', label: rightWord || 'TRUTH', x: rightX, y: utY, width: w * 0.34, height: h * 0.25, visible: true });
     }
 
-    // === LAYER 2 (Z=2): Chair Man from Behind (scales in smoothly, bottom-anchored, gentle bounce) ===
-    // Pass 2: lowered & scaled down to lock head crown + beige chair bar 1:1 onto REF!
-    const chairScale = pw(r, [
-      [34.50, 0.78], [34.70, 0.90], [34.90, 0.99], [35.10, 1.03], [35.30, 1.06], [35.50, 1.08], [36.20, 1.10]
+    // === LAYER 2 (Z=2): Chair Man from Behind (EXACT 2-point OpenCV algebraic solve!) ===
+    // Maps PNG head_top=0.3366 & chair_top=0.6569 -> REF head_top (0.375->0.322h) & chair_top (0.720->0.772h)
+    const chHFrac = pw(r, [
+      [34.50, 1.077], [34.62, 1.127], [34.98, 1.321], [35.22, 1.380], [35.42, 1.405], [36.20, 1.445]
     ], easeOutCubic) * breatheScale;
+    const chBotFrac = pw(r, [
+      [34.50, 1.090], [34.62, 1.115], [34.98, 1.209], [35.22, 1.241], [35.42, 1.254], [36.20, 1.275]
+    ], easeOutCubic);
     const chairPushLeft = mix(0.0, -0.022, smoother(span(r, 35.52, 36.20)));
     if (r < 36.35 && ready(chairImg)) {
-      const chH = h * 0.99 * chairScale;
+      const chH = h * chHFrac;
       const chW = chH * ((chairImg.naturalWidth || chairImg.width) / Math.max(1, chairImg.naturalHeight || chairImg.height));
       const chCx = w * (0.491 + chairPushLeft);
-      const chBot = h * 1.058 + bounceChairY;
+      const chBot = h * chBotFrac + bounceChairY;
       ctx.save();
       setHQ(ctx);
       ctx.drawImage(chairImg, chCx - chW * 0.5, chBot - chH, chW, chH);
