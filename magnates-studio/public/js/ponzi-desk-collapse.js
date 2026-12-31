@@ -45,8 +45,8 @@
     ['pdUncleLine1', 'Uncle line 1', 'His uncle offered him'],
     ['pdUncleLine2', 'Uncle line 2', 'work as a clerk'],
     ['pdRepulsedText', 'Clerk headline', 'repulsed Ponzi'],
-    ['pdAccent', 'Gold text color', '#f6d61e'],
-    ['pdSlashColor', 'Slash paint color', '#dc1212'],
+    ['pdAccent', 'Gold text color', '#fff428'],
+    ['pdSlashColor', 'Slash paint color', '#eb1414'],
     ['pdSofaImg', 'Replace sofa cutout', 'image', null, null, ''],
     ['pdUncleImg', 'Replace uncle cutout', 'image', null, null, ''],
     ['pdDeskImg', 'Replace desk clerk cutout', 'image', null, null, ''],
@@ -469,8 +469,8 @@
     const uncle1 = cleanText(c.pdUncleLine1 ?? 'His uncle offered him', 42);
     const uncle2 = cleanText(c.pdUncleLine2 ?? 'work as a clerk', 42);
     const repulsed = cleanText(c.pdRepulsedText ?? 'repulsed Ponzi', 42);
-    const accent = safeColor(c.pdAccent, '#f6d61e');
-    const slashCol = safeColor(c.pdSlashColor, '#dc1212');
+    const accent = safeColor(c.pdAccent, '#fff428');
+    const slashCol = safeColor(c.pdSlashColor, '#eb1414');
 
     const sofaImg = c.pdSofaImg ? loadImage(c.pdSofaImg) : loadImage(ASSET_ROOT + 'sofa-man.webp' + ASSET_VER);
     const uncleImg = c.pdUncleImg ? loadImage(c.pdUncleImg) : loadImage(ASSET_ROOT + 'uncle-cigar.webp' + ASSET_VER);
@@ -499,47 +499,48 @@
     ctx.clearRect(0, 0, w, h);
     drawDustyStage(ctx, w, h, t, bgHex, bgParallax);
 
-    // === ACT 1: Sofa Man + "His studies had been / completely neglected" + 2 Red Brush Slashes ===
+    // === ACT 1: Sofa Man (tight chest-up close-up, crown locked at y=-0.02h!) + Bright Scarlet Slashes ===
     const sofaVis = t < 3.90;
     if (sofaVis) {
       const enterP = easeOutCubic(span(t, 0.00, 0.30));
-      const holdZoom = pw(t, [[0.00, 1.00], [0.32, 1.04], [1.40, 1.12], [2.78, 1.22]], smoother);
-      const sScale = holdZoom * mix(1.00, 0.72, whip12);
-      // Unified plane: Sofa Man + text + red slashes move as ONE rigid locked unit!
-      const sCx = mix(0.58, 0.502, enterP) - whip12 * 0.28 + camDriftX;
-      const sBot = 1.02 + Math.max(0, holdZoom - 1.0) * 1.10 + (1 - enterP) * 0.03 + camDriftY;
+      const holdZoom = pw(t, [[0.00, 0.96], [0.32, 1.02], [1.40, 1.08], [2.78, 1.16]], smoother);
+      const sHFrac = 1.32;
+      const sScale = holdZoom * mix(1.00, 0.68, whip12);
+      // Crown-locked algebra: topY = sBot - sHFrac * sScale -> keeps hair/eyes right in rows 0-3!
+      const sCx = mix(0.58, 0.505, enterP) - whip12 * 0.28 + camDriftX;
+      const sBot = sHFrac * sScale - mix(0.01, 0.04, smooth(span(t, 0.32, 2.78))) + (1 - enterP) * 0.04 + camDriftY;
       const sBlur = Math.max((1 - enterP) * 4.5, whip12 * 5.2, whip12Vel * 4.0);
       const sAlpha = 1 - smooth(span(t, 3.30, 3.85));
-      const sRot = mix(-0.04, 0.0, enterP) - whip12 * 0.02;
+      const sRot = mix(-0.03, 0.0, enterP) - whip12 * 0.02;
 
       // Red brush slash progress measured straight from REF 127.24 -> 128.28s
       const slash1P = easeOutCubic(span(t, 1.24, 1.66));
       const slash2P = easeOutCubic(span(t, 1.66, 2.22));
 
       drawDirectionalSmear(ctx, w, h, -whip12Vel * 0.065, 0, (g) => {
-        drawCutoutBottom(g, 'pd_sofa', sofaImg, w, h, sCx, sBot, 1.04, sScale, sAlpha * mix(1.0, 0.58, whip12), sBlur, sRot);
+        drawCutoutBottom(g, 'pd_sofa', sofaImg, w, h, sCx, sBot, sHFrac, sScale, sAlpha * mix(1.0, 0.58, whip12), sBlur, sRot);
 
         // Text locked 1:1 to Sofa Man's plane (zero relative drift!)
         const txtCx = sCx;
-        const txtCy = h * (0.642 + camDriftY);
-        const txtSc = mix(0.98, 1.10, smoother(span(t, 0.0, 2.78))) * mix(1.00, 0.66, whip12);
+        const txtCy = h * (0.635 + camDriftY);
+        const txtSc = mix(0.98, 1.12, smoother(span(t, 0.0, 2.78))) * mix(1.00, 0.66, whip12);
         const l1P = span(t, 0.00, 0.16);
         const l2P = span(t, 0.06, 0.34);
-        const txtA = sAlpha * mix(1.0, 0.78, whip12);
+        const txtA = sAlpha * mix(1.0, 0.80, whip12);
 
-        drawGoldItalicSerif(g, studies1, w * txtCx, txtCy - h * 0.058 * txtSc, h * 0.112 * txtSc, {
+        drawGoldItalicSerif(g, studies1, w * txtCx, txtCy - h * 0.062 * txtSc, h * 0.114 * txtSc, {
           rotDeg: -5.7, scaleX: 0.86, accent, progress: l1P, alpha: txtA
         });
-        drawGoldItalicSerif(g, studies2, w * txtCx, txtCy + h * 0.054 * txtSc, h * 0.112 * txtSc, {
+        drawGoldItalicSerif(g, studies2, w * txtCx, txtCy + h * 0.050 * txtSc, h * 0.114 * txtSc, {
           rotDeg: -5.7, scaleX: 0.86, accent, progress: l2P, alpha: txtA
         });
 
-        // Two bold vivid crimson distressed brush slashes covering lines 1 & 2 (REF 127.28 -> 128.40s)
+        // Two bold vivid scarlet distressed brush slashes covering lines 1 & 2 (REF 127.28 -> 128.40s)
         if (slash1P > 0.01) {
-          drawRedSlash(g, 's1', w * txtCx - w * 0.008 * txtSc, txtCy - h * 0.058 * txtSc, w * 0.82 * txtSc, h * 0.148 * txtSc, -7.2, slash1P, slashCol, 1, txtA);
+          drawRedSlash(g, 's1', w * txtCx - w * 0.008 * txtSc, txtCy - h * 0.064 * txtSc, w * 0.84 * txtSc, h * 0.150 * txtSc, -7.2, slash1P, slashCol, 1, txtA);
         }
         if (slash2P > 0.01) {
-          drawRedSlash(g, 's2', w * txtCx + w * 0.008 * txtSc, txtCy + h * 0.054 * txtSc, w * 0.84 * txtSc, h * 0.148 * txtSc, -7.2, slash2P, slashCol, 2, txtA);
+          drawRedSlash(g, 's2', w * txtCx + w * 0.008 * txtSc, txtCy + h * 0.048 * txtSc, w * 0.86 * txtSc, h * 0.150 * txtSc, -7.2, slash2P, slashCol, 2, txtA);
         }
       }, 'pdSmear1');
 
@@ -553,36 +554,37 @@
       }
     }
 
-    // === ACT 2: Bearded Uncle in Armchair + "His uncle offered him / work as a clerk" ===
+    // === ACT 2: Bearded Uncle (tight chest-up close-up, crown locked!) + Left-aligned Clerk Offer Text ===
     const uncleVis = t >= 2.75 && t < 5.75;
     if (uncleVis) {
       const uZoomP = smoother(span(t, 3.65, 4.15));
-      const uZoom = pw(t, [[2.80, 0.96], [3.65, 1.02], [4.15, 1.18], [4.55, 1.20]], smoother);
-      const uCx = mix(1.24, 0.680, whip12) - uZoomP * 0.070 + whip23 * 0.72 + camDriftX;
-      // Anchor crown cleanly near top of frame (NEVER clips Uncle's head!)
-      const uBot = 1.04 + Math.max(0, uZoom - 1.0) * 1.12 + camDriftY;
+      const uHFrac = 1.38;
+      const uZoom = pw(t, [[2.80, 0.94], [3.65, 1.00], [4.15, 1.18], [4.55, 1.20]], smoother);
+      const uCx = mix(1.24, 0.700, whip12) - uZoomP * 0.055 + whip23 * 0.72 + camDriftX;
+      // Crown-locked algebra: keeps Uncle's glasses, beard & cigar HUGE matching REF!
+      const uBot = uHFrac * uZoom - mix(-0.02, 0.04, uZoomP) + camDriftY;
       const uBlur = Math.max(whip12Vel * 3.8, whip23 * 6.5);
       const uAlpha = 1 - smooth(span(t, 4.88, 5.50));
       const uTxtA = 1 - smooth(span(t, 4.65, 5.05));
 
       drawDirectionalSmear(ctx, w, h, -whip12Vel * 0.07 + whip23Vel * 0.09, 0, (g) => {
-        drawCutoutBottom(g, 'pd_uncle', uncleImg, w, h, uCx, uBot, 1.06, uZoom, uAlpha, uBlur, 0);
+        drawCutoutBottom(g, 'pd_uncle', uncleImg, w, h, uCx, uBot, uHFrac, uZoom, uAlpha, uBlur, 0);
         // Subtle rising cigar smoke
         if (uBlur < 3.5 && uAlpha > 0.2) {
-          drawCigarSmoke(g, w * (uCx + 0.06 * uZoom), h * (uBot - 0.72 * uZoom), h * uZoom, t, uAlpha);
+          drawCigarSmoke(g, w * (uCx + 0.08 * uZoom), h * (uBot - uHFrac * 0.68 * uZoom), h * uZoom, t, uAlpha);
         }
-        // "His uncle offered him / work as a clerk" locked cleanly to Uncle's plane (zero independent wobble!)
+        // "His uncle offered him / work as a clerk" locked cleanly at cx~0.38w matching REF!
         if (t >= 3.16 && uTxtA > 0.01) {
           const ul1P = span(t, 3.16, 3.82);
           const ul2P = span(t, 3.70, 4.16);
-          const tx = w * (uCx - mix(0.20, 0.22, uZoomP));
+          const tx = w * (uCx - mix(0.22, 0.265, uZoomP));
           const ty = h * (mix(0.515, 0.618, uZoomP) + camDriftY);
-          const tSc = mix(0.88, 1.14, uZoomP);
-          drawGoldItalicSerif(g, uncle1, tx, ty - h * 0.056 * tSc, h * 0.104 * tSc, {
+          const tSc = mix(0.88, 1.08, uZoomP);
+          drawGoldItalicSerif(g, uncle1, tx, ty - h * 0.052 * tSc, h * 0.098 * tSc, {
             rotDeg: -4.2, scaleX: 0.86, accent, progress: ul1P, alpha: uTxtA
           });
           if (ul2P > 0.01) {
-            drawGoldItalicSerif(g, uncle2, tx, ty + h * 0.052 * tSc, h * 0.104 * tSc, {
+            drawGoldItalicSerif(g, uncle2, tx, ty + h * 0.048 * tSc, h * 0.098 * tSc, {
               rotDeg: -4.2, scaleX: 0.86, accent, progress: ul2P, alpha: uTxtA
             });
           }
@@ -619,25 +621,25 @@
         g.scale(dPush, dPush);
         g.translate(-w * 0.50, -h * 0.50);
 
-        // 1. Giant Vintage Pocket Watch tucked right behind clerk's right arm/paper stacks
+        // 1. Giant Vintage Pocket Watch tucked neatly behind clerk's right arm/paper stacks
         if (t >= 5.64) {
-          const clkCx = w * (0.765 - dZoomP * 0.02);
-          const clkCy = h * (0.545 + (1 - cPop) * 0.07);
-          const clkSize = h * 0.88 * mix(0.42, 1.00, cPop);
+          const clkCx = w * (0.785 - dZoomP * 0.02);
+          const clkCy = h * (0.505 + (1 - cPop) * 0.07);
+          const clkSize = h * 0.82 * mix(0.42, 1.00, cPop);
           drawPocketWatch(g, clockImg, clkCx, clkCy, clkSize, t - 5.64, 0.18, 1.0, cPop, cBlur);
         }
 
-        // 2. Legless Tabletop Screaming Clerk anchored flush at bottom (matches REF desk edge & stack proportions!)
-        const dCx = mix(0.28, 0.345, dEnter) + dZoomP * 0.025;
-        const dBot = mix(1.06, 1.02, dEnter) + dZoomP * 0.04;
-        drawCutoutBottom(g, 'pd_desk', deskImg, w, h, dCx, dBot, 0.88, 1.0, smooth(span(t, 4.82, 5.05)), dBlur, 0);
+        // 2. Legless Tabletop Screaming Clerk scaled flush to LEFT border (col 0) matching REF 133.40s!
+        const dCx = mix(0.32, 0.375, dEnter) + dZoomP * 0.015;
+        const dBot = mix(1.06, 1.05, dEnter) + dZoomP * 0.06;
+        drawCutoutBottom(g, 'pd_desk', deskImg, w, h, dCx, dBot, 1.06, 1.0, smooth(span(t, 4.82, 5.05)), dBlur, 0);
 
-        // 3. "repulsed Ponzi" rigidly locked to the desk plane (zero relative shake — silky zoom with scene!)
+        // 3. "repulsed Ponzi" rigidly locked to desk plane — nearly level (-1.6deg), pure yellow, y=0.445h!
         if (repP > 0.01) {
-          const rx = w * 0.465;
-          const ry = h * 0.505;
-          drawGoldItalicSerif(g, repulsed, rx, ry, h * 0.128, {
-            rotDeg: -4.2, scaleX: 0.88, accent, progress: repP, alpha: 1.0
+          const rx = w * 0.455;
+          const ry = h * 0.445;
+          drawGoldItalicSerif(g, repulsed, rx, ry, h * 0.132, {
+            rotDeg: -1.6, scaleX: 0.88, accent, progress: repP, alpha: 1.0
           });
         }
         g.restore();
