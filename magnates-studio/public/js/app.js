@@ -15832,7 +15832,10 @@ async function startStudioExport() {
 
     const ponziClips = (timelineClips.image || [])
       .map(clip => clip.motionTemplateEffect)
-      .filter(effect => String(effect?.template?.id || '').includes('ponzi-zoom-punch'));
+      .filter(effect => {
+        const id = String(effect?.template?.id || '');
+        return id.includes('ponzi-zoom-punch') || id.includes('ponzi-desk-collapse') || id.includes('untold-truth-scam');
+      });
     const useWorkshopEncoder = (workshopClips.length > 0 || ponziClips.length > 0)
       && !timelineClips.video.length && !timelineClips.voiceover.length && !timelineClips.music.length && !(timelineClips.audio || []).length
       && !timelineClips.text.some(clip => clip.sfx && clip.sfx !== 'none')
@@ -28662,6 +28665,36 @@ const EFFECT_TEMPLATES_DATA = [
     tags: ['Ponzi', 'Documentary', 'Zoom Punch', 'Motion Blur', 'Typography', 'Biography'],
     defaultImage: '/assets/ponzi-zoom-punch/preview.webp',
     previewGradient: 'linear-gradient(130deg, #5e0808, #f4d324)'
+  },
+  {
+    id: 'ponzi-desk-collapse',
+    title: 'Ponzi Red-Slash to Desk Collapse',
+    category: 'Documentary',
+    origCategory: 'Documentary',
+    badge: 'Real Assets',
+    difficulty: '1-Click',
+    timeToApply: '9.0 sec',
+    duration: 9.0,
+    previewDuration: 9.0,
+    description: 'Continuous 3D documentary sequence featuring sofa portrait with crimson paint-brush strike-throughs, whip-pan to cigar uncle, rack-focus to overwhelmed clerk, ticking brass pocket watch slot, and diagonal tilt-up exit.',
+    tags: ['Ponzi', 'Documentary', 'Red Slash', 'Whip Pan', 'Pocket Watch', 'Biography'],
+    defaultImage: '/assets/ponzi-desk-collapse/preview.webp',
+    previewGradient: 'linear-gradient(130deg, #1b0f0d, #dc1212)'
+  },
+  {
+    id: 'untold-truth-scam',
+    title: 'Untold Truth — Behind The Scam',
+    category: 'Documentary',
+    origCategory: 'Documentary',
+    badge: 'Real Assets',
+    difficulty: '1-Click',
+    timeToApply: '3.6 sec',
+    duration: 3.55,
+    previewDuration: 3.55,
+    description: 'Dramatic stormy mountain reveal with UNTOLD / TRUTH behind a seated silhouette, horizontal motion-blur slide into cash hands, zoom toward the $100 bills, BEHIND THE SCAM two-tone headline, and warm amber-red film burn exit.',
+    tags: ['Untold Truth', 'Behind The Scam', 'Ponzi', 'Documentary', 'Cash Hands', 'Zoom', 'Motion Blur'],
+    defaultImage: '/assets/untold-truth-scam/preview.webp',
+    previewGradient: 'linear-gradient(130deg, #141812, #d39116)'
   },
   {
     id: 'storefront-sky-drop',
