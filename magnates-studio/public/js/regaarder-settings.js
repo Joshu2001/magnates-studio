@@ -1,6 +1,6 @@
 (() => {
   const key = 'regaarder_appearance_v1';
-  const defaults = {font:'nunito', size:'default', accent:'#2E0A29', secondary:'#7a3e7c', finish:'solid', inspectorCustom:false, inspectorAccent:'', categoryHighlight:'brush', ambientPreset:'auto', ambientMotion:true};
+  const defaults = {font:'nunito', size:'default', accent:'#2E0A29', secondary:'#7a3e7c', finish:'solid', inspectorCustom:false, inspectorAccent:'', categoryHighlight:'pill', ambientPreset:'auto', ambientMotion:true};
   const fonts = {nunito:'Nunito', dm:'DM Sans', manrope:'Manrope', system:'System'};
   const sizes = {compact:-1, default:0, large:2};
   const route = path => window.rgUrl ? window.rgUrl(path) : path;
@@ -16,7 +16,13 @@
   if(!['glow','solid','tint','outline'].includes(appearance.finish))appearance.finish=defaults.finish;
   appearance.inspectorCustom=appearance.inspectorCustom===true;
   if(!/^#[0-9a-f]{6}$/i.test(appearance.inspectorAccent))appearance.inspectorAccent='';
-  const categoryStyles=['brush','swipe','underline','pill'];
+  const categoryStyles=['pill','brush','swipe','underline'];
+  // One-time migration from legacy default 'brush' to clean rounded 'pill' (users can still pick 'brush' manually later)
+  if(!appearance.categoryPillDefaultV2){
+    if(appearance.categoryHighlight==='brush') appearance.categoryHighlight='pill';
+    appearance.categoryPillDefaultV2=true;
+    try { localStorage.setItem(key, JSON.stringify(appearance)); } catch (_) {}
+  }
   if(!categoryStyles.includes(appearance.categoryHighlight))appearance.categoryHighlight=defaults.categoryHighlight;
   const ambientPresets=[
     {id:'auto',label:'Live',title:'Live (adapts as clip plays)',swatch:'linear-gradient(135deg, #564468 0%, #241F2D 55%, #16151E 100%)'},

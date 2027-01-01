@@ -114,8 +114,14 @@
     return `0:00 / ${m}:${String(s).padStart(2, '0')}`;
   }
 
-  function openPlanInfoModal(highlightTier = 'creator') {
-    selectedTier = highlightTier === 'pro' ? 'pro' : highlightTier === 'free' ? 'free' : 'creator';
+  function openPlanInfoModal(highlightTier = 'creator', options = {}) {
+    const isWatermarkUpgrade = options?.context === 'watermark';
+    selectedTier = highlightTier === 'pro'
+      ? 'pro'
+      : (!isWatermarkUpgrade && highlightTier === 'free')
+      ? 'free'
+      : 'creator';
+    let compareSplit = 50;
     if (!planModal) {
       planModal = document.createElement('div');
       planModal.id = 'rm-plan-info-modal';
@@ -123,43 +129,55 @@
       planModal.setAttribute('role', 'dialog');
       planModal.setAttribute('aria-modal', 'true');
       planModal.innerHTML = `
-        <div class="rm-auth-card rm-plan-modal-wide" style="max-width:900px;width:min(900px,94vw);padding:26px 28px 20px;background:#11121c;border:1px solid rgba(255,255,255,0.12);border-radius:18px;box-shadow:0 28px 80px rgba(0,0,0,0.85);">
-          <button type="button" class="rm-auth-close" data-plan-close aria-label="Close">&times;</button>
-          <div style="text-align:center;margin-bottom:20px;">
-            <h3 class="rm-auth-title" data-plan-title style="font-size:26px;font-weight:800;margin:0 0 4px;color:#ffffff;letter-spacing:-0.02em;">Your video is ready</h3>
-            <p class="rm-auth-sub" data-plan-sub style="margin:0;font-size:13.5px;color:#94a3b8;">Choose how to export</p>
+        <div class="rg-pm-card">
+          <button type="button" class="rg-pm-close" data-plan-close aria-label="Close">
+            <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>
+          </button>
+          <div class="rg-pm-header">
+            <h3 class="rg-pm-title" data-plan-title>Upgrade to remove watermark</h3>
+            <p class="rg-pm-sub" data-plan-sub>Choose a plan for clean, watermark-free exports</p>
           </div>
-          <div class="rm-plan-modal-grid" style="display:grid;grid-template-columns:1.05fr 1.25fr;gap:24px;align-items:start;">
-            <div style="display:flex;flex-direction:column;gap:10px;">
-              <div style="position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,0.1);background:#07080f;">
-                <img data-plan-preview-img src="" alt="Export preview" style="width:100%;height:100%;object-fit:cover;display:block;">
-                <div data-plan-preview-wm style="position:absolute;right:12px;bottom:34px;color:rgba(255,255,255,0.88);font-family:'Montserrat','Space Grotesk',sans-serif;font-size:11.5px;font-weight:600;letter-spacing:0.02em;text-shadow:0 1px 6px rgba(0,0,0,0.85);">Made with Regaarder Motion</div>
-                <div style="position:absolute;left:0;right:0;bottom:0;padding:7px 12px;background:linear-gradient(180deg,transparent,rgba(0,0,0,0.82));display:flex;align-items:center;gap:10px;font-size:11px;color:#e2e8f0;">
-                  <span>&#9654;</span>
-                  <span data-plan-duration>0:00 / 0:24</span>
-                  <div style="flex:1;height:3px;border-radius:99px;background:rgba(255,255,255,0.22);overflow:hidden;"><div style="width:28%;height:100%;background:#ffffff;"></div></div>
+          <div class="rg-pm-grid">
+            <div class="rg-pm-preview-col">
+              <div class="rg-pm-compare" data-pm-compare aria-label="Watermark comparison slider">
+                <img data-plan-preview-img-clean src="" alt="Clean watermark-free preview">
+                <div class="rg-pm-wm-layer" data-pm-wm-layer>
+                  <img data-plan-preview-img-wm src="" alt="">
+                  <div class="rg-pm-wm-diag" aria-hidden="true"></div>
+                  <div class="rg-pm-wm-badge" aria-hidden="true">Made with Regaarder Motion</div>
+                </div>
+                <div class="rg-pm-wm-divider" data-pm-divider aria-hidden="true"></div>
+                <div class="rg-pm-compare-toggle" role="group" aria-label="Preview watermark toggle">
+                  <button type="button" class="rg-pm-cmp-btn" data-pm-cmp="with" aria-pressed="false">With Watermark</button>
+                  <button type="button" class="rg-pm-cmp-btn is-active" data-pm-cmp="free" aria-pressed="true">Watermark-Free</button>
                 </div>
               </div>
-              <div>
-                <div data-plan-preview-heading style="font-size:14px;font-weight:700;color:#f8fafc;">Clean 1080p HD export</div>
-                <div data-plan-preview-meta style="font-size:12px;color:#94a3b8;margin-top:2px;">No watermark &middot; 1080p (HD)</div>
+              <div class="rg-pm-preview-caption">
+                <div class="rg-pm-preview-heading" data-plan-preview-heading>Clean 1080p HD export</div>
+                <div class="rg-pm-preview-meta" data-plan-preview-meta>Remove Regaarder Motion watermark</div>
               </div>
             </div>
-            <div style="display:flex;flex-direction:column;gap:12px;">
-              <div style="display:flex;justify-content:flex-end;">
-                <div data-plan-interval-toggle style="display:inline-flex;gap:4px;padding:3px;border-radius:9px;background:#181a28;border:1px solid rgba(255,255,255,0.1);">
-                  <button type="button" data-interval="monthly" style="padding:6px 14px;border-radius:7px;border:0;font-size:12px;font-weight:600;cursor:pointer;">Monthly</button>
-                  <button type="button" data-interval="annual" style="padding:6px 14px;border-radius:7px;border:0;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">Annual <span style="padding:1px 6px;border-radius:999px;background:rgba(255,255,255,0.16);color:#f3e8ff;font-size:10px;font-weight:700;">Save 17%</span></button>
+            <div class="rg-pm-plans-col">
+              <div class="rg-pm-interval-wrap">
+                <div class="rg-pm-interval-toggle" data-plan-interval-toggle role="group" aria-label="Billing interval">
+                  <button type="button" class="rg-pm-interval-btn" data-interval="monthly">Monthly</button>
+                  <button type="button" class="rg-pm-interval-btn" data-interval="annual">Annual <span class="rg-pm-save-pill">Save 17%</span></button>
                 </div>
               </div>
-              <div data-plan-cards style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;"></div>
-              <button type="button" data-plan-primary-cta style="width:100%;padding:12px 18px;border-radius:10px;border:0;background:linear-gradient(135deg,#8b5cf6 0%,#7c3aed 100%);color:#ffffff;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 8px 24px rgba(124,58,237,0.35);">Choose Creator &rarr;</button>
-              <div data-plan-disclosure style="font-size:11px;color:#94a3b8;text-align:center;"></div>
+              <div class="rg-pm-tiers" data-plan-cards></div>
+              <button type="button" class="rg-pm-cta" data-plan-primary-cta>Get Creator &middot; $12/mo &rarr;</button>
+              <div class="rg-pm-disclosure" data-plan-disclosure>Total billed today: $12/month &middot; Cancel anytime</div>
             </div>
           </div>
-          <div style="margin-top:18px;padding-top:13px;border-top:1px solid rgba(255,255,255,0.08);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;font-size:12px;color:#94a3b8;">
-            <span>&#128274; Cancel anytime &middot; Secure checkout</span>
-            <span data-plan-auth-footer>Already have an account? <button type="button" data-plan-signin style="border:0;background:transparent;color:#a78bfa;font-weight:600;cursor:pointer;padding:0;font-size:12px;">Sign in</button></span>
+          <div class="rg-pm-footer">
+            <span class="rg-pm-secure">
+              <svg viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true">
+                <path d="M5 7V5a3 3 0 0 1 6 0v2" stroke="#D9A84E" stroke-width="1.4" stroke-linecap="round"/>
+                <rect x="3.2" y="7" width="9.6" height="6.8" rx="1.6" fill="#D9A84E" fill-opacity="0.22" stroke="#D9A84E" stroke-width="1.3"/>
+              </svg>
+              <span>Secure 256-bit SSL checkout</span>
+            </span>
+            <span data-plan-auth-footer>Already have an account? <button type="button" class="rg-pm-signin-btn" data-plan-signin>Sign in</button></span>
           </div>
         </div>
       `;
@@ -169,18 +187,78 @@
           planModal.classList.remove('is-open');
         }
       });
+
+      const cmpEl = planModal.querySelector('[data-pm-compare]');
+      const setSplit = (pct, activeSide) => {
+        const clamped = Math.max(0, Math.min(100, pct));
+        compareSplit = clamped;
+        const wmLayer = planModal.querySelector('[data-pm-wm-layer]');
+        const divider = planModal.querySelector('[data-pm-divider]');
+        if (wmLayer) wmLayer.style.clipPath = `inset(0 ${100 - clamped}% 0 0)`;
+        if (divider) {
+          divider.style.left = `${clamped}%`;
+          divider.style.opacity = (clamped <= 0.5 || clamped >= 99.5) ? '0' : '1';
+        }
+        const side = activeSide || (clamped > 50 ? 'with' : 'free');
+        planModal.querySelectorAll('[data-pm-cmp]').forEach((btn) => {
+          const on = btn.dataset.pmCmp === side;
+          btn.classList.toggle('is-active', on);
+          btn.setAttribute('aria-pressed', String(on));
+        });
+      };
+      planModal._setCompareSplit = setSplit;
+
+      planModal.querySelectorAll('[data-pm-cmp]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (btn.dataset.pmCmp === 'with') setSplit(100, 'with');
+          else setSplit(0, 'free');
+        });
+      });
+
+      if (cmpEl) {
+        const updateFromClientX = (clientX) => {
+          const r = cmpEl.getBoundingClientRect();
+          if (!r.width) return;
+          setSplit(((clientX - r.left) / r.width) * 100);
+        };
+        cmpEl.addEventListener('pointerdown', (e) => {
+          if (e.target.closest('[data-pm-cmp]')) return;
+          cmpEl.setPointerCapture?.(e.pointerId);
+          updateFromClientX(e.clientX);
+          const onMove = (ev) => updateFromClientX(ev.clientX);
+          const onUp = () => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+          };
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp);
+        });
+      }
     }
 
     const renderModal = () => {
-      const previewImg = planModal.querySelector('[data-plan-preview-img]');
-      if (previewImg) previewImg.src = getPreviewThumbUrl();
-      const durEl = planModal.querySelector('[data-plan-duration]');
-      if (durEl) durEl.textContent = formatDurationLabel();
+      const titleEl = planModal.querySelector('[data-plan-title]');
+      const subEl = planModal.querySelector('[data-plan-sub]');
+      if (titleEl) {
+        titleEl.textContent = isWatermarkUpgrade
+          ? 'Upgrade to remove watermark'
+          : (options?.title || 'Upgrade to remove watermark');
+      }
+      if (subEl) {
+        subEl.textContent = isWatermarkUpgrade
+          ? 'Choose a plan for clean, watermark-free exports'
+          : (options?.subtitle || 'Choose a plan for clean, watermark-free exports');
+      }
 
-      const wmEl = planModal.querySelector('[data-plan-preview-wm]');
+      const thumbUrl = getPreviewThumbUrl();
+      const imgClean = planModal.querySelector('[data-plan-preview-img-clean]');
+      const imgWm = planModal.querySelector('[data-plan-preview-img-wm]');
+      if (imgClean) imgClean.src = thumbUrl;
+      if (imgWm) imgWm.src = thumbUrl;
+
       const prevHead = planModal.querySelector('[data-plan-preview-heading]');
       const prevMeta = planModal.querySelector('[data-plan-preview-meta]');
-      if (wmEl) wmEl.style.display = selectedTier === 'free' ? 'block' : 'none';
       if (prevHead) {
         prevHead.textContent =
           selectedTier === 'free'
@@ -190,18 +268,16 @@
             : 'Clean 1080p HD export';
       }
       if (prevMeta) {
-        prevMeta.innerHTML =
+        prevMeta.textContent =
           selectedTier === 'free'
-            ? 'Watermark included &middot; 720p'
-            : selectedTier === 'pro'
-            ? 'No watermark &middot; 2160p (4K UHD)'
-            : 'No watermark &middot; 1080p (HD)';
+            ? 'Watermark included · 720p export'
+            : 'Remove Regaarder Motion watermark';
       }
 
       planModal.querySelectorAll('[data-interval]').forEach((btn) => {
         const active = btn.dataset.interval === selectedInterval;
-        btn.style.background = active ? '#823cf0' : 'transparent';
-        btn.style.color = active ? '#ffffff' : '#94a3b8';
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', String(active));
         btn.onclick = () => {
           selectedInterval = btn.dataset.interval;
           renderModal();
@@ -213,29 +289,33 @@
         {
           key: 'free',
           planId: 'free',
-          name: 'Free',
+          name: 'Starter<br>Free',
+          ctaName: 'Free',
           price: '$0',
           unit: '',
           sub: 'No card required',
-          bullets: ['Export with Regaarder Motion watermark', '720p (HD)']
+          bullets: ['720p export with watermark', 'Basic tools']
         },
         {
           key: 'creator',
           planId: isAnnual ? 'creator_annual' : 'creator_monthly',
           name: 'Creator',
+          ctaName: 'Creator',
+          recommended: true,
           price: isAnnual ? '$120' : '$12',
           unit: isAnnual ? '/yr' : '/mo',
           sub: isAnnual ? 'Billed annually ($10/mo eq.)' : '$12/mo, billed monthly',
-          bullets: ['Clean 1080p HD export', 'No watermark']
+          bullets: ['No watermark', '1080p HD exports', 'Prioritized rendering', 'All motion effects']
         },
         {
           key: 'pro',
           planId: isAnnual ? 'pro_annual' : 'pro_monthly',
           name: 'Pro',
+          ctaName: 'Pro',
           price: isAnnual ? '$240' : '$24',
           unit: isAnnual ? '/yr' : '/mo',
           sub: isAnnual ? 'Billed annually ($20/mo eq.)' : '$24/mo, billed monthly',
-          bullets: ['Clean 4K export', 'No watermark']
+          bullets: ['4K exports', 'No watermark', 'Advanced 3D tools']
         }
       ];
 
@@ -244,15 +324,18 @@
         .map((t) => {
           const active = t.key === selectedTier;
           return `
-            <button type="button" data-tier-card="${t.key}" style="text-align:left;padding:13px 12px;border-radius:12px;background:${active ? 'rgba(130,60,240,0.14)' : 'rgba(255,255,255,0.03)'};border:1.5px solid ${active ? '#823cf0' : 'rgba(255,255,255,0.1)'};color:#f8fafc;cursor:pointer;display:flex;flex-direction:column;gap:8px;min-height:178px;">
-              <div style="font-size:13.5px;font-weight:700;color:#ffffff;">${t.name}</div>
-              <div>
-                <span style="font-family:'Space Grotesk',Inter,sans-serif;font-size:24px;font-weight:800;color:#ffffff;">${t.price}</span>
-                <span style="font-size:12px;color:#cbd5e1;">${t.unit}</span>
-                <div style="font-size:10.5px;color:#94a3b8;margin-top:2px;min-height:26px;">${t.sub}</div>
+            <button type="button" class="rg-pm-tier${t.recommended ? ' is-recommended' : ''}${active ? ' is-selected' : ''}" data-tier-card="${t.key}">
+              ${t.recommended ? '<span class="rg-pm-rec-badge">RECOMMENDED</span>' : ''}
+              <div class="rg-pm-tier-name">${t.name}</div>
+              <div class="rg-pm-price-block">
+                <div class="rg-pm-price-line">
+                  <span class="rg-pm-price">${t.price}</span>
+                  ${t.unit ? `<span class="rg-pm-unit">${t.unit}</span>` : ''}
+                </div>
+                <div class="rg-pm-price-sub">${t.sub}</div>
               </div>
-              <div style="display:flex;flex-direction:column;gap:5px;font-size:11px;color:#cbd5e1;margin-top:auto;">
-                ${t.bullets.map((b) => `<div style="display:flex;gap:5px;align-items:flex-start;"><span style="color:#a78bfa;">&#10003;</span><span>${b}</span></div>`).join('')}
+              <div class="rg-pm-bullets">
+                ${t.bullets.map((b) => `<div class="rg-pm-bullet"><span class="rg-pm-check">&#10003;</span><span>${b}</span></div>`).join('')}
               </div>
             </button>
           `;
@@ -262,6 +345,8 @@
       cardsEl.querySelectorAll('[data-tier-card]').forEach((card) => {
         card.onclick = () => {
           selectedTier = card.dataset.tierCard;
+          if (selectedTier === 'free') planModal._setCompareSplit?.(100, 'with');
+          else planModal._setCompareSplit?.(50, 'free');
           renderModal();
         };
       });
@@ -273,7 +358,7 @@
         ctaBtn.innerHTML =
           chosen.key === 'free'
             ? 'Continue Free with Watermark &rarr;'
-            : `Choose ${chosen.name} &rarr;`;
+            : `Get ${chosen.ctaName} &middot; ${chosen.price}${chosen.unit} &rarr;`;
         ctaBtn.onclick = () => {
           if (chosen.key === 'free') {
             planModal.classList.remove('is-open');
@@ -286,7 +371,7 @@
         discEl.textContent =
           chosen.key === 'free'
             ? 'Core editing is free. Upgrade anytime for clean HD or 4K exports.'
-            : `Total billed today: ${chosen.price}${chosen.unit === '/yr' ? '/year, billed annually' : '/month, billed monthly'} · Taxes calculated at checkout.`;
+            : `Total billed today: ${chosen.price}${chosen.unit === '/yr' ? '/year' : '/month'} · Cancel anytime`;
       }
 
       const authFooter = planModal.querySelector('[data-plan-auth-footer]');
@@ -295,7 +380,7 @@
         if (user) {
           authFooter.innerHTML = `Signed in as <strong style="color:#e2e8f0;">${user.email}</strong>`;
         } else {
-          authFooter.innerHTML = `Already have an account? <button type="button" data-plan-signin style="border:0;background:transparent;color:#a78bfa;font-weight:600;cursor:pointer;padding:0;font-size:12px;">Sign in</button>`;
+          authFooter.innerHTML = `Already have an account? <button type="button" class="rg-pm-signin-btn" data-plan-signin>Sign in</button>`;
           authFooter.querySelector('[data-plan-signin]')?.addEventListener('click', () => {
             window.openRegaarderAuthModal?.('login', 'Sign in to sync your projects and manage your plan.');
           });
@@ -303,30 +388,46 @@
       }
     };
 
+    planModal._setCompareSplit?.(selectedTier === 'free' ? 100 : compareSplit, selectedTier === 'free' ? 'with' : 'free');
     renderModal();
     planModal.classList.add('is-open');
   }
 
   function applyWatermarkToStage(stageEl, draftState) {
     if (!stageEl) return;
-    if (getComputedStyle(stageEl).position === 'static') {
-      stageEl.style.position = 'relative';
+    // Mount on the outer stage container when available so the watermark and its red X
+    // stay strictly above #tpl-modal-player-hud instead of vanishing when hovering near the bottom.
+    const hostEl = (stageEl.id === 'tpl-modal-preview-stage' && stageEl.parentElement?.id === 'tpl-modal-preview-stage-container')
+      ? stageEl.parentElement
+      : stageEl;
+    if (hostEl !== stageEl) {
+      const stale = stageEl.querySelector(':scope > .rm-stage-watermark-overlay');
+      if (stale) stale.remove();
+      const stalePill = stageEl.querySelector(':scope > .rm-stage-draft-pill');
+      if (stalePill) stalePill.remove();
+    }
+    if (getComputedStyle(hostEl).position === 'static') {
+      hostEl.style.position = 'relative';
     }
 
-    let overlay = stageEl.querySelector(':scope > .rm-stage-watermark-overlay');
+    let overlay = hostEl.querySelector(':scope > .rm-stage-watermark-overlay');
     if (!draftState.showCornerWatermark) {
       if (overlay) overlay.remove();
     } else {
       if (!overlay) {
         overlay = document.createElement('div');
         overlay.className = 'rm-stage-watermark-overlay';
-        overlay.setAttribute('aria-hidden', 'true');
-        stageEl.appendChild(overlay);
+        hostEl.appendChild(overlay);
       }
 
       const cornerHtml = `
         <div class="rm-stage-watermark-corner">
-          <svg viewBox="0 8 268 100" fill="none" aria-hidden="true">
+          <button type="button" class="rm-stage-watermark-remove" data-watermark-remove-btn aria-label="Remove watermark (upgrade required)" title="Upgrade to remove watermark">
+            <svg viewBox="0 0 12 12" fill="none" aria-hidden="true">
+              <path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </button>
+          <svg class="rm-stage-watermark-mark" viewBox="0 8 268 100" fill="none" aria-hidden="true">
             <path d="M 112 13 C 127 13 134 26 145 50 C 156 77 158 92 171 95 C 157 104 146 105 138 92 C 125 74 119 38 105 17 Z" fill="currentColor" opacity="0.45"/>
             <path d="M 216 13 C 232 14 238 33 246 56 L 264 103 L 238 103 C 225 89 217 54 206 19 Z" fill="currentColor" opacity="0.45"/>
             <path d="M 4 103 C 25 100 35 79 47 56 C 64 23 68 13 94 13 L 119 13 C 106 17 96 41 84 66 C 69 96 60 103 36 103 Z" fill="currentColor"/>
@@ -336,21 +437,29 @@
         </div>
       `;
 
-      const overlaySig = `${draftState.showCornerWatermark}`;
+      const overlaySig = `${draftState.showCornerWatermark}:${draftState.requiredTier || ''}`;
       if (overlay.dataset.rmDraftSig !== overlaySig) {
         overlay.dataset.rmDraftSig = overlaySig;
         overlay.innerHTML = cornerHtml;
+        const rmBtn = overlay.querySelector('[data-watermark-remove-btn]');
+        if (rmBtn) {
+          rmBtn.onclick = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            openPlanInfoModal(draftState.requiredTier, { context: 'watermark' });
+          };
+        }
       }
     }
 
-    let pill = stageEl.querySelector(':scope > .rm-stage-draft-pill');
+    let pill = hostEl.querySelector(':scope > .rm-stage-draft-pill');
     if (!draftState.isPaidTemplateDraft) {
       if (pill) pill.remove();
     } else {
       if (!pill) {
         pill = document.createElement('div');
         pill.className = 'rm-stage-draft-pill';
-        stageEl.appendChild(pill);
+        hostEl.appendChild(pill);
       }
       const pillSig = `${draftState.requiredTier}:${draftState.showCornerWatermark}`;
       if (pill.dataset.rmPillSig !== pillSig) {
@@ -363,7 +472,7 @@
         if (btn) {
           btn.onclick = (e) => {
             e.stopPropagation();
-            openPlanInfoModal(draftState.requiredTier);
+            openPlanInfoModal(draftState.requiredTier, { context: 'watermark' });
           };
         }
       }

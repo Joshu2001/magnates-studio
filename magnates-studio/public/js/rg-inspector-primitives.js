@@ -574,11 +574,11 @@
   function modeBar(opts) {
     const o = opts || {};
     const is3D = !!o.is3D;
-    return `<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px 18px;border-bottom:1px solid rgba(255,255,255,0.06);">` +
-      `<span style="font-size:12px;font-weight:500;color:#AEABB8;">${esc(o.label || 'Document mode')}</span>` +
-      `<div style="display:flex;align-items:center;gap:4px;background:#1B1921;padding:3px;border-radius:9px;">` +
-      `<button type="button" id="${esc(o.vidId || 'rg-mode-video')}" aria-pressed="${!is3D}" style="height:28px;padding:0 12px;font-size:12px;font-weight:500;border-radius:7px;border:1px solid ${!is3D ? 'rgba(152,99,229,0.28)' : 'transparent'};cursor:pointer;background:${!is3D ? '#35234E' : 'transparent'};color:${!is3D ? '#E1CEFF' : '#AEABB8'};display:flex;align-items:center;gap:6px;">${VIDEO_ICON}<span>Video</span></button>` +
-      `<button type="button" id="${esc(o.d3Id || 'rg-mode-3d')}" aria-pressed="${is3D}" style="height:28px;padding:0 12px;font-size:12px;font-weight:500;border-radius:7px;border:1px solid ${is3D ? 'rgba(152,99,229,0.28)' : 'transparent'};cursor:pointer;background:${is3D ? '#35234E' : 'transparent'};color:${is3D ? '#E1CEFF' : '#AEABB8'};display:flex;align-items:center;gap:6px;">${ICONS.cam.replace('#9863E5', 'currentColor')}<span>3D</span></button>` +
+    return `<div style="display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 16px 18px;border-bottom:1px solid rgba(255,255,255,0.06);">` +
+      `<span style="font-size:12px;font-weight:500;color:#AEABB8;white-space:nowrap;flex:0 0 auto;margin-right:2px;">${esc(o.label || 'Document mode')}</span>` +
+      `<div style="display:flex;align-items:center;gap:4px;background:#1B1921;padding:3px;border-radius:9px;flex-shrink:0;">` +
+      `<button type="button" id="${esc(o.vidId || 'rg-mode-video')}" aria-pressed="${!is3D}" style="height:28px;padding:0 10px;font-size:11.5px;font-weight:500;border-radius:7px;border:1px solid ${!is3D ? 'rgba(152,99,229,0.28)' : 'transparent'};cursor:pointer;background:${!is3D ? '#35234E' : 'transparent'};color:${!is3D ? '#E1CEFF' : '#AEABB8'};display:flex;align-items:center;gap:5px;white-space:nowrap;">${VIDEO_ICON}<span>Video</span></button>` +
+      `<button type="button" id="${esc(o.d3Id || 'rg-mode-3d')}" aria-pressed="${is3D}" style="height:28px;padding:0 10px;font-size:11.5px;font-weight:500;border-radius:7px;border:1px solid ${is3D ? 'rgba(152,99,229,0.28)' : 'transparent'};cursor:pointer;background:${is3D ? '#35234E' : 'transparent'};color:${is3D ? '#E1CEFF' : '#AEABB8'};display:flex;align-items:center;gap:5px;white-space:nowrap;">${ICONS.cam.replace('#9863E5', 'currentColor')}<span>3D</span></button>` +
       `</div></div>`;
   }
 

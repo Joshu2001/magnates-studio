@@ -349,43 +349,94 @@
    helpWrap.className='rm-floating-help';
    helpWrap.innerHTML=`
      <summary class="rm-help-fab" title="Help &amp; feedback" aria-label="Help &amp; feedback"><svg class="rm-help-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 1-8 8 8.4 8.4 0 0 1-3.6-.8L4 20l1.5-4.2A8 8 0 1 1 20 11Z"/><path d="M9.6 8.8a2.5 2.5 0 0 1 4.8.9c0 1.6-2.4 1.8-2.4 3.4M12 16h.01"/></svg><span>Help &amp; feedback</span><svg class="rm-help-trace" viewBox="0 0 140 40" preserveAspectRatio="none" aria-hidden="true"><rect x="1" y="1" width="138" height="38" rx="19" pathLength="100"/></svg></summary>
-     <div class="rm-help-popover rm-support-card">
+     <div class="rm-help-popover rm-support-card rm-help-v2">
        <div class="rm-support-head">
-         <div><strong>Help &amp; feedback</strong><span>Tell us how we can help.</span></div>
-         <button type="button" class="rm-support-close" data-support-close aria-label="Close">&times;</button>
+         <div><strong>Help &amp; Feedback</strong><span>Tell us how we can help improve Regaarder Motion</span></div>
+         <button type="button" class="rm-support-close" data-support-close aria-label="Close"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
        </div>
        <form class="rm-support-form" data-support-form novalidate>
-         <label class="rm-support-field"><span>Reply email (optional)</span><div class="rm-support-email-row"><input type="email" id="rm-support-email" name="email" autocomplete="email" placeholder="Add your email"><button type="button" data-support-email-add aria-label="Use another email" title="Use another email">+</button></div></label>
-         <label class="rm-support-field"><span>Title</span><input type="text" id="rm-support-title" name="title" placeholder="Summarize your issue" required></label>
-         <div class="rm-support-field"><span>Category</span><details class="rm-font-picker rm-support-category"><summary class="rm-font-trigger"><span data-category-label>Bug Report</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m6 9 6 6 6-6"/></svg></summary><div class="rm-support-category-options">${['Bug Report','Feature Request','Render & Export','Account'].map(x=>'<button type="button" class="rm-font-opt" data-category="'+x+'">'+x+'</button>').join('')}</div></details><input type="hidden" id="rm-support-category" name="category" value="Bug Report"></div>
-         <label class="rm-support-field"><span>Details</span><textarea id="rm-support-message" name="message" rows="3" placeholder="What happened, or what would you like us to improve?"></textarea></label>
-         <div class="rm-support-dropzone" data-support-drop>
-           <input type="file" id="rm-support-files" multiple accept="image/*,.pdf,.txt,.log,.json,.zip,.mp4,.mov" hidden>
-           <div class="rm-support-tools">
-             <button type="button" class="rm-support-attach-btn" data-support-pick><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13l6-6a3 3 0 0 1 4 4l-8 8a5 5 0 0 1-7-7l9-9m-5 12 8-8"/></svg> Attach files</button>
-             <button type="button" class="rm-support-attach-btn" data-support-record><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4m-3 0h6"/></svg> <span>Record voice note</span></button>
+         <div class="rm-support-field">
+           <span>What kind of feedback is this?</span>
+           <div class="rm-hf-type-grid" role="radiogroup" aria-label="Feedback category">
+             <button type="button" class="rm-hf-type-card is-selected" data-category="Bug Report" role="radio" aria-checked="true">
+               <span class="rm-hf-check-badge" aria-hidden="true"><svg viewBox="0 0 12 12" width="9" height="9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 6.2 4.8 8.8 9.8 3.2"/></svg></span>
+               <svg class="rm-hf-tile-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="6" width="8" height="12" rx="4"/><path d="M9 6V5a3 3 0 0 1 6 0v1M4 10h4M16 10h4M4 14h4M16 14h4M5 18l3-2M19 18l-3-2M5 7l3 2M19 7l-3 2"/></svg>
+               <span>Bug Report</span>
+             </button>
+             <button type="button" class="rm-hf-type-card" data-category="Feature Request" role="radio" aria-checked="false">
+               <span class="rm-hf-check-badge" aria-hidden="true"><svg viewBox="0 0 12 12" width="9" height="9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 6.2 4.8 8.8 9.8 3.2"/></svg></span>
+               <svg class="rm-hf-tile-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.7.5 1.1 1.3 1.2 2.1h4.6c.1-.8.5-1.6 1.2-2.1A6 6 0 0 0 12 3Z"/></svg>
+               <span>Feature Request</span>
+             </button>
+             <button type="button" class="rm-hf-type-card" data-category="Question" role="radio" aria-checked="false">
+               <span class="rm-hf-check-badge" aria-hidden="true"><svg viewBox="0 0 12 12" width="9" height="9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 6.2 4.8 8.8 9.8 3.2"/></svg></span>
+               <svg class="rm-hf-tile-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.6-2.4 1.8-2.4 3.4M12 17h.01"/></svg>
+               <span>Question</span>
+             </button>
            </div>
-           <div class="rm-support-voice" data-support-voice hidden>
-             <audio controls aria-label="Voice note playback"></audio>
-             <button type="button" class="rm-support-attach-btn" data-support-remove-voice>Remove recording</button>
-           </div>
-           <div class="rm-support-files" data-support-file-list></div>
+           <input type="hidden" id="rm-support-category" name="category" value="Bug Report">
          </div>
+         <label class="rm-support-field"><span>Title / Subject</span><input type="text" id="rm-support-title" name="title" placeholder="Summarize your issue..." required></label>
+         <label class="rm-support-field"><span>Details</span><textarea id="rm-support-message" name="message" rows="4" placeholder="Describe what happened or what you want to improve..."></textarea></label>
+         <div class="rm-support-field">
+           <span>Attach Media</span>
+           <div class="rm-support-dropzone" data-support-drop>
+             <input type="file" id="rm-support-files" multiple accept="image/*,.pdf,.txt,.log,.json,.zip,.mp4,.mov" hidden>
+             <div class="rm-hf-media-grid">
+               <button type="button" class="rm-hf-media-card" data-support-screen>
+                 <span class="rm-hf-screen-preview" aria-hidden="true"><i></i><i></i><i></i></span>
+                 <span>Screen capture</span>
+               </button>
+               <button type="button" class="rm-hf-media-card" data-support-pick>
+                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13l6-6a3 3 0 0 1 4 4l-8 8a5 5 0 0 1-7-7l9-9"/></svg>
+                 <span>File upload</span>
+               </button>
+               <button type="button" class="rm-hf-media-card" data-support-record>
+                 <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4m-3 0h6"/></svg>
+                 <span>Voice note</span>
+               </button>
+             </div>
+             <div class="rm-support-voice" data-support-voice hidden>
+               <audio controls aria-label="Voice note playback"></audio>
+               <button type="button" class="rm-support-attach-btn" data-support-remove-voice>Remove recording</button>
+             </div>
+             <div class="rm-support-files" data-support-file-list></div>
+           </div>
+         </div>
+         <label class="rm-support-field"><span>Contact Email (optional)</span><input type="email" id="rm-support-email" name="email" autocomplete="email" placeholder="your@email.com"></label>
          <p class="rm-support-status" data-support-status role="status" hidden></p>
-         <button type="submit" class="rm-support-submit">Submit ticket →</button>
+         <button type="submit" class="rm-support-submit">Submit Ticket <span aria-hidden="true">&#8594;</span></button>
        </form>
+       <div class="rm-hf-footer">
+         <button type="button" class="rm-hf-docs-btn" data-support-docs>
+           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+           <span>Search help documentation</span>
+         </button>
+       </div>
      </div>`;
    document.body.appendChild(helpWrap);
    const form=helpWrap.querySelector('[data-support-form]');
    const replyEmail=helpWrap.querySelector('#rm-support-email');
    let emailEdited=false;
    replyEmail.addEventListener('input',()=>emailEdited=true);
-   helpWrap.querySelector('[data-support-email-add]').onclick=()=>{emailEdited=true;replyEmail.value='';replyEmail.focus();};
    helpWrap.addEventListener('toggle',async()=>{if(!helpWrap.open||emailEdited)return;try{const response=await fetch('/api/auth/me',{credentials:'same-origin'});const data=await response.json();if(!emailEdited&&data.authenticated&&data.user?.email)replyEmail.value=data.user.email;}catch{}});
    const category=helpWrap.querySelector('#rm-support-category');
-   const categoryMenu=helpWrap.querySelector('.rm-support-category');
-   categoryMenu.addEventListener('click',event=>{const button=event.target.closest('[data-category]');if(!button)return;category.value=button.dataset.category;categoryMenu.querySelector('[data-category-label]').textContent=category.value;categoryMenu.open=false;});
-   form.addEventListener('reset',()=>{emailEdited=false;queueMicrotask(()=>{categoryMenu.querySelector('[data-category-label]').textContent=category.value;});});
+   const typeCards=helpWrap.querySelectorAll('.rm-hf-type-card');
+   const setCategory=(val)=>{
+     category.value=val;
+     typeCards.forEach(btn=>{
+       const on=btn.dataset.category===val;
+       btn.classList.toggle('is-selected',on);
+       btn.setAttribute('aria-checked',String(on));
+     });
+   };
+   typeCards.forEach(btn=>btn.addEventListener('click',()=>setCategory(btn.dataset.category)));
+   form.addEventListener('reset',()=>{emailEdited=false;queueMicrotask(()=>setCategory('Bug Report'));});
+   helpWrap.querySelector('[data-support-docs]')?.addEventListener('click',()=>{
+     const search=document.querySelector('#home-templates-discovery .rm-library-search input, #global-search-input');
+     if(search){helpWrap.open=false;search.focus();}
+     else{helpWrap.querySelector('#rm-support-title')?.focus();}
+   });
 
    const fileInput=helpWrap.querySelector('#rm-support-files');
    const fileListEl=helpWrap.querySelector('[data-support-file-list]');
@@ -436,7 +487,8 @@
          stream.getTracks().forEach(track=>track.stop());
          const type=recorder.mimeType || chunks[0]?.type || 'audio/webm';
          recorder=null;
-         recordButton.querySelector('span').textContent='Record voice note';
+         recordButton.classList.remove('is-recording');
+         recordButton.querySelector('span').textContent='Voice note';
          if(!chunks.length){
            setSupportStatus('No audio was recorded. Please try again.','is-err');
            return;
@@ -450,7 +502,8 @@
          setSupportStatus('Voice note ready to review.');
        };
        recorder.start();
-       recordButton.querySelector('span').textContent='Stop recording';
+       recordButton.classList.add('is-recording');
+       recordButton.querySelector('span').textContent='Stop rec';
        setSupportStatus('Recording… up to two minutes.');
        recordTimer=setTimeout(()=>{if(recorder?.state==='recording')recorder.stop();},120000);
      }catch(_){
@@ -477,6 +530,24 @@
    const addFiles=(files)=>{for(const f of files)if(supportFiles.length<10)supportFiles.push(f);renderFiles();};
    helpWrap.querySelector('[data-support-close]')?.addEventListener('click',()=>{helpWrap.open=false;});
    helpWrap.querySelector('[data-support-pick]')?.addEventListener('click',()=>fileInput?.click());
+   helpWrap.querySelector('[data-support-screen]')?.addEventListener('click',async()=>{
+     if(!navigator.mediaDevices?.getDisplayMedia){fileInput?.click();return;}
+     try{
+       const stream=await navigator.mediaDevices.getDisplayMedia({video:true});
+       const video=document.createElement('video');
+       video.srcObject=stream;
+       await video.play();
+       const c=document.createElement('canvas');
+       c.width=video.videoWidth||1280;c.height=video.videoHeight||720;
+       c.getContext('2d').drawImage(video,0,0,c.width,c.height);
+       stream.getTracks().forEach(t=>t.stop());
+       c.toBlob(blob=>{
+         if(blob){addFiles([new File([blob],`screen-capture-${Date.now()}.png`,{type:'image/png'})]);setSupportStatus('Screen capture attached.');}
+       },'image/png');
+     }catch(_){
+       setSupportStatus('Screen capture cancelled.');
+     }
+   });
    fileInput?.addEventListener('change',()=>{addFiles(Array.from(fileInput.files||[]));fileInput.value='';});
    fileListEl?.addEventListener('click',e=>{const rm=e.target.closest('[data-remove-file]');if(rm){supportFiles.splice(Number(rm.dataset.removeFile),1);renderFiles();}});
    dropzone?.addEventListener('dragover',e=>{e.preventDefault();dropzone.classList.add('is-dragover');});
@@ -514,7 +585,7 @@
        statusEl.textContent=err.message||'Could not submit ticket.';
        statusEl.className='rm-support-status is-err';statusEl.hidden=false;
      }finally{
-       submitBtn.disabled=false;submitBtn.textContent='Submit Ticket';
+       submitBtn.disabled=false;submitBtn.innerHTML='Submit Ticket <span aria-hidden="true">&#8594;</span>';
      }
    });
    document.addEventListener('click',e=>{if(!helpWrap.contains(e.target))helpWrap.open=false;});
@@ -973,16 +1044,28 @@
      if(hiddenLink)hiddenLink.style.display='none';
 
      const ACCESS_LEVELS=[
-       {id:'private',label:'Only you can access',desc:'Restricted to invited collaborators',locked:true},
-       {id:'view',label:'Can view',desc:'Anyone with the link can view renders',locked:false},
-       {id:'preview',label:'Can preview',desc:'Anyone with the link can preview playback',locked:false},
-       {id:'comment',label:'Can review & comment',desc:'Preview and leave timeline notes',locked:false},
-       {id:'edit',label:'Can collaborate & edit',desc:'Full editing access to scenes & layers',locked:false}
+       {id:'private',label:'Only you can access',short:'Only you',desc:'Restricted to invited collaborators',locked:true},
+       {id:'view',label:'Can view',short:'Can view',desc:'Anyone with the link can view renders',locked:false},
+       {id:'preview',label:'Can preview',short:'Can preview',desc:'Anyone with the link can preview playback',locked:false},
+       {id:'comment',label:'Can review & comment',short:'Can comment',desc:'Preview and leave timeline notes',locked:false},
+       {id:'edit',label:'Can collaborate & edit',short:'Can edit',desc:'Full editing access to scenes & layers',locked:false}
+     ];
+     const ROLE_OPTIONS=[
+       {id:'view',label:'Can view',desc:'View renders & preview'},
+       {id:'comment',label:'Can comment',desc:'Leave timeline feedback'},
+       {id:'edit',label:'Can edit',desc:'Full scene & layer editing'}
      ];
      const ROLE_LABELS={view:'Can view',preview:'Can preview',comment:'Can comment',edit:'Can edit'};
      const STORAGE_PREFIX='rg_project_access_v1:';
      const getProjectId=()=>String(window._currentProjectId||new URLSearchParams(window.location.search).get('project')||'default_project');
      const getStorageKey=(pid)=>STORAGE_PREFIX+pid;
+     const getOwnerInitial=()=>{
+       const u=window.RegaarderEntitlements?.getUser?.();
+       const raw=(u?.name||u?.email||'R').trim();
+       return raw.charAt(0).toUpperCase()||'R';
+     };
+     const chevronSvg='<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 6.2 8 10l3.8-3.8"/></svg>';
+     const escHtml=(s)=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 
      const readLocalAccess=(pid)=>{
        try{
@@ -992,7 +1075,7 @@
            if(p&&typeof p==='object'){
              return {
                projectId:pid,
-               accessLevel:p.accessLevel||'private',
+               accessLevel:p.accessLevel||'view',
                collaborators:Array.isArray(p.collaborators)?p.collaborators:[],
                updatedAt:Number(p.updatedAt)||0,
                pendingSync:Boolean(p.pendingSync)
@@ -1000,7 +1083,7 @@
            }
          }
        }catch(_){}
-       return {projectId:pid,accessLevel:'private',collaborators:[],updatedAt:0,pendingSync:false};
+       return {projectId:pid,accessLevel:'view',collaborators:[],updatedAt:0,pendingSync:false};
      };
 
      const writeLocalAccess=(state)=>{
@@ -1009,86 +1092,137 @@
 
      let state=readLocalAccess(getProjectId());
      let syncStatus=navigator.onLine?(state.pendingSync?'pending':'synced'):'offline';
+     let inviteRole='view';
+     let activeTab='invite';
 
      shareBox.innerHTML=`
-       <div class="rm-share-header">
-         <div style="display:flex;align-items:center;gap:8px;">
-           <h4>People with access</h4>
-           <button type="button" class="rm-share-sync-pill" id="rm-share-sync-pill" title="Click to sync access settings">
-             <span class="rm-share-sync-dot"></span>
+       <div class="rg-sh-header">
+         <div class="rg-sh-title-group">
+           <h4 class="rg-sh-title">Share Project</h4>
+           <button type="button" class="rg-sh-sync-pill" id="rm-share-sync-pill" title="Click to sync access settings">
+             <span class="rg-sh-sync-dot"></span>
              <span id="rm-share-sync-text">Synced</span>
            </button>
          </div>
-         <button type="button" class="rm-share-close" aria-label="Close">&#x2715;</button>
-       </div>
-       <div class="rm-share-search">
-         <input type="email" required id="rm-share-invite-input" aria-label="Recipient email" placeholder="Regaarder account email">
-         <button type="button" class="rm-share-invite-btn" id="rm-share-invite-submit">Share copy</button>
-       </div>
-       <div id="rm-share-copy-status" role="status"></div>
-       <div class="rm-share-avatars" id="rm-share-avatars-bar">
-         <div class="rm-share-avatar" title="You (Owner)">R</div>
-         <button type="button" class="rm-share-avatar-add" title="Invite collaborator">+</button>
-       </div>
-       <div class="rm-share-collab-list" id="rm-share-collab-list"></div>
-       <div style="font-size:11px;font-weight:600;color:#94a3b8;margin-top:2px;">Access level</div>
-       <div class="rm-share-access-wrap">
-         <button type="button" class="rm-share-access-row" id="rm-share-access-toggle" aria-expanded="false">
-           <span class="rm-share-access-left">
-             <svg id="rm-share-access-icon" viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M8 1a3.5 3.5 0 0 0-3.5 3.5V6H4a1.5 1.5 0 0 0-1.5 1.5v5A1.5 1.5 0 0 0 4 14h8a1.5 1.5 0 0 0 1.5-1.5v-5A1.5 1.5 0 0 0 12 6h-.5V4.5A3.5 3.5 0 0 0 8 1Zm2 5V4.5a2 2 0 1 0-4 0V6h4Z"/></svg>
-             <span id="rm-share-access-label">Only you can access</span>
-           </span>
-           <svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor"><path d="M4.2 6.2a.75.75 0 0 1 1.06 0L8 8.94l2.74-2.74a.75.75 0 1 1 1.06 1.06l-3.27 3.27a.75.75 0 0 1-1.06 0L4.2 7.26a.75.75 0 0 1 0-1.06Z"/></svg>
+         <button type="button" class="rg-sh-close rm-share-close" aria-label="Close">
+           <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>
          </button>
-         <div class="rm-share-access-menu" id="rm-share-access-menu">
-           ${ACCESS_LEVELS.map(opt=>`
-             <button type="button" class="rm-share-access-option" data-access-level="${opt.id}">
-               <strong>${opt.label}</strong>
-               <span>${opt.desc}</span>
-             </button>
-           `).join('')}
+       </div>
+       <div class="rg-sh-tabs" role="tablist" aria-label="Share options">
+         <button type="button" role="tab" class="rg-sh-tab is-active" data-sh-tab="invite" aria-selected="true">Invite Collaborators</button>
+         <button type="button" role="tab" class="rg-sh-tab" data-sh-tab="publish" aria-selected="false">Publish &amp; Export</button>
+       </div>
+       <div class="rg-sh-panel is-active" data-sh-panel="invite" role="tabpanel">
+         <div class="rg-sh-invite-row">
+           <div class="rg-sh-input-box">
+             <input type="email" required id="rm-share-invite-input" aria-label="Recipient email or name" placeholder="Add emails or names...">
+             <div class="rg-sh-dd" id="rm-share-invite-role-dd">
+               <button type="button" class="rg-sh-dd-trigger" id="rm-share-invite-role-btn" aria-haspopup="listbox" aria-expanded="false">
+                 <span id="rm-share-invite-role-label">Can view</span>${chevronSvg}
+               </button>
+               <div class="rg-sh-dd-menu" role="listbox">
+                 ${ROLE_OPTIONS.map(opt=>`
+                   <button type="button" class="rg-sh-dd-item${opt.id==='view'?' is-active':''}" data-invite-role="${opt.id}" role="option">
+                     <strong>${opt.label}</strong>
+                     <span>${opt.desc}</span>
+                   </button>
+                 `).join('')}
+               </div>
+             </div>
+           </div>
+           <button type="button" class="rg-sh-invite-btn" id="rm-share-invite-submit">Invite</button>
          </div>
+         <div class="rg-sh-status" id="rm-share-copy-status" role="status"></div>
+         <div class="rg-sh-owner-row" id="rm-share-avatars-bar"></div>
+         <div class="rg-sh-collab-list" id="rm-share-collab-list"></div>
+         <div class="rg-sh-link-section">
+           <div class="rg-sh-section-label">Link access</div>
+           <div class="rg-sh-link-row">
+             <span class="rg-sh-link-who">
+               <svg viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.6 10.4a3.2 3.2 0 0 0 4.5 0l2.4-2.4a3.2 3.2 0 0 0-4.5-4.5L8.7 4.8"/><path d="M10.4 7.6a3.2 3.2 0 0 0-4.5 0L3.5 10a3.2 3.2 0 0 0 4.5 4.5l1.3-1.3"/></svg>
+               <span id="rm-share-link-who-text">Anyone with the link</span>
+             </span>
+             <div class="rg-sh-dd is-boxed" id="rm-share-access-dd">
+               <button type="button" class="rg-sh-dd-trigger" id="rm-share-access-toggle" aria-haspopup="listbox" aria-expanded="false">
+                 <span id="rm-share-access-label">Can view</span>${chevronSvg}
+               </button>
+               <div class="rg-sh-dd-menu" id="rm-share-access-menu" role="listbox">
+                 ${ACCESS_LEVELS.map(opt=>`
+                   <button type="button" class="rg-sh-dd-item rm-share-access-option" data-access-level="${opt.id}" role="option">
+                     <strong>${opt.label}</strong>
+                     <span>${opt.desc}</span>
+                   </button>
+                 `).join('')}
+               </div>
+             </div>
+             <button type="button" class="rg-sh-copy-btn" id="btn-copy-share-link">
+               <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" aria-hidden="true"><rect x="5.2" y="5.2" width="8.3" height="8.3" rx="1.6"/><path d="M10.8 5.2V3.8a1.5 1.5 0 0 0-1.5-1.5H3.8a1.5 1.5 0 0 0-1.5 1.5v5.5a1.5 1.5 0 0 0 1.5 1.5h1.4"/></svg>
+               <span>Copy share link</span>
+             </button>
+           </div>
+         </div>
+         <div class="rg-sh-divider"></div>
+         <p class="rg-sh-footer-hint">Switch to &quot;Publish &amp; Export&quot; to share on YouTube, TikTok, X, or download.</p>
        </div>
-       <button type="button" class="rm-share-copy-btn" id="btn-copy-share-link">
-         <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M6.354 5.5H4a3 3 0 0 0 0 6h3a3 3 0 0 0 2.83-4H9c-.086 0-.17.01-.25.031A2 2 0 0 1 7 10.5H4a2 2 0 1 1 0-4h1.535c.218-.376.495-.714.82-1Z"/><path d="M9 5.5a3 3 0 0 0-2.83 4h1.098A2 2 0 0 1 9 6.5h3a2 2 0 1 1 0 4h-1.535a4.02 4.02 0 0 1-.82 1H12a3 3 0 1 0 0-6H9Z"/></svg>
-         <span>Copy link</span>
-       </button>
-       <div class="rm-share-divider"></div>
-       <div class="rm-share-actions-grid">
-         <button type="button" class="rm-share-circle-action" data-share-act="download">
-           <div class="rm-share-circle-icon"><svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M5 20h14v-2H5v2zm7-16v8.17l3.59-3.58L17 10l-5 5-5-5 1.41-1.41L11 12.17V4h1z"/></svg></div>
-           <span>Download</span>
-         </button>
-         <button type="button" class="rm-share-circle-action" data-share-act="public">
-           <div class="rm-share-circle-icon"><svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></div>
-           <span>Public link</span>
-         </button>
-         <button type="button" class="rm-share-circle-action" data-share-act="youtube">
-           <div class="rm-share-circle-icon"><svg viewBox="0 0 24 24" width="17" height="17" fill="#f87171"><path d="M21.58 7.19a2.75 2.75 0 0 0-1.94-1.94C17.93 4.8 12 4.8 12 4.8s-5.93 0-7.64.45a2.75 2.75 0 0 0-1.94 1.94C2 8.9 2 12 2 12s0 3.1.42 4.81a2.75 2.75 0 0 0 1.94 1.94c1.71.45 7.64.45 7.64.45s5.93 0 7.64-.45a2.75 2.75 0 0 0 1.94-1.94C22 15.1 22 12 22 12s0-3.1-.42-4.81ZM10 15V9l5.2 3L10 15Z"/></svg></div>
-           <span>YouTube</span>
-         </button>
-         <button type="button" class="rm-share-circle-action" data-share-act="tiktok">
-           <div class="rm-share-circle-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="#f472b6"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.29 1.76-.23.77-.14 1.62.24 2.33.43.77 1.22 1.34 2.08 1.51.81.18 1.68.07 2.41-.33.72-.37 1.25-1.05 1.41-1.84.11-.64.1-1.3.1-1.95V.02z"/></svg></div>
-           <span>TikTok</span>
-         </button>
-         <button type="button" class="rm-share-circle-action" data-share-act="twitter">
-           <div class="rm-share-circle-icon"><svg viewBox="0 0 24 24" width="15" height="15" fill="#e2e8f0"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></div>
-           <span>X / Twitter</span>
-         </button>
-         <button type="button" class="rm-share-circle-action" data-share-act="whatsapp">
-           <div class="rm-share-circle-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="#4ade80"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.62C8.75 21.41 10.38 21.83 12.04 21.83C17.5 21.83 21.95 17.38 21.95 11.92C21.95 9.27 20.92 6.78 19.05 4.91C17.18 3.03 14.69 2 12.04 2Z"/></svg></div>
-           <span>WhatsApp</span>
-         </button>
-         <button type="button" class="rm-share-circle-action" data-share-act="embed">
-           <div class="rm-share-circle-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#c4b5fd" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg></div>
-           <span>Embed</span>
-         </button>
-         <button type="button" class="rm-share-circle-action" data-share-act="template">
-           <div class="rm-share-circle-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></div>
-           <span>Template</span>
-         </button>
+       <div class="rg-sh-panel" data-sh-panel="publish" role="tabpanel">
+         <div class="rg-sh-publish-grid">
+           <button type="button" class="rm-share-circle-action" data-share-act="download">
+             <div class="rm-share-circle-icon"><svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M5 20h14v-2H5v2zm7-16v8.17l3.59-3.58L17 10l-5 5-5-5 1.41-1.41L11 12.17V4h1z"/></svg></div>
+             <span>Download</span>
+           </button>
+           <button type="button" class="rm-share-circle-action" data-share-act="public">
+             <div class="rm-share-circle-icon"><svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></div>
+             <span>Public link</span>
+           </button>
+           <button type="button" class="rm-share-circle-action" data-share-act="youtube">
+             <div class="rm-share-circle-icon"><svg viewBox="0 0 24 24" width="17" height="17" fill="#f87171"><path d="M21.58 7.19a2.75 2.75 0 0 0-1.94-1.94C17.93 4.8 12 4.8 12 4.8s-5.93 0-7.64.45a2.75 2.75 0 0 0-1.94 1.94C2 8.9 2 12 2 12s0 3.1.42 4.81a2.75 2.75 0 0 0 1.94 1.94c1.71.45 7.64.45 7.64.45s5.93 0 7.64-.45a2.75 2.75 0 0 0 1.94-1.94C22 15.1 22 12 22 12s0-3.1-.42-4.81ZM10 15V9l5.2 3L10 15Z"/></svg></div>
+             <span>YouTube</span>
+           </button>
+           <button type="button" class="rm-share-circle-action" data-share-act="tiktok">
+             <div class="rm-share-circle-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="#f472b6"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.29 1.76-.23.77-.14 1.62.24 2.33.43.77 1.22 1.34 2.08 1.51.81.18 1.68.07 2.41-.33.72-.37 1.25-1.05 1.41-1.84.11-.64.1-1.3.1-1.95V.02z"/></svg></div>
+             <span>TikTok</span>
+           </button>
+           <button type="button" class="rm-share-circle-action" data-share-act="twitter">
+             <div class="rm-share-circle-icon"><svg viewBox="0 0 24 24" width="15" height="15" fill="#e2e8f0"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></div>
+             <span>X / Twitter</span>
+           </button>
+           <button type="button" class="rm-share-circle-action" data-share-act="whatsapp">
+             <div class="rm-share-circle-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="#4ade80"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.62C8.75 21.41 10.38 21.83 12.04 21.83C17.5 21.83 21.95 17.38 21.95 11.92C21.95 9.27 20.92 6.78 19.05 4.91C17.18 3.03 14.69 2 12.04 2Z"/></svg></div>
+             <span>WhatsApp</span>
+           </button>
+           <button type="button" class="rm-share-circle-action" data-share-act="embed">
+             <div class="rm-share-circle-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#c4b5fd" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg></div>
+             <span>Embed</span>
+           </button>
+           <button type="button" class="rm-share-circle-action" data-share-act="template">
+             <div class="rm-share-circle-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></div>
+             <span>Template</span>
+           </button>
+         </div>
+         <div class="rg-sh-divider"></div>
+         <p class="rg-sh-footer-hint">Switch to &quot;Invite Collaborators&quot; to manage people and link access.</p>
        </div>`;
      if(hiddenLink)shareBox.appendChild(hiddenLink);
+
+     const closeAllDropdowns=()=>{
+       shareBox.querySelectorAll('.rg-sh-dd.is-open').forEach(dd=>{
+         dd.classList.remove('is-open');
+         dd.querySelector('.rg-sh-dd-trigger')?.setAttribute('aria-expanded','false');
+       });
+     };
+
+     const setShareTab=(tab)=>{
+       activeTab=tab==='publish'?'publish':'invite';
+       shareBox.querySelectorAll('[data-sh-tab]').forEach(btn=>{
+         const on=btn.dataset.shTab===activeTab;
+         btn.classList.toggle('is-active',on);
+         btn.setAttribute('aria-selected',String(on));
+       });
+       shareBox.querySelectorAll('[data-sh-panel]').forEach(panel=>{
+         panel.classList.toggle('is-active',panel.dataset.shPanel===activeTab);
+       });
+       closeAllDropdowns();
+     };
 
      const updateSyncBadge=()=>{
        const pill=shareBox.querySelector('#rm-share-sync-pill');
@@ -1098,7 +1232,7 @@
        if(!navigator.onLine){
          syncStatus='offline';
          pill.classList.add('is-offline');
-         txt.textContent=state.pendingSync?'Offline · Pending sync':'Offline · Saved';
+         txt.textContent=state.pendingSync?'Offline · Pending':'Offline';
        }else if(syncStatus==='syncing'){
          pill.classList.add('is-syncing');
          txt.textContent='Syncing...';
@@ -1112,9 +1246,11 @@
      };
 
      const renderAccessUI=()=>{
-       const current=ACCESS_LEVELS.find(a=>a.id===state.accessLevel)||ACCESS_LEVELS[0];
+       const current=ACCESS_LEVELS.find(a=>a.id===state.accessLevel)||ACCESS_LEVELS[1];
        const lbl=shareBox.querySelector('#rm-share-access-label');
-       if(lbl)lbl.textContent=current.label;
+       if(lbl)lbl.textContent=current.short||current.label;
+       const whoTxt=shareBox.querySelector('#rm-share-link-who-text');
+       if(whoTxt)whoTxt.textContent=current.id==='private'?'Only invited people':'Anyone with the link';
        shareBox.querySelectorAll('.rm-share-access-option').forEach(opt=>{
          opt.classList.toggle('is-active',opt.dataset.accessLevel===current.id);
        });
@@ -1126,13 +1262,14 @@
 
        const avatarsBar=shareBox.querySelector('#rm-share-avatars-bar');
        if(avatarsBar){
+         const ownerChar=getOwnerInitial();
          const collabAvatars=state.collaborators.slice(0,5).map(c=>{
-           const ch=(c.name||c.email||'?').trim().charAt(0).toUpperCase()||'?';
-           const roleText=ROLE_LABELS[c.role]||c.role;
-           return `<div class="rm-share-avatar" style="background:rgba(59,130,246,0.28);border:1px solid rgba(96,165,250,0.45);" title="${c.email} (${roleText})">${ch}</div>`;
+           const ch=escHtml((c.name||c.email||'?').trim().charAt(0).toUpperCase()||'?');
+           const roleText=escHtml(ROLE_LABELS[c.role]||c.role);
+           return `<div class="rg-sh-avatar is-collab" title="${escHtml(c.email)} (${roleText})">${ch}</div>`;
          }).join('');
-         avatarsBar.innerHTML=`<div class="rm-share-avatar" title="You (Owner)">R</div>${collabAvatars}<button type="button" class="rm-share-avatar-add" title="Invite collaborator">+</button>`;
-         avatarsBar.querySelector('.rm-share-avatar-add')?.addEventListener('click',()=>{
+         avatarsBar.innerHTML=`<div class="rg-sh-avatar" title="You (Owner)">${escHtml(ownerChar)}</div><span class="rg-sh-owner-label">(You, Owner)</span>${collabAvatars}<button type="button" class="rg-sh-avatar-add" title="Invite collaborator" aria-label="Invite collaborator">+</button>`;
+         avatarsBar.querySelector('.rg-sh-avatar-add')?.addEventListener('click',()=>{
            shareBox.querySelector('#rm-share-invite-input')?.focus();
          });
        }
@@ -1143,32 +1280,47 @@
            listEl.innerHTML='';
          }else{
            listEl.innerHTML=state.collaborators.map((c,idx)=>{
-             const ch=(c.name||c.email||'?').trim().charAt(0).toUpperCase()||'?';
-             return `<div class="rm-share-collab-row" data-collab-idx="${idx}">
-               <div class="rm-share-collab-info">
-                 <div class="rm-share-avatar" style="width:24px;height:24px;font-size:10px;background:rgba(59,130,246,0.25);">${ch}</div>
-                 <div class="rm-share-collab-meta">
-                   <span class="rm-share-collab-name">${c.email}</span>
-                   <span class="rm-share-collab-sub">${state.pendingSync&&!navigator.onLine?'Queued offline':'Collaborator'}</span>
+             const ch=escHtml((c.name||c.email||'?').trim().charAt(0).toUpperCase()||'?');
+             const curLabel=ROLE_LABELS[c.role]||'Can view';
+             return `<div class="rg-sh-collab-row" data-collab-idx="${idx}">
+               <div class="rg-sh-collab-info">
+                 <div class="rg-sh-avatar is-collab" style="width:26px;height:26px;font-size:11px;">${ch}</div>
+                 <div class="rg-sh-collab-meta">
+                   <span class="rg-sh-collab-name">${escHtml(c.email)}</span>
+                   <span class="rg-sh-collab-sub">${state.pendingSync&&!navigator.onLine?'Queued offline':'Collaborator'}</span>
                  </div>
                </div>
-               <select class="rm-share-role-select" data-collab-role="${idx}" aria-label="Access level for ${c.email}">
-                 <option value="view" ${c.role==='view'?'selected':''}>Can view</option>
-                 <option value="preview" ${c.role==='preview'?'selected':''}>Can preview</option>
-                 <option value="comment" ${c.role==='comment'?'selected':''}>Can comment</option>
-                 <option value="edit" ${c.role==='edit'?'selected':''}>Can edit</option>
-                 <option value="remove">Remove</option>
-               </select>
+               <div class="rg-sh-dd is-compact" data-collab-dd="${idx}">
+                 <button type="button" class="rg-sh-dd-trigger" aria-haspopup="listbox" aria-expanded="false">
+                   <span>${escHtml(curLabel)}</span>${chevronSvg}
+                 </button>
+                 <div class="rg-sh-dd-menu" role="listbox">
+                   ${ROLE_OPTIONS.map(o=>`<button type="button" class="rg-sh-dd-item${c.role===o.id?' is-active':''}" data-collab-set-role="${o.id}" data-idx="${idx}"><strong>${o.label}</strong><span>${o.desc}</span></button>`).join('')}
+                   <button type="button" class="rg-sh-dd-item is-danger" data-collab-set-role="remove" data-idx="${idx}"><strong>Remove</strong><span>Revoke access</span></button>
+                 </div>
+               </div>
              </div>`;
            }).join('');
-           listEl.querySelectorAll('[data-collab-role]').forEach(sel=>{
-             sel.addEventListener('change',()=>{
-               const idx=Number(sel.dataset.collabRole);
-               if(sel.value==='remove'){
+           listEl.querySelectorAll('[data-collab-dd] .rg-sh-dd-trigger').forEach(trig=>{
+             trig.addEventListener('click',(e)=>{
+               e.stopPropagation();
+               const dd=trig.closest('.rg-sh-dd');
+               const open=!dd.classList.contains('is-open');
+               closeAllDropdowns();
+               dd.classList.toggle('is-open',open);
+               trig.setAttribute('aria-expanded',String(open));
+             });
+           });
+           listEl.querySelectorAll('[data-collab-set-role]').forEach(btn=>{
+             btn.addEventListener('click',()=>{
+               const idx=Number(btn.dataset.idx);
+               const val=btn.dataset.collabSetRole;
+               if(val==='remove'){
                  state.collaborators.splice(idx,1);
                }else if(state.collaborators[idx]){
-                 state.collaborators[idx].role=sel.value;
+                 state.collaborators[idx].role=val;
                }
+               closeAllDropdowns();
                commitAccessChange();
              });
            });
@@ -1233,7 +1385,7 @@
          if(data&&data.success&&Number(data.updatedAt)>state.updatedAt){
            state={
              projectId:pid,
-             accessLevel:data.accessLevel||'private',
+             accessLevel:data.accessLevel||'view',
              collaborators:Array.isArray(data.collaborators)?data.collaborators:[],
              updatedAt:Number(data.updatedAt)||Date.now(),
              pendingSync:false
@@ -1259,27 +1411,37 @@
        const button=shareBox.querySelector('#rm-share-invite-submit');
        const status=shareBox.querySelector('#rm-share-copy-status');
        if(button.disabled || !input.reportValidity())return;
+       const emailVal=input.value.trim();
        button.disabled=true;
-       status.textContent='Sharing copy…';
+       status.classList.remove('is-error');
+       status.textContent='Inviting collaborator…';
        try{
          const snapshot=getSerializableClips();
          snapshot.projectName=getCurrentProjectName();
          const response=await fetch('/api/cloud/projects/share-copy',{
            method:'POST',
            headers:{'Content-Type':'application/json'},
-           body:JSON.stringify({email:input.value,snapshot})
+           body:JSON.stringify({email:emailVal,role:inviteRole,snapshot})
          });
          const result=await response.json();
-         if(!response.ok || !result.success)throw new Error(result.error || 'Could not share the project.');
+         if(!response.ok || !result.success)throw new Error(result.error || 'Could not invite collaborator.');
+         if(!state.collaborators.some(c=>String(c.email).toLowerCase()===emailVal.toLowerCase())){
+           state.collaborators.push({email:emailVal,role:inviteRole});
+           commitAccessChange();
+         }
          input.value='';
-         status.textContent='Copy saved to the recipient’s cloud projects.';
+         status.textContent='Invite sent and copy saved to recipient’s cloud projects.';
        }catch(error){
+         status.classList.add('is-error');
          status.textContent=error.message;
        }finally{
          button.disabled=false;
        }
      };
 
+     shareBox.querySelectorAll('[data-sh-tab]').forEach(btn=>{
+       btn.addEventListener('click',()=>setShareTab(btn.dataset.shTab));
+     });
      shareBox.querySelector('.rm-share-close')?.addEventListener('click',()=>window.closeGlobalShareModal?.());
      shareBox.querySelector('#rm-share-sync-pill')?.addEventListener('click',()=>void pushAccessToServer(true));
      shareBox.querySelector('#rm-share-invite-submit')?.addEventListener('click',addCollaboratorFromInput);
@@ -1287,19 +1449,38 @@
        if(e.key==='Enter'){e.preventDefault();addCollaboratorFromInput();}
      });
 
+     const inviteRoleDd=shareBox.querySelector('#rm-share-invite-role-dd');
+     const inviteRoleBtn=shareBox.querySelector('#rm-share-invite-role-btn');
+     inviteRoleBtn?.addEventListener('click',(e)=>{
+       e.stopPropagation();
+       const open=!inviteRoleDd?.classList.contains('is-open');
+       closeAllDropdowns();
+       inviteRoleDd?.classList.toggle('is-open',open);
+       inviteRoleBtn.setAttribute('aria-expanded',String(open));
+     });
+     shareBox.querySelectorAll('[data-invite-role]').forEach(opt=>{
+       opt.addEventListener('click',()=>{
+         inviteRole=opt.dataset.inviteRole||'view';
+         const lbl=shareBox.querySelector('#rm-share-invite-role-label');
+         if(lbl)lbl.textContent=ROLE_LABELS[inviteRole]||'Can view';
+         shareBox.querySelectorAll('[data-invite-role]').forEach(b=>b.classList.toggle('is-active',b===opt));
+         closeAllDropdowns();
+       });
+     });
+
+     const accessDd=shareBox.querySelector('#rm-share-access-dd');
      const accessToggleBtn=shareBox.querySelector('#rm-share-access-toggle');
-     const accessMenu=shareBox.querySelector('#rm-share-access-menu');
      accessToggleBtn?.addEventListener('click',(e)=>{
        e.stopPropagation();
-       const open=!accessMenu?.classList.contains('is-open');
-       accessMenu?.classList.toggle('is-open',open);
+       const open=!accessDd?.classList.contains('is-open');
+       closeAllDropdowns();
+       accessDd?.classList.toggle('is-open',open);
        accessToggleBtn.setAttribute('aria-expanded',String(open));
      });
      shareBox.querySelectorAll('.rm-share-access-option').forEach(opt=>{
        opt.addEventListener('click',()=>{
-         state.accessLevel=opt.dataset.accessLevel||'private';
-         accessMenu?.classList.remove('is-open');
-         accessToggleBtn?.setAttribute('aria-expanded','false');
+         state.accessLevel=opt.dataset.accessLevel||'view';
+         closeAllDropdowns();
          commitAccessChange();
        });
      });
@@ -1356,10 +1537,7 @@
        });
      });
      shareModal.addEventListener('click',e=>{
-       if(accessMenu&&!accessMenu.contains(e.target)&&!accessToggleBtn?.contains(e.target)){
-         accessMenu.classList.remove('is-open');
-         accessToggleBtn?.setAttribute('aria-expanded','false');
-       }
+       if(!e.target.closest?.('.rg-sh-dd'))closeAllDropdowns();
        if(e.target===shareModal)window.closeGlobalShareModal?.();
      });
    }

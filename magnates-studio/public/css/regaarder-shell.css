@@ -2667,14 +2667,21 @@ body.rm-in-editor #rm-auth-actions,
 }
 
 .home-tpl-card {
-  overflow: hidden !important;
-  border-radius: 12px !important;
+  overflow: visible !important;
+  border-radius: 9px !important;
   background: #121521 !important;
   border: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
   box-shadow:
     0 10px 26px rgba(0, 0, 0, 0.36),
     inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
   transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.24s ease, box-shadow 0.28s ease !important;
+}
+
+.home-tpl-card .home-tpl-thumb {
+  border-radius: 9px 9px 0 0 !important;
+  overflow: hidden !important;
 }
 
 .home-tpl-card:hover {
@@ -3622,12 +3629,50 @@ body.rm-fx-popover-open .rg-chapter-hit-box {
 
 /* Template metadata under the preview and description. */
 .home-tpl-card .home-tpl-content {
-  padding: 16px 16px 18px;
-  gap: 12px;
+  padding: 15px 16px 16px;
+  gap: 8px;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+}
+
+.home-tpl-card .home-tpl-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 22px;
+}
+
+.home-tpl-card .home-tpl-head-row .home-tpl-title {
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.home-tpl-card .home-tpl-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  flex-shrink: 0;
+}
+
+.home-tpl-card .home-tpl-actions .home-tpl-like-btn,
+.home-tpl-card .home-tpl-actions .home-tpl-dots-btn {
+  padding: 3px 5px;
+  height: 24px;
+  width: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .home-tpl-card .home-tpl-desc {
   -webkit-line-clamp: 3;
+  margin: 0;
+  width: 100%;
+  line-height: 1.48;
 }
 
 .home-tpl-tags {
@@ -3635,8 +3680,8 @@ body.rm-fx-popover-open .rg-chapter-hit-box {
   flex-wrap: wrap;
   gap: 6px;
   list-style: none;
-  padding: 0;
-  margin: 0;
+  padding: 6px 0 0;
+  margin: auto 0 0;
 }
 
 .home-tpl-tags li {
@@ -4846,6 +4891,14 @@ html.rm-theme-light #modal-magnates-paper-blueprint-suite ::-webkit-scrollbar-th
   position: relative;
   isolation: isolate;
   background: transparent !important;
+  color: #F4F3F9 !important;
+}
+html[data-rg-category-highlight="pill"] #home-templates-discovery .rm-library-types button[aria-selected="true"],
+html[data-rg-category-highlight="brush"] #home-templates-discovery .rm-library-types button[aria-selected="true"] {
+  color: #F4F3F9 !important;
+}
+html.rm-theme-light[data-rg-category-highlight="pill"] #home-templates-discovery .rm-library-types button[aria-selected="true"] {
+  color: #1E1B29 !important;
 }
 html[data-rg-appearance] #home-templates-discovery .rm-library-types button[aria-selected="true"]::before {
   content: "";
@@ -4853,18 +4906,33 @@ html[data-rg-appearance] #home-templates-discovery .rm-library-types button[aria
   inset: 0;
   z-index: -1;
   pointer-events: none;
+  background: #1D1729;
+  border: 1px solid rgba(167, 139, 250, 0.16);
+  border-radius: 7px;
+  mask: none;
+}
+html[data-rg-category-highlight="brush"] #home-templates-discovery .rm-library-types button[aria-selected="true"]::before {
   background: var(--accent-primary, #ad84d8);
+  border: 0;
+  border-radius: 0;
   mask: url("../assets/category-brush.svg") center / 100% 100% no-repeat;
 }
 html[data-rg-category-highlight="swipe"] #home-templates-discovery .rm-library-types button[aria-selected="true"]::before {
+  background: var(--accent-primary, #ad84d8);
+  border: 0;
   mask: none;
   border-radius: 20% 14% 22% 13% / 25% 34% 24% 37%;
   transform: rotate(-2deg);
   clip-path: polygon(0 22%,6% 11%,13% 14%,23% 6%,55% 10%,83% 4%,96% 12%,100% 30%,96% 44%,100% 63%,95% 81%,86% 91%,60% 88%,25% 97%,11% 89%,4% 95%,1% 69%,4% 50%);
 }
-html[data-rg-category-highlight="pill"] #home-templates-discovery .rm-library-types button[aria-selected="true"]::before { mask:none; border-radius:999px; }
+html[data-rg-category-highlight="pill"] #home-templates-discovery .rm-library-types button[aria-selected="true"]::before {
+  mask: none;
+  background: #1D1729;
+  border: 1px solid rgba(167, 139, 250, 0.16);
+  border-radius: 7px;
+}
 html[data-rg-category-highlight="underline"] #home-templates-discovery .rm-library-types button[aria-selected="true"]::before {
-  inset:auto 8px 1px; height:2px; border-radius:2px; mask:none;
+  inset:auto 8px 1px; height:2px; border:0; border-radius:2px; mask:none;
 }
 /* Gallery navigation remains available alongside projects and uploads. */
 body:not(.rm-in-editor) #main-nav-rail .rail-btn[data-rail-tab="templates"] { display:flex !important; }

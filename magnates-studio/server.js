@@ -1093,12 +1093,12 @@ app.post('/api/export/transcode', upload.single('video'), async (req, res) => {
     fps = 30,
     bitrate = '15M',
     format = 'mp4',
-    projectName = 'Magnates_Project',
+    projectName = 'Regaarder_Export',
     timelineDuration
   } = req.body;
 
   const inputPath = req.file.path;
-  const safeName = (projectName || 'Magnates_Project').replace(/[^a-zA-Z0-9_-]/g, '_');
+  const safeName = (projectName || 'Regaarder_Export').replace(/[^a-zA-Z0-9_-]/g, '_');
   const outputFileName = `${safeName}_${String(aspectRatio).replace(':', 'x')}_${width}x${height}_${Date.now()}.${format}`;
   const outputPath = path.join(uploadsDir, outputFileName);
 
@@ -1148,6 +1148,11 @@ app.post('/api/export/transcode', upload.single('video'), async (req, res) => {
   let ffmpegCmd = '';
   if (format === 'mp4') {
     ffmpegCmd = `ffmpeg -y -i "${inputPath}" -vf "${videoFilter}" -c:v libx264 -preset veryfast -threads 0 -b:v ${bitrateStr} -maxrate ${bitrateStr} -bufsize 20M -r ${fps} -pix_fmt yuv420p -movflags +faststart -c:a aac -b:a 192k${audioFilter}${timelineLimit} "${outputPath}"`;
+  } else if (format === 'gif') {
+    const gifFps = Math.max(8, Math.min(20, Number(fps) || 15));
+    const gifW = Math.min(960, Math.max(320, Number(width) || 640));
+    const gifFilter = `fps=${gifFps},scale=${gifW}:-1:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=128[p];[s1][p]paletteuse=dither=bayer:bayer_scale=3`;
+    ffmpegCmd = `ffmpeg -y -i "${inputPath}" -vf "${gifFilter}"${timelineLimit} -loop 0 "${outputPath}"`;
   } else {
     ffmpegCmd = `ffmpeg -y -i "${inputPath}" -vf "${videoFilter}" -c:v libvpx-vp9 -deadline realtime -cpu-used 4 -threads 0 -b:v ${bitrateStr} -r ${fps} -c:a libopus -b:a 192k${audioFilter}${timelineLimit} "${outputPath}"`;
   }

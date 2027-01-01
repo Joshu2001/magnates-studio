@@ -12619,18 +12619,47 @@ body:has(#cbar-filter-modal[style*="block"]) #modal-top-template-customizer #mod
   }
 }
 
-/* Prominent red watermark remove (upgrade) button on all viewports */
-.rm-stage-watermark-corner .rm-stage-watermark-remove {
-  background: #DC2626 !important;
-  border: 1px solid rgba(255, 255, 255, 0.28) !important;
-  color: #FFFFFF !important;
-  box-shadow: 0 4px 12px rgba(220, 38, 38, 0.45) !important;
-  transition: transform 0.15s ease, background 0.15s ease !important;
+/* Keep watermark corner + red remove (upgrade) button ALWAYS above player HUD (z-index: 60) and comfortably clickable */
+.rm-stage-watermark-overlay {
+  z-index: 65 !important;
+  pointer-events: none !important;
 }
 
-.rm-stage-watermark-corner .rm-stage-watermark-remove:hover {
+.rm-stage-watermark-corner {
+  z-index: 66 !important;
+  pointer-events: none !important;
+}
+
+.rm-stage-watermark-corner .rm-stage-watermark-remove {
+  width: 20px !important;
+  height: 20px !important;
+  top: -10px !important;
+  left: -11px !important;
+  z-index: 67 !important;
+  pointer-events: auto !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  background: #DC2626 !important;
+  border: 1px solid rgba(255, 255, 255, 0.34) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 12px rgba(220, 38, 38, 0.5) !important;
+  transition: transform 0.14s ease, background 0.14s ease !important;
+}
+
+.rm-stage-watermark-corner .rm-stage-watermark-remove:hover,
+.rm-stage-watermark-corner .rm-stage-watermark-remove:focus-visible {
   background: #EF4444 !important;
   transform: scale(1.1) !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+/* Hide watermark cleanly when Trim & Cut drawer is open so it never overlaps the trim bar */
+#tpl-modal-preview-stage-container.is-trim-open > .rm-stage-watermark-overlay,
+#tpl-modal-preview-stage-container.is-trim-open > .rm-stage-draft-pill {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
 }
 
 /* Floating Gemini-style AI Prompt Pill */

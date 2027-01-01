@@ -1,0 +1,606 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Regaarder Studio — Share Project Modal v2 (Centered 2-Tab Collaborator Modal)
+   Matches calm 60-30-10 dark matte design tokens from docs/design-system/
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+#modal-global-share-project {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 100025 !important;
+  background: rgba(6, 6, 12, 0.36) !important;
+  backdrop-filter: blur(4px) !important;
+  -webkit-backdrop-filter: blur(4px) !important;
+  justify-content: center !important;
+  align-items: center !important;
+  padding: 20px !important;
+}
+
+#modal-global-share-project .vector-modal-box {
+  position: relative !important;
+  top: auto !important;
+  right: auto !important;
+  width: min(550px, 94vw) !important;
+  max-width: 550px !important;
+  min-height: 414px !important;
+  background: #15141C !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 26px 68px rgba(0, 0, 0, 0.68), 0 0 0 1px rgba(255, 255, 255, 0.03) inset !important;
+  padding: 26px 26px 22px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0 !important;
+  color: #F3F2F8 !important;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+  overflow: visible !important;
+}
+
+/* ── Header ── */
+#modal-global-share-project .rg-sh-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 22px;
+}
+
+#modal-global-share-project .rg-sh-title-group {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+#modal-global-share-project .rg-sh-title {
+  margin: 0;
+  font-size: 17.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: #F4F3F9;
+}
+
+#modal-global-share-project .rg-sh-sync-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: #23262E;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #B9C4CE;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+#modal-global-share-project .rg-sh-sync-pill:hover {
+  background: #282C36;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+#modal-global-share-project .rg-sh-sync-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #2EB88A;
+  flex-shrink: 0;
+}
+
+#modal-global-share-project .rg-sh-sync-pill.is-offline .rg-sh-sync-dot,
+#modal-global-share-project .rg-sh-sync-pill.is-pending .rg-sh-sync-dot {
+  background: #F59E0B;
+}
+
+#modal-global-share-project .rg-sh-sync-pill.is-syncing .rg-sh-sync-dot {
+  background: #A78BFA;
+}
+
+#modal-global-share-project .rg-sh-close {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #A5A2B4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+#modal-global-share-project .rg-sh-close:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: #FFFFFF;
+}
+
+/* ── Segmented Tab Control (single-active) ── */
+#modal-global-share-project .rg-sh-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 100%;
+  height: 30px;
+  border-radius: 8px;
+  background: #252530;
+  overflow: hidden;
+  margin-bottom: 28px;
+}
+
+#modal-global-share-project .rg-sh-tab {
+  border: 0;
+  background: transparent;
+  color: #BFBCCB;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+#modal-global-share-project .rg-sh-tab:hover:not(.is-active) {
+  color: #ECEAF4;
+}
+
+#modal-global-share-project .rg-sh-tab.is-active {
+  background: linear-gradient(90deg, #7A46E6 0%, #8753F2 100%);
+  color: #FFFFFF;
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+/* ── Tab Panels ── */
+#modal-global-share-project .rg-sh-panel {
+  display: none;
+  flex-direction: column;
+}
+
+#modal-global-share-project .rg-sh-panel.is-active {
+  display: flex;
+}
+
+/* ── Invite Input Row ── */
+#modal-global-share-project .rg-sh-invite-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#modal-global-share-project .rg-sh-input-box {
+  flex: 1;
+  min-width: 0;
+  height: 41px;
+  display: flex;
+  align-items: center;
+  background: #21202A;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 8px;
+  padding: 0 6px 0 14px;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+#modal-global-share-project .rg-sh-input-box:focus-within {
+  border-color: rgba(139, 92, 246, 0.65);
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.14);
+}
+
+#modal-global-share-project .rg-sh-input-box input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: #F4F3F9;
+  font-family: inherit;
+  font-size: 13.5px;
+  outline: none;
+  padding: 0;
+}
+
+#modal-global-share-project .rg-sh-input-box input::placeholder {
+  color: #9A96A9;
+}
+
+#modal-global-share-project .rg-sh-invite-btn {
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 7px;
+  border: 1px solid rgba(148, 108, 228, 0.28);
+  background: #3C2960;
+  color: #E7DFFF;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+#modal-global-share-project .rg-sh-invite-btn:hover:not(:disabled) {
+  background: #4E347A;
+  border-color: rgba(178, 148, 245, 0.55);
+  color: #FFFFFF;
+}
+
+#modal-global-share-project .rg-sh-invite-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* Status line (only occupies space when non-empty) */
+#modal-global-share-project .rg-sh-status {
+  font-size: 11.5px;
+  color: #C4B5FD;
+  margin-top: 8px;
+  line-height: 1.35;
+}
+
+#modal-global-share-project .rg-sh-status:empty {
+  display: none;
+  margin-top: 0;
+}
+
+#modal-global-share-project .rg-sh-status.is-error {
+  color: #F87171;
+}
+
+/* ── Custom Permission Dropdowns (no raw <select>) ── */
+#modal-global-share-project .rg-sh-dd {
+  position: relative;
+  flex-shrink: 0;
+}
+
+#modal-global-share-project .rg-sh-dd-trigger {
+  height: 34px;
+  padding: 0 10px 0 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #E7E5F0;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 450;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+#modal-global-share-project .rg-sh-dd-trigger:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #FFFFFF;
+}
+
+#modal-global-share-project .rg-sh-dd.is-boxed .rg-sh-dd-trigger {
+  height: 36px;
+  padding: 0 13px 0 15px;
+  background: #201F29;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 8px;
+}
+
+#modal-global-share-project .rg-sh-dd.is-boxed .rg-sh-dd-trigger:hover {
+  background: #23222E;
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+#modal-global-share-project .rg-sh-dd.is-compact .rg-sh-dd-trigger {
+  height: 28px;
+  padding: 0 8px 0 10px;
+  font-size: 12px;
+  background: #201F2A;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 7px;
+}
+
+#modal-global-share-project .rg-sh-dd-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 196px;
+  padding: 5px;
+  border-radius: 10px;
+  background: #1A1923;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.72);
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 80;
+}
+
+#modal-global-share-project .rg-sh-dd.is-open .rg-sh-dd-menu {
+  display: flex;
+}
+
+#modal-global-share-project #rm-share-access-dd .rg-sh-dd-menu {
+  top: auto;
+  bottom: calc(100% + 6px);
+  min-width: 236px;
+}
+
+#modal-global-share-project .rg-sh-dd-item {
+  width: 100%;
+  border: 0;
+  border-radius: 7px;
+  padding: 7px 10px;
+  background: transparent;
+  color: #E7E5F0;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  transition: background 0.12s ease;
+}
+
+#modal-global-share-project .rg-sh-dd-item:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+#modal-global-share-project .rg-sh-dd-item.is-active {
+  background: rgba(139, 92, 246, 0.22);
+}
+
+#modal-global-share-project .rg-sh-dd-item.is-danger strong {
+  color: #F87171;
+}
+
+#modal-global-share-project .rg-sh-dd-item strong {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #F4F3F9;
+}
+
+#modal-global-share-project .rg-sh-dd-item span {
+  font-size: 11px;
+  color: #9A96AA;
+}
+
+/* ── Owner & Collaborators Row ── */
+#modal-global-share-project .rg-sh-owner-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 28px;
+}
+
+#modal-global-share-project .rg-sh-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%);
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+#modal-global-share-project .rg-sh-avatar.is-collab {
+  background: rgba(99, 102, 241, 0.24);
+  border: 1px solid rgba(129, 140, 248, 0.45);
+  color: #E0E7FF;
+}
+
+#modal-global-share-project .rg-sh-owner-label {
+  font-size: 13.5px;
+  font-weight: 450;
+  color: #BEBACE;
+  white-space: nowrap;
+}
+
+#modal-global-share-project .rg-sh-avatar-add {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #23232F;
+  color: #C9C5D6;
+  font-size: 16px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+#modal-global-share-project .rg-sh-avatar-add:hover {
+  background: #2E2D3D;
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #FFFFFF;
+}
+
+#modal-global-share-project .rg-sh-collab-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+  max-height: 132px;
+  overflow-y: auto;
+}
+
+#modal-global-share-project .rg-sh-collab-list:empty {
+  display: none;
+  margin-top: 0;
+}
+
+#modal-global-share-project .rg-sh-collab-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+#modal-global-share-project .rg-sh-collab-info {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+#modal-global-share-project .rg-sh-collab-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+#modal-global-share-project .rg-sh-collab-name {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #ECEAF4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#modal-global-share-project .rg-sh-collab-sub {
+  font-size: 11px;
+  color: #88849A;
+}
+
+/* ── Link Access Section ── */
+#modal-global-share-project .rg-sh-link-section {
+  margin-top: 34px;
+}
+
+#modal-global-share-project .rg-sh-section-label {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #A9A6B8;
+  margin-bottom: 12px;
+}
+
+#modal-global-share-project .rg-sh-link-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+#modal-global-share-project .rg-sh-link-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #EAE8F3;
+  font-size: 13.5px;
+  font-weight: 450;
+  margin-right: auto;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+#modal-global-share-project .rg-sh-link-who svg {
+  width: 17px;
+  height: 17px;
+  color: #B9B6C8;
+  flex-shrink: 0;
+}
+
+#modal-global-share-project .rg-sh-copy-btn {
+  height: 36px;
+  padding: 0 15px;
+  border-radius: 8px;
+  border: 1px solid rgba(139, 92, 246, 0.78);
+  background: rgba(124, 58, 237, 0.16);
+  color: #D9C9FF;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+#modal-global-share-project .rg-sh-copy-btn:hover {
+  background: rgba(124, 58, 237, 0.28);
+  border-color: rgba(167, 139, 250, 0.85);
+  color: #FFFFFF;
+}
+
+/* ── Footer Divider & Hint ── */
+#modal-global-share-project .rg-sh-divider {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.08);
+  margin: 26px 0 18px;
+}
+
+#modal-global-share-project .rg-sh-footer-hint {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: #9E9AAD;
+  line-height: 1.4;
+}
+
+/* ── Publish & Export Tab Grid ── */
+#modal-global-share-project .rg-sh-publish-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px 10px;
+  padding: 4px 0 2px;
+}
+
+#modal-global-share-project .rm-share-circle-action {
+  border: 0;
+  background: transparent;
+  color: #D5D2E2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 4px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+#modal-global-share-project .rm-share-circle-action:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+#modal-global-share-project .rm-share-circle-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #E5E3EE;
+  transition: background 0.14s ease, border-color 0.14s ease, transform 0.14s ease;
+}
+
+#modal-global-share-project .rm-share-circle-action:hover .rm-share-circle-icon {
+  background: rgba(139, 92, 246, 0.22);
+  border-color: rgba(167, 139, 250, 0.45);
+  transform: translateY(-1px);
+}
+
+#modal-global-share-project .rm-share-circle-action span {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #ACA8BA;
+}
+
+#modal-global-share-project .rm-share-circle-action:hover span {
+  color: #F3F2F8;
+}

@@ -102,11 +102,12 @@
   <link rel="stylesheet" href="css/style.css?v=367">
   <link rel="stylesheet" href="css/window-flythrough.css?v=2">
   <link rel="stylesheet" href="js/tester-templates/tester-templates.scoped.css?v=1">
-  <link rel="stylesheet" href="css/regaarder-redesign.css?v=154">
-  <link rel="stylesheet" href="css/regaarder-unified.css?v=33">
-  <link rel="stylesheet" href="css/regaarder-landing.css?v=36">
+  <link rel="stylesheet" href="css/regaarder-redesign.css?v=156">
+  <link rel="stylesheet" href="css/regaarder-unified.css?v=35">
+  <link rel="stylesheet" href="css/regaarder-landing.css?v=44">
   <link rel="stylesheet" href="native3d-v97/editor.css?v=motion-v108">
-  <link rel="stylesheet" href="css/regaarder-shell.css?v=49">
+  <link rel="stylesheet" href="css/regaarder-shell.css?v=53">
+  <link rel="stylesheet" href="css/regaarder-help-drawer.css?v=5">
   <style>
     #tpl-modal-storyboard-container.is-timeline-view #modal-scenes-storyboard-row { display: none !important; }
     #rg-preview-timeline { padding-top: 8px; border-top: 1px solid #302b38; }
@@ -177,9 +178,14 @@
 <style>#customizer-transform-box{border:1px solid #b77af7!important;box-shadow:none!important}#customizer-transform-box #tf-handle-label{display:none!important}#customizer-transform-box .tf-handle{border:1px solid #e5d1ff!important;background:#b77af7!important;box-shadow:none!important}</style>
 <style>#modal-top-template-customizer [data-rm-inspector="action"] label[hidden]{display:none!important}</style>
   <link rel="stylesheet" href="trailer-layer-editor.css?v=1">
-  <link rel="stylesheet" href="regaarder-settings.css?v=34">
+  <link rel="stylesheet" href="regaarder-settings.css?v=37">
   <link rel="stylesheet" href="css/regaarder-trim-cut.css?v=4">
   <link rel="stylesheet" href="css/regaarder-studio-library.css?v=2">
+  <link rel="stylesheet" href="css/regaarder-timeline-v2.css?v=4">
+  <link rel="stylesheet" href="css/regaarder-export-modal.css?v=5">
+  <link rel="stylesheet" href="css/regaarder-share-modal.css?v=4">
+  <link rel="stylesheet" href="css/regaarder-plan-modal.css?v=2">
+  <link rel="stylesheet" href="css/regaarder-cutout-v2.css?v=25-studio">
 </head>
 <body>
   <article id="rg-seo-landing" class="rg-seo-landing" aria-label="About Regaarder-Motion">
@@ -3763,8 +3769,8 @@
       <div class="rm-library-hero">
         <div class="rg-home-hero-left">
           <section class="rg-home-start">
-            <h1>Create something <span>cinematic</span></h1>
-            <p class="rg-home-subtitle">Design, edit, and bring your stories to life with Regaarder Motion.</p>
+            <h1>Create <span>cinematic cutouts</span></h1>
+            <p class="rg-home-subtitle">3D parallax simplified.</p>
           </section>
           <!-- Central Search Bar -->
           <div class="rm-library-search">
@@ -13821,10 +13827,10 @@
   <script defer src="js/regaarder-sfx-timeline.js?v=1"></script>
   <script defer src="js/power-meeting-3d-engine.js?v=36"></script>
   <script defer src="js/tv-power-off-3d-engine.js?v=11"></script>
-  <script defer src="js/app.js?v=557"></script>
+  <script defer src="js/app.js?v=564"></script>
   <script defer src="js/cutout-drafting-guides.js?v=4"></script>
-  <script defer src="js/regaarder-unified-editor.js?v=30"></script>
-  <script defer src="js/regaarder-landing.js?v=26"></script>
+  <script defer src="js/regaarder-unified-editor.js?v=33"></script>
+  <script defer src="js/regaarder-landing.js?v=32"></script>
   <script defer src="js/rg-inspector-primitives.js?v=28"></script>
   <script defer src="js/tpl-3d-inspector.js?v=33"></script>
   <script defer src="js/tpl-stage-transform.js?v=28"></script>
@@ -13864,12 +13870,14 @@
   <!-- Native 3D / V108 Surface Builder & Mesh Rigging Workshop Modal -->
   <dialog id="modal-native3d-editor" class="native3d-dialog" style="display:none;"></dialog>
   <script defer src="js/regaarder-entitlements.js?v=1"></script>
-  <script defer src="js/regaarder-draft-watermark.js?v=4"></script>
+  <script defer src="js/regaarder-draft-watermark.js?v=8"></script>
+  <script defer src="js/regaarder-cutout-v2.js?v=17-studio"></script>
   <script defer src="js/regaarder-export-decision.js?v=1"></script>
   <script defer src="js/regaarder-analytics.js?v=2"></script>
-  <script defer src="js/regaarder-settings.js?v=10"></script>
-  <script defer src="js/regaarder-shell.js?v=72-dedup"></script>
+  <script defer src="js/regaarder-settings.js?v=11"></script>
+  <script defer src="js/regaarder-shell.js?v=74-help-v2"></script>
   <script defer src="js/regaarder-trim-cut.js?v=3"></script>
+  <script defer src="js/regaarder-export-modal.js?v=4"></script>
   <script defer src="js/regaarder-ai-harness.js?v=1"></script>
 </body>
 </html>

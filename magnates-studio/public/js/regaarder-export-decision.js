@@ -83,8 +83,7 @@
     if (!panel) {
       panel = document.createElement('div');
       panel.id = 'rm-export-decision-panel';
-      panel.style.cssText =
-        'border-radius:11px;padding:11px 12px;background:rgba(255,255,255,0.035);border:1px solid rgba(167,139,250,0.22);display:flex;flex-direction:column;gap:8px;font-size:11.5px;color:#cbd5e1;';
+      panel.className = 'rm-export-decision-panel';
       const progressBox = document.getElementById('export-progress-container');
       if (progressBox) {
         modalBody.insertBefore(panel, progressBox);
@@ -152,41 +151,32 @@
     const maxFreeRes = data?.maxAllowedResolution || 720;
 
     const watermarkPreviewBadge = isWatermarked
-      ? `<span style="color:#fde68a;font-weight:700;">Regaarder Watermark Included</span>`
-      : `<span style="color:#86efac;font-weight:700;">Clean Export (No Watermark)</span>`;
+      ? `<span class="rm-export-wm-pill">With watermark</span>`
+      : `<span class="rm-export-wm-pill is-clean">No watermark</span>`;
 
-    const rightsRows = (data?.assetRightsSummary || []).length
-      ? data.assetRightsSummary
-          .map(
-            (a) =>
-              `<div style="display:flex;justify-content:space-between;gap:8px;font-size:10.5px;color:#94a3b8;">
-                <span>${a.title}</span>
-                <span style="color:${a.tier === 'free' ? '#86efac' : '#d8b4fe'};">${a.licenseLabel || a.tierLabel || 'Free'}</span>
-              </div>`
-          )
-          .join('')
-      : `<div style="font-size:10.5px;color:#94a3b8;">Standard scene · Personal &amp; creator editing enabled.</div>`;
+    const dims = typeof window.getExportDimensions === 'function'
+      ? window.getExportDimensions(cfg.aspectRatio || '16:9', cfg.resolution || 1080)
+      : { width: 1920, height: 1080 };
 
     let actionBlock = '';
     if (data && !data.canExportClean) {
       const disc = data.recommendedPlanDisclosure;
       const planText = disc
-        ? `${disc.intervalLabel} (${disc.monthlyEquivalent} · ${disc.renewalSummary})`
-        : 'Creator ($12/mo or $120/yr) or Pro ($24/mo or $240/yr)';
+        ? `${disc.intervalLabel} · ${disc.monthlyEquivalent}`
+        : 'Creator or Pro removes the watermark and unlocks higher resolution.';
 
       const authBtn = !isSignedIn
-        ? `<button type="button" id="rm-export-signin-btn" style="padding:6px 10px;border-radius:8px;border:1px solid rgba(167,139,250,0.45);background:rgba(130,60,240,0.22);color:#f3e8ff;font-size:11px;font-weight:600;cursor:pointer;">Sign in to sync &amp; unlock</button>`
-        : `<button type="button" id="rm-export-upgrade-btn" style="padding:6px 10px;border-radius:8px;border:1px solid rgba(167,139,250,0.45);background:rgba(130,60,240,0.22);color:#f3e8ff;font-size:11px;font-weight:600;cursor:pointer;">View Upgrade Plan</button>`;
+        ? `<button type="button" id="rm-export-signin-btn" class="rm-export-decision-btn is-primary">Sign in to unlock</button>`
+        : `<button type="button" id="rm-export-upgrade-btn" class="rm-export-decision-btn is-primary">Remove watermark</button>`;
 
       const freeExportBtn = data.canExportFreeWatermarked
-        ? `<button type="button" id="rm-export-free-btn" style="padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.06);color:#e2e8f0;font-size:11px;font-weight:600;cursor:pointer;">Export Free (${Math.min(cfg.resolution, maxFreeRes)}p · Watermarked)</button>`
-        : `<span style="color:#fca5a5;font-size:10.5px;">Monthly free export allowance reached.</span>`;
+        ? `<button type="button" id="rm-export-free-btn" class="rm-export-decision-btn">Export ${Math.min(cfg.resolution, maxFreeRes)}p</button>`
+        : `<span style="color:#fca5a5;font-size:10.5px;">Monthly free export limit reached.</span>`;
 
       actionBlock = `
-        <div style="padding:8px 10px;border-radius:8px;background:rgba(15,23,42,0.55);border:1px solid rgba(255,255,255,0.08);display:flex;flex-direction:column;gap:6px;">
-          <div style="font-size:11px;color:#e2e8f0;font-weight:600;">Clean ${cfg.resolution}p export requires ${data.recommendedPlan?.startsWith('pro') ? 'Pro' : 'Creator'}</div>
-          <div style="font-size:10.5px;color:#94a3b8;">${planText}</div>
-          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:2px;">
+        <div style="display:flex;flex-direction:column;gap:6px;padding-top:4px;border-top:1px solid rgba(255,255,255,0.06);">
+          <div style="font-size:11px;color:#9A93A8;">${planText}</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;">
             ${authBtn}
             ${freeExportBtn}
           </div>
@@ -196,16 +186,16 @@
 
     const history = getHistory();
     const historyHtml = history.length
-      ? `<details style="margin-top:2px;">
-          <summary style="cursor:pointer;font-size:10.5px;color:#94a3b8;font-weight:600;">Recent Exports (${history.length})</summary>
+      ? `<details style="padding-top:4px;border-top:1px solid rgba(255,255,255,0.06);">
+          <summary style="cursor:pointer;font-size:11px;color:#9A93A8;font-weight:500;">Recent exports (${history.length})</summary>
           <div style="display:flex;flex-direction:column;gap:4px;margin-top:6px;max-height:92px;overflow-y:auto;">
             ${history
               .slice(0, 5)
               .map(
                 (h) => `
-                <div style="display:flex;justify-content:space-between;align-items:center;font-size:10.5px;color:#cbd5e1;padding:3px 6px;border-radius:6px;background:rgba(255,255,255,0.03);">
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:10.5px;color:#C6C0D2;padding:4px 6px;border-radius:6px;background:rgba(255,255,255,0.03);">
                   <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:190px;" title="${h.filename}">${h.filename}</span>
-                  <span style="color:#94a3b8;">${h.resolution}p ${h.watermarked ? '· WM' : '· Clean'}${h.url ? ` · <a href="${h.url}" download="${h.filename}" style="color:#c4b5fd;">Download</a>` : ''}</span>
+                  <span style="color:#9A93A8;">${h.resolution}p${h.watermarked ? ' · WM' : ''}${h.url ? ` · <a href="${h.url}" download="${h.filename}" style="color:#E2D6F5;">Save</a>` : ''}</span>
                 </div>`
               )
               .join('')}
@@ -215,19 +205,13 @@
 
     panel.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-        <span style="font-weight:700;color:#f8fafc;">Export Preview &amp; Rights</span>
+        <span style="font-size:11.5px;color:#EAE7F2;font-weight:500;">${dims.width}×${dims.height} · ${formatDurationShort(dur)}</span>
         ${watermarkPreviewBadge}
       </div>
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-size:10.5px;color:#cbd5e1;padding:6px 8px;border-radius:7px;background:rgba(8,9,15,0.5);">
-        <div><span style="color:#64748b;">Ratio:</span> ${cfg.aspectRatio}</div>
-        <div><span style="color:#64748b;">Res:</span> ${cfg.resolution}p</div>
-        <div><span style="color:#64748b;">Duration:</span> ${formatDurationShort(dur)}</div>
-      </div>
-      <div style="display:flex;flex-direction:column;gap:3px;">${rightsRows}</div>
       ${actionBlock}
-      <div id="rm-export-error-recovery" style="display:none;padding:7px 9px;border-radius:7px;background:rgba(239,68,68,0.14);border:1px solid rgba(248,113,113,0.4);color:#fecaca;font-size:11px;justify-content:space-between;align-items:center;gap:8px;">
+      <div id="rm-export-error-recovery" style="display:none;padding:7px 9px;border-radius:7px;background:rgba(239,68,68,0.12);border:1px solid rgba(248,113,113,0.32);color:#fecaca;font-size:11px;justify-content:space-between;align-items:center;gap:8px;">
         <span data-export-err-msg>Export failed.</span>
-        <button type="button" data-export-retry-btn style="padding:4px 9px;border-radius:6px;border:0;background:#ef4444;color:#fff;font-size:10.5px;font-weight:700;cursor:pointer;">Retry</button>
+        <button type="button" data-export-retry-btn class="rm-export-decision-btn">Retry</button>
       </div>
       ${historyHtml}
     `;

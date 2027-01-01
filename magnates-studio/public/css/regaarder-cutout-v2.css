@@ -1,0 +1,1192 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Regaarder Studio — Full-Screen Cutout Studio (v4)
+   No vertical rail. Dedicated top bar (Back to editor | Title | Import image |
+   Apply to scene | X), left Cutout Tools panel, clean center canvas with Zoom/Fit
+   & Guides above + Scene/Apply pill below, and right interactive Layers panel.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Keep modal full-screen above editor rail & top bar */
+#modal-image-cutout-editor.rg-cutout-modal.rg-cutout-v4 {
+  position: fixed !important;
+  inset: 0 !important;
+  top: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  z-index: 100040 !important;
+  background: rgba(11, 11, 15, 0.96) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+  -webkit-font-smoothing: antialiased !important;
+  -moz-osx-font-smoothing: grayscale !important;
+}
+
+/* Hide underlying editor distractions smoothly */
+body.rg-cutout-editor-active #modal-top-template-customizer .rg-left-rail,
+body.rg-cutout-editor-active #modal-top-template-customizer .rg-scene-layer-drawer,
+body.rg-cutout-editor-active .rg-scene-layer-drawer,
+body.rg-cutout-editor-active #modal-top-template-customizer #tpl-modal-stage-toolbar,
+body.rg-cutout-editor-active #modal-top-template-customizer #tpl-modal-storyboard-container,
+body.rg-cutout-editor-active #modal-top-template-customizer .rg-template-inspector-toggle,
+body.rg-cutout-editor-active #modal-top-template-customizer .rg-template-right-inspector,
+body.rg-cutout-editor-active #modal-top-template-customizer #rg-scene-dock-combo-btn {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 > .rg-cutout-dialog {
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  max-width: none !important;
+  height: 100% !important;
+  max-height: none !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+}
+
+/* Never show broken image icons */
+#modal-image-cutout-editor.rg-cutout-v4 img[data-empty="1"],
+#modal-image-cutout-editor.rg-cutout-v4 img:not([src]),
+#modal-image-cutout-editor.rg-cutout-v4 img[src=""] {
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+
+/* ── Top Bar Header (Back to editor | Title | Import image | Apply to scene | X) ── */
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-header {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  height: 52px !important;
+  min-height: 52px !important;
+  padding: 0 18px 0 20px !important;
+  background: rgba(14, 14, 20, 0.90) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.34), 0 4px 12px rgba(0, 0, 0, 0.18) !important;
+  position: relative !important;
+  z-index: 60 !important;
+  flex-shrink: 0 !important;
+  box-sizing: border-box !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-header-left {
+  display: flex !important;
+  align-items: center !important;
+  gap: 14px !important;
+  min-width: 0 !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-header-icon,
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-title {
+  display: none !important;
+}
+
+/* Undo / Redo history pair sitting cleanly to the left of Import image */
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-history-group {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 2px !important;
+  padding-right: 10px !important;
+  margin-right: 2px !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.09) !important;
+  background: transparent !important;
+  border-top: 0 !important;
+  border-bottom: 0 !important;
+  border-left: 0 !important;
+  box-shadow: none !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-history-group .rg-cutout-btn-icon {
+  width: 30px !important;
+  height: 30px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  color: #CBD5E1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  opacity: 0.92 !important;
+  transition: background 0.14s ease, color 0.14s ease, opacity 0.14s ease !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-history-group .rg-cutout-btn-icon:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.07) !important;
+  color: #FFFFFF !important;
+  opacity: 1 !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-history-group .rg-cutout-btn-icon:disabled {
+  color: #94A3B8 !important;
+  opacity: 0.30 !important;
+  cursor: default !important;
+  background: transparent !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-history-group .rg-cutout-btn-svg {
+  width: 15px !important;
+  height: 15px !important;
+  stroke: currentColor !important;
+  fill: none !important;
+  stroke-width: 1.5 !important;
+  stroke-linecap: round !important;
+  stroke-linejoin: round !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  padding: 6px 4px;
+  color: #7E8596;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.14s ease;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-back-btn svg {
+  flex-shrink: 0;
+  opacity: 0.72;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-back-btn:hover {
+  color: #CBD5E1;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-top-sep {
+  width: 1px;
+  height: 14px;
+  background: rgba(255, 255, 255, 0.09);
+  flex-shrink: 0;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-project-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 400;
+  color: #CBD5E1;
+  white-space: nowrap;
+  letter-spacing: 0.002em;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-project-title svg {
+  opacity: 0.45;
+  color: #94A3B8;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-header-actions {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-btn-secondary {
+  height: 32px !important;
+  padding: 0 13px !important;
+  border-radius: 6px !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid rgba(255, 255, 255, 0.11) !important;
+  color: #ECEAF4 !important;
+  font-family: inherit !important;
+  font-size: 12.5px !important;
+  font-weight: 400 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+  transition: background 0.14s ease, border-color 0.14s ease !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.10) !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-btn-primary {
+  display: none !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-assets-btn {
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  color: #ECEAF4;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 400;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-assets-btn:hover {
+  background: rgba(255, 255, 255, 0.10);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #FFFFFF;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-btn-close {
+  width: 30px !important;
+  height: 30px !important;
+  border-radius: 7px !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: #B4B0C2 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  transition: background 0.14s ease, color 0.14s ease !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-btn-close:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #FFFFFF !important;
+}
+
+/* ── Main 3-Column Workspace (No left vertical rail, subtle textured studio backdrop) ── */
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-workspace {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  display: grid !important;
+  grid-template-columns: 248px minmax(0, 1fr) 248px !important;
+  gap: 20px !important;
+  padding: 16px 20px 18px !important;
+  background-color: #0B0B0F !important;
+  background-image:
+    radial-gradient(ellipse 75% 65% at 50% 42%, rgba(86, 66, 128, 0.08) 0%, transparent 70%),
+    radial-gradient(ellipse 55% 45% at 15% 18%, rgba(56, 48, 86, 0.07) 0%, transparent 65%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat, no-repeat, repeat !important;
+  align-items: stretch !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+  perspective: 1400px !important;
+  transform-style: preserve-3d !important;
+}
+
+/* ── Left Cutout Tools Card (inversely coupled Z-depth plane vs right workspace) ── */
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-sidebar-left {
+  width: 248px !important;
+  height: fit-content !important;
+  max-height: 100% !important;
+  align-self: start !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  padding: 13px 13px 14px !important;
+  background: linear-gradient(180deg, rgba(22, 22, 30, 0.72) 0%, rgba(16, 16, 22, 0.80) 100%) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.46), 0 3px 10px rgba(0, 0, 0, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+  position: relative !important;
+  z-index: 20 !important;
+  translate: 0 0 0;
+  opacity: 1;
+  transition: translate 0.48s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.42s ease, box-shadow 0.48s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.32s ease !important;
+  overflow-y: auto !important;
+  scrollbar-width: none !important;
+  box-sizing: border-box !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-sidebar-left::-webkit-scrollbar {
+  display: none !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 2px 2px 11px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  font-size: 14.5px;
+  font-weight: 400;
+  color: #CBD5E1;
+  letter-spacing: 0.002em;
+  flex-shrink: 0;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-panel-head svg {
+  width: 16.5px;
+  height: 16.5px;
+  stroke: #CBD5E1;
+  fill: none;
+  stroke-width: 1.4;
+  flex-shrink: 0;
+}
+
+/* Segmented Toggle: Manual | Auto Cut */
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  padding: 2px;
+  margin-top: 4px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  flex-shrink: 0;
+}
+
+/* Clear gap + divider + subtle TOOLS sub-header above the tool list */
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-tools-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  flex-shrink: 0;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-subhead {
+  font-size: 10.5px;
+  font-weight: 400;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #8E96AB;
+  padding: 0 2px;
+  line-height: 1.2;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-seg-btn {
+  height: 30px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #A29EB2;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-seg-btn:hover:not(.is-active) {
+  color: #ECEAF4;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-seg-btn.is-active {
+  background: rgba(255, 255, 255, 0.13);
+  color: #FFFFFF;
+  font-weight: 500;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Hide duplicate Auto cutout row inside tool group since Auto Cut is in the segmented control */
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-auto-wrap,
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-divider {
+  display: none !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-tool-group {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 5px !important;
+  flex-shrink: 0 !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-tools-list {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 5px !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .cutout-tool-btn {
+  width: 100% !important;
+  height: 35px !important;
+  padding: 0 10px !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  color: #D2CEE0 !important;
+  font-family: inherit !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 10px !important;
+  cursor: pointer !important;
+  box-shadow: none !important;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .cutout-tool-btn:hover {
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: #FFFFFF !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .cutout-tool-btn.is-active {
+  background: linear-gradient(180deg, rgba(64, 46, 86, 0.82) 0%, rgba(44, 30, 60, 0.88) 100%) !important;
+  border: 1px solid transparent !important;
+  box-shadow: inset 0 1px 0 rgba(214, 196, 244, 0.14) !important;
+  color: #F6F4FB !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .cutout-tool-btn.is-active:hover {
+  background: linear-gradient(180deg, rgba(74, 54, 98, 0.88) 0%, rgba(52, 36, 70, 0.92) 100%) !important;
+  color: #FFFFFF !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-tool-svg {
+  width: 16px !important;
+  height: 16px !important;
+  stroke: currentColor !important;
+  fill: none !important;
+  stroke-width: 1.4 !important;
+  flex-shrink: 0 !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-shape-trigger .rg-cutout-chevron {
+  margin-left: auto !important;
+  width: 14px !important;
+  height: 14px !important;
+  opacity: 0.72 !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-shape-menu {
+  background: #1B1A24 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 8px !important;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.72) !important;
+  padding: 4px !important;
+  z-index: 30 !important;
+}
+
+/* Inline BRUSH SETTINGS Section — light silverish hierarchy, zero extra dark box/shadow */
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-brush-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  margin-top: 20px;
+  padding: 16px 0 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  border: 0 !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.06) !important;
+  border-radius: 0 !important;
+  flex-shrink: 0;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-brush-title {
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #7F889B;
+  margin-bottom: 1px;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-slider-block,
+#modal-image-cutout-editor.rg-cutout-v4 #cutout-brush-settings {
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 7px !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-slider-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  color: #94A3B8 !important;
+  letter-spacing: 0.005em !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-slider-val {
+  font-size: 11.5px !important;
+  font-weight: 400 !important;
+  color: #CBD5E1 !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-slider {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  width: 100% !important;
+  height: 3.5px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.10) !important;
+  outline: none !important;
+  cursor: pointer !important;
+  margin: 4px 0 !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-slider::-webkit-slider-runnable-track {
+  height: 3.5px !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-slider::-webkit-slider-thumb {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  width: 12px !important;
+  height: 12px !important;
+  border-radius: 999px !important;
+  background: #E2E8F0 !important;
+  border: 1px solid rgba(15, 17, 26, 0.25) !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.38) !important;
+  cursor: pointer !important;
+  margin-top: -4.25px !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-slider::-moz-range-track {
+  height: 3.5px !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-slider::-moz-range-thumb {
+  width: 12px !important;
+  height: 12px !important;
+  border-radius: 999px !important;
+  background: #E2E8F0 !important;
+  border: 1px solid rgba(15, 17, 26, 0.25) !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.38) !important;
+  cursor: pointer !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-reset-btn {
+  width: 100%;
+  height: 36px;
+  margin-top: 18px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: #ECEAF4;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 400;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-reset-btn:hover {
+  background: rgba(255, 255, 255, 0.10);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #FFFFFF;
+}
+
+/* ── Center Interactive Canvas Stage ── */
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-canvas-stage {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  width: 100% !important;
+  height: 100% !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 2px 6px 0 !important;
+  position: relative !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+/* Top Centered Pills: [- 44% + Fit]  [Guides v] */
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-top-hud {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-shrink: 0;
+  z-index: 40;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-zoom-hud {
+  position: relative !important;
+  top: auto !important;
+  left: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 2px !important;
+  height: 32px !important;
+  padding: 0 4px 0 6px !important;
+  border-radius: 7px !important;
+  background: rgba(20, 20, 28, 0.72) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28) !important;
+  margin: 0 !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-zoom-btn {
+  width: 24px !important;
+  height: 24px !important;
+  border-radius: 4px !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: #CFCBD9 !important;
+  font-size: 15px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-zoom-btn:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #FFFFFF !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-zoom-val {
+  min-width: 40px !important;
+  text-align: center !important;
+  font-size: 12.5px !important;
+  font-weight: 400 !important;
+  color: #ECEAF4 !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-zoom-fit {
+  height: 22px !important;
+  padding: 0 9px !important;
+  margin-left: 4px !important;
+  border-radius: 4px !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #F4F3F9 !important;
+  font-family: inherit !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  cursor: pointer !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-zoom-fit:hover {
+  background: rgba(255, 255, 255, 0.14) !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-dg-pill-wrap {
+  position: relative !important;
+  top: auto !important;
+  left: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  margin: 0 !important;
+  z-index: 42 !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-dg-pill-btn {
+  height: 32px !important;
+  padding: 0 12px !important;
+  border-radius: 7px !important;
+  background: rgba(20, 20, 28, 0.72) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28) !important;
+  color: #ECEAF4 !important;
+  font-family: inherit !important;
+  font-size: 12.5px !important;
+  font-weight: 400 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  cursor: pointer !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-dg-pill-btn:hover,
+#modal-image-cutout-editor.rg-cutout-v4 .rg-dg-pill-btn.is-active {
+  background: #222030 !important;
+  border-color: rgba(154, 114, 240, 0.55) !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-dg-chevron {
+  width: 12px;
+  height: 12px;
+  opacity: 0.72;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.7;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-dg-popover {
+  top: calc(100% + 8px) !important;
+  left: 50% !important;
+  right: auto !important;
+  transform: translateX(-50%) !important;
+  z-index: 60 !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-canvas-scroll {
+  width: 100% !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  overflow: hidden !important;
+  scrollbar-width: none !important;
+  padding: 4px 0 !important;
+  perspective: 1200px !important;
+  transform-style: preserve-3d !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-canvas-scroll::-webkit-scrollbar {
+  display: none !important;
+}
+
+/* Elevated 3D Z-Depth Floating Canvas Plane (scale-compensated radius, shadow & rim via --cs-inv-scale) */
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-canvas-wrap {
+  position: relative !important;
+  flex-shrink: 0 !important;
+  max-width: none !important;
+  max-height: none !important;
+  border-radius: calc(8px * var(--cs-inv-scale, 1)) !important;
+  overflow: hidden !important;
+  border: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  translate: 0 calc(2px * var(--cs-inv-scale, 1)) 0;
+  box-shadow:
+    0 calc(26px * var(--cs-inv-scale, 1)) calc(62px * var(--cs-inv-scale, 1)) rgba(0, 0, 0, 0.62),
+    0 calc(8px * var(--cs-inv-scale, 1)) calc(20px * var(--cs-inv-scale, 1)) rgba(0, 0, 0, 0.42),
+    0 0 0 calc(1px * var(--cs-inv-scale, 1)) rgba(255, 255, 255, 0.09) !important;
+  transition: translate 0.55s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.55s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  will-change: transform, box-shadow;
+  background: #111118 !important;
+  background-image:
+    linear-gradient(45deg, #171721 25%, transparent 25%),
+    linear-gradient(-45deg, #171721 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #171721 75%),
+    linear-gradient(-45deg, transparent 75%, #171721 75%) !important;
+  background-size: 24px 24px !important;
+  background-position: 0 0, 0 12px, 12px -12px, -12px 0 !important;
+  line-height: 0 !important;
+  opacity: 1 !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-canvas-wrap:hover,
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-canvas-wrap.is-elevated {
+  translate: 0 calc(-4px * var(--cs-inv-scale, 1)) 24px;
+  box-shadow:
+    0 calc(36px * var(--cs-inv-scale, 1)) calc(82px * var(--cs-inv-scale, 1)) rgba(0, 0, 0, 0.72),
+    0 calc(12px * var(--cs-inv-scale, 1)) calc(28px * var(--cs-inv-scale, 1)) rgba(0, 0, 0, 0.48),
+    0 0 0 calc(1px * var(--cs-inv-scale, 1)) rgba(255, 255, 255, 0.14) !important;
+  transition: translate 0.26s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.26s ease-out !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 #cutout-overlay-canvas {
+  transition: filter 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-canvas-wrap:hover #cutout-overlay-canvas,
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-canvas-wrap.is-elevated #cutout-overlay-canvas {
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.52));
+  transition: filter 0.24s ease-out, opacity 0.25s ease !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-canvas-wrap.is-bg-hidden #cutout-base-canvas {
+  opacity: 0.18 !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-canvas-wrap.is-cutout-hidden #cutout-overlay-canvas {
+  opacity: 0.15 !important;
+}
+
+/* Bottom Centered Scene / Apply Pill (squarish, subtle translucent) */
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-bottom-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  height: 40px;
+  padding: 0 5px 0 14px;
+  border-radius: 7px;
+  background: rgba(20, 20, 28, 0.74);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.34);
+  flex-shrink: 0;
+  z-index: 30;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-scene-meta {
+  font-size: 12.5px;
+  color: #B9B5C9;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-scene-apply {
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 5px;
+  border: 0;
+  background: linear-gradient(90deg, #7B45E6 0%, #8E5BF5 100%);
+  color: #FFFFFF;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.28);
+  transition: filter 0.14s ease;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-scene-apply:hover {
+  filter: brightness(1.08);
+}
+
+/* ── Right Layers Panel (distinct elevated UI layer matching Cutout Tools) ── */
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-sidebar-right {
+  width: 248px !important;
+  height: fit-content !important;
+  max-height: 100% !important;
+  align-self: start !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 9px !important;
+  padding: 13px 12px 13px !important;
+  background: linear-gradient(180deg, rgba(22, 22, 30, 0.72) 0%, rgba(16, 16, 22, 0.80) 100%) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.46), 0 3px 10px rgba(0, 0, 0, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+  position: relative !important;
+  z-index: 20 !important;
+  overflow-y: auto !important;
+  scrollbar-width: none !important;
+  box-sizing: border-box !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-sidebar-right::-webkit-scrollbar {
+  display: none !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-preview-heading,
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-preview-card {
+  display: none !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-layers-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-layer-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 9px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-layer-row[data-layer-id="bg"]:not(.is-selected) {
+  background: transparent;
+  border-color: transparent;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-layer-row:hover {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-layer-row.is-selected {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.36);
+  box-shadow: none;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-layer-row.is-hidden .rg-cs-layer-thumb,
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-layer-row.is-hidden .rg-cs-layer-meta {
+  opacity: 0.42;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-layer-thumb {
+  width: 54px;
+  height: 34px;
+  border-radius: 5px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  flex-shrink: 0;
+  background-color: #13131A;
+  background-image:
+    linear-gradient(45deg, #1B1B25 25%, transparent 25%),
+    linear-gradient(-45deg, #1B1B25 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #1B1B25 75%),
+    linear-gradient(-45deg, transparent 75%, #1B1B25 75%);
+  background-size: 8px 8px;
+  background-position: 0 0, 0 4px, 4px -4px, -4px 0;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-layer-thumb.is-white-bg {
+  background: #F4F3F9;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-layer-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-layer-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-layer-name {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #F4F3F9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-layer-sub {
+  font-size: 11px;
+  font-weight: 400;
+  color: #9A96AA;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-layer-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-ico-btn {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #B4B0C2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-ico-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #FFFFFF;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-ico-btn.is-off {
+  opacity: 0.4;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-add-btn {
+  width: 100%;
+  height: 35px;
+  margin-top: 2px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  background: rgba(255, 255, 255, 0.04);
+  color: #ECEAF4;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 400;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-add-btn:hover {
+  background: rgba(255, 255, 255, 0.10);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #FFFFFF;
+}
+
+/* ── Inverse Z-Depth Workspace Coupling (Top navigator bar stays anchored!) ──
+   Left: Cutout Tools   |   Right: Top HUD (42% Fit / Guides) + Canvas + Scene Pill + Layers */
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-top-hud,
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cs-bottom-pill,
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-sidebar-right {
+  transition: translate 0.48s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.42s ease, box-shadow 0.48s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.32s ease !important;
+}
+
+/* When interacting anywhere RIGHT of the boundary line: right group elevates together, Cutout Tools inversely recedes */
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-workspace.is-right-elevated .rg-cutout-sidebar-left {
+  translate: 0 2px -12px !important;
+  opacity: 0.72 !important;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.03) !important;
+  transition: translate 0.34s ease-out, opacity 0.30s ease-out, box-shadow 0.34s ease-out !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-workspace.is-right-elevated .rg-cs-top-hud,
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-workspace.is-right-elevated .rg-cs-bottom-pill {
+  translate: 0 -2px 14px !important;
+  opacity: 1 !important;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.46) !important;
+  transition: translate 0.26s ease-out, opacity 0.24s ease-out, box-shadow 0.26s ease-out !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-workspace.is-right-elevated .rg-cutout-sidebar-right {
+  translate: 0 -3px 16px !important;
+  opacity: 1 !important;
+  border-color: rgba(255, 255, 255, 0.13) !important;
+  box-shadow: 0 26px 58px rgba(0, 0, 0, 0.58), 0 6px 16px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.07) !important;
+  transition: translate 0.26s ease-out, opacity 0.24s ease-out, box-shadow 0.26s ease-out, border-color 0.24s ease-out !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-workspace.is-right-elevated .rg-cutout-canvas-wrap {
+  translate: 0 calc(-4px * var(--cs-inv-scale, 1)) 24px !important;
+  opacity: 1 !important;
+  box-shadow:
+    0 calc(36px * var(--cs-inv-scale, 1)) calc(82px * var(--cs-inv-scale, 1)) rgba(0, 0, 0, 0.72),
+    0 calc(12px * var(--cs-inv-scale, 1)) calc(28px * var(--cs-inv-scale, 1)) rgba(0, 0, 0, 0.48),
+    0 0 0 calc(1px * var(--cs-inv-scale, 1)) rgba(255, 255, 255, 0.14) !important;
+  transition: translate 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease-out, box-shadow 0.26s ease-out !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-workspace.is-right-elevated #cutout-overlay-canvas {
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.52));
+  transition: filter 0.24s ease-out, opacity 0.25s ease !important;
+}
+
+/* Inverse state — hovering Cutout Tools brings it forward while the entire right workspace settles calmly back */
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-workspace.is-tools-elevated .rg-cutout-sidebar-left {
+  translate: 0 -2px 14px !important;
+  opacity: 1 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.56), 0 6px 14px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.07) !important;
+  transition: translate 0.26s ease-out, opacity 0.24s ease-out, box-shadow 0.26s ease-out, border-color 0.24s ease-out !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-workspace.is-tools-elevated .rg-cs-top-hud,
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-workspace.is-tools-elevated .rg-cs-bottom-pill,
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-workspace.is-tools-elevated .rg-cutout-sidebar-right {
+  translate: 0 2px -8px !important;
+  opacity: 0.80 !important;
+  transition: translate 0.38s ease-out, opacity 0.34s ease-out, box-shadow 0.38s ease-out !important;
+}
+
+#modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-workspace.is-tools-elevated .rg-cutout-canvas-wrap {
+  translate: 0 calc(3px * var(--cs-inv-scale, 1)) -10px !important;
+  opacity: 0.88 !important;
+  transition: translate 0.38s ease-out, opacity 0.34s ease-out, box-shadow 0.38s ease-out !important;
+}
+
+/* Compact laptop fit (< 700px tall) — preserve TOOLS divider & balanced BRUSH SETTINGS */
+@media (max-height: 699px) {
+  #modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-workspace {
+    padding: 12px 16px 12px !important;
+    gap: 18px !important;
+    grid-template-columns: 248px minmax(0, 1fr) 248px !important;
+  }
+  #modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-sidebar-left {
+    width: 248px !important;
+    gap: 6px !important;
+    padding: 10px 12px !important;
+  }
+  #modal-image-cutout-editor.rg-cutout-v4 .rg-cs-tools-sec {
+    gap: 6px;
+    margin-top: 4px;
+    padding-top: 10px;
+  }
+  #modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-sidebar-right {
+    width: 248px !important;
+  }
+  #modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-tools-list {
+    gap: 2px !important;
+  }
+  #modal-image-cutout-editor.rg-cutout-v4 .cutout-tool-btn {
+    height: 31px !important;
+  }
+  #modal-image-cutout-editor.rg-cutout-v4 .rg-cs-seg-btn {
+    height: 27px;
+  }
+  #modal-image-cutout-editor.rg-cutout-v4 .rg-cs-brush-sec {
+    gap: 11px;
+    margin-top: 12px;
+    padding-top: 12px;
+  }
+  #modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-slider-block {
+    gap: 5px !important;
+  }
+  #modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-slider {
+    margin: 3px 0 !important;
+  }
+  #modal-image-cutout-editor.rg-cutout-v4 .rg-cs-reset-btn {
+    height: 33px;
+    margin-top: 12px;
+  }
+}
+
+@media (max-width: 1120px) {
+  #modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-workspace {
+    grid-template-columns: 224px minmax(0, 1fr) 224px !important;
+    gap: 12px !important;
+  }
+  #modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-sidebar-left,
+  #modal-image-cutout-editor.rg-cutout-v4 .rg-cutout-sidebar-right {
+    width: 224px !important;
+  }
+}

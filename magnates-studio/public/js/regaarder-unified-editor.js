@@ -403,7 +403,8 @@
   let utlZoom = 100; // px per second
   let utlPlayhead = 2.0;
   let utlFrameRatio = '16:9';
-  let utlShowFrames = false;
+  let utlShowFrames = true;
+  let utlSoundMuted = false;
   let utlPlaySyncBound = false;
 
   const SVG_PLAY = '<svg viewBox="0 0 24 24" class="ico-play"><polygon points="6 4 20 12 6 20 6 4" fill="currentColor"/></svg>';
@@ -978,10 +979,10 @@
     const activeIdx = window.activeStoryboardSceneIndex || 0;
     const totalDur = Math.max(7, rawScenes.reduce((s, sc) => s + (Number(sc.duration) || 5), 0));
     const hostW = ui.clientWidth || host.clientWidth || 720;
-    const availLaneW = Math.max(400, hostW - 186);
-    const PAD_L = 18;
+    const availLaneW = Math.max(400, hostW - 208);
+    const PAD_L = 16;
     const lastSceneHasTr = Boolean(rawScenes.length && rawScenes[rawScenes.length - 1]?.transitionOut && rawScenes[rawScenes.length - 1].transitionOut !== 'none');
-    const rightReserve = lastSceneHasTr ? 82 : 44;
+    const rightReserve = lastSceneHasTr ? 114 : 78;
     const fitSpan = Math.max(280, availLaneW - PAD_L - rightReserve);
     const pxPerSec = Math.max(40, Math.min(220, (fitSpan / totalDur) * (utlZoom / 100)));
     const contentEnd = Math.ceil(totalDur * pxPerSec) + PAD_L + rightReserve;
@@ -991,7 +992,7 @@
 
     updateTransportTimecode(totalDur);
 
-    // Ruler ticks (clean, generous spacing, 0:00.0 through end tick all visible)
+    // Ruler ticks (0:00.0, 0:01, 0:02.0 ... matching reference cadence)
     let ticks = '';
     const maxSec = Math.ceil(totalDur);
     for (let t = 0; t <= maxSec + 0.001; t += 0.2) {
@@ -1000,9 +1001,11 @@
       const left = PAD_L + tt * pxPerSec;
       ticks += `<span class="rg-utl-tick${major ? ' is-major' : ''}" style="left:${left}px"></span>`;
       if (major) {
-        const isLast = Math.round(tt) === maxSec;
+        const secInt = Math.round(tt);
+        const isLast = secInt === maxSec;
+        const lbl = (secInt % 2 === 0 || isLast) ? fmtRulerTime(secInt) : `${Math.floor(secInt / 60)}:${String(secInt % 60).padStart(2, '0')}`;
         const xform = isLast ? ' style="left:' + left + 'px;transform:translateX(-85%)"' : ' style="left:' + left + 'px"';
-        ticks += `<span class="rg-utl-tick-lbl"${xform}>${fmtRulerTime(tt)}</span>`;
+        ticks += `<span class="rg-utl-tick-lbl"${xform}>${lbl}</span>`;
       }
     }
 
@@ -1015,34 +1018,37 @@
       return `Transition: ${label}${dur}`;
     };
 
-    // Footage clips (V1) — clean card view by default, optional Filmstrip frames toggle
+    // Footage clips (Row 1) — continuous filmstrip across scene + Cover badge + [+ End]
     let cursor = 0;
     let footageHtml = '';
     const hasMulti = rawScenes.length > 1;
     const isBlank = document.body.classList.contains('rg-blank-project-mode');
+    const resolveLiveStageFrame = () => {
+      const st = document.getElementById('tpl-modal-preview-stage');
+      if (!st) return '';
+      const imgs = [...st.querySelectorAll('img')].filter(im => (im.currentSrc || im.src) && im.naturalWidth >= 120);
+      if (imgs.length) return imgs[imgs.length - 1].currentSrc || imgs[imgs.length - 1].src;
+      return '';
+    };
+    const stageFrame = resolveLiveStageFrame();
     rawScenes.forEach((sc, i) => {
       const dur = Number(sc.duration) || 5;
-      const gap = hasMulti ? 40 : 0;
+      const gap = hasMulti ? 36 : 0;
       const left = PAD_L + cursor * pxPerSec;
-      const w = Math.max(100, dur * pxPerSec - (i < rawScenes.length - 1 ? gap : (lastSceneHasTr ? 2 : 2)));
+      const w = Math.max(100, dur * pxPerSec - (i < rawScenes.length - 1 ? gap : 2));
       const isAct = i === activeIdx;
-      const thumb = sc.thumb || '/portrait_cutout_clean.png';
-      const title = (sc.title || 'Scene').replace(/</g, '&lt;');
+      const thumb = sc.thumb || window.topCustomizerState?.primaryUrl || '/portrait_cutout_clean.png';
+      const altThumb = stageFrame || sc.sec || thumb;
       const hasTr = Boolean(sc.transitionOut && sc.transitionOut !== 'none');
       const trTip = escAttr(fmtTrTooltip(sc));
-      let framesHtml = '';
-      if (utlShowFrames && !isBlank && thumb) {
-        const count = Math.max(2, Math.min(12, Math.floor(w / 46)));
-        framesHtml = `<div class="rg-utl-filmstrip" aria-hidden="true">${Array.from({ length: count }).map(() => `<img src="${thumb}" alt="" />`).join('')}</div>`;
-      }
+      const count = Math.max(3, Math.min(20, Math.round(w / 52)));
+      const framesHtml = (!isBlank && thumb)
+        ? `<div class="rg-utl-filmstrip" aria-hidden="true">${Array.from({ length: count }).map((_, fi) => `<img src="${escAttr(fi < 2 ? thumb : altThumb)}" alt="" />`).join('')}</div>`
+        : '';
       footageHtml += `
         <div class="rg-utl-clip is-footage${isAct ? ' is-active' : ''}${utlShowFrames ? ' is-frames' : ''}" data-utl-scene="${i}" style="left:${left}px;width:${w}px">
-          ${utlShowFrames ? framesHtml : (isBlank || !thumb ? '' : `<img src="${thumb}" alt="" />`)}
-          <div class="rg-utl-clip-text">
-            <span class="rg-utl-clip-kicker">Scene ${String(i + 1).padStart(2, '0')}</span>
-            <strong>${title}</strong>
-            <small>${dur.toFixed(1)}s</small>
-          </div>
+          ${framesHtml}
+          ${i === 0 ? '<span class="rg-utl-cover-badge">Cover</span>' : ''}
         </div>
       `;
       if (i < rawScenes.length - 1) {
@@ -1053,30 +1059,70 @@
       cursor += dur;
     });
 
-    // Order on last scene: [Scene] [⋈] [+] — transition BEFORE the + button with breathing room!
     const rawClipEndX = PAD_L + cursor * pxPerSec;
-    let footageEndX = Math.min(widthPx - 28, rawClipEndX + 10);
+    let footageEndX = Math.min(widthPx - 64, rawClipEndX + 8);
     if (lastSceneHasTr) {
       const lastIdx = rawScenes.length - 1;
       const lastTip = escAttr(fmtTrTooltip(rawScenes[lastIdx]));
-      const trX = Math.min(widthPx - 58, rawClipEndX + 20);
-      footageEndX = Math.min(widthPx - 28, trX + 22);
+      const trX = Math.min(widthPx - 90, rawClipEndX + 18);
+      footageEndX = Math.min(widthPx - 64, trX + 20);
       footageHtml += `<button type="button" class="rg-utl-trans is-active is-trailing" data-utl-trans="${lastIdx}" data-trans-tooltip="${lastTip}" style="left:${trX}px" title="${lastTip}" aria-label="${lastTip}">
         ${icoTransitionBowtie}
       </button>`;
     }
 
-    // Audio waveform bars (soft & calm)
-    let waveBars = '';
-    for (let i = 0; i < 110; i++) {
-      const h = 3 + Math.round(Math.abs(Math.sin(i * 0.43) * Math.cos(i * 0.17)) * 11);
-      waveBars += `<span style="height:${h}px"></span>`;
-    }
+    // Audio track: show REAL audio only; otherwise show clean empty state ("No audio yet" + Add audio)
     const audioName = document.getElementById('modal-audio-track-label')?.textContent?.trim();
-    const audioLabel = (audioName && audioName !== 'Add audio') ? audioName : `${activeTitle} Theme.mp3`;
-
-    // V2 Overlay track: render user-added overlay layers alongside default scene overlay
+    const audioEl = document.getElementById('modal-customizer-audio-player');
     const activeSc = rawScenes[activeIdx] || rawScenes[0];
+    const sceneCues = Array.isArray(activeSc?.soundCues) ? activeSc.soundCues : [];
+    const hasRealAudioEl = Boolean(audioEl && (audioEl.getAttribute('src') || '').trim().length > 0);
+    const hasRealAudioLbl = Boolean(audioName && !/^(add audio|no audio|none)$/i.test(audioName) && !/Theme\.mp3$/i.test(audioName));
+    const hasTimelineAudio = (Array.isArray(window.timelineClips?.audio) && window.timelineClips.audio.length > 0) || (Array.isArray(window.timelineClips?.music) && window.timelineClips.music.length > 0);
+    const hasRealAudio = hasRealAudioEl || sceneCues.length > 0 || hasRealAudioLbl || hasTimelineAudio;
+    const audioLabel = hasRealAudio
+      ? (sceneCues[0]?.name || (hasRealAudioLbl ? audioName : (audioEl?.dataset?.trackName || 'Audio track')))
+      : '';
+    let waveBars = '';
+    if (hasRealAudio) {
+      for (let i = 0; i < 110; i++) {
+        const h = 3 + Math.round(Math.abs(Math.sin(i * 0.43) * Math.cos(i * 0.17)) * 11);
+        waveBars += `<span style="height:${h}px"></span>`;
+      }
+    }
+
+    // Text track: show REAL text only; ignore auto-seeded template titles across all templates
+    const rawTextClips = Array.isArray(activeSc?.textClips) && activeSc.textClips.length
+      ? activeSc.textClips
+      : (Array.isArray(window.timelineClips?.text) ? window.timelineClips.text : []);
+    const tcs = window.topCustomizerState || {};
+    const sceneMainText = typeof activeSc?.mainText === 'string' ? activeSc.mainText.trim() : '';
+    const globalMainText = typeof tcs.mainText === 'string' ? tcs.mainText.trim() : '';
+    const tplTitle = typeof tcs.currentTpl?.title === 'string' ? tcs.currentTpl.title.trim() : '';
+    const autoSeededTitles = new Set([
+      activeTitle,
+      activeTitle.split('&')[0].trim(),
+      activeSc?.title || '',
+      String(activeSc?.title || '').split('&')[0].trim(),
+      String(activeSc?.title || '').split(' ')[0].trim(),
+      tplTitle,
+      tplTitle.split('&')[0].trim(),
+      tplTitle.split(' ')[0].trim(),
+      '35MM FILM OVERLAY'
+    ].filter(Boolean).map(s => s.toLowerCase()));
+    const candidateText = sceneMainText || globalMainText;
+    const isAutoSeededTitle = Boolean(
+      candidateText &&
+      !tcs._userEditedMainText &&
+      tcs.hasTextBehind !== true &&
+      autoSeededTitles.has(candidateText.toLowerCase())
+    );
+    const hasRealText = rawTextClips.length > 0 || (candidateText.length > 0 && !isAutoSeededTitle);
+    const realTextLabel = hasRealText
+      ? String(rawTextClips[0]?.text || rawTextClips[0]?.title || candidateText).trim()
+      : '';
+
+    // V2 Overlay track: show REAL user-added overlays only; otherwise show clean empty state
     const sceneLayers = Array.isArray(activeSc?.overlayLayers) ? activeSc.overlayLayers : [];
     const globalLayers = Array.isArray(window.topCustomizerState?.overlayLayers) ? window.topCustomizerState.overlayLayers : [];
     const mergedLayers = [...sceneLayers];
@@ -1090,11 +1136,10 @@
       'lib-fg-cutout': '/parallax_hiker_cutout.png'
     };
     const icoOverlay = '<svg viewBox="0 0 16 16" class="rg-utl-ov-ico" aria-hidden="true"><rect x="2.2" y="2.2" width="4.6" height="4.6" rx="1"/><rect x="9.2" y="2.2" width="4.6" height="4.6" rx="1"/><rect x="2.2" y="9.2" width="4.6" height="4.6" rx="1"/><rect x="9.2" y="9.2" width="4.6" height="4.6" rx="1"/></svg>';
-    const overlayBaseW = Math.max(140, Math.min(widthPx - PAD_L - rightReserve - 20, totalDur * pxPerSec * 0.56));
-    const overlayLeft = Math.round(PAD_L + totalDur * pxPerSec * 0.18);
     let overlayClipsHtml = '';
-    let overlayEndX = Math.min(widthPx - 28, overlayLeft + overlayBaseW + 6);
-    if (mergedLayers.length > 0) {
+    let overlayEndX = PAD_L + 10;
+    const hasRealOverlay = mergedLayers.length > 0;
+    if (hasRealOverlay) {
       const laneAvail = Math.max(160, totalDur * pxPerSec - 28);
       const chipGap = 8;
       const chipW = Math.max(128, Math.min(260, (laneAvail - chipGap * (mergedLayers.length - 1)) / mergedLayers.length));
@@ -1116,50 +1161,54 @@
         ox += chipW + chipGap;
       });
       overlayEndX = Math.min(widthPx - 28, ox + 2);
-    } else {
-      const defThumb = activeSc?.thumb || window.topCustomizerState?.primaryUrl || '';
-      const defThumbHtml = defThumb ? `<img class="rg-utl-ov-thumb" src="${escAttr(defThumb)}" alt="" />` : icoOverlay;
-      overlayClipsHtml = `
-        <div class="rg-utl-clip is-overlay" style="left:${overlayLeft}px;width:${overlayBaseW}px">
-          ${defThumbHtml}
-          <span>${activeTitle.replace(/</g, '&lt;')} (Overlay)</span>
-        </div>
-      `;
     }
-    const audioW = Math.max(200, totalDur * pxPerSec - 28);
-    const audioEndX = Math.min(widthPx - 28, PAD_L + audioW + 6);
+    const audioW = Math.max(200, Math.round(totalDur * pxPerSec * 0.72));
+    const audioEndX = Math.min(widthPx - 92, PAD_L + audioW + 10);
+    const textW = Math.max(150, Math.min(280, Math.round(totalDur * pxPerSec * 0.235)));
+    const textEndX = Math.min(widthPx - 92, PAD_L + textW + 12);
 
-    const icoEye = '<button type="button" class="rg-utl-track-toggle" data-toggle="vis" title="Toggle track visibility" aria-label="Toggle visibility"><svg viewBox="0 0 24 24" class="rg-utl-track-ico"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></button>';
+    const icoEye = '<button type="button" class="rg-utl-track-toggle" data-toggle="vis" title="Toggle track visibility" aria-label="Toggle visibility"><svg viewBox="0 0 24 24" class="rg-utl-track-ico"><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/></svg></button>';
     const icoLock = '<button type="button" class="rg-utl-track-toggle" data-toggle="lock" title="Lock / unlock track" aria-label="Toggle lock"><svg viewBox="0 0 24 24" class="rg-utl-track-ico"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>';
-    const icoMore = '<svg viewBox="0 0 16 16" class="rg-utl-track-more-ico" aria-hidden="true"><circle cx="3.5" cy="8" r="1.2"/><circle cx="8" cy="8" r="1.2"/><circle cx="12.5" cy="8" r="1.2"/></svg>';
     const icoPlus = '<svg viewBox="0 0 16 16" aria-hidden="true"><line x1="8" y1="3.2" x2="8" y2="12.8"/><line x1="3.2" y1="8" x2="12.8" y2="8"/></svg>';
     const icoNote = '<svg viewBox="0 0 16 16" class="rg-utl-note-ico" aria-hidden="true"><path d="M6.5 11.8V4.2l6-1.2v7.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="4.8" cy="11.8" r="1.6" fill="currentColor"/><circle cx="10.8" cy="10.2" r="1.6" fill="currentColor"/></svg>';
+    const icoCam = '<span class="rg-utl-track-type-ico" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="2.2" y="5" width="11.5" height="10" rx="2"/><path d="m13.7 8.4 4.1-2.4v8l-4.1-2.4Z"/></svg></span>';
+    const icoLayers = '<span class="rg-utl-track-type-ico" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><polygon points="10 2.8 2.5 7 10 11.2 17.5 7 10 2.8"/><polyline points="2.5 10.8 10 15 17.5 10.8"/><polyline points="2.5 14 10 18.2 17.5 14"/></svg></span>';
+    const icoTextType = '<span class="rg-utl-track-type-ico" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4.5 5h11M10 5v11M7.5 16h5"/></svg></span>';
+    const icoWaveType = '<span class="rg-utl-track-type-ico" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3.5 10v0M6.8 6.5v7M10 4v12M13.2 6.8v6.4M16.5 9.2v1.6"/></svg></span>';
+    const icoSound = utlSoundMuted
+      ? '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 3.8 5 6.8H2.6v4.4H5l3.5 3V3.8Z"/><path d="m12 6.8 3.5 4.4M15.5 6.8 12 11.2"/></svg>'
+      : '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 3.8 5 6.8H2.6v4.4H5l3.5 3V3.8Z"/><path d="M11.6 6.7a3.2 3.2 0 0 1 0 4.6M13.8 4.8a6 6 0 0 1 0 8.4"/></svg>';
 
     ui.innerHTML = `
       <div class="rg-utl-body">
         <div class="rg-utl-headers">
           <div class="rg-utl-ruler-spacer"></div>
-          <div class="rg-utl-track-hdr is-overlay">${icoEye}${icoLock}<span class="rg-utl-track-badge">V2</span><span class="rg-utl-track-name">Overlay</span><button type="button" class="rg-utl-track-more" data-track-menu="V2" title="Track options" aria-label="Overlay track options">${icoMore}</button></div>
-          <div class="rg-utl-track-hdr is-footage">${icoEye}${icoLock}<span class="rg-utl-track-badge">V1</span><span class="rg-utl-track-name">Footage</span><button type="button" class="rg-utl-track-more" data-track-menu="V1" title="Track options &amp; Card/Frames view" aria-label="Footage track options">${icoMore}</button></div>
-          <div class="rg-utl-track-hdr is-audio">${icoEye}${icoLock}<span class="rg-utl-track-badge">A1</span><span class="rg-utl-track-name">Audio</span><button type="button" class="rg-utl-track-more" data-track-menu="A1" title="Track options" aria-label="Audio track options">${icoMore}</button></div>
+          <div class="rg-utl-track-hdr is-footage" data-track-key="V1">${icoCam}<span class="rg-utl-track-slot"><button type="button" class="rg-utl-sound-pill${utlSoundMuted ? ' is-muted' : ''}" data-utl-sound-toggle aria-pressed="${!utlSoundMuted}">${icoSound}<span>${utlSoundMuted ? 'Sound OFF' : 'Sound ON'}</span></button></span>${icoEye}${icoLock}</div>
+          <div class="rg-utl-track-hdr is-overlay" data-track-key="V2">${icoLayers}<span class="rg-utl-track-slot"></span>${icoEye}${icoLock}</div>
+          <div class="rg-utl-track-hdr is-text" data-track-key="T1">${icoTextType}<span class="rg-utl-track-slot"></span>${icoEye}${icoLock}</div>
+          <div class="rg-utl-track-hdr is-audio" data-track-key="A1">${icoWaveType}<span class="rg-utl-track-slot"></span>${icoEye}${icoLock}</div>
         </div>
         <div class="rg-utl-lanes-scroll${isScrollable ? ' is-scrollable' : ''}">
           <div class="rg-utl-lanes-inner" style="${innerWidthStyle}">
             <div class="rg-utl-ruler" id="rg-utl-ruler">${ticks}</div>
-            <div class="rg-utl-lane is-overlay">
-              ${overlayClipsHtml}
-              <button type="button" class="rg-utl-add-btn" data-utl-track-add="V2" style="left:${overlayEndX}px" title="Add layer or transition" aria-label="Add to Overlay track">${icoPlus}</button>
-            </div>
-            <div class="rg-utl-lane is-footage">
+            <div class="rg-utl-lane is-footage" data-lane-key="V1">
               ${footageHtml}
-              <button type="button" class="rg-utl-add-btn" data-utl-track-add="V1" style="left:${footageEndX}px" title="Add scene or transition" aria-label="Add to Footage track">${icoPlus}</button>
+              <button type="button" class="rg-utl-add-btn is-end" data-utl-track-add="V1" style="left:${footageEndX}px" title="Append a scene at the end" aria-label="Add scene at end">${icoPlus}<span>End</span></button>
             </div>
-            <div class="rg-utl-lane is-audio">
-              <div class="rg-utl-clip is-audio" style="left:${PAD_L}px;width:${audioW}px">
-                <span class="rg-utl-audio-lbl">${icoNote}<span>${audioLabel.replace(/</g, '&lt;')}</span></span>
-                <div class="rg-utl-wave">${waveBars}</div>
-              </div>
-              <button type="button" class="rg-utl-add-btn" data-utl-track-add="A1" style="left:${audioEndX}px" title="Add audio or sound effect" aria-label="Add to Audio track">${icoPlus}</button>
+            <div class="rg-utl-lane is-overlay" data-lane-key="V2">
+              ${hasRealOverlay
+                ? `${overlayClipsHtml}<button type="button" class="rg-utl-add-btn" data-utl-track-add="V2" style="left:${overlayEndX}px" title="Add layer or overlay" aria-label="Add to Overlay track">${icoPlus}</button>`
+                : `<div class="rg-utl-empty-state" style="padding-left:${PAD_L}px"><span>No overlay yet</span><button type="button" class="rg-utl-add-btn is-pill is-inline" data-utl-track-add="V2" title="Add overlay layer" aria-label="Add overlay">${icoPlus}<span>Add overlay</span></button></div>`}
+            </div>
+            <div class="rg-utl-lane is-text" data-lane-key="T1">
+              ${hasRealText
+                ? `<div class="rg-utl-clip is-text" data-utl-text-clip style="left:${PAD_L}px;width:${textW}px"><span class="rg-utl-text-glyph" aria-hidden="true">T</span><span class="rg-utl-text-label">${realTextLabel.replace(/</g, '&lt;')}</span></div><button type="button" class="rg-utl-add-btn is-pill" data-utl-track-add="T1" style="left:${textEndX}px" title="Add or edit text" aria-label="Add text">${icoPlus}<span>Add text</span></button>`
+                : `<div class="rg-utl-empty-state" style="padding-left:${PAD_L}px"><span>No text yet</span><button type="button" class="rg-utl-add-btn is-pill is-inline" data-utl-track-add="T1" title="Add text" aria-label="Add text">${icoPlus}<span>Add text</span></button></div>`}
+            </div>
+            <div class="rg-utl-lane is-audio" data-lane-key="A1">
+              ${hasRealAudio
+                ? `<div class="rg-utl-clip is-audio" style="left:${PAD_L}px;width:${audioW}px"><span class="rg-utl-audio-lbl">${icoNote}<span>${audioLabel.replace(/</g, '&lt;')}</span></span><div class="rg-utl-wave">${waveBars}</div></div><button type="button" class="rg-utl-add-btn is-pill" data-utl-track-add="A1" style="left:${audioEndX}px" title="Add audio or sound effect" aria-label="Add audio">${icoPlus}<span>Add audio</span></button>`
+                : `<div class="rg-utl-empty-state" style="padding-left:${PAD_L}px"><span>No audio yet</span><button type="button" class="rg-utl-add-btn is-pill is-inline" data-utl-track-add="A1" title="Add audio or sound effect" aria-label="Add audio">${icoPlus}<span>Add audio</span></button></div>`}
             </div>
             <div class="rg-utl-playhead" id="rg-utl-playhead" style="left:${PAD_L + utlPlayhead * pxPerSec}px"></div>
           </div>
@@ -1170,10 +1219,43 @@
     bindPlaybackIconObserver();
     syncTransportPlayIcon();
 
+    ui.querySelector('[data-utl-sound-toggle]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      utlSoundMuted = !utlSoundMuted;
+      const aud = document.getElementById('modal-customizer-audio-player');
+      if (aud) aud.muted = utlSoundMuted;
+      document.querySelectorAll('#tpl-modal-preview-stage video, #tpl-modal-preview-stage audio').forEach(m => { m.muted = utlSoundMuted; });
+      const btn = e.currentTarget;
+      btn.classList.toggle('is-muted', utlSoundMuted);
+      btn.setAttribute('aria-pressed', String(!utlSoundMuted));
+      const lbl = btn.querySelector('span');
+      if (lbl) lbl.textContent = utlSoundMuted ? 'Sound OFF' : 'Sound ON';
+      renderUnifiedTimelineUI();
+    });
+
+    ui.querySelector('[data-utl-text-clip]')?.addEventListener('click', () => {
+      window.RegaarderSetInspectorCollapsed?.(false, true);
+      document.querySelector('#modal-top-template-customizer [data-tab="content"], #modal-top-template-customizer [data-pane-tab="content"]')?.click?.();
+    });
+
     ui.querySelectorAll('.rg-utl-add-btn').forEach(btn => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
-        openTrackAddMenu(btn, btn.dataset.utlTrackAdd);
+        const key = btn.dataset.utlTrackAdd;
+        if (key === 'T1') {
+          window.RegaarderSetInspectorCollapsed?.(false, true);
+          document.querySelector('#modal-top-template-customizer [data-tab="content"], #modal-top-template-customizer [data-pane-tab="content"]')?.click?.();
+          return;
+        }
+        if (key === 'V1') {
+          openStudioLibraryOnTab('templates', activeIdx, btn);
+          return;
+        }
+        if (key === 'A1') {
+          openStudioLibraryOnTab('sfx', activeIdx, btn);
+          return;
+        }
+        openTrackAddMenu(btn, key);
       });
     });
     ui.querySelectorAll('.rg-utl-track-more').forEach(btn => {
@@ -1192,7 +1274,10 @@
         btn.classList.toggle('is-off');
         const hdr = btn.closest('.rg-utl-track-hdr');
         if (hdr && btn.dataset.toggle === 'vis') {
-          hdr.classList.toggle('is-hidden', btn.classList.contains('is-off'));
+          const isHidden = btn.classList.contains('is-off');
+          hdr.classList.toggle('is-hidden', isHidden);
+          const tk = hdr.dataset.trackKey;
+          if (tk) ui.querySelector(`.rg-utl-lane[data-lane-key="${tk}"]`)?.classList.toggle('is-lane-hidden', isHidden);
         }
       });
     });
@@ -1363,8 +1448,8 @@
     sw.setAttribute('role', 'group');
     sw.setAttribute('aria-label', 'Bottom workspace view');
     parent.insertBefore(sw, sbBtn);
-    sw.appendChild(sbBtn);
     sw.appendChild(tlBtn);
+    sw.appendChild(sbBtn);
 
     if (!tlBtn.querySelector('svg')) {
       tlBtn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="7" y1="12" x2="19" y2="12"/><line x1="3" y1="18" x2="15" y2="18"/></svg> Timeline`;
@@ -1518,12 +1603,69 @@
     }
   });
 
+  function buildNewProjectCard() {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'rg-recent-card rg-home-new-card';
+    btn.setAttribute('aria-label', 'New Project — Start from scratch');
+    btn.innerHTML = `
+      <div class="rg-recent-thumb-wrap rg-nc-stage" aria-hidden="true">
+        <svg class="rg-nc-grid-svg" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <radialGradient id="rgNcGlow" cx="50%" cy="46%" r="58%">
+              <stop offset="0%" stop-color="rgba(139,92,246,0.16)"/>
+              <stop offset="65%" stop-color="rgba(22,20,34,0.0)"/>
+            </radialGradient>
+            <linearGradient id="rgNcFloorFade" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="rgba(255,255,255,0)"/>
+              <stop offset="100%" stop-color="rgba(255,255,255,0.13)"/>
+            </linearGradient>
+          </defs>
+          <rect width="320" height="180" fill="url(#rgNcGlow)"/>
+          <g stroke="url(#rgNcFloorFade)" stroke-width="0.8" fill="none">
+            <line x1="160" y1="86" x2="-40" y2="180"/>
+            <line x1="160" y1="86" x2="25" y2="180"/>
+            <line x1="160" y1="86" x2="85" y2="180"/>
+            <line x1="160" y1="86" x2="132" y2="180"/>
+            <line x1="160" y1="86" x2="188" y2="180"/>
+            <line x1="160" y1="86" x2="235" y2="180"/>
+            <line x1="160" y1="86" x2="295" y2="180"/>
+            <line x1="160" y1="86" x2="360" y2="180"/>
+            <line x1="20" y1="112" x2="300" y2="112" opacity="0.22"/>
+            <line x1="0" y1="130" x2="320" y2="130" opacity="0.34"/>
+            <line x1="0" y1="152" x2="320" y2="152" opacity="0.48"/>
+          </g>
+        </svg>
+        <svg class="rg-nc-plus-ico" viewBox="0 0 28 28" aria-hidden="true">
+          <path d="M14 5v18M5 14h18" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="rg-recent-meta">
+        <div class="rg-recent-title-row">
+          <strong class="rg-nc-title"><span class="rg-nc-plus-txt">+</span>New Project</strong>
+        </div>
+        <small>Start from scratch</small>
+      </div>
+    `;
+    btn.addEventListener('click', () => {
+      if (typeof window.RegaarderUnifiedEditor?.openBlankProject === 'function') {
+        window.RegaarderUnifiedEditor.openBlankProject();
+      } else {
+        window.RegaarderBlankComposition?.open?.();
+      }
+    });
+    return btn;
+  }
+
   function decorateRecentProjectCards() {
     const grid = document.getElementById('rg-home-recent-cards');
     if (!grid) return;
     const section = document.getElementById('rg-home-recents');
     const isExpanded = section?.dataset?.expanded === '1';
-    const cards = [...grid.querySelectorAll(':scope > button')];
+    if (!grid.querySelector('.rg-home-new-card')) {
+      grid.prepend(buildNewProjectCard());
+    }
+    const cards = [...grid.querySelectorAll(':scope > button:not(.rg-home-new-card)')];
     const allProjects = (typeof window.getAllProjects === 'function' ? window.getAllProjects() : [])
       .slice()
       .sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
@@ -1673,10 +1815,12 @@
   }
 
   function ensureHomepageCopy() {
+    const h1 = document.querySelector('#home-templates-discovery .rg-home-start h1');
+    if (h1) h1.innerHTML = 'Create <span>cinematic cutouts</span>';
     const sub = document.querySelector('#home-templates-discovery .rg-home-subtitle');
-    if (sub) sub.textContent = 'Design, edit, and bring your stories to life with Regaarder Motion.';
+    if (sub) sub.textContent = '3D parallax simplified.';
     const inp = document.getElementById('home-template-search-input');
-    if (inp) inp.placeholder = 'Search projects, templates, or assets';
+    if (inp) inp.placeholder = 'Search templates, scenes, motion or ideas...';
   }
 
   function retireStudioEditorRedirects() {

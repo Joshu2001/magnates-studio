@@ -873,7 +873,7 @@
         const aiBtn = rail.querySelector('.rg-rail-btn[data-rail="ai"]');
         if (aiBtn) aiBtn.classList.remove('is-active');
         if (!rail.querySelector('.rg-rail-btn.is-active')) {
-          const editBtn = rail.querySelector('.rg-rail-btn[data-rail="edit"]');
+          const editBtn = rail.querySelector('.rg-rail-btn[data-rail="studio"]');
           if (editBtn) editBtn.classList.add('is-active');
         }
       }
@@ -902,10 +902,26 @@
     if (inp) setTimeout(() => inp.focus(), 50);
   }
 
+  function triggerAttach(shell) {
+    const targetShell = shell || document.querySelector('#modal-top-template-customizer .rg-inspector-shell, .rg-inspector-shell');
+    if (!targetShell) return;
+    setOpen(targetShell, true);
+    const panel = ensurePanelInShell(targetShell);
+    panel?.querySelector('input[type="file"]')?.click();
+  }
+
   window.RegaarderAIDirector = {
     open: (shell) => setOpen(shell, true),
     close: (shell) => setOpen(shell, false),
     toggle,
+    submitPrompt: (shell, text) => {
+      const targetShell = shell || document.querySelector('#modal-top-template-customizer .rg-inspector-shell, .rg-inspector-shell');
+      if (!targetShell) return;
+      setOpen(targetShell, true);
+      if (typeof window.RegaarderSetInspectorCollapsed === 'function') window.RegaarderSetInspectorCollapsed(false, false);
+      submitPrompt(targetShell, text);
+    },
+    triggerAttach,
     attachPreviewElement,
     isOpen: () => state.isOpen,
     getLastBlueprint: () => state.lastBlueprint

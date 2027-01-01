@@ -15,85 +15,46 @@
       id: 'parallax',
       label: 'Depth Parallax Multi-Layer',
       durationMs: 6500,
+      isDemoHero: true,
       kicker: 'The Rise Of',
       title: 'An Empire',
-      headline: ['Create cinematic videos'],
-      accent: 'from still photos.',
-      subtitle: 'Pick a scene, drop in your images, and get the documentary look. No editing theory or complex tools required.',
+      headline: ['Cinematic video'],
+      accent: 'from flat photos.',
+      subtitle: 'Animate depth, cut out subjects, and build 3D parallax scenes in minutes. The power of After Effects, simplified.',
       layers: [
-        { src: '/clean_mountain_backdrop.webp', cls: 'is-bg' },
+        { src: '/hiker_background_inpainted.png', cls: 'is-bg' },
         { src: '/parallax_cloud_wisps.webp', cls: 'is-clouds' },
         { src: '/parallax_mountain_ridge_cutout.webp', cls: 'is-mid' },
         { src: '/parallax_hiker_cutout.webp', cls: 'is-fg' },
       ],
     },
-    {
-      id: 'portrait',
-      label: 'Live Background Swap',
-      durationMs: 9000,
-      hideTitle: true,
-      headline: ['Cinematic edits,'],
-      accent: 'already built for you.',
-      subtitle: 'Swap in your photos and text. No effects, layers, or guesswork to figure out.',
-      hasWipe: true,
-      layers: [
-        { src: '/boardroom_scene_hd.webp', cls: 'is-bg is-swap-base' },
-        { src: '/tokyo_1987_cinematic.webp', cls: 'is-bg is-swap-alt' },
-        { src: '/ceo_portrait_alpha_cutout.webp', cls: 'is-fg is-ceo' },
-      ],
-    },
-    {
-      id: 'dossier',
-      label: 'Archive Pull-Back Reveal',
-      durationMs: 16500,
-      hideTitle: true,
-      headline: ['Make videos that', 'look hard,'],
-      accent: 'the easy way.',
-      subtitle: 'Start with ready-made cinematic scenes and customize them in minutes. No experience needed.',
-      archiveStack: [
-        { src: '/assets/landing/hero-archive-back.webp', cls: 'is-card-1', alt: 'Ancient canyon citadel at twilight' },
-        { src: '/assets/landing/hero-archive-mid.webp', cls: 'is-card-2', alt: 'Historic grand library and observatory' },
-        {
-          src: '/assets/landing/hero-archive-front.webp',
-          cls: 'is-card-3',
-          alt: 'Renaissance coastal colonnade at sunset',
-          cast: {
-            subject: '/assets/landing/royal-king-concept-01.webp',
-            // Exact 8-spectator lineup mirrored from carnival-archive.js
-            crowd: [
-              { src: '/assets/carnival-archive/spectator-hat.webp',   cls: 'is-sp-1' }, // left-hat     (.300, .440, .51)
-              { src: '/assets/carnival-archive/spectator-hat.webp',   cls: 'is-sp-2' }, // right-hat    (.695, .445, .50, mirror)
-              { src: '/assets/carnival-archive/spectator-small.webp', cls: 'is-sp-3' }, // distant      (.385, .490, .56)
-              { src: '/assets/carnival-archive/spectator-1.webp',     cls: 'is-sp-4' }, // left-middle  (.195, .365, .76)
-              { src: '/assets/carnival-archive/spectator-3.webp',     cls: 'is-sp-5' }, // right-middle (.825, .395, .67, mirror)
-              { src: '/assets/carnival-archive/spectator-2.webp',     cls: 'is-sp-6' }, // near-woman   (.605, .385, .76)
-              { src: '/assets/carnival-archive/spectator-1.webp',     cls: 'is-sp-7' }, // left-edge    (.065, .235, 1.02, mirror)
-              { src: '/assets/carnival-archive/spectator-3.webp',     cls: 'is-sp-8' }, // right-edge   (.935, .215, 1.14)
-            ],
-          },
-        },
-      ],
-      layers: [
-        { src: '/assets/classified-stamp/archive-walnut.webp', cls: 'is-bg is-archive-bg' },
-      ],
-    },
   ];
 
-  // Layered showcase cards with real hover 2.5D parallax
-  const CREATE_CARDS = [
+  // Five interactive showcase occasions ("What you can create" carousel)
+  const OCCASIONS = [
     {
-      title: 'Documentary Portraits',
-      kicker: 'Depth Cutout',
+      id: 'portraits',
+      num: 1,
+      tabTitle: 'Documentary Portraits',
+      tabSub: 'Depth cutouts',
+      sideTitle: 'Documentary Portraits',
       tag: '4K Ready',
+      effect: 'Subject Cutout + Depth Separation',
+      mode: 'portrait',
       bg: '/creator_background_plate.webp',
       fg: '/portrait_cutout_clean.webp',
       fgCls: 'is-fg-portrait',
       query: 'portrait',
     },
     {
-      title: 'Historical Scenes',
-      kicker: 'Parallax World',
+      id: 'historical',
+      num: 2,
+      tabTitle: 'Historical & Epic',
+      tabSub: 'Active layered motion',
+      sideTitle: 'Historical Scenes',
       tag: 'Multi-Layer',
+      effect: '3D Camera Parallax + Depth Text',
+      mode: 'alpine',
       bg: '/clean_mountain_backdrop.webp',
       mid: '/parallax_mountain_ridge_cutout.webp',
       fg: '/parallax_cloud_wisps.webp',
@@ -101,26 +62,53 @@
       query: 'documentary',
     },
     {
-      title: 'Business Storytelling',
-      kicker: 'Press Reveal',
+      id: 'business',
+      num: 3,
+      tabTitle: 'Business & News',
+      tabSub: 'Documentary storytelling',
+      sideTitle: 'Business Storytelling',
       tag: '3D Motion',
+      effect: '3D Press Card + Camera Push',
+      mode: 'card',
       bg: '/countdown_warroom_clean_bg.webp',
       fg: '/forbes_article_reference.webp',
       fgCls: 'is-fg-card',
       query: 'forbes',
     },
     {
-      title: 'Cinematic Reveals',
-      kicker: '2.5D Camera',
+      id: 'titles',
+      num: 4,
+      tabTitle: 'Cinematic Titles',
+      tabSub: 'Book & film reveals',
+      sideTitle: 'Cinematic Reveals',
       tag: 'Auto Depth',
-      bg: '/clean_mountain_backdrop.webp',
+      effect: 'Depth Text Behind Subject',
+      mode: 'hikerTitle',
+      bg: '/hiker_background_inpainted.png',
       mid: '/parallax_mountain_ridge_cutout.webp',
       fg: '/parallax_hiker_cutout.webp',
       fgCls: 'is-fg-hiker',
-      titleOverlay: 'THE HIDDEN PEAK',
+      titleSmall: 'THE HIDDEN',
+      titleMain: 'PEAK',
       query: 'parallax',
     },
+    {
+      id: 'travel',
+      num: 5,
+      tabTitle: 'Travel & Nature',
+      tabSub: 'Sweeping landscape motion',
+      sideTitle: 'Travel & Nature',
+      tag: 'Multi-Layer',
+      effect: 'Multi-Layer Sky & Ridge Drift',
+      mode: 'landscape',
+      bg: '/clean_mountain_backdrop.webp',
+      mid: '/parallax_mountain_ridge_cutout.webp',
+      fg: '/parallax_cloud_wisps.webp',
+      fgCls: 'is-fg-clouds',
+      query: 'landscape',
+    },
   ];
+  let activeOccasionIdx = 1; // Default active: "2 Historical & Epic" matching Image 2
 
   // Canonical fallback matching magnates-studio/lib/pricing-config.js exactly
   let CATALOG_PLANS = [
@@ -264,8 +252,26 @@
     }
   }
 
+  const archiveRigCache = new WeakMap();
+
+  function getArchiveRigRefs(sceneEl) {
+    let refs = archiveRigCache.get(sceneEl);
+    if (refs) return refs;
+    const bgEl = sceneEl.querySelector('.rg-lp-archive-card.is-card-3 .rg-lp-arch-bg');
+    const subjEl = sceneEl.querySelector('.rg-lp-arch-subject');
+    const crowd = LP_CROWD_RIG.map((sp) => {
+      const el = sceneEl.querySelector(`.rg-lp-arch-crowd.${sp.cls}`);
+      if (el) el.style.height = `${(sp.h * 100).toFixed(2)}%`;
+      return { sp, el, lastBlur: -1, lastOp: '' };
+    });
+    refs = { bgEl, subjEl, crowd };
+    archiveRigCache.set(sceneEl, refs);
+    return refs;
+  }
+
   function applyArchiveRigAt(sceneEl, elapsedSec) {
     if (!sceneEl) return;
+    const { bgEl, subjEl, crowd } = getArchiveRigRefs(sceneEl);
     // Map 16.5s landing duration cleanly into the 9.6s Act 1..pull-back corridor + relaxed settled hold
     const pNorm = lpClamp(elapsedSec / 16.5);
     const at = pNorm <= 0.78 ? lpMix(0, 9.2, pNorm / 0.78) : lpMix(9.2, 10.0, (pNorm - 0.78) / 0.22);
@@ -274,7 +280,6 @@
     const vanishY = 0.44;
 
     // 1. Background viewport counter-parallax (never static!)
-    const bgEl = sceneEl.querySelector('.rg-lp-archive-card.is-card-3 .rg-lp-arch-bg');
     if (bgEl) {
       const bgScale = lpMix(1.03, 1.11, lpClamp((stageZoom - 1) / 0.18));
       const bgY = lpMix(0.6, -1.2, lpEase(pNorm));
@@ -282,42 +287,48 @@
     }
 
     // 2. King subject — gently pushes in during Act 1 with crown/head kept cleanly inside viewport!
-    const subjEl = sceneEl.querySelector('.rg-lp-arch-subject');
     if (subjEl) {
       const subScale = lpMix(0.95, 1.07, lpClamp((stageZoom - 1) / 0.18)) * lpMix(1.0, 1.02, lpEase(at / 9.0));
       const subY = lpMix(2.2, 0.0, lpEase(lpClamp(at / 7.5)));
       subjEl.style.transform = `translate3d(-50%, ${subY.toFixed(2)}%, 0) scale(${subScale.toFixed(3)})`;
     }
 
-    // 3. All 8 spectators — true shared pinhole corridor projection + depth-of-field bokeh
-    for (const sp of LP_CROWD_RIG) {
-      const el = sceneEl.querySelector(`.rg-lp-arch-crowd.${sp.cls}`);
+    // 3. All 8 spectators — cached DOM refs + bucketed blur updates to avoid 60fps layout/filter thrash
+    for (let i = 0; i < crowd.length; i++) {
+      const entry = crowd[i];
+      const { sp, el } = entry;
       if (!el) continue;
       const zWorld = lpClamp(sp.z - sp.delay * 0.06);
       const dist = zWorld - zCam;
       if (dist <= 0.045) {
-        el.style.opacity = '0';
+        if (entry.lastOp !== '0') { el.style.opacity = '0'; entry.lastOp = '0'; }
         continue;
       }
       const rawMag = zWorld / dist;
       if (rawMag > sp.maxMag * 1.48) {
-        el.style.opacity = '0';
+        if (entry.lastOp !== '0') { el.style.opacity = '0'; entry.lastOp = '0'; }
         continue;
       }
       const mag = Math.min(sp.maxMag, rawMag);
       const xPct = (0.5 + (sp.ex - 0.5) * mag) * 100;
       const yPct = (vanishY + (sp.ey - vanishY) * mag) * 100;
       const opacity = lpEase((sp.maxMag * 1.42 - rawMag) / Math.max(0.38, sp.maxMag * 0.45)) * lpEase((at - 0.6 - sp.delay * 1.4) / 0.45);
-      const blurPx = 4.2 * lpClamp((mag - 1.32) / 1.6);
+      const opStr = opacity.toFixed(3);
+      const blurBucket = Math.round(4.2 * lpClamp((mag - 1.32) / 1.6) * 2) / 2;
 
       el.style.left = `${xPct.toFixed(2)}%`;
       el.style.top = `${yPct.toFixed(2)}%`;
-      el.style.height = `${(sp.h * 100).toFixed(2)}%`;
-      el.style.opacity = opacity.toFixed(3);
-      el.style.transform = `translate(-50%, 0%) scale(${mag.toFixed(3)}) scaleX(${sp.mx})`;
-      el.style.filter = blurPx > 0.15
-        ? `blur(${blurPx.toFixed(2)}px) brightness(0.86) contrast(1.06) drop-shadow(0 8px 16px rgba(0,0,0,0.72))`
-        : 'brightness(0.86) contrast(1.06) drop-shadow(0 8px 16px rgba(0,0,0,0.72))';
+      if (opStr !== entry.lastOp) {
+        el.style.opacity = opStr;
+        entry.lastOp = opStr;
+      }
+      el.style.transform = `translate3d(-50%, 0%, 0) scale(${mag.toFixed(3)}) scaleX(${sp.mx})`;
+      if (blurBucket !== entry.lastBlur) {
+        entry.lastBlur = blurBucket;
+        el.style.filter = blurBucket > 0.2
+          ? `blur(${blurBucket.toFixed(1)}px) brightness(0.86) contrast(1.06) drop-shadow(0 8px 16px rgba(0,0,0,0.72))`
+          : 'brightness(0.86) contrast(1.06) drop-shadow(0 8px 16px rgba(0,0,0,0.72))';
+      }
     }
   }
 
@@ -404,7 +415,7 @@
 
   function scheduleNext(overlay, delayMs) {
     if (cycleTimer) { clearTimeout(cycleTimer); cycleTimer = null; }
-    if (isPausedByHover) return;
+    if (isPausedByHover || SCENES.length <= 1) return;
     cycleTimer = setTimeout(() => {
       if (document.hidden || overlay.classList.contains('is-hidden') || isPausedByHover) return;
       setActiveScene(overlay, activeIdx + 1);
@@ -446,15 +457,6 @@
       if (isAct) activeEl = sc;
     });
 
-    const revBtn = overlay.querySelector('#rg-lp-rev-toggle');
-    const motionDemo = overlay.querySelector('#rg-lp-motion-demo');
-    revBtn?.addEventListener('click', () => {
-      const next = revBtn.getAttribute('aria-pressed') !== 'true';
-      revBtn.setAttribute('aria-pressed', String(next));
-      revBtn.classList.toggle('is-on', next);
-      motionDemo?.classList.toggle('is-reversed', next);
-    });
-
     const dotsWrap = overlay.querySelector('.rg-lp-dots');
     dotsWrap?.classList.remove('is-progress-running', 'is-paused');
 
@@ -468,6 +470,9 @@
       d.classList.toggle('is-active', i === activeIdx);
       d.setAttribute('aria-current', String(i === activeIdx));
     });
+    const heroEl = overlay.querySelector('.rg-lp-hero');
+    if (heroEl) heroEl.classList.toggle('is-demo-hero', Boolean(scMeta.isDemoHero));
+
     const badge = overlay.querySelector('#rg-lp-scene-badge');
     if (badge) badge.textContent = `Scene: ${scMeta.label}`;
 
@@ -745,10 +750,10 @@
   }
 
   function enterTemplatesHome(optionalQuery) {
-    // Always land on the Templates gallery — never leave any editor modal or blank project open.
+    // Land directly on the Templates view (no slow scrolling from Home hero).
     forceTemplatesGalleryVisible();
     hideLanding();
-    setTimeout(() => {
+    const jumpToTemplates = () => {
       forceTemplatesGalleryVisible();
       if (optionalQuery) {
         const inp = document.getElementById('home-template-search-input');
@@ -756,17 +761,22 @@
           inp.value = optionalQuery;
           inp.dispatchEvent(new Event('input', { bubbles: true }));
         }
-        document.getElementById('home-templates-grid')?.scrollIntoView({ behavior: 'smooth' });
-      } else {
-        document.getElementById('home-templates-discovery')?.scrollTo?.({ top: 0, behavior: 'smooth' });
-        window.scrollTo?.({ top: 0, behavior: 'smooth' });
-        setTimeout(() => {
-          forceTemplatesGalleryVisible();
-          document.querySelector('#home-templates-grid .home-tpl-card')?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
-          setTimeout(startGettingStartedGuide, 260);
-        }, 180);
       }
-    }, 260);
+      if (typeof window.RegaarderUnifiedEditor?.goToTemplates === 'function') {
+        window.RegaarderUnifiedEditor.goToTemplates(true);
+      } else {
+        const target = document.querySelector('#home-templates-discovery .rm-library-controls')
+          || document.getElementById('home-templates-grid');
+        target?.scrollIntoView?.({ behavior: 'auto', block: 'start' });
+      }
+    };
+    jumpToTemplates();
+    setTimeout(() => {
+      jumpToTemplates();
+      if (!optionalQuery) {
+        setTimeout(startGettingStartedGuide, 180);
+      }
+    }, 120);
   }
 
   const CHECK_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><polyline points="3.5 8.5 6.8 11.8 12.8 4.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -1002,6 +1012,86 @@
     });
   }
 
+  function buildSidePreviewCard(occ, idx) {
+    return `
+      <button type="button" class="rg-lp-occ-side-card" data-occ-idx="${idx}" aria-label="Preview ${occ.sideTitle}">
+        <div class="rg-lp-occ-side-media">
+          <img class="rg-lp-px-bg" src="${occ.bg}" alt="" loading="lazy" decoding="async">
+          ${occ.mid ? `<img class="rg-lp-px-mid" src="${occ.mid}" alt="" loading="lazy" decoding="async">` : ''}
+          ${occ.titleMain ? `<span class="rg-lp-occ-side-title-overlay">${occ.titleSmall ? `<small>${occ.titleSmall}</small>` : ''}${occ.titleMain}</span>` : ''}
+          <img class="rg-lp-px-fg ${occ.fgCls || ''}" src="${occ.fg}" alt="${occ.sideTitle}" loading="lazy" decoding="async">
+          <span class="rg-lp-occ-side-tag">${occ.tag}</span>
+          <span class="rg-lp-occ-side-play" aria-hidden="true">
+            <svg viewBox="0 0 16 16"><polygon points="5,3 13,8 5,13"/></svg>
+          </span>
+        </div>
+        <span class="rg-lp-occ-side-label">${occ.sideTitle}</span>
+      </button>
+    `;
+  }
+
+  function buildShowcaseSlideHtml(occ) {
+    if (occ.mode === 'alpine') {
+      return `
+        <div class="rg-lp-demo-pane is-still" aria-hidden="true">
+          <div class="rg-lp-demo-still-sky"></div>
+          <img class="rg-lp-demo-still-clouds" src="/parallax_cloud_wisps.webp" alt="" loading="eager" decoding="async">
+          <img class="rg-lp-demo-still-ridge" src="/parallax_mountain_ridge_cutout.webp" alt="" loading="eager" decoding="async">
+          <div class="rg-lp-demo-still-haze"></div>
+          <img class="rg-lp-demo-still-ledge" src="/parallax_foreground_ledge_cutout.png" alt="" loading="eager" decoding="async">
+          <span class="rg-lp-demo-contact-shadow is-left"></span>
+          <img class="rg-lp-demo-still-hiker" src="/parallax_hiker_cutout.webp" alt="" loading="eager" decoding="async">
+          <span class="rg-lp-demo-pill is-left">STILL PHOTO</span>
+        </div>
+        <div class="rg-lp-demo-pane is-video" aria-hidden="true">
+          <div class="rg-lp-demo-video-sky"></div>
+          <img class="rg-lp-demo-mid" src="/parallax_mountain_ridge_cutout.webp" alt="" loading="eager" decoding="async">
+          <div class="rg-lp-demo-sky-haze"></div>
+          <img class="rg-lp-demo-clouds" src="/parallax_cloud_wisps.webp" alt="" loading="eager" decoding="async">
+          <svg class="rg-lp-demo-wireframe" viewBox="0 0 1000 620" preserveAspectRatio="none">
+            <line x1="500" y1="0"   x2="608" y2="108" stroke="rgba(255,255,255,0.78)" stroke-width="1.3" stroke-dasharray="5 5"/>
+            <line x1="1000" y1="0"  x2="928" y2="108" stroke="rgba(255,255,255,0.78)" stroke-width="1.3" stroke-dasharray="5 5"/>
+            <line x1="500" y1="620" x2="608" y2="492" stroke="rgba(255,255,255,0.70)" stroke-width="1.3" stroke-dasharray="5 5"/>
+            <line x1="1000" y1="620" x2="928" y2="492" stroke="rgba(255,255,255,0.70)" stroke-width="1.3" stroke-dasharray="5 5"/>
+            <rect x="608" y="108" width="320" height="384" fill="none" stroke="rgba(255,255,255,0.66)" stroke-width="1.25" stroke-dasharray="4 4"/>
+          </svg>
+          <div class="rg-lp-demo-title">
+            <small>THE RISE OF</small>
+            <strong>AN EMPIRE</strong>
+          </div>
+          <img class="rg-lp-demo-ledge" src="/parallax_foreground_ledge_cutout.png" alt="" loading="eager" decoding="async">
+          <span class="rg-lp-demo-contact-shadow is-right"></span>
+          <img class="rg-lp-demo-hiker" src="/parallax_hiker_cutout.webp" alt="" loading="eager" decoding="async">
+          <span class="rg-lp-demo-pill is-right">3D PARALLAX VIDEO</span>
+          <span class="rg-lp-occ-effect-pill">Effect: ${occ.effect}</span>
+        </div>
+      `;
+    }
+    return `
+      <div class="rg-lp-demo-pane is-still is-generic-still" aria-hidden="true">
+        <img class="rg-lp-occ-gen-bg is-flat" src="${occ.bg}" alt="" loading="lazy" decoding="async">
+        ${occ.mid ? `<img class="rg-lp-occ-gen-mid is-flat" src="${occ.mid}" alt="" loading="lazy" decoding="async">` : ''}
+        <img class="rg-lp-occ-gen-fg ${occ.fgCls || ''} is-flat" src="${occ.fg}" alt="" loading="lazy" decoding="async">
+        <span class="rg-lp-demo-pill is-left">STILL PHOTO</span>
+      </div>
+      <div class="rg-lp-demo-pane is-video is-generic-video" aria-hidden="true">
+        <img class="rg-lp-occ-gen-bg is-depth" src="${occ.bg}" alt="" loading="lazy" decoding="async">
+        ${occ.mid ? `<img class="rg-lp-occ-gen-mid is-depth" src="${occ.mid}" alt="" loading="lazy" decoding="async">` : ''}
+        ${occ.titleMain ? `<div class="rg-lp-occ-gen-title"><small>${occ.titleSmall || ''}</small><strong>${occ.titleMain}</strong></div>` : ''}
+        <img class="rg-lp-occ-gen-fg ${occ.fgCls || ''} is-depth" src="${occ.fg}" alt="" loading="lazy" decoding="async">
+        <svg class="rg-lp-demo-wireframe" viewBox="0 0 1000 620" preserveAspectRatio="none">
+          <line x1="500" y1="0"   x2="608" y2="108" stroke="rgba(255,255,255,0.52)" stroke-width="1.2" stroke-dasharray="5 5"/>
+          <line x1="1000" y1="0"  x2="928" y2="108" stroke="rgba(255,255,255,0.52)" stroke-width="1.2" stroke-dasharray="5 5"/>
+          <line x1="500" y1="620" x2="608" y2="492" stroke="rgba(255,255,255,0.46)" stroke-width="1.2" stroke-dasharray="5 5"/>
+          <line x1="1000" y1="620" x2="928" y2="492" stroke="rgba(255,255,255,0.46)" stroke-width="1.2" stroke-dasharray="5 5"/>
+          <rect x="608" y="108" width="320" height="384" fill="none" stroke="rgba(255,255,255,0.42)" stroke-width="1.1" stroke-dasharray="4 4"/>
+        </svg>
+        <span class="rg-lp-demo-pill is-right">3D PARALLAX VIDEO</span>
+        <span class="rg-lp-occ-effect-pill">Effect: ${occ.effect}</span>
+      </div>
+    `;
+  }
+
   function mountLanding() {
     let overlay = document.getElementById('rg-landing-overlay');
     if (overlay) {
@@ -1020,21 +1110,6 @@
         <div class="rg-lp-scene-stage">
           ${sc.layers.map((l) => `<img class="rg-lp-layer ${l.cls}" src="${l.src}" alt="" loading="${i === 0 ? 'eager' : 'lazy'}" decoding="async">`).join('')}
           ${sc.hasWipe ? '<span class="rg-lp-wipe-line" aria-hidden="true"></span>' : ''}
-          ${sc.archiveStack ? `
-            <div class="rg-lp-archive-stack" aria-hidden="true">
-              ${sc.archiveStack.map((c) => `
-                <figure class="rg-lp-archive-card ${c.cls}">
-                  <div class="rg-lp-archive-viewport">
-                    <img class="rg-lp-arch-bg" src="${c.src}" alt="" loading="lazy" decoding="async">
-                    ${c.cast ? `
-                      <img class="rg-lp-arch-subject" src="${c.cast.subject}" alt="" loading="lazy" decoding="async">
-                      ${c.cast.crowd.map((m) => `<img class="rg-lp-arch-crowd ${m.cls}" src="${m.src}" alt="" loading="lazy" decoding="async">`).join('')}
-                    ` : ''}
-                  </div>
-                </figure>
-              `).join('')}
-            </div>
-          ` : ''}
         </div>
         ${sc.hideTitle ? '' : `
           <div class="rg-lp-scene-title" aria-hidden="true">
@@ -1046,33 +1121,38 @@
       </div>
     `).join('');
 
-    const createCardsHtml = CREATE_CARDS.map((c) => `
-      <button type="button" class="rg-lp-create-card" data-lp-query="${c.query}">
-        <div class="rg-lp-create-media is-layered" style="--px:0;--py:0;">
-          <img class="rg-lp-px-bg" src="${c.bg}" alt="" loading="lazy" decoding="async">
-          ${c.mid ? `<img class="rg-lp-px-mid" src="${c.mid}" alt="" loading="lazy" decoding="async">` : ''}
-          ${c.titleOverlay ? `<span class="rg-lp-px-title" aria-hidden="true">${c.titleOverlay}</span>` : ''}
-          <img class="rg-lp-px-fg ${c.fgCls || ''}" src="${c.fg}" alt="${c.title}" loading="lazy" decoding="async">
-          <span class="rg-lp-px-tag">${c.tag}</span>
-          <span class="rg-lp-create-play" aria-hidden="true">
-            <svg viewBox="0 0 16 16"><polygon points="5,3 13,8 5,13"/></svg>
-          </span>
-          <span class="rg-lp-px-hint">Hover to preview motion</span>
-        </div>
-        <div class="rg-lp-create-meta">
-          <span class="rg-lp-create-title">${c.title}</span>
-          <span class="rg-lp-create-kicker">${c.kicker}</span>
-        </div>
+    const occTabsHtml = OCCASIONS.map((occ, i) => `
+      <button type="button" class="rg-lp-occ-tab${i === activeOccasionIdx ? ' is-active' : ''}" data-occ-idx="${i}" role="tab" aria-selected="${i === activeOccasionIdx}">
+        <span class="rg-lp-occ-num">${occ.num}</span>
+        <span class="rg-lp-occ-tab-text">
+          <strong>${occ.tabTitle}</strong>
+          <small>${occ.tabSub}</small>
+        </span>
       </button>
     `).join('');
 
+    const occDotsHtml = OCCASIONS.map((occ, i) => `
+      <button type="button" class="rg-lp-occ-dot${i === activeOccasionIdx ? ' is-active' : ''}" data-occ-idx="${i}" aria-label="${occ.tabTitle}" aria-current="${i === activeOccasionIdx}"></button>
+    `).join('');
+
+    const leftSideHtml = [buildSidePreviewCard(OCCASIONS[0], 0), buildSidePreviewCard(OCCASIONS[2], 2)].join('');
+    const rightSideHtml = [buildSidePreviewCard(OCCASIONS[1], 1), buildSidePreviewCard(OCCASIONS[3], 3)].join('');
+
     const copySlidesHtml = SCENES.map((sc, i) => {
       const tag = i === 0 ? 'h1' : 'div';
+      let wIdx = 0;
+      const wrapWords = (text) => text
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((word) => `<span class="rg-lp-word-clip"><span class="rg-lp-word" style="--w:${wIdx++}">${word}</span></span>`)
+        .join(' ');
+      const leadHtml = sc.headline.map((line) => wrapWords(line)).join('<br>');
+      const accentHtml = wrapWords(sc.accent);
       return `
         <div class="rg-lp-copy-slide${i === 0 ? ' is-active is-playing' : ''}" data-copy="${sc.id}" aria-hidden="${i !== 0}">
           <${tag} class="rg-lp-headline">
-            <span class="rg-lp-hl-lead">${sc.headline.join('<br>')}</span>
-            <span class="is-accent">${sc.accent}</span>
+            <span class="rg-lp-hl-lead">${leadHtml}</span>
+            <span class="is-accent">${accentHtml}</span>
           </${tag}>
           <p class="rg-lp-sub">${sc.subtitle}</p>
         </div>
@@ -1092,50 +1172,207 @@
         </div>
         <div class="rg-lp-auth">
           <button type="button" class="rg-lp-signin" data-lp-act="signin">Sign in</button>
-          <button type="button" class="rg-lp-cta" data-lp-act="signup">Create free account</button>
+          <button type="button" class="rg-lp-nav-cta" data-lp-act="signup">Create free account</button>
         </div>
       </nav>
 
       <!-- HERO -->
-      <section class="rg-lp-hero" id="rg-lp-top">
+      <section class="rg-lp-hero is-demo-hero" id="rg-lp-top">
         <div class="rg-lp-scenes" aria-hidden="true">${scenesHtml}</div>
         <div class="rg-lp-scrim" aria-hidden="true"></div>
+        <div class="rg-lp-demo-aura" aria-hidden="true"></div>
 
-        <div class="rg-lp-content">
-          <div class="rg-lp-copy-stack" aria-live="polite">
-            ${copySlidesHtml}
+        <div class="rg-lp-hero-grid">
+          <div class="rg-lp-content">
+            <div class="rg-lp-copy-stack" aria-live="polite">
+              ${copySlidesHtml}
+            </div>
+            <div class="rg-lp-actions">
+              <button type="button" class="rg-lp-cta is-lg" data-lp-act="signup">Create free account</button>
+              <button type="button" class="rg-lp-showcase-btn is-demo-secondary" data-lp-act="how">
+                <svg viewBox="0 0 16 16" class="rg-lp-play-outline" aria-hidden="true"><polygon points="4.5,2.8 12.8,8 4.5,13.2" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round"/></svg>
+                <span>See how it works (0:45)</span>
+              </button>
+              <button type="button" class="rg-lp-showcase-btn is-alt-secondary" data-lp-act="get-started">
+                <span>Get started</span>
+                <svg viewBox="0 0 16 16" class="rg-lp-arrow" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+            <p class="rg-lp-hero-note">Free to start &middot; Instant 4K exports</p>
           </div>
-          <div class="rg-lp-actions">
-            <button type="button" class="rg-lp-cta is-lg" data-lp-act="signup">Create free account</button>
-            <button type="button" class="rg-lp-showcase-btn" data-lp-act="get-started">
-              <span>Get started</span>
-              <svg viewBox="0 0 16 16" class="rg-lp-arrow" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </button>
+
+          <div class="rg-lp-demo-stage" id="rg-lp-demo-stage">
+            <div class="rg-lp-demo-card" id="rg-lp-demo-card" style="--split:50%;--depth:0.54;--px:0;--py:0;--progress:0.133;">
+              <div class="rg-lp-demo-viewport" id="rg-lp-demo-viewport">
+                <!-- Left half: Flat Still Photo (matched alpine horizon, cool daylight) -->
+                <div class="rg-lp-demo-pane is-still" aria-hidden="true">
+                  <div class="rg-lp-demo-still-sky"></div>
+                  <img class="rg-lp-demo-still-clouds" src="/parallax_cloud_wisps.webp" alt="" loading="eager" decoding="async">
+                  <img class="rg-lp-demo-still-ridge" src="/parallax_mountain_ridge_cutout.webp" alt="" loading="eager" decoding="async">
+                  <div class="rg-lp-demo-still-haze"></div>
+                  <img class="rg-lp-demo-still-ledge" src="/parallax_foreground_ledge_cutout.png" alt="" loading="eager" decoding="async">
+                  <span class="rg-lp-demo-contact-shadow is-left"></span>
+                  <img class="rg-lp-demo-still-hiker" src="/parallax_hiker_cutout.webp" alt="" loading="eager" decoding="async">
+                  <span class="rg-lp-demo-pill is-left">STILL PHOTO</span>
+                </div>
+
+                <!-- Right half: Layered 3D Parallax Video (same horizon, atmospheric depth) -->
+                <div class="rg-lp-demo-pane is-video" aria-hidden="true">
+                  <div class="rg-lp-demo-video-sky"></div>
+                  <img class="rg-lp-demo-mid" src="/parallax_mountain_ridge_cutout.webp" alt="" loading="eager" decoding="async">
+                  <div class="rg-lp-demo-sky-haze"></div>
+                  <img class="rg-lp-demo-clouds" src="/parallax_cloud_wisps.webp" alt="" loading="eager" decoding="async">
+                  <svg class="rg-lp-demo-wireframe" viewBox="0 0 1000 620" preserveAspectRatio="none">
+                    <line x1="500" y1="0"   x2="608" y2="108" stroke="rgba(255,255,255,0.65)" stroke-width="1.25" stroke-dasharray="5 5"/>
+                    <line x1="1000" y1="0"  x2="928" y2="108" stroke="rgba(255,255,255,0.65)" stroke-width="1.25" stroke-dasharray="5 5"/>
+                    <line x1="500" y1="620" x2="608" y2="492" stroke="rgba(255,255,255,0.55)" stroke-width="1.25" stroke-dasharray="5 5"/>
+                    <line x1="1000" y1="620" x2="928" y2="492" stroke="rgba(255,255,255,0.55)" stroke-width="1.25" stroke-dasharray="5 5"/>
+                    <rect x="608" y="108" width="320" height="384" fill="none" stroke="rgba(255,255,255,0.52)" stroke-width="1.2" stroke-dasharray="4 4"/>
+                  </svg>
+                  <div class="rg-lp-demo-title">
+                    <small>THE RISE OF</small>
+                    <strong>AN EMPIRE</strong>
+                  </div>
+                  <img class="rg-lp-demo-ledge" src="/parallax_foreground_ledge_cutout.png" alt="" loading="eager" decoding="async">
+                  <span class="rg-lp-demo-contact-shadow is-right"></span>
+                  <img class="rg-lp-demo-hiker" src="/parallax_hiker_cutout.webp" alt="" loading="eager" decoding="async">
+                  <span class="rg-lp-demo-pill is-right">3D PARALLAX VIDEO</span>
+                </div>
+
+                <!-- Interactive Split Divider -->
+                <div class="rg-lp-demo-divider" id="rg-lp-demo-divider" role="slider" tabindex="0" aria-label="Compare still photo and 3D parallax video" aria-valuemin="18" aria-valuemax="82" aria-valuenow="50"></div>
+
+                <!-- Top Floating Depth Slider + Layer Planes Widget -->
+                <div class="rg-lp-demo-hud" aria-label="Depth intensity preview">
+                  <div class="rg-lp-demo-ruler">
+                    <div class="rg-lp-demo-ticks" aria-hidden="true"></div>
+                    <div class="rg-lp-demo-track">
+                      <span class="rg-lp-demo-fill"></span>
+                      <span class="rg-lp-demo-thumb"></span>
+                    </div>
+                    <input type="range" class="rg-lp-demo-range" id="rg-lp-demo-depth" min="0" max="100" value="54" aria-label="Adjust 3D parallax depth">
+                  </div>
+                  <div class="rg-lp-demo-stack-icon" aria-hidden="true">
+                    <svg viewBox="0 0 48 40" fill="none">
+                      <path d="M21 5l13-3 9 27-13 3L21 5z" fill="rgba(116,74,218,0.42)" stroke="rgba(237,233,254,0.68)" stroke-width="0.95"/>
+                      <path d="M13 8l13-3 9 27-13 3L13 8z" fill="rgba(139,92,246,0.58)" stroke="rgba(237,233,254,0.68)" stroke-width="0.95"/>
+                      <path d="M5 11l13-3 9 27-13 3L5 11z" fill="rgba(167,139,250,0.78)" stroke="rgba(245,243,255,0.82)" stroke-width="0.95"/>
+                    </svg>
+                  </div>
+                </div>
+
+                <!-- Center Play Demo Pill -->
+                <button type="button" class="rg-lp-demo-play-btn" id="rg-lp-demo-play" aria-pressed="false">
+                  <svg class="is-play" viewBox="0 0 16 16" aria-hidden="true"><polygon points="4.2,2.6 13,8 4.2,13.4" fill="currentColor"/></svg>
+                  <svg class="is-pause" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="2.8" width="3.2" height="10.4" rx="0.8" fill="currentColor"/><rect x="9.3" y="2.8" width="3.2" height="10.4" rx="0.8" fill="currentColor"/></svg>
+                  <span id="rg-lp-demo-play-label">Play Demo (1:00)</span>
+                </button>
+
+                <!-- Bottom Video Control Bar -->
+                <div class="rg-lp-demo-bar">
+                  <div class="rg-lp-demo-scrubber" id="rg-lp-demo-scrubber" role="slider" tabindex="0" aria-label="Demo playback progress" aria-valuemin="0" aria-valuemax="60" aria-valuenow="8">
+                    <span class="rg-lp-demo-scrubber-fill"></span>
+                    <span class="rg-lp-demo-scrubber-knob"></span>
+                  </div>
+                  <div class="rg-lp-demo-bar-row">
+                    <div class="rg-lp-demo-bar-left">
+                      <button type="button" class="rg-lp-demo-icon-btn" id="rg-lp-demo-bar-play" aria-label="Play or pause demo">
+                        <svg class="is-play" viewBox="0 0 16 16"><polygon points="4,2.5 13,8 4,13.5" fill="currentColor"/></svg>
+                        <svg class="is-pause" viewBox="0 0 16 16"><rect x="3.5" y="2.8" width="3" height="10.4" rx="0.8" fill="currentColor"/><rect x="9.5" y="2.8" width="3" height="10.4" rx="0.8" fill="currentColor"/></svg>
+                      </button>
+                      <span class="rg-lp-demo-icon-static" aria-hidden="true">
+                        <svg viewBox="0 0 16 16"><path d="M2.5 6.2h2.6l3.4-2.8v9.2L5.1 9.8H2.5z" fill="currentColor"/><path d="M10.8 5.6a3.2 3.2 0 0 1 0 4.8M12.5 4a5.4 5.4 0 0 1 0 8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+                      </span>
+                      <span class="rg-lp-demo-time" id="rg-lp-demo-time">0:08 / 1:00</span>
+                    </div>
+                    <div class="rg-lp-demo-bar-right" aria-hidden="true">
+                      <span class="rg-lp-demo-icon-static">
+                        <svg viewBox="0 0 16 16"><path d="M2.5 6.2h2.6l3.4-2.8v9.2L5.1 9.8H2.5z" fill="currentColor"/><path d="M10.8 5.6a3.2 3.2 0 0 1 0 4.8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+                      </span>
+                      <span class="rg-lp-demo-icon-static">
+                        <svg viewBox="0 0 16 16"><path fill="currentColor" fill-rule="evenodd" d="M6.9 1.6h2.2l.4 1.6c.4.1.8.3 1.1.5l1.4-.9 1.5 1.5-.9 1.4c.2.3.4.7.5 1.1l1.6.4v2.2l-1.6.4c-.1.4-.3.8-.5 1.1l.9 1.4-1.5 1.5-1.4-.9c-.3.2-.7.4-1.1.5l-.4 1.6H6.9l-.4-1.6c-.4-.1-.8-.3-1.1-.5l-1.4.9-1.5-1.5.9-1.4c-.2-.3-.4-.7-.5-1.1L1.3 9.1V6.9l1.6-.4c.1-.4.3-.8.5-1.1l-.9-1.4L4 2.5l1.4.9c.3-.2.7-.4 1.1-.5l.4-1.3zM8 5.9a2.1 2.1 0 1 0 0 4.2 2.1 2.1 0 0 0 0-4.2z"/></svg>
+                      </span>
+                      <span class="rg-lp-demo-icon-static">
+                        <svg viewBox="0 0 16 16"><path d="M2.5 5.8V2.8h3M13.5 5.8V2.8h-3M2.5 10.2v3h3M13.5 10.2v3h-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
+        ${SCENES.length > 1 ? `
         <div class="rg-lp-dots" role="tablist" aria-label="Featured scenes">
           ${SCENES.map((sc, i) => `<button type="button" class="rg-lp-dot${i === 0 ? ' is-active' : ''}" data-lp-dot="${i}" aria-label="${sc.label}" aria-current="${i === 0}"></button>`).join('')}
-        </div>
+        </div>` : ''}
 
         <span class="rg-lp-scene-badge" id="rg-lp-scene-badge">Scene: ${SCENES[0].label}</span>
       </section>
 
-      <!-- WHAT YOU CAN CREATE (Live 2.5D Hover Parallax!) -->
-      <section class="rg-lp-section" id="rg-lp-create">
-        <div class="rg-lp-section-inner">
-          <header class="rg-lp-sec-head">
-            <div class="rg-lp-sec-brand">
-              <img src="/assets/regaarder-ribbon.svg" alt="" width="22" height="14">
-              <span>Regaarder <strong>Motion</strong></span>
-            </div>
-            <h2>What you can <span class="is-accent">create</span></h2>
-            <p>Move your cursor over any scene to preview layered 2.5D motion.</p>
-          </header>
-          <div class="rg-lp-create-grid">${createCardsHtml}</div>
-          <div class="rg-lp-sec-foot">
-            <button type="button" class="rg-lp-link-accent" data-lp-act="get-started">Browse all templates →</button>
+      <!-- WHAT YOU CAN CREATE (Interactive 5-Occasion Showcase Carousel matching Image 2) -->
+      <section class="rg-lp-section rg-lp-create-showcase" id="rg-lp-create">
+        <div class="rg-lp-occ-aura" aria-hidden="true"></div>
+        <header class="rg-lp-occ-head">
+          <div class="rg-lp-occ-eyebrow">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l1.2 3.3L12.5 6l-3.3 1.2L8 10.5 6.8 7.2 3.5 6l3.3-1.2L8 1.5zM12.6 10.2l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6.6-1.6z" fill="currentColor"/></svg>
+            <span>WHAT YOU CAN CREATE</span>
           </div>
+          <h2>Cinematic parallax <span class="is-accent">for every story</span></h2>
+          <p>Explore how creators, editors, and filmmakers use 2.5D depth across different occasions.</p>
+        </header>
+
+        <div class="rg-lp-occ-tabs" role="tablist" aria-label="Parallax showcase occasions">
+          ${occTabsHtml}
+        </div>
+
+        <div class="rg-lp-occ-stage">
+          <div class="rg-lp-occ-wing is-left" aria-label="More scenes">${leftSideHtml}</div>
+
+          <div class="rg-lp-occ-center" id="rg-lp-occ-center" style="--split:50%;--depth:0.54;--px:0;--py:0;">
+            <div class="rg-lp-occ-panes" id="rg-lp-occ-panes">
+              ${buildShowcaseSlideHtml(OCCASIONS[activeOccasionIdx])}
+            </div>
+
+            <div class="rg-lp-demo-divider rg-lp-occ-divider" id="rg-lp-occ-divider" role="slider" tabindex="0" aria-label="Compare still photo and 3D parallax video" aria-valuemin="18" aria-valuemax="82" aria-valuenow="50"></div>
+
+            <div class="rg-lp-demo-hud rg-lp-occ-hud" aria-label="Depth intensity preview">
+              <div class="rg-lp-demo-ruler">
+                <div class="rg-lp-demo-ticks" aria-hidden="true"></div>
+                <div class="rg-lp-demo-track">
+                  <span class="rg-lp-demo-fill"></span>
+                  <span class="rg-lp-demo-thumb"></span>
+                </div>
+                <input type="range" class="rg-lp-demo-range" id="rg-lp-occ-depth" min="0" max="100" value="54" aria-label="Adjust showcase 3D parallax depth">
+              </div>
+              <div class="rg-lp-demo-stack-icon" aria-hidden="true">
+                <svg viewBox="0 0 48 40" fill="none">
+                  <path d="M21 5l13-3 9 27-13 3L21 5z" fill="rgba(116,74,218,0.42)" stroke="rgba(237,233,254,0.68)" stroke-width="0.95"/>
+                  <path d="M13 8l13-3 9 27-13 3L13 8z" fill="rgba(139,92,246,0.58)" stroke="rgba(237,233,254,0.68)" stroke-width="0.95"/>
+                  <path d="M5 11l13-3 9 27-13 3L5 11z" fill="rgba(167,139,250,0.78)" stroke="rgba(245,243,255,0.82)" stroke-width="0.95"/>
+                </svg>
+              </div>
+            </div>
+
+            <button type="button" class="rg-lp-demo-play-btn rg-lp-occ-play" id="rg-lp-occ-play" aria-pressed="false">
+              <svg class="is-play" viewBox="0 0 16 16" aria-hidden="true"><polygon points="4.2,2.6 13,8 4.2,13.4" fill="currentColor"/></svg>
+              <svg class="is-pause" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="2.8" width="3.2" height="10.4" rx="0.8" fill="currentColor"/><rect x="9.3" y="2.8" width="3.2" height="10.4" rx="0.8" fill="currentColor"/></svg>
+              <span id="rg-lp-occ-play-label">Watch effect (0:12)</span>
+            </button>
+          </div>
+
+          <div class="rg-lp-occ-wing is-right" aria-label="More scenes">${rightSideHtml}</div>
+        </div>
+
+        <div class="rg-lp-occ-nav">
+          <button type="button" class="rg-lp-occ-arrow" id="rg-lp-occ-prev">← Previous</button>
+          <div class="rg-lp-occ-dots" role="tablist" aria-label="Occasion slides">${occDotsHtml}</div>
+          <button type="button" class="rg-lp-occ-arrow" id="rg-lp-occ-next">Next →</button>
+        </div>
+
+        <div class="rg-lp-occ-foot">
+          <button type="button" class="rg-lp-occ-browse" data-lp-act="get-started">Browse all templates →</button>
         </div>
       </section>
 
@@ -1324,6 +1561,242 @@
     refreshLivePlans(overlay);
     wireHoverParallaxCards(overlay);
 
+    // Interactive 3D Split-Screen Demo Card (Slide 0)
+    (function wireDemoCard() {
+      const card = overlay.querySelector('#rg-lp-demo-card');
+      const viewport = overlay.querySelector('#rg-lp-demo-viewport');
+      const divider = overlay.querySelector('#rg-lp-demo-divider');
+      const depthInput = overlay.querySelector('#rg-lp-demo-depth');
+      const playBtn = overlay.querySelector('#rg-lp-demo-play');
+      const barPlayBtn = overlay.querySelector('#rg-lp-demo-bar-play');
+      const playLabel = overlay.querySelector('#rg-lp-demo-play-label');
+      const timeEl = overlay.querySelector('#rg-lp-demo-time');
+      const scrubber = overlay.querySelector('#rg-lp-demo-scrubber');
+      if (!card || !viewport) return;
+
+      const DURATION = 60;
+      let elapsed = 8;
+      let isPlaying = false;
+      let rafId = null;
+      let lastTs = 0;
+
+      const fmt = (sec) => {
+        const s = Math.max(0, Math.min(DURATION, Math.floor(sec)));
+        return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+      };
+
+      const renderTime = () => {
+        card.style.setProperty('--progress', (elapsed / DURATION).toFixed(4));
+        if (timeEl) timeEl.textContent = `${fmt(elapsed)} / 1:00`;
+        if (scrubber) scrubber.setAttribute('aria-valuenow', String(Math.round(elapsed)));
+      };
+
+      const setPlaying = (next) => {
+        isPlaying = next;
+        card.classList.toggle('is-demo-playing', isPlaying);
+        playBtn?.setAttribute('aria-pressed', String(isPlaying));
+        if (playLabel) playLabel.textContent = isPlaying ? 'Pause Demo' : 'Play Demo (1:00)';
+        if (isPlaying) {
+          isPausedByHover = true;
+          if (cycleTimer) { clearTimeout(cycleTimer); cycleTimer = null; }
+          lastTs = performance.now();
+          const tick = (now) => {
+            if (!isPlaying) return;
+            const dt = Math.min(0.1, (now - lastTs) / 1000);
+            lastTs = now;
+            elapsed += dt;
+            if (elapsed >= DURATION) elapsed = 0;
+            const wave = Math.sin(elapsed * 0.85);
+            card.style.setProperty('--px', (wave * 0.9).toFixed(3));
+            card.style.setProperty('--py', (Math.cos(elapsed * 0.55) * 0.45).toFixed(3));
+            renderTime();
+            rafId = requestAnimationFrame(tick);
+          };
+          rafId = requestAnimationFrame(tick);
+        } else {
+          if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+          card.style.setProperty('--px', '0');
+          card.style.setProperty('--py', '0');
+        }
+      };
+
+      playBtn?.addEventListener('click', () => setPlaying(!isPlaying));
+      barPlayBtn?.addEventListener('click', () => setPlaying(!isPlaying));
+
+      // Draggable split divider
+      const setSplit = (pct) => {
+        const clamped = Math.max(18, Math.min(82, pct));
+        card.style.setProperty('--split', `${clamped.toFixed(2)}%`);
+        divider?.setAttribute('aria-valuenow', String(Math.round(clamped)));
+      };
+      let draggingSplit = false;
+      const moveSplit = (clientX) => {
+        const r = viewport.getBoundingClientRect();
+        if (!r.width) return;
+        setSplit(((clientX - r.left) / r.width) * 100);
+      };
+      divider?.addEventListener('pointerdown', (e) => {
+        draggingSplit = true;
+        divider.setPointerCapture?.(e.pointerId);
+        moveSplit(e.clientX);
+        e.stopPropagation();
+      });
+      divider?.addEventListener('pointermove', (e) => {
+        if (!draggingSplit) return;
+        moveSplit(e.clientX);
+      });
+      divider?.addEventListener('pointerup', () => { draggingSplit = false; });
+      divider?.addEventListener('pointercancel', () => { draggingSplit = false; });
+      divider?.addEventListener('keydown', (e) => {
+        const cur = parseFloat(card.style.getPropertyValue('--split')) || 50;
+        if (e.key === 'ArrowLeft') setSplit(cur - 4);
+        else if (e.key === 'ArrowRight') setSplit(cur + 4);
+      });
+
+      // Depth slider widget
+      depthInput?.addEventListener('input', () => {
+        const val = Math.max(0, Math.min(1, Number(depthInput.value) / 100));
+        card.style.setProperty('--depth', val.toFixed(3));
+      });
+
+      // Scrubber seek
+      scrubber?.addEventListener('click', (e) => {
+        const r = scrubber.getBoundingClientRect();
+        if (!r.width) return;
+        elapsed = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * DURATION;
+        renderTime();
+      });
+
+      // Subtle hover 2.5D parallax on demo card
+      viewport.addEventListener('pointermove', (e) => {
+        if (draggingSplit || isPlaying) return;
+        const r = viewport.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        const px = ((e.clientX - r.left) / r.width - 0.5) * 2;
+        const py = ((e.clientY - r.top) / r.height - 0.5) * 2;
+        card.style.setProperty('--px', Math.max(-1, Math.min(1, px)).toFixed(3));
+        card.style.setProperty('--py', Math.max(-1, Math.min(1, py)).toFixed(3));
+      });
+      viewport.addEventListener('pointerleave', () => {
+        if (isPlaying) return;
+        card.style.setProperty('--px', '0');
+        card.style.setProperty('--py', '0');
+      });
+
+      renderTime();
+    })();
+
+    // Interactive 5-Occasion Showcase Carousel ("What you can create")
+    (function wireOccasionCarousel() {
+      const section = overlay.querySelector('#rg-lp-create');
+      const center = overlay.querySelector('#rg-lp-occ-center');
+      const panes = overlay.querySelector('#rg-lp-occ-panes');
+      const divider = overlay.querySelector('#rg-lp-occ-divider');
+      const depthInput = overlay.querySelector('#rg-lp-occ-depth');
+      const playBtn = overlay.querySelector('#rg-lp-occ-play');
+      const playLabel = overlay.querySelector('#rg-lp-occ-play-label');
+      const prevBtn = overlay.querySelector('#rg-lp-occ-prev');
+      const nextBtn = overlay.querySelector('#rg-lp-occ-next');
+      if (!section || !center || !panes) return;
+
+      let playing = false;
+      let rafId = null;
+      let startTs = 0;
+
+      const setPlaying = (next) => {
+        playing = next;
+        center.classList.toggle('is-occ-playing', playing);
+        playBtn?.setAttribute('aria-pressed', String(playing));
+        if (playLabel) playLabel.textContent = playing ? 'Pause effect' : 'Watch effect (0:12)';
+        if (playing) {
+          startTs = performance.now();
+          const tick = (now) => {
+            if (!playing) return;
+            const sec = ((now - startTs) / 1000) % 12;
+            const wave = Math.sin((sec / 12) * Math.PI * 2);
+            center.style.setProperty('--px', (wave * 0.95).toFixed(3));
+            center.style.setProperty('--py', (Math.cos((sec / 12) * Math.PI * 4) * 0.42).toFixed(3));
+            rafId = requestAnimationFrame(tick);
+          };
+          rafId = requestAnimationFrame(tick);
+        } else {
+          if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+          center.style.setProperty('--px', '0');
+          center.style.setProperty('--py', '0');
+        }
+      };
+
+      const selectOccasion = (idx) => {
+        activeOccasionIdx = (idx + OCCASIONS.length) % OCCASIONS.length;
+        const occ = OCCASIONS[activeOccasionIdx];
+        setPlaying(false);
+        center.style.setProperty('--split', '50%');
+        divider?.setAttribute('aria-valuenow', '50');
+        panes.innerHTML = buildShowcaseSlideHtml(occ);
+        section.querySelectorAll('.rg-lp-occ-tab').forEach((t) => {
+          const act = Number(t.dataset.occIdx) === activeOccasionIdx;
+          t.classList.toggle('is-active', act);
+          t.setAttribute('aria-selected', String(act));
+        });
+        section.querySelectorAll('.rg-lp-occ-dot').forEach((d) => {
+          const act = Number(d.dataset.occIdx) === activeOccasionIdx;
+          d.classList.toggle('is-active', act);
+          d.setAttribute('aria-current', String(act));
+        });
+      };
+
+      section.querySelectorAll('[data-occ-idx]').forEach((el) => {
+        el.addEventListener('click', () => selectOccasion(Number(el.dataset.occIdx)));
+      });
+      prevBtn?.addEventListener('click', () => selectOccasion(activeOccasionIdx - 1));
+      nextBtn?.addEventListener('click', () => selectOccasion(activeOccasionIdx + 1));
+      playBtn?.addEventListener('click', () => setPlaying(!playing));
+
+      depthInput?.addEventListener('input', () => {
+        const val = Math.max(0, Math.min(1, Number(depthInput.value) / 100));
+        center.style.setProperty('--depth', val.toFixed(3));
+      });
+
+      let dragging = false;
+      const moveSplit = (clientX) => {
+        const r = center.getBoundingClientRect();
+        if (!r.width) return;
+        const pct = Math.max(18, Math.min(82, ((clientX - r.left) / r.width) * 100));
+        center.style.setProperty('--split', `${pct.toFixed(2)}%`);
+        divider?.setAttribute('aria-valuenow', String(Math.round(pct)));
+      };
+      divider?.addEventListener('pointerdown', (e) => {
+        dragging = true;
+        divider.setPointerCapture?.(e.pointerId);
+        moveSplit(e.clientX);
+        e.stopPropagation();
+      });
+      divider?.addEventListener('pointermove', (e) => { if (dragging) moveSplit(e.clientX); });
+      divider?.addEventListener('pointerup', () => { dragging = false; });
+      divider?.addEventListener('pointercancel', () => { dragging = false; });
+      divider?.addEventListener('keydown', (e) => {
+        const cur = parseFloat(center.style.getPropertyValue('--split')) || 50;
+        if (e.key === 'ArrowLeft') center.style.setProperty('--split', `${Math.max(18, cur - 4)}%`);
+        else if (e.key === 'ArrowRight') center.style.setProperty('--split', `${Math.min(82, cur + 4)}%`);
+      });
+
+      center.addEventListener('pointermove', (e) => {
+        if (dragging || playing) return;
+        const r = center.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        const px = ((e.clientX - r.left) / r.width - 0.5) * 2;
+        const py = ((e.clientY - r.top) / r.height - 0.5) * 2;
+        center.style.setProperty('--px', Math.max(-1, Math.min(1, px)).toFixed(3));
+        center.style.setProperty('--py', Math.max(-1, Math.min(1, py)).toFixed(3));
+      });
+      center.addEventListener('pointerleave', () => {
+        if (!playing) {
+          center.style.setProperty('--px', '0');
+          center.style.setProperty('--py', '0');
+        }
+      });
+    })();
+
     const nav = overlay.querySelector('#rg-lp-nav');
     overlay.addEventListener('scroll', () => {
       nav?.classList.toggle('is-scrolled', overlay.scrollTop > 24);
@@ -1365,15 +1838,6 @@
       });
     });
 
-    const revBtn = overlay.querySelector('#rg-lp-rev-toggle');
-    const motionDemo = overlay.querySelector('#rg-lp-motion-demo');
-    revBtn?.addEventListener('click', () => {
-      const next = revBtn.getAttribute('aria-pressed') !== 'true';
-      revBtn.setAttribute('aria-pressed', String(next));
-      revBtn.classList.toggle('is-on', next);
-      motionDemo?.classList.toggle('is-reversed', next);
-    });
-
     const dotsWrap = overlay.querySelector('.rg-lp-dots');
     const setPaused = (paused) => {
       isPausedByHover = paused;
@@ -1386,8 +1850,11 @@
     };
 
     const heroContent = overlay.querySelector('.rg-lp-content');
+    const demoStage = overlay.querySelector('#rg-lp-demo-stage');
     heroContent?.addEventListener('mouseenter', () => setPaused(true));
     heroContent?.addEventListener('mouseleave', () => setPaused(false));
+    demoStage?.addEventListener('mouseenter', () => setPaused(true));
+    demoStage?.addEventListener('mouseleave', () => setPaused(false));
     dotsWrap?.addEventListener('mouseenter', () => setPaused(true));
     dotsWrap?.addEventListener('mouseleave', () => setPaused(false));
 
@@ -1415,8 +1882,15 @@
         });
       });
     };
-    if (document.readyState === 'complete') setTimeout(preloadOtherScenes, 800);
-    else window.addEventListener('load', () => setTimeout(preloadOtherScenes, 800), { once: true });
+    const schedulePreload = () => {
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(preloadOtherScenes, { timeout: 1200 });
+      } else {
+        setTimeout(preloadOtherScenes, 450);
+      }
+    };
+    if (document.readyState === 'complete') schedulePreload();
+    else window.addEventListener('load', schedulePreload, { once: true });
 
     startCycle(overlay);
     return overlay;
@@ -1429,6 +1903,10 @@
   function init() {
     if (isSignedIn()) {
       releaseBootCurtain();
+      if (typeof window.RegaarderUnifiedEditor?.hasUsedStudio === 'function'
+        && !window.RegaarderUnifiedEditor.hasUsedStudio()) {
+        requestAnimationFrame(() => window.RegaarderUnifiedEditor?.goToTemplates?.(true));
+      }
       return;
     }
     mountLanding();

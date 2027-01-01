@@ -173,7 +173,7 @@ html[data-rg-appearance] #home-templates-discovery .rm-library-types button[aria
   background: transparent !important;
   border-color: transparent !important;
   box-shadow: none !important;
-  color: var(--rg-accent-ink) !important;
+  color: #F4F3F9 !important;
 }
 html[data-rg-appearance] .rm-library-types button[aria-selected="true"]::before {
   content: "";
@@ -181,7 +181,15 @@ html[data-rg-appearance] .rm-library-types button[aria-selected="true"]::before 
   inset: 0;
   z-index: -1;
   pointer-events: none;
+  background: #1D1729;
+  border: 1px solid rgba(167, 139, 250, 0.16);
+  border-radius: 7px;
+  mask: none;
+}
+html[data-rg-category-highlight="brush"] .rm-library-types button[aria-selected="true"]::before {
   background: var(--accent-primary);
+  border: 0;
+  border-radius: 0;
   mask: url("assets/category-brush.svg") center / 100% 100% no-repeat;
 }
 html[data-rg-appearance] #main-nav-rail .rm-create-plus {
@@ -424,11 +432,16 @@ html[data-rg-category-highlight="swipe"] .rm-library-types button[aria-selected=
   transform: rotate(-2deg);
   clip-path: polygon(0 22%, 6% 11%, 13% 14%, 23% 6%, 55% 10%, 83% 4%, 96% 12%, 100% 30%, 96% 44%, 100% 63%, 95% 81%, 86% 91%, 60% 88%, 25% 97%, 11% 89%, 4% 95%, 1% 69%, 4% 50%);
 }
-.rg-category-sample[data-highlight="pill"] { color: var(--rg-accent-ink); }
+.rg-category-sample[data-highlight="pill"] { color: #F4F3F9; }
+html[data-rg-category-highlight="pill"] .rm-library-types button[aria-selected="true"] {
+  color: #F4F3F9 !important;
+}
 .rg-category-sample[data-highlight="pill"]::before,
 html[data-rg-category-highlight="pill"] .rm-library-types button[aria-selected="true"]::before {
   mask: none;
-  border-radius: 999px;
+  background: #1D1729;
+  border: 1px solid rgba(167, 139, 250, 0.16);
+  border-radius: 7px;
 }
 html[data-rg-category-highlight="underline"] #home-templates-discovery .rm-library-types button[aria-selected="true"] {
   color: var(--rg-text-primary, #f5f5f7) !important;

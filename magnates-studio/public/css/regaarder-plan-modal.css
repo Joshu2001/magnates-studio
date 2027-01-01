@@ -1,0 +1,504 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Regaarder Studio — Upgrade / Plan Modal v2 (#rm-plan-info-modal)
+   Calm 60-30-10 dark matte layout with interactive split watermark comparison
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+#rm-plan-info-modal.rm-auth-backdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147483642 !important;
+  background: rgba(5, 5, 11, 0.72) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 20px !important;
+}
+
+#rm-plan-info-modal .rg-pm-card {
+  position: relative;
+  width: min(960px, 95vw);
+  background: #111018;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 16px;
+  padding: 26px 32px 20px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.80), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  color: #F4F3F9;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  transform: translateY(6px) scale(0.985);
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+#rm-plan-info-modal.is-open .rg-pm-card {
+  transform: translateY(0) scale(1);
+}
+
+#rm-plan-info-modal .rg-pm-close {
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #9E9AAD;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+#rm-plan-info-modal .rg-pm-close:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: #FFFFFF;
+}
+
+/* ── Header ── */
+#rm-plan-info-modal .rg-pm-header {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+#rm-plan-info-modal .rg-pm-title {
+  margin: 0 0 5px;
+  font-size: 27px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: #FAF9FE;
+}
+
+#rm-plan-info-modal .rg-pm-sub {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 400;
+  color: #9D99AD;
+}
+
+/* ── Main Two-Column Grid ── */
+#rm-plan-info-modal .rg-pm-grid {
+  display: grid;
+  grid-template-columns: 1.06fr 1.22fr;
+  gap: 28px;
+  align-items: start;
+}
+
+/* ── Left: Split Watermark Comparison Stage ── */
+#rm-plan-info-modal .rg-pm-preview-col {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding-top: 0;
+}
+
+#rm-plan-info-modal .rg-pm-compare {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9.15;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  background: #09090F;
+  user-select: none;
+  touch-action: none;
+  cursor: ew-resize;
+}
+
+#rm-plan-info-modal .rg-pm-compare img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+#rm-plan-info-modal .rg-pm-wm-layer {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 50% 0 0);
+  pointer-events: none;
+  z-index: 2;
+}
+
+#rm-plan-info-modal .rg-pm-wm-layer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(8, 8, 14, 0.08);
+}
+
+#rm-plan-info-modal .rg-pm-wm-badge {
+  position: absolute;
+  left: 14px;
+  bottom: 48px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: rgba(255, 255, 255, 0.56);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.78);
+  z-index: 3;
+}
+
+#rm-plan-info-modal .rg-pm-wm-diag {
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    -24deg,
+    transparent 0,
+    transparent 74px,
+    rgba(255, 255, 255, 0.045) 74px,
+    rgba(255, 255, 255, 0.045) 75px
+  );
+  z-index: 2;
+}
+
+#rm-plan-info-modal .rg-pm-wm-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1.5px;
+  transform: translateX(-50%);
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 0 6px rgba(0, 0, 0, 0.5);
+  z-index: 5;
+  pointer-events: none;
+}
+
+#rm-plan-info-modal .rg-pm-compare-toggle {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  z-index: 7;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 8px;
+  background: rgba(16, 16, 22, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.44);
+  cursor: default;
+}
+
+#rm-plan-info-modal .rg-pm-cmp-btn {
+  border: 0;
+  background: transparent;
+  color: rgba(226, 224, 236, 0.78);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1;
+  padding: 6px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+#rm-plan-info-modal .rg-pm-cmp-btn:hover:not(.is-active) {
+  color: #FFFFFF;
+}
+
+#rm-plan-info-modal .rg-pm-cmp-btn.is-active {
+  background: rgba(54, 53, 66, 0.92);
+  color: #FFFFFF;
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+}
+
+#rm-plan-info-modal .rg-pm-preview-caption {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-top: 2px;
+}
+
+#rm-plan-info-modal .rg-pm-preview-heading {
+  font-size: 15px;
+  font-weight: 650;
+  color: #F4F3F9;
+  letter-spacing: -0.01em;
+}
+
+#rm-plan-info-modal .rg-pm-preview-meta {
+  font-size: 12.5px;
+  color: #9A96AA;
+}
+
+/* ── Right: Interval Toggle + Plan Cards + CTA ── */
+#rm-plan-info-modal .rg-pm-plans-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+#rm-plan-info-modal .rg-pm-interval-wrap {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 14px;
+}
+
+#rm-plan-info-modal .rg-pm-interval-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: #171620;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+#rm-plan-info-modal .rg-pm-interval-btn {
+  border: 0;
+  background: transparent;
+  color: #A9A6B8;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  padding: 7px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+#rm-plan-info-modal .rg-pm-interval-btn:hover:not(.is-active) {
+  color: #ECEAF4;
+}
+
+#rm-plan-info-modal .rg-pm-interval-btn.is-active {
+  background: #2C2B38;
+  color: #FFFFFF;
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+#rm-plan-info-modal .rg-pm-save-pill {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #2B2A37;
+  color: #ECEAF4;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+/* ── 3-Column Tier Grid (Creator rises taller with RECOMMENDED pill) ── */
+#rm-plan-info-modal .rg-pm-tiers {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 11px;
+  align-items: end;
+}
+
+#rm-plan-info-modal .rg-pm-tier {
+  position: relative;
+  text-align: left;
+  padding: 16px 14px 15px;
+  border-radius: 12px;
+  background: #1B1A24;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: #F4F3F9;
+  font-family: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: 214px;
+  transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+
+#rm-plan-info-modal .rg-pm-tier:hover {
+  border-color: rgba(255, 255, 255, 0.20);
+}
+
+#rm-plan-info-modal .rg-pm-tier.is-recommended {
+  min-height: 230px;
+  padding-top: 20px;
+  background: linear-gradient(180deg, rgba(64, 42, 114, 0.50) 0%, rgba(26, 22, 42, 0.94) 68%, rgba(36, 26, 64, 0.78) 100%);
+  border: 1.5px solid rgba(130, 82, 232, 0.55);
+}
+
+#rm-plan-info-modal .rg-pm-tier.is-selected {
+  border: 1.5px solid #8A58F2;
+  box-shadow: 0 0 26px rgba(124, 58, 237, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+#rm-plan-info-modal .rg-pm-tier.is-recommended.is-selected {
+  background: linear-gradient(180deg, rgba(84, 52, 148, 0.62) 0%, rgba(28, 22, 48, 0.94) 66%, rgba(46, 30, 86, 0.84) 100%);
+}
+
+#rm-plan-info-modal .rg-pm-rec-badge {
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #7B45E6 0%, #8C5CF6 100%);
+  color: #FFFFFF;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(124, 58, 237, 0.45);
+}
+
+#rm-plan-info-modal .rg-pm-tier-name {
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.2;
+  color: #F4F3F9;
+}
+
+#rm-plan-info-modal .rg-pm-price-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+#rm-plan-info-modal .rg-pm-price-line {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+}
+
+#rm-plan-info-modal .rg-pm-price {
+  font-family: "Space Grotesk", Inter, sans-serif;
+  font-size: 27px;
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: #FFFFFF;
+}
+
+#rm-plan-info-modal .rg-pm-unit {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #C9C5D8;
+}
+
+#rm-plan-info-modal .rg-pm-price-sub {
+  font-size: 10.5px;
+  color: #9A96AA;
+  margin-top: 2px;
+  min-height: 14px;
+}
+
+#rm-plan-info-modal .rg-pm-bullets {
+  display: flex;
+  flex-direction: column;
+  gap: 6.5px;
+  margin-top: 10px;
+  font-size: 11px;
+  line-height: 1.3;
+  color: #C7C3D6;
+}
+
+#rm-plan-info-modal .rg-pm-bullet {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+#rm-plan-info-modal .rg-pm-check {
+  color: #A78BFA;
+  font-weight: 700;
+  flex-shrink: 0;
+  line-height: 1.25;
+}
+
+/* ── Primary CTA Button ── */
+#rm-plan-info-modal .rg-pm-cta {
+  width: 100%;
+  height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #8346EC 0%, #925CF6 100%);
+  color: #FFFFFF;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -0.005em;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(124, 58, 237, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  transition: filter 0.14s ease, transform 0.12s ease;
+}
+
+#rm-plan-info-modal .rg-pm-cta:hover {
+  filter: brightness(1.07);
+}
+
+#rm-plan-info-modal .rg-pm-cta:active {
+  transform: scale(0.992);
+}
+
+#rm-plan-info-modal .rg-pm-disclosure {
+  font-size: 11px;
+  color: #9A96AA;
+  text-align: center;
+  margin-top: -5px;
+}
+
+/* ── Footer Bar ── */
+#rm-plan-info-modal .rg-pm-footer {
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12px;
+  color: #9A96AA;
+}
+
+#rm-plan-info-modal .rg-pm-secure {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+#rm-plan-info-modal .rg-pm-signin-btn {
+  border: 0;
+  background: transparent;
+  color: #A07EF2;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+}
+
+#rm-plan-info-modal .rg-pm-signin-btn:hover {
+  color: #C4B5FD;
+  text-decoration: underline;
+}
+
+@media (max-width: 780px) {
+  #rm-plan-info-modal .rg-pm-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  #rm-plan-info-modal .rg-pm-tiers {
+    align-items: stretch;
+  }
+}

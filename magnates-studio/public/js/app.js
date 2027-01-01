@@ -15496,6 +15496,7 @@ const exportStudioConfig = {
   bitrate: 15,
   format: 'mp4'
 };
+window.exportStudioConfig = exportStudioConfig;
 
 function getTimelineMaxEndTime() {
   let maxTime = 0;
@@ -15711,12 +15712,19 @@ function openExportStudioModal(e) {
     console.warn('Telemetry update error:', err);
   }
   window.RegaarderExportDecision?.refresh?.();
+  if (typeof window.RegaarderExportUI?.open === 'function') {
+    window.RegaarderExportUI.open();
+  }
 }
 
 function closeExportStudioModal() {
   const modal = document.getElementById('export-studio-modal');
   if (!modal) return;
   modal.style.display = 'none';
+  modal.classList.remove('rg-exp2-hidden-driver');
+  if (typeof window.RegaarderExportUI?.close === 'function') {
+    window.RegaarderExportUI.close();
+  }
   const progressBox = document.getElementById('export-progress-container');
   if (progressBox) progressBox.style.display = 'none';
   const btnStart = document.getElementById('btn-export-start');
@@ -15898,13 +15906,32 @@ async function startStudioExport() {
   if (evalData) {
     if (!evalData.canExportClean && !forcedFree) {
       if (evalData.requiresAuth) {
+        window.RegaarderExportUI?.setError?.(
+          'Sign in required to export in 1080P HD or higher.',
+          { actionLabel: 'Sign in', actionType: 'auth' }
+        );
         window.RegaarderEntitlements?.requireAuthForAction?.(
           'Sign in to keep your project synced and export.',
-          () => window.RegaarderExportDecision?.refresh?.()
+          () => {
+            window.RegaarderExportUI?.clearError?.();
+            window.RegaarderExportDecision?.refresh?.();
+          }
+        );
+        return;
+      }
+      if ((exportStudioConfig.resolution || 720) >= 1080) {
+        const resLbl = exportStudioConfig.resolution >= 2160 ? '4K Ultra HD' : `${exportStudioConfig.resolution}P HD`;
+        window.RegaarderExportUI?.setError?.(
+          `Upgrade to Pro to export in ${resLbl}.`,
+          { actionLabel: 'Upgrade', actionType: 'upgrade' }
         );
         return;
       }
       if (!evalData.canExportFreeWatermarked) {
+        window.RegaarderExportUI?.setError?.(
+          'Monthly free export limit reached. Upgrade to continue.',
+          { actionLabel: 'Upgrade', actionType: 'upgrade' }
+        );
         window.RegaarderExportDecision?.showFailureRecovery?.('Monthly free export allowance reached. Upgrade to continue exporting.');
         return;
       }
@@ -15916,6 +15943,8 @@ async function startStudioExport() {
     window.__rgExportWatermarkActive = true;
     window.__rgExportDiagonalDraft = false;
   }
+
+  window.RegaarderExportUI?.setProgress?.({ pct: 0, remainingSec: null, statusText: 'Preparing export…' });
 
   const btnStart = document.getElementById('btn-export-start');
   const progressBox = document.getElementById('export-progress-container');
@@ -16024,10 +16053,15 @@ async function startStudioExport() {
       && !audioPlayer.getAttribute('src') && !bgmPlayer.getAttribute('src');
     let capturedBlob = useWorkshopEncoder
       ? await encodeWorkshopFrames(totalExportDuration, Number(exportStudioConfig.fps), exportStudioConfig.bitrate * 1e6, progress => {
-        const percentage = Math.round(progress * 100);
+        const clamped = Math.max(0, Math.min(1, Number(progress) || 0));
+        const pctRaw = clamped * 88;
+        const percentage = Math.round(pctRaw);
+        const elapsedSec = Math.max(0.2, (performance.now() - startTimeMs) / 1000);
+        const remSec = clamped > 0.03 ? Math.max(1, Math.round(((1 - clamped) / clamped) * elapsedSec) + 2) : null;
         if (statusEl) statusEl.textContent = 'Rendering workshop frames…';
         if (barEl) barEl.style.width = `${percentage}%`;
         if (pctEl) pctEl.textContent = `${percentage}%`;
+        window.RegaarderExportUI?.setProgress?.({ pct: pctRaw, remainingSec: remSec });
       })
       : null;
     if (!capturedBlob) {
@@ -16081,18 +16115,20 @@ async function startStudioExport() {
 
           // Removed 40ms requestData() hammer (start(250) already chunks cleanly without stuttering encoder)
 
-          const elapsedSec = Math.max(1, (performance.now() - startTimeMs) / 1000);
-          const progressRatio = Math.min(1.0, currentTime / totalExportDuration);
-          const pct = Math.round(progressRatio * 100);
+          const elapsedSec = Math.max(0.5, (performance.now() - startTimeMs) / 1000);
+          const progressRatio = Math.min(1.0, Math.max(0, currentTime / Math.max(0.1, totalExportDuration)));
+          const pctRaw = progressRatio * 88;
+          const pct = Math.round(pctRaw);
 
           if (statusEl) statusEl.textContent = `Capturing frames (${exportStudioConfig.aspectRatio} ${targetW}x${targetH})...`;
           if (pctEl) pctEl.textContent = `${pct}%`;
           if (barEl) barEl.style.width = `${pct}%`;
           if (elapsedEl) elapsedEl.textContent = `Elapsed: ${Math.round(elapsedSec)}s`;
 
-          const totalEstSec = elapsedSec / Math.max(0.05, progressRatio);
-          const remainingSec = Math.max(0, Math.round(totalEstSec - elapsedSec));
-          if (etaEl) etaEl.textContent = `ETA: ~${remainingSec}s`;
+          const totalEstSec = elapsedSec / Math.max(0.04, progressRatio);
+          const remainingSec = progressRatio > 0.03 ? Math.max(1, Math.round(totalEstSec - elapsedSec) + 2) : null;
+          if (etaEl) etaEl.textContent = remainingSec !== null ? `ETA: ~${remainingSec}s` : 'ETA: calculating…';
+          window.RegaarderExportUI?.setProgress?.({ pct: pctRaw, remainingSec });
 
           if (currentTime >= totalExportDuration) {
             clearInterval(checkInterval);
@@ -16118,7 +16154,8 @@ async function startStudioExport() {
 
     // Encode the final file in the chosen format.
     if (statusEl) statusEl.textContent = `Encoding ${exportStudioConfig.format.toUpperCase()} via FFmpeg...`;
-    if (barEl) barEl.style.width = '100%';
+    if (barEl) barEl.style.width = '92%';
+    window.RegaarderExportUI?.setProgress?.({ pct: 92, remainingSec: 2, statusText: `Finalizing ${exportStudioConfig.format.toUpperCase()}…` });
 
     const rawExportName = document.getElementById('export-filename-input')?.value?.trim() || getDefaultExportName();
     const projectName = sanitizeExportFilename(rawExportName);
@@ -16197,18 +16234,23 @@ async function startStudioExport() {
       .then(() => window.RegaarderEntitlements?.refresh?.())
       .catch(() => {});
 
+    window.RegaarderExportUI?.setComplete?.('Export complete');
     showTextTimingAlert(`Video exported successfully: ${finalFilename}!`, 'success');
     setTimeout(() => showTextTimingAlert(''), 4500);
+    window.__rgKeepExportCompleteBriefly = true;
 
   } catch (err) {
+    window.__rgKeepExportCompleteBriefly = false;
     if (!exportCancelRequested) {
       console.error('Export Error:', err);
+      window.RegaarderExportUI?.setError?.(err.message || 'Export failed');
       if (window.RegaarderExportDecision?.showFailureRecovery) {
         window.RegaarderExportDecision.showFailureRecovery(err.message);
       } else {
         alert(`Export Failed: ${err.message}`);
       }
     } else {
+      window.RegaarderExportUI?.setIdle?.();
       showTextTimingAlert('Export cancelled.', 'info');
       setTimeout(() => showTextTimingAlert(''), 2000);
     }
@@ -16222,7 +16264,12 @@ async function startStudioExport() {
     canvas.height = origH;
     isExporting = false;
     selectedClip = prevSelectedClip;
-    closeExportStudioModal();
+    if (window.__rgKeepExportCompleteBriefly) {
+      window.__rgKeepExportCompleteBriefly = false;
+      setTimeout(() => closeExportStudioModal(), 1100);
+    } else {
+      closeExportStudioModal();
+    }
     seekToTime(0);
     render(performance.now(), false);
     if (typeof topCustomizerState !== 'undefined' && topCustomizerState?.templateId === 'herald-courtroom-reveal' && window.HeraldCourtroomEngine?.stepStage) {
@@ -30876,7 +30923,9 @@ function formatBeginnerDescription(rawDesc) {
        .replace(/\bcalibratable\s+depth[- ]of[- ]field\b/gi, 'adjustable background blur')
        .replace(/\bdepth[- ]of[- ]field\b/gi, 'background blur')
        .replace(/\bkinetic\b/gi, 'animated')
+       .replace(/\bparallax\s+depth\b/gi, '3D depth')
        .replace(/\bparallax\b/gi, '3D depth')
+       .replace(/\bdepth\s+depth\b/gi, 'depth')
        .replace(/\bstrobes?\b/gi, 'flashes')
        .replace(/\s{2,}/g, ' ').trim();
   if (d) d = d[0].toUpperCase() + d.slice(1);
@@ -32259,12 +32308,9 @@ function renderHomepageTemplates() {
         </div>
 
         <div class="home-tpl-content">
-          <div style="display:flex; align-items:flex-end; justify-content:space-between; gap:10px;">
-            <div style="min-width:0; flex:1;">
-              <h4 class="home-tpl-title">${formatConciseTemplateTitle(t.title).short}</h4>
-              <p class="home-tpl-desc">${formatBeginnerDescription(t.description)}</p>
-            </div>
-            <div style="display:flex; align-items:center; gap:2px; flex-shrink:0;">
+          <div class="home-tpl-head-row" style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <h4 class="home-tpl-title" style="min-width:0; flex:1; margin:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${formatConciseTemplateTitle(t.title).short}</h4>
+            <div class="home-tpl-actions" style="display:flex; align-items:center; gap:2px; flex-shrink:0; margin-right:-4px;">
               <button type="button" class="home-tpl-like-btn ${liked ? 'is-liked' : ''}" data-like-tpl-id="${t.id}" title="Star template">
                 <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.6 5.27 5.82.85-4.21 4.1 1 5.78L12 15.27l-5.21 2.73 1-5.78L3.58 8.12l5.82-.85z"/></svg>
               </button>
@@ -32294,6 +32340,7 @@ function renderHomepageTemplates() {
               </div>
             </div>
           </div>
+          <p class="home-tpl-desc">${formatBeginnerDescription(t.description)}</p>
           ${buildHomepageTemplateTags(t)?.outerHTML || ''}
         </div>
       </div>
@@ -40167,6 +40214,7 @@ function openTopTemplateCustomizer(tpl) {
     if (host3D) host3D.style.display = 'flex';
   }
 
+  topCustomizerState._userEditedMainText = Boolean(tpl.isCustom && tpl.savedMainText);
   topCustomizerState.textBehindContent = topCustomizerState.mainText;
   topCustomizerState.textBehindColor = topCustomizerState.textColor;
 
@@ -48793,6 +48841,7 @@ function bindTopTemplateCustomizerEvents() {
 
   // Dedicated Text & Titles Card Inputs
   document.getElementById('tpl-modal-input-text-main')?.addEventListener('input', (e) => {
+    topCustomizerState._userEditedMainText = true;
     topCustomizerState.mainText = e.target.value;
     topCustomizerState.textBehindContent = e.target.value;
     const modalKineticInput = document.getElementById('modal-kinetic-text-input');
@@ -48834,6 +48883,7 @@ function bindTopTemplateCustomizerEvents() {
 
   // Kinetic Text Inputs
   document.getElementById('modal-kinetic-text-input')?.addEventListener('input', (e) => {
+    topCustomizerState._userEditedMainText = true;
     topCustomizerState.textBehindContent = e.target.value;
     topCustomizerState.mainText = e.target.value;
     const inputMain = document.getElementById('tpl-modal-input-text-main');
@@ -72317,14 +72367,60 @@ function openCutoutTraceEditor(imageUrl, onSave, options = {}) {
   cutoutEditorState.activeTool = 'freehand';
   cutoutEditorState.undoStack = [];
   cutoutEditorState.redoStack = [];
+  cutoutEditorState.hasMaskEdits = false;
+  cutoutEditorState.maskCanvas = null;
+  cutoutEditorState.maskCtx = null;
+  cutoutEditorState.originalImg = null;
+  cutoutEditorState.originalUrl = '';
   updateCutoutUndoRedoUI();
+
+  // Clear previous template/scene preview thumbnails & canvases so switching assets never shows stale cutouts
+  const prevFg = document.getElementById('cutout-preview-fg-thumb');
+  const prevBg = document.getElementById('cutout-preview-bg-thumb');
+  if (prevFg) { prevFg.dataset.empty = '1'; prevFg.removeAttribute('src'); }
+  if (prevBg) { prevBg.dataset.empty = '1'; prevBg.removeAttribute('src'); }
+  const baseCv = document.getElementById('cutout-base-canvas');
+  const overCv = document.getElementById('cutout-overlay-canvas');
+
+  // Preserve explicit image sources (including uploaded PNG/data URLs); fall back only when none was supplied.
+  const targetUrl = imageUrl || topCustomizerState.originalPhotoUrl || topCustomizerState.primaryUrl || 'hiker_parallax_reference.png';
+
+  // Pre-size canvas immediately (and synchronously paint already-decoded stage image when available)
+  // so Cutout Studio never appears small in the middle and expands after async image load.
+  const preImg = (() => {
+    const imgs = Array.from(document.querySelectorAll('#tpl-modal-preview-stage img:not([data-rg-cutout-background]), #tpl-modal-preview-stage-container img:not([data-rg-cutout-background])'));
+    return imgs.find((el) => el.complete && el.naturalWidth > 0 && (el.currentSrc === targetUrl || el.src === targetUrl || el.dataset?.rgOriginalSource === targetUrl)) || null;
+  })();
+  const preW = preImg?.naturalWidth || 1920;
+  const preH = preImg?.naturalHeight || 1080;
+  cutoutEditorState.naturalWidth = preW;
+  cutoutEditorState.naturalHeight = preH;
+  if (baseCv) {
+    baseCv.width = preW;
+    baseCv.height = preH;
+    const bCtx = baseCv.getContext('2d');
+    bCtx?.clearRect(0, 0, preW, preH);
+    if (preImg && bCtx) {
+      try { bCtx.drawImage(preImg, 0, 0, preW, preH); } catch (_) {}
+    }
+  }
+  if (overCv) {
+    overCv.width = preW;
+    overCv.height = preH;
+    overCv.getContext('2d')?.clearRect(0, 0, preW, preH);
+  }
+  fitCutoutCanvasZoom();
+
+  // Never let loading state permanently hide the canvas if a load stalls or is cached
+  clearTimeout(window._rgCutoutLoadGuard);
+  window._rgCutoutLoadGuard = setTimeout(() => {
+    modal.classList.remove('is-cutout-loading');
+  }, 550);
 
   initCutoutEditorListenersOnce();
   setCutoutActiveTool('freehand');
   if (typeof syncCutoutSliderFills === 'function') syncCutoutSliderFills();
 
-  // Preserve explicit image sources (including uploaded PNG/data URLs); fall back only when none was supplied.
-  const targetUrl = imageUrl || topCustomizerState.originalPhotoUrl || topCustomizerState.primaryUrl || 'hiker_parallax_reference.png';
   loadCutoutImage(targetUrl);
 }
 
@@ -72455,16 +72551,7 @@ window.RegaarderCutoutStudio = {
           }
         }
       }
-      const workbench = window.RegaarderAssetWorkbench;
-      if (workbench?.uploadMedia && typeof File !== 'undefined') {
-        const saveOutput = async (dataUrl, name) => {
-          const response = await fetch(dataUrl);
-          const blob = await response.blob();
-          return workbench.uploadMedia(new File([blob], name, { type: 'image/png' }));
-        };
-        saveOutput(cutoutDataUrl, 'Subject Cutout.png').catch(() => {});
-        if (document.getElementById('cutout-toggle-inpaint')?.checked) saveOutput(inpaintDataUrl, 'Reconstructed Background.png').catch(() => {});
-      }
+      // Auto-upload to Assets is handled centrally inside #btn-cutout-editor-save so every cutout is saved once.
     }, { applyToTemplate: useTemplatePair, selectionContext: selection });
   }
 };
@@ -72480,8 +72567,11 @@ function loadCutoutImage(url) {
   if (!url) return;
   cutoutEditorState.originalUrl = url;
   const img = new Image();
-  img.crossOrigin = 'anonymous';
+  if (!/^(data:|blob:)/i.test(String(url))) {
+    img.crossOrigin = 'anonymous';
+  }
   img.onload = () => {
+    clearTimeout(window._rgCutoutLoadGuard);
     cutoutEditorState.originalImg = img;
     cutoutEditorState.naturalWidth = img.naturalWidth || img.width;
     cutoutEditorState.naturalHeight = img.naturalHeight || img.height;
@@ -72519,17 +72609,20 @@ function loadCutoutImage(url) {
       dimsEl.textContent = `${cutoutEditorState.naturalWidth} \u00d7 ${cutoutEditorState.naturalHeight} px`;
     }
 
-    // Auto-fit initial zoom & show main canvas immediately, then compute lightweight thumbnails on next frame
+    // Auto-fit initial zoom & show main canvas smoothly once decoded, then compute thumbnails
     fitCutoutCanvasZoom();
     redrawCutoutCanvas();
     cutoutEditorState.undoStack = [];
     cutoutEditorState.redoStack = [];
+    const modalEl = document.getElementById('modal-image-cutout-editor');
     requestAnimationFrame(() => {
       updateCutoutLivePreviews();
       pushCutoutHistoryState();
+      if (modalEl) modalEl.classList.remove('is-cutout-loading');
     });
   };
   img.onerror = () => {
+    document.getElementById('modal-image-cutout-editor')?.classList.remove('is-cutout-loading');
     showTextTimingAlert('Could not load image into tracing editor', 'error');
   };
   img.src = url;
@@ -72621,58 +72714,102 @@ function redrawCutoutCanvas() {
       ctx.fill();
     }
 
-    // 2. Build stroke path
-    ctx.beginPath();
-    ctx.moveTo(pts[0].x, pts[0].y);
-    for (let i = 1; i < pts.length; i++) {
-      ctx.lineTo(pts[i].x, pts[i].y);
-    }
-    if (cutoutEditorState.isClosed) {
-      ctx.closePath();
-    } else if (cutoutEditorState.mousePos && cutoutEditorState.activeTool === 'lasso') {
-      ctx.lineTo(cutoutEditorState.mousePos.x, cutoutEditorState.mousePos.y);
-    }
+    // 2. Build smooth contour path (quadratic smoothing for freehand lasso, crisp straight edges for polygon)
+    const isFreehand = cutoutEditorState.activeTool === 'freehand';
+    const buildContourPath = () => {
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      if (isFreehand && pts.length >= 3) {
+        for (let i = 1; i < pts.length - 1; i++) {
+          const midX = (pts[i].x + pts[i + 1].x) * 0.5;
+          const midY = (pts[i].y + pts[i + 1].y) * 0.5;
+          ctx.quadraticCurveTo(pts[i].x, pts[i].y, midX, midY);
+        }
+        const last = pts[pts.length - 1];
+        ctx.lineTo(last.x, last.y);
+      } else {
+        for (let i = 1; i < pts.length; i++) {
+          ctx.lineTo(pts[i].x, pts[i].y);
+        }
+      }
+      if (cutoutEditorState.isClosed) {
+        ctx.closePath();
+      } else if (cutoutEditorState.mousePos && cutoutEditorState.activeTool === 'lasso') {
+        ctx.lineTo(cutoutEditorState.mousePos.x, cutoutEditorState.mousePos.y);
+      }
+    };
 
-    // 3. Render precision hairline contour: thin outer shadow halo for contrast + crisp 1.2px inner line
+    // 3. Render glowing dashed violet contour for freehand / closed selections
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
+    const dashLen = 11 / zoom;
+    const dashGap = 7 / zoom;
 
-    // Subtle dark under-stroke ensures readability over bright skies or white backgrounds
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.65)';
-    ctx.lineWidth = 2.4 / zoom;
-    ctx.stroke();
+    if (isFreehand || cutoutEditorState.isClosed) {
+      buildContourPath();
+      ctx.save();
+      ctx.setLineDash([dashLen, dashGap]);
+      ctx.strokeStyle = 'rgba(139, 92, 246, 0.58)';
+      ctx.lineWidth = 6.2 / zoom;
+      ctx.shadowColor = 'rgba(139, 92, 246, 0.85)';
+      ctx.shadowBlur = 10 / zoom;
+      ctx.stroke();
+      ctx.restore();
 
-    // Crisp thin plum hairline
-    ctx.strokeStyle = '#9D74D4';
-    ctx.lineWidth = 1.2 / zoom;
-    if (cutoutEditorState.activeTool === 'lasso' && !cutoutEditorState.isClosed) {
-      ctx.setLineDash([5 / zoom, 3 / zoom]);
+      buildContourPath();
+      ctx.setLineDash([dashLen, dashGap]);
+      ctx.strokeStyle = '#E4D7FF';
+      ctx.lineWidth = 2.0 / zoom;
+      ctx.stroke();
+      ctx.setLineDash([]);
     } else {
+      buildContourPath();
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.65)';
+      ctx.lineWidth = 2.4 / zoom;
+      ctx.stroke();
+
+      buildContourPath();
+      ctx.strokeStyle = '#9D74D4';
+      ctx.lineWidth = 1.4 / zoom;
+      if (cutoutEditorState.activeTool === 'lasso' && !cutoutEditorState.isClosed) {
+        ctx.setLineDash([5 / zoom, 3 / zoom]);
+      } else {
+        ctx.setLineDash([]);
+      }
+      ctx.stroke();
       ctx.setLineDash([]);
     }
-    ctx.stroke();
-    ctx.setLineDash([]);
 
-    // 4. Distinct Signal Anchor Points (Clean, un-cluttered: ONLY Start Anchor & Active Tip)
-    const startPt = pts[0];
-    const startRadius = 6.0 / zoom; // Large, prominent origin beacon
-    ctx.beginPath();
-    ctx.arc(startPt.x, startPt.y, startRadius, 0, Math.PI * 2);
-    ctx.fillStyle = cutoutEditorState.isClosed ? '#9D74D4' : '#22c55e'; // Green when ready to close, plum when closed
-    ctx.fill();
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 1.8 / zoom;
-    ctx.stroke();
-
-    // If still open and multiple points placed, draw small indicator at active tip
-    if (!cutoutEditorState.isClosed && pts.length > 1) {
-      const lastPt = pts[pts.length - 1];
-      const tipRadius = 4.0 / zoom;
+    // 4. Signal Anchor Points (only show on open Polygon lasso or small subtle dot during Freehand trace)
+    if (!cutoutEditorState.isClosed && !isFreehand) {
+      const startPt = pts[0];
+      const startRadius = 5.5 / zoom;
       ctx.beginPath();
-      ctx.arc(lastPt.x, lastPt.y, tipRadius, 0, Math.PI * 2);
-      ctx.fillStyle = '#9D74D4';
+      ctx.arc(startPt.x, startPt.y, startRadius, 0, Math.PI * 2);
+      ctx.fillStyle = '#22c55e';
       ctx.fill();
       ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.6 / zoom;
+      ctx.stroke();
+
+      if (pts.length > 1) {
+        const lastPt = pts[pts.length - 1];
+        const tipRadius = 3.8 / zoom;
+        ctx.beginPath();
+        ctx.arc(lastPt.x, lastPt.y, tipRadius, 0, Math.PI * 2);
+        ctx.fillStyle = '#9D74D4';
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.3 / zoom;
+        ctx.stroke();
+      }
+    } else if (!cutoutEditorState.isClosed && isFreehand && pts.length > 0) {
+      const startPt = pts[0];
+      ctx.beginPath();
+      ctx.arc(startPt.x, startPt.y, 4.0 / zoom, 0, Math.PI * 2);
+      ctx.fillStyle = '#A78BFA';
+      ctx.fill();
+      ctx.strokeStyle = '#FFFFFF';
       ctx.lineWidth = 1.4 / zoom;
       ctx.stroke();
     }
@@ -72970,6 +73107,7 @@ function updateCutoutLivePreviews() {
   const cutoutCanvas = generateResultCutoutCanvas();
   const thumbFg = document.getElementById('cutout-preview-fg-thumb');
   if (thumbFg && cutoutCanvas) {
+    thumbFg.dataset.empty = '0';
     thumbFg.src = cutoutCanvasToThumbUrl(cutoutCanvas, 320);
   }
 
@@ -72986,7 +73124,10 @@ function updateCutoutLivePreviews() {
   const thumbBg = document.getElementById('cutout-preview-bg-thumb');
   if (thumbBg && cutoutCanvas) {
     const bgCanvas = generateInpaintedBackgroundCanvas(cutoutCanvas);
-    if (bgCanvas) thumbBg.src = cutoutCanvasToThumbUrl(bgCanvas, 320);
+    if (bgCanvas) {
+      thumbBg.dataset.empty = '0';
+      thumbBg.src = cutoutCanvasToThumbUrl(bgCanvas, 320);
+    }
   }
 }
 
@@ -73306,7 +73447,7 @@ function initCutoutEditorListenersOnce() {
     const isShape = cutoutEditorState.activeTool === 'rectangle' || cutoutEditorState.activeTool === 'ellipse';
     if (shapeToggle && isShape) shapeToggle.classList.add('is-active');
     if (shapeLabel) {
-      shapeLabel.textContent = cutoutEditorState.activeTool === 'rectangle' ? 'Rectangle' : (cutoutEditorState.activeTool === 'ellipse' ? 'Ellipse' : 'Shape');
+      shapeLabel.textContent = cutoutEditorState.activeTool === 'rectangle' ? 'Rectangle' : (cutoutEditorState.activeTool === 'ellipse' ? 'Ellipse' : 'Shape mask');
     }
     const active = {
       freehand: btnFreehand,
@@ -73636,8 +73777,23 @@ function initCutoutEditorListenersOnce() {
       try { applyCutoutToSelectedImage(ctxTarget, cutoutDataUrl, inpaintDataUrl); } catch (_) {}
     }
 
+    // 5. Automatically save every applied cutout (and optional background plate) to Assets Workbench
+    const workbench = window.RegaarderAssetWorkbench;
+    if (workbench?.uploadMedia && typeof File !== 'undefined') {
+      const sceneNum = String((Number(window.activeStoryboardSceneIndex) || 0) + 1).padStart(2, '0');
+      const saveOutput = async (dataUrl, name) => {
+        const response = await fetch(dataUrl);
+        const blob = await response.blob();
+        return workbench.uploadMedia(new File([blob], name, { type: 'image/png' }));
+      };
+      saveOutput(cutoutDataUrl, `Cutout Scene ${sceneNum}.png`).catch(() => {});
+      if (document.getElementById('cutout-toggle-inpaint')?.checked && inpaintDataUrl) {
+        saveOutput(inpaintDataUrl, `Background Scene ${sceneNum}.png`).catch(() => {});
+      }
+    }
+
     closeCutoutTraceEditor();
-    showTextTimingAlert('Cutout silhouette traced and applied cleanly!', 'success');
+    showTextTimingAlert('Cutout applied to scene & saved to Assets!', 'success');
     setTimeout(() => showTextTimingAlert(''), 2500);
   });
 }

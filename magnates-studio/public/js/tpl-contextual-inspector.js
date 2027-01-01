@@ -116,6 +116,8 @@
     'spotlight-lens-sweep': {spotSize:175,spotFeather:26,dimOpacity:.86},
     'regaarder-minute16-chapter': Object.assign({ cameraMotion: 'pedestal-retreat', motionSpeed: 1, motionIntensity: 1, cameraDolly: 0.42, parallax: 1, ambientStrength: 1, glow: 0.72, grain: 0.025, snow: 0.65, occlusion: true, showMoneyAndBanks: true, showSilhouette: true, vignette: 0.22 }, window.ArchivalPedestalEngine?.DEFAULTS || {}),
     'region-spotlight': Object.assign({ region: 'United States of America', scope: 'auto', label: '', eyebrow: 'SPOTLIGHT', lookPreset: 'cartographic', accentColor: '#E8543A' }, window.RegionSpotlightEngine?.DEFAULTS || {}),
+    'herald-courtroom-reveal': Object.assign({}, window.HeraldCourtroomEngine?.DEFAULTS || {}),
+    'editorial-cutout-card': Object.assign({}, window.EditorialCutoutCardEngine?.DEFAULTS || {}),
     'blur-reveal': window.ImageReveal?.defaults?.('blur-reveal') || {},
     'pixel-reveal': window.ImageReveal?.defaults?.('pixel-reveal') || {},
     'cinematic-trailer-titles': { cards: [], solo: null },
@@ -838,11 +840,6 @@
     'connection-web': Object.assign({
       type: 'connection-web'
     }, (typeof window !== 'undefined' && window.CONNECTION_WEB_DEFAULTS) || {}),
-
-    // 13d. Unified Document & Article FX (Whiteout Fade, Spotlight, Loupe, Highlighter, Blur, Scroll)
-    'anim-whiteout-fade': Object.assign({
-      type: 'anim-whiteout-fade'
-    }, (typeof window !== 'undefined' && window.DOCUMENT_ARTICLE_FX_DEFAULTS) || {}),
 
     // 14. Subscribe Button CTA
     'subscribe': {
@@ -9635,10 +9632,6 @@
       window.stepConnectionWebAnimation?.(document.getElementById('tpl-modal-preview-stage'), window.topCustomizerState?.currentTime ?? 3.2, data);
       return;
     }
-    if (tplId === 'anim-whiteout-fade') {
-      window.stepDocumentArticleFxAnimation?.(document.getElementById('tpl-modal-preview-stage'), window.topCustomizerState?.currentTime ?? 1.4, data);
-      return;
-    }
     if (tplId === 'jani-cinematic-letterbox') {
       const stage = document.getElementById('tpl-modal-preview-stage');
       if (stage && !stage.querySelector('#jcl-root') && !window.__jclUpdatingStage && typeof window.tplMountJaniCinematicLetterboxStage === 'function') {
@@ -11904,16 +11897,6 @@
         const el = document.getElementById(id); if (el) el.style.display = 'none';
       }
       window.tplBuildConnectionWebInspector?.(container, window.tplGetContextualData(tplId));
-      return;
-    }
-    if (tplId === 'anim-whiteout-fade') {
-      const container = document.getElementById('tpl-modal-dynamic-controls');
-      if (!container) return;
-      container.style.display = 'flex';
-      for (const id of ['tpl-modal-standard-layers-section','tpl-modal-wrap-primary','tpl-modal-wrap-secondary','tpl-modal-wrap-text']) {
-        const el = document.getElementById(id); if (el) el.style.display = 'none';
-      }
-      window.tplBuildDocumentArticleFxInspector?.(container, window.tplGetContextualData(tplId));
       return;
     }
     if (tplId === 'jani-cinematic-letterbox') {

@@ -1,0 +1,825 @@
+/* Regaarder Studio — Export Video Modal with Real SVG Snake Border Progress */
+
+#rg-export-v2-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(6, 5, 11, 0.76);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  box-sizing: border-box;
+}
+
+#rg-export-v2-backdrop.is-open {
+  display: flex;
+  animation: rgExpFadeIn 0.16s ease-out;
+}
+
+@keyframes rgExpFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+#rg-export-v2-modal {
+  position: relative;
+  width: min(980px, calc(100vw - 40px));
+  max-height: calc(100dvh - 40px);
+  background: #17161C;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 16px;
+  box-shadow: 0 32px 90px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  color: #F4F2F8;
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+  box-sizing: border-box;
+}
+
+#rg-export-v2-modal * {
+  box-sizing: border-box;
+}
+
+/* ── Header ── */
+.rg-exp2-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 22px 16px 24px;
+}
+
+.rg-exp2-title {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: #F5F4F8;
+}
+
+.rg-exp2-subtitle {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: #9D99AC;
+  line-height: 1.3;
+}
+
+.rg-exp2-close {
+  appearance: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #B6B2C3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.rg-exp2-close:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #FFFFFF;
+}
+
+/* ── Two-Column Body ── */
+.rg-exp2-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.56fr) 316px;
+  gap: 24px;
+  padding: 0 24px 24px 24px;
+  align-items: stretch;
+}
+
+/* ── Left: Preview Stage + Real SVG Snake Border ── */
+.rg-exp2-stage-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 280px;
+  border-radius: 10px;
+  background: #0B0B10;
+  overflow: visible;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rg-exp2-stage-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #0D0C12;
+}
+
+.rg-exp2-preview-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: filter 0.25s ease;
+}
+
+#rg-export-v2-modal.is-exporting .rg-exp2-preview-img {
+  filter: brightness(0.82);
+}
+
+/* Subtle dark readability scrim during active export */
+.rg-exp2-scrim {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: radial-gradient(circle at center, rgba(10, 9, 15, 0.56) 0%, rgba(10, 9, 15, 0.22) 68%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+#rg-export-v2-modal.is-exporting .rg-exp2-scrim,
+#rg-export-v2-modal.is-complete .rg-exp2-scrim {
+  opacity: 1;
+}
+
+.rg-exp2-pct {
+  font-size: 46px;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  color: #FFFFFF;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.65);
+}
+
+.rg-exp2-status {
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(242, 240, 248, 0.92);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.72);
+}
+
+.rg-exp2-check {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(139, 92, 246, 0.92);
+  color: #FFFFFF;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+  box-shadow: 0 4px 18px rgba(139, 92, 246, 0.5);
+}
+
+#rg-export-v2-modal.is-complete .rg-exp2-check {
+  display: inline-flex;
+}
+
+/* Snake Border SVG overlay hugging perimeter outside 10px radius */
+.rg-exp2-snake-svg {
+  position: absolute;
+  inset: -2px;
+  width: calc(100% + 4px);
+  height: calc(100% + 4px);
+  pointer-events: none;
+  z-index: 5;
+  overflow: visible;
+}
+
+.rg-exp2-snake-track {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.09);
+  stroke-width: 1.5;
+}
+
+.rg-exp2-snake-body {
+  fill: none;
+  stroke: url(#rgExpSnakeGrad);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+  filter: drop-shadow(0 0 5px rgba(168, 85, 247, 0.48));
+}
+
+.rg-exp2-snake-tip {
+  fill: none;
+  stroke: #FFFFFF;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.85));
+}
+
+#rg-export-v2-modal.is-exporting.has-progress .rg-exp2-snake-body,
+#rg-export-v2-modal.is-exporting.has-progress .rg-exp2-snake-tip,
+#rg-export-v2-modal.is-complete .rg-exp2-snake-body {
+  opacity: 1;
+}
+
+/* Top-right Format / Aspect Ratio picker inside preview stage */
+.rg-exp2-ratio-wrap {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 8;
+  transition: opacity 0.16s ease;
+}
+
+#rg-export-v2-modal.is-exporting .rg-exp2-ratio-wrap {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rg-exp2-ratio-btn {
+  appearance: none;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(18, 17, 24, 0.68);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #EAE8F2;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  opacity: 0.88;
+  transition: opacity 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+}
+
+.rg-exp2-stage-inner:hover .rg-exp2-ratio-btn,
+.rg-exp2-ratio-btn:hover,
+.rg-exp2-ratio-btn[aria-expanded="true"] {
+  opacity: 1;
+  background: rgba(24, 23, 32, 0.9);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #FFFFFF;
+}
+
+.rg-exp2-ratio-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 256px;
+  white-space: nowrap;
+  padding: 5px;
+  border-radius: 10px;
+  background: rgba(28, 27, 36, 0.98);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.72);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 30;
+}
+
+.rg-exp2-ratio-menu[hidden] {
+  display: none !important;
+}
+
+.rg-exp2-ratio-opt {
+  appearance: none;
+  width: 100%;
+  padding: 7px 9px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #DDD9EA;
+  font-family: inherit;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.rg-exp2-ratio-opt:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #FFFFFF;
+}
+
+.rg-exp2-ratio-opt.is-active {
+  background: #33244A;
+  color: #FFFFFF;
+}
+
+.rg-exp2-ratio-opt strong {
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.rg-exp2-ratio-opt small {
+  font-size: 11px;
+  color: #9F9CAE;
+}
+
+.rg-exp2-ratio-opt.is-active small {
+  color: #D2BFFC;
+}
+
+/* ── Right: Export Controls Column ── */
+.rg-exp2-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  min-width: 0;
+}
+
+/* Video | GIF segmented toggle */
+.rg-exp2-format-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 2px;
+  border-radius: 9px;
+  background: #201F27;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  height: 36px;
+}
+
+.rg-exp2-format-btn {
+  appearance: none;
+  height: 100%;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #9D99AC;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.rg-exp2-format-btn:hover {
+  color: #ECEAF4;
+}
+
+.rg-exp2-format-btn.is-active {
+  background: #2B2A35;
+  border-color: rgba(255, 255, 255, 0.08);
+  color: #BFA4F7;
+  font-weight: 550;
+}
+
+/* Control groups */
+.rg-exp2-group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.rg-exp2-label {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #9F9CAE;
+  letter-spacing: 0.005em;
+}
+
+/* File name input */
+.rg-exp2-name-box {
+  display: flex;
+  align-items: center;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: #1D1C23;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  transition: border-color 0.14s ease;
+}
+
+.rg-exp2-name-box:focus-within {
+  border-color: rgba(168, 128, 255, 0.45);
+}
+
+.rg-exp2-name-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #F2F0F7;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.rg-exp2-name-ext {
+  color: #9A96A8;
+  font-size: 12px;
+  font-weight: 500;
+  margin-left: 8px;
+  flex-shrink: 0;
+}
+
+/* Custom Resolution Dropdown (no native <select>) */
+.rg-exp2-res-wrap {
+  position: relative;
+}
+
+.rg-exp2-res-btn {
+  appearance: none;
+  width: 100%;
+  height: 38px;
+  padding: 0 11px 0 12px;
+  border-radius: 8px;
+  background: #1D1C23;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: #F2F0F7;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.rg-exp2-res-btn:hover,
+.rg-exp2-res-btn[aria-expanded="true"] {
+  background: #23222B;
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.rg-exp2-res-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.rg-exp2-res-badge {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: #6D36AC;
+  color: #FFFFFF;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.25;
+}
+
+.rg-exp2-pro-badge {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #F5CF61 0%, #E5B237 100%);
+  color: #1C1608;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.25;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+
+.rg-exp2-res-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Inline red error / upgrade / sign-in banner */
+.rg-exp2-error-box {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(248, 113, 113, 0.42);
+  color: #FCA5A5;
+  font-size: 11.5px;
+  line-height: 1.3;
+}
+
+.rg-exp2-error-box.is-visible {
+  display: flex;
+}
+
+.rg-exp2-error-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.rg-exp2-error-left svg {
+  width: 14px;
+  height: 14px;
+  color: #F87171;
+  flex-shrink: 0;
+}
+
+.rg-exp2-error-action {
+  appearance: none;
+  flex-shrink: 0;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 6px;
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  background: rgba(239, 68, 68, 0.22);
+  color: #FEE2E2;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.rg-exp2-error-action:hover {
+  background: rgba(239, 68, 68, 0.36);
+  color: #FFFFFF;
+}
+
+.rg-exp2-meta-ratio {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 0 2px;
+  color: #D2CEE0;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.26);
+  text-underline-offset: 2px;
+}
+
+.rg-exp2-meta-ratio:hover {
+  color: #FFFFFF;
+}
+
+.rg-exp2-res-chev {
+  color: #A6A2B5;
+  transition: transform 0.15s ease;
+}
+
+.rg-exp2-res-btn[aria-expanded="true"] .rg-exp2-res-chev {
+  transform: rotate(180deg);
+}
+
+.rg-exp2-res-menu {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  padding: 5px;
+  border-radius: 10px;
+  background: #201F28;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.7);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rg-exp2-res-menu[hidden] {
+  display: none !important;
+}
+
+.rg-exp2-res-opt {
+  appearance: none;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #D8D4E6;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.rg-exp2-res-opt:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: #FFFFFF;
+}
+
+.rg-exp2-res-opt.is-active {
+  background: #33244A;
+  color: #FFFFFF;
+}
+
+/* Stepped Purple Frame Rate Slider */
+.rg-exp2-fps-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+.rg-exp2-fps-track-area {
+  position: relative;
+  height: 22px;
+  display: flex;
+  align-items: center;
+}
+
+.rg-exp2-fps-ticks {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.rg-exp2-fps-ticks span {
+  width: 1.5px;
+  height: 9px;
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.rg-exp2-fps-ticks span.is-passed {
+  background: #C084FC;
+}
+
+.rg-exp2-fps-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 3px;
+  border-radius: 999px;
+  outline: none;
+  cursor: pointer;
+  margin: 0;
+  background: linear-gradient(to right, #9333EA 0%, #A855F7 var(--fps-pct, 50%), #3B3948 var(--fps-pct, 50%), #3B3948 100%);
+}
+
+.rg-exp2-fps-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  border: 3px solid #9333EA;
+  box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.35), 0 2px 8px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+}
+
+.rg-exp2-fps-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  border: 3px solid #9333EA;
+  box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.35);
+  cursor: pointer;
+}
+
+.rg-exp2-fps-labels {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.rg-exp2-fps-lbl {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: #9A96A8;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: color 0.14s ease;
+}
+
+.rg-exp2-fps-lbl:hover {
+  color: #ECEAF4;
+}
+
+.rg-exp2-fps-lbl.is-active {
+  color: #C4B5FD;
+  font-weight: 600;
+}
+
+/* Metadata summary line */
+.rg-exp2-meta {
+  font-size: 11.5px;
+  color: #9A96A8;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  margin-top: 2px;
+}
+
+/* Footer actions */
+.rg-exp2-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.rg-exp2-btn-cancel,
+.rg-exp2-btn-export {
+  appearance: none;
+  height: 38px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  transition: background 0.14s ease, filter 0.14s ease, border-color 0.14s ease;
+}
+
+.rg-exp2-btn-cancel {
+  background: #22212A;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #ECEAF4;
+}
+
+.rg-exp2-btn-cancel:hover {
+  background: #2C2B36;
+  color: #FFFFFF;
+}
+
+.rg-exp2-btn-export {
+  background: linear-gradient(180deg, #9361F5 0%, #7340D6 100%);
+  border: 1px solid rgba(196, 181, 253, 0.3);
+  color: #FFFFFF;
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 14px rgba(115, 64, 214, 0.34);
+}
+
+.rg-exp2-btn-export:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.rg-exp2-btn-export:disabled {
+  opacity: 0.88;
+  cursor: not-allowed;
+}
+
+/* Keep legacy export-studio-modal hidden while V2 modal drives it */
+#export-studio-modal.rg-exp2-hidden-driver {
+  position: fixed !important;
+  left: -9999px !important;
+  top: -9999px !important;
+  width: 1px !important;
+  height: 1px !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  overflow: hidden !important;
+}
+
+/* Responsive fallback */
+@media (max-width: 820px) {
+  .rg-exp2-body {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .rg-exp2-stage-wrap {
+    min-height: 200px;
+  }
+}

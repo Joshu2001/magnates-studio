@@ -1,0 +1,471 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Regaarder Studio — Help & Feedback Right-Docked Drawer (v2)
+   Full-height 384px right drawer matching Image 2 reference exactly.
+   Strictly scoped to #rm-floating-help so zero styles affect the rest of the page.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+#rm-floating-help[open] .rm-help-fab {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Soft dark fog + subtle 3px blur strictly over the page LEFT of the drawer (never blurs the drawer itself!) */
+body:has(#rm-floating-help[open])::after {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  right: 392px;
+  background: rgba(6, 6, 11, 0.56);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  pointer-events: none;
+  z-index: 100010;
+}
+
+@media (max-width: 440px) {
+  body:has(#rm-floating-help[open])::after {
+    display: none;
+  }
+}
+
+#rm-floating-help .rm-help-popover.rm-support-card.rm-help-v2 {
+  position: fixed !important;
+  top: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  left: auto !important;
+  width: 392px !important;
+  max-width: 100vw !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  background: rgba(20, 19, 27, 0.92) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  border-top: 0 !important;
+  border-left: 1px solid rgba(255, 255, 255, 0.09) !important;
+  border-right: 0 !important;
+  border-bottom: 0 !important;
+  border-radius: 10px 0 0 0 !important;
+  box-shadow: -22px 0 58px rgba(0, 0, 0, 0.68), inset 1px 0 0 rgba(255, 255, 255, 0.04) !important;
+  color: #E8E6F0 !important;
+  overflow: hidden !important;
+  z-index: 100020 !important;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+  -webkit-font-smoothing: antialiased !important;
+  box-sizing: border-box !important;
+}
+
+/* ── Header (subtle bottom hairline matching Image 2) ── */
+#rm-floating-help .rm-help-v2 .rm-support-head {
+  display: flex !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  padding: 20px 20px 16px 22px !important;
+  margin: 0 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+  flex-shrink: 0 !important;
+}
+
+#rm-floating-help .rm-help-v2 .rm-support-head strong {
+  display: block !important;
+  font-size: 15.5px !important;
+  font-weight: 500 !important;
+  line-height: 1.25 !important;
+  letter-spacing: -0.01em !important;
+  color: #F4F3F9 !important;
+}
+
+#rm-floating-help .rm-help-v2 .rm-support-head span {
+  display: block !important;
+  margin-top: 4px !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  line-height: 1.35 !important;
+  color: #8E8A9E !important;
+}
+
+#rm-floating-help .rm-help-v2 .rm-support-close {
+  width: 26px !important;
+  height: 26px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  color: #9E99AE !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  flex-shrink: 0 !important;
+  margin-top: -1px !important;
+  transition: background 0.14s ease, color 0.14s ease !important;
+}
+
+#rm-floating-help .rm-help-v2 .rm-support-close:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #FFFFFF !important;
+}
+
+/* ── Scrollable Form Body (airy, generous spacing across full 100dvh height!) ── */
+#rm-floating-help .rm-help-v2 .rm-support-form {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  scrollbar-width: none !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 16px !important;
+  padding: 16px 22px 18px 22px !important;
+  box-sizing: border-box !important;
+}
+
+#rm-floating-help .rm-help-v2 .rm-support-form::-webkit-scrollbar {
+  display: none !important;
+}
+
+#rm-floating-help .rm-help-v2 .rm-support-field {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+  margin: 0 !important;
+}
+
+#rm-floating-help .rm-help-v2 .rm-support-field > span {
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  color: #CFCBD9 !important;
+  line-height: 1.3 !important;
+}
+
+/* ── 3-Tile Feedback Category Selector ── */
+#rm-floating-help .rm-help-v2 .rm-hf-type-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+#rm-floating-help .rm-help-v2 .rm-hf-type-card {
+  position: relative;
+  height: 68px;
+  padding: 9px 6px 8px;
+  border-radius: 9px;
+  background: #1C1B25;
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  color: #CFCBD9;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 400;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  box-sizing: border-box;
+  white-space: nowrap;
+}
+
+#rm-floating-help .rm-help-v2 .rm-hf-type-card:hover {
+  background: #23222F;
+  border-color: rgba(255, 255, 255, 0.15);
+  color: #FFFFFF;
+}
+
+#rm-floating-help .rm-help-v2 .rm-hf-type-card.is-selected {
+  background: rgba(255, 255, 255, 0.085);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  color: #FFFFFF;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+#rm-floating-help .rm-help-v2 .rm-hf-type-card svg.rm-hf-tile-ico {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.45;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+#rm-floating-help .rm-help-v2 .rm-hf-check-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 15px;
+  height: 15px;
+  border-radius: 999px;
+  background: #E2E8F0;
+  color: #14131B;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+#rm-floating-help .rm-help-v2 .rm-hf-type-card.is-selected .rm-hf-check-badge {
+  display: inline-flex;
+}
+
+/* ── Inputs & Textarea ── */
+#rm-floating-help .rm-help-v2 .rm-support-field input[type="text"],
+#rm-floating-help .rm-help-v2 .rm-support-field input[type="email"],
+#rm-floating-help .rm-help-v2 .rm-support-field textarea {
+  width: 100% !important;
+  box-sizing: border-box !important;
+  border-radius: 8px !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  background: #0F0E15 !important;
+  color: #F4F3F9 !important;
+  font-family: inherit !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  outline: none !important;
+  transition: border-color 0.14s ease !important;
+}
+
+#rm-floating-help .rm-help-v2 .rm-support-field input[type="text"],
+#rm-floating-help .rm-help-v2 .rm-support-field input[type="email"] {
+  height: 36px !important;
+  padding: 0 12px !important;
+}
+
+#rm-floating-help .rm-help-v2 .rm-support-field textarea {
+  height: 92px !important;
+  min-height: 92px !important;
+  padding: 10px 12px !important;
+  line-height: 1.42 !important;
+  resize: vertical !important;
+}
+
+#rm-floating-help .rm-help-v2 .rm-support-field input::placeholder,
+#rm-floating-help .rm-help-v2 .rm-support-field textarea::placeholder {
+  color: #6E6A7D !important;
+}
+
+#rm-floating-help .rm-help-v2 .rm-support-field input:focus,
+#rm-floating-help .rm-help-v2 .rm-support-field textarea:focus {
+  border-color: rgba(226, 232, 240, 0.42) !important;
+}
+
+/* ── Attach Media 3-Tile Row ── */
+#rm-floating-help .rm-help-v2 .rm-support-dropzone {
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+}
+
+#rm-floating-help .rm-help-v2 .rm-hf-media-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+#rm-floating-help .rm-help-v2 .rm-hf-media-card {
+  height: 70px;
+  padding: 9px 6px 8px;
+  border-radius: 9px;
+  background: #23222E;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #D2CEE0;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 400;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  box-sizing: border-box;
+  white-space: nowrap;
+}
+
+#rm-floating-help .rm-help-v2 .rm-hf-media-card:hover {
+  background: #2C2B3A;
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #FFFFFF;
+}
+
+#rm-floating-help .rm-help-v2 .rm-hf-media-card.is-recording {
+  border-color: rgba(244, 63, 94, 0.65);
+  background: rgba(159, 18, 57, 0.25);
+  color: #FFE4E6;
+}
+
+#rm-floating-help .rm-help-v2 .rm-hf-media-card svg {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.45;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+#rm-floating-help .rm-help-v2 .rm-hf-screen-preview {
+  width: 52px;
+  height: 31px;
+  border-radius: 4px;
+  background: linear-gradient(135deg, #211F2E 0%, #101016 100%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  display: grid;
+  grid-template-columns: 9px 1fr 11px;
+  gap: 2px;
+  padding: 2.5px;
+  box-sizing: border-box;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+#rm-floating-help .rm-help-v2 .rm-hf-screen-preview i {
+  display: block;
+  border-radius: 1.5px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+#rm-floating-help .rm-help-v2 .rm-hf-screen-preview i:nth-child(2) {
+  background: linear-gradient(160deg, rgba(148, 163, 184, 0.30), rgba(71, 85, 105, 0.36));
+}
+
+/* ── Submit Ticket CTA (single calm purple CTA per view — zero neon halo) ── */
+#rm-floating-help .rm-help-v2 .rm-support-submit {
+  width: 100% !important;
+  height: 42px !important;
+  margin-top: 2px !important;
+  border-radius: 8px !important;
+  border: 0 !important;
+  background: linear-gradient(90deg, #7A44E6 0%, #8E5BF5 100%) !important;
+  color: #FFFFFF !important;
+  font-family: inherit !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  cursor: pointer !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.34) !important;
+  transition: filter 0.14s ease !important;
+  flex-shrink: 0 !important;
+}
+
+#rm-floating-help .rm-help-v2 .rm-support-submit:hover:not(:disabled) {
+  filter: brightness(1.08) !important;
+}
+
+/* ── Pinned Footer: Search help documentation ── */
+#rm-floating-help .rm-help-v2 .rm-hf-footer {
+  flex-shrink: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: #121118;
+  padding: 0 18px;
+}
+
+#rm-floating-help .rm-help-v2 .rm-hf-docs-btn {
+  width: 100%;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: #9E99AE;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: color 0.14s ease;
+}
+
+#rm-floating-help .rm-help-v2 .rm-hf-docs-btn:hover {
+  color: #FFFFFF;
+}
+
+#rm-floating-help .rm-help-v2 .rm-hf-docs-btn svg {
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.55;
+}
+
+/* Compact laptop height (<700px) — full 100dvh reclaimed (+58px), airy & zero clipping */
+@media (max-height: 699px) {
+  #rm-floating-help .rm-help-v2 .rm-support-head {
+    padding: 15px 20px 12px 20px !important;
+  }
+  #rm-floating-help .rm-help-v2 .rm-support-head strong {
+    font-size: 15px !important;
+  }
+  #rm-floating-help .rm-help-v2 .rm-support-head span {
+    margin-top: 3px !important;
+    font-size: 12px !important;
+  }
+  #rm-floating-help .rm-help-v2 .rm-support-form {
+    gap: 10px !important;
+    padding: 12px 20px 12px 20px !important;
+  }
+  #rm-floating-help .rm-help-v2 .rm-support-field {
+    gap: 5px !important;
+  }
+  #rm-floating-help .rm-help-v2 .rm-hf-type-card {
+    height: 58px;
+    gap: 5px;
+    font-size: 11px;
+  }
+  #rm-floating-help .rm-help-v2 .rm-support-field input[type="text"],
+  #rm-floating-help .rm-help-v2 .rm-support-field input[type="email"] {
+    height: 34px !important;
+    font-size: 12px !important;
+  }
+  #rm-floating-help .rm-help-v2 .rm-support-field textarea {
+    height: 70px !important;
+    min-height: 70px !important;
+    padding: 9px 12px !important;
+    font-size: 12px !important;
+  }
+  #rm-floating-help .rm-help-v2 .rm-hf-media-card {
+    height: 60px;
+    gap: 5px;
+    font-size: 11px;
+  }
+  #rm-floating-help .rm-help-v2 .rm-hf-screen-preview {
+    width: 46px;
+    height: 27px;
+  }
+  #rm-floating-help .rm-help-v2 .rm-support-submit {
+    height: 38px !important;
+    font-size: 13px !important;
+  }
+  #rm-floating-help .rm-help-v2 .rm-hf-docs-btn {
+    height: 40px;
+  }
+}
+
+@media (max-width: 440px) {
+  #rm-floating-help .rm-help-popover.rm-support-card.rm-help-v2 {
+    top: 0 !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    width: 100vw !important;
+    border-radius: 0 !important;
+    border-left: 0 !important;
+  }
+}

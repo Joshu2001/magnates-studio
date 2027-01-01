@@ -3,6 +3,7 @@
 This is a **mandatory** design and engineering rule file for Regaarder Motion / Regaarder Studio.
 Consult it alongside:
 - `docs/design-system/COLOR_SYSTEM_60_30_10.md`
+- `docs/design-system/FLAT_VS_CONTAINER_GUIDELINES.md`
 - `docs/design-system/TOOLBAR_GUIDELINES.md`
 - `docs/design-system/INSPECTOR_GUIDELINES.md`
 
@@ -65,4 +66,5 @@ Before committing any UI change, verify:
 - [ ] Follows **60–30–10** (no accent fatigue, one primary purple CTA, neutral utility sliders).
 - [ ] Passes **No-Slop** (no unrequested colors, badges, shortcut hints, hairlines, or cramped layouts).
 - [ ] **Reuses** existing components/assets/modals (no duplicate editors or invented search bars).
+- [ ] Follows **Flat vs. Container** (`docs/design-system/FLAT_VS_CONTAINER_GUIDELINES.md`: borderless for simple single-column lists, matte `12px` card for multi-part inspectors, inactive rail dimmed, one active tab fill).
 - [ ] If anything was ambiguous or deviated from existing patterns, the user approved it first.
