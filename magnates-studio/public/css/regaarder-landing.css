@@ -3532,3 +3532,41 @@
   .rg-lp-section { padding: 52px 16px; }
   .rg-lp-footer { padding: 28px 16px; flex-direction: column; align-items: flex-start; gap: 16px; }
 }
+
+/* Older WebKit needs an in-flow box to size absolutely positioned artwork. */
+@supports not (aspect-ratio: 1 / 1) {
+  .rg-lp-demo-card::before,
+  .rg-lp-occ-center::before,
+  .rg-lp-occ-side-media::before,
+  .rg-lp-create-media::before,
+  .rg-lp-pipe-vis::before {
+    content: "";
+    display: block;
+    padding-top: 56.25%;
+  }
+  .rg-lp-demo-card::before { padding-top: 61.7284%; }
+  .rg-lp-demo-card .rg-lp-demo-viewport { position: absolute; inset: 0; }
+  .rg-lp-occ-center::before { padding-top: 56.4972%; }
+  .rg-lp-occ-side-media::before { padding-top: 57.5%; }
+  .rg-lp-pipe-vis::before { padding-top: 75%; }
+}
+
+/* Keep the gallery surface fixed as the pointer crosses cards. */
+.rg-mac-rendering #home-templates-grid .home-tpl-card,
+.rg-mac-rendering #home-templates-grid .home-tpl-card:hover {
+  transform: none !important;
+  box-shadow: none !important;
+  transition: border-color .15s ease !important;
+}
+.rg-mac-rendering #home-templates-grid .home-tpl-img {
+  transform: none !important;
+  transition: none !important;
+}
+.rg-mac-rendering #rg-guide-layer .rg-guide-shade,
+.rg-mac-rendering #rg-guide-layer .rg-guide-ring,
+.rg-mac-rendering #rg-guide-layer .rg-guide-card {
+  transition: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}

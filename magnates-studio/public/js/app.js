@@ -32410,13 +32410,32 @@ function renderHomepageTemplates() {
       });
     }
 
-    card.addEventListener('mouseenter', () => {
+    let hoverTimer;
+    let previewStarted = false;
+    const startPreview = () => {
+      if (!card.isConnected || !card.getClientRects().length) return;
+      previewStarted = true;
       startTemplateHoverVideo(card, tpl);
+    };
+    card.addEventListener('mouseenter', () => {
+      if (!document.documentElement.classList.contains('rg-mac-rendering')) {
+        startPreview();
+        return;
+      }
+      // Crossing the gallery or the onboarding spotlight should not mount a scene.
+      hoverTimer = setTimeout(() => {
+        if (card.matches(':hover') && !document.querySelector('#rg-guide-layer .rg-guide-card')?.getClientRects().length) {
+          startPreview();
+        }
+      }, 160);
     });
 
     card.addEventListener('mouseleave', () => {
-      stopTemplateHoverVideo(card, tpl);
+      clearTimeout(hoverTimer);
+      if (previewStarted) stopTemplateHoverVideo(card, tpl);
+      previewStarted = false;
     });
+    card.addEventListener('click', () => clearTimeout(hoverTimer));
 
     const useBtn = card.querySelector('.home-tpl-btn-use');
     if (useBtn) {

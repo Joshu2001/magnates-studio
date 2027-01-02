@@ -10,6 +10,9 @@
 (function () {
   'use strict';
 
+  const isDesktopMac = /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints <= 1;
+  document.documentElement.classList.toggle('rg-mac-rendering', isDesktopMac);
+
   const SCENES = [
     {
       id: 'parallax',
@@ -993,6 +996,7 @@
   }
 
   function wireHoverParallaxCards(overlay) {
+    if (isDesktopMac) return;
     overlay.querySelectorAll('.rg-lp-create-card').forEach((card) => {
       const media = card.querySelector('.rg-lp-create-media');
       if (!media) return;
@@ -1575,7 +1579,7 @@
       if (!card || !viewport) return;
 
       const heroRendering = new URLSearchParams(window.location.search).get('heroRendering');
-      const isDesktopMac = /Macintosh/.test(navigator.userAgent);
+
       card.classList.toggle('is-flat-rendering', heroRendering === 'flat' || (heroRendering !== '3d' && isDesktopMac));
 
       const DURATION = 60;
@@ -1673,7 +1677,7 @@
 
       // Subtle hover 2.5D parallax on demo card
       viewport.addEventListener('pointermove', (e) => {
-        if (draggingSplit || isPlaying) return;
+        if (isDesktopMac || draggingSplit || isPlaying) return;
         const r = viewport.getBoundingClientRect();
         if (!r.width || !r.height) return;
         const px = ((e.clientX - r.left) / r.width - 0.5) * 2;
@@ -1785,7 +1789,7 @@
       });
 
       center.addEventListener('pointermove', (e) => {
-        if (dragging || playing) return;
+        if (isDesktopMac || dragging || playing) return;
         const r = center.getBoundingClientRect();
         if (!r.width || !r.height) return;
         const px = ((e.clientX - r.left) / r.width - 0.5) * 2;
