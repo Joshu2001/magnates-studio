@@ -32488,7 +32488,7 @@ function mountHomepageStaticHeroPreview(cardEl, tpl) {
   }
   if (mounted) {
     fxContainer.style.display = 'block';
-    if (defaultImg) defaultImg.style.opacity = '0';
+    if (defaultImg) keepTemplatePosterUntilReady(fxContainer, defaultImg);
   }
 }
 
@@ -33520,6 +33520,72 @@ window.addEventListener('resize', () => {
   if (window.tplFitAllBalanceSheets) window.tplFitAllBalanceSheets();
 });
 
+const templatePreviewHandoffs = new WeakMap();
+
+function keepTemplatePosterUntilReady(container, poster) {
+  templatePreviewHandoffs.get(container)?.();
+  const events = new AbortController();
+  let frameId;
+  let readyFrames = 0;
+  const deadline = performance.now() + 8000;
+  const posterOpacity = poster.style.opacity === '0.85' ? '0.85' : '1';
+
+  const showPoster = () => {
+    poster.style.opacity = posterOpacity;
+    container.style.opacity = '0';
+  };
+  const cancel = () => {
+    cancelAnimationFrame(frameId);
+    events.abort();
+    container.style.opacity = '';
+    templatePreviewHandoffs.delete(container);
+  };
+  const check = (now) => {
+    if (!container.isConnected || !poster.isConnected) {
+      cancel();
+      return;
+    }
+
+    const media = [...container.querySelectorAll('img[src], video')];
+    const ready = container.firstElementChild &&
+      container.style.display !== 'none' &&
+      container.style.visibility !== 'hidden' &&
+      media.every(node => node.tagName === 'VIDEO'
+        ? node.readyState >= 2 && node.videoWidth > 0 && !node.error
+        : node.complete && node.naturalWidth > 0);
+
+    readyFrames = ready ? readyFrames + 1 : 0;
+    if (readyFrames >= 2) {
+      container.style.opacity = '';
+      poster.style.opacity = '0';
+    } else if (now < deadline) {
+      showPoster();
+      frameId = requestAnimationFrame(check);
+    } else {
+      showPoster();
+    }
+  };
+
+  const recover = () => {
+    cancelAnimationFrame(frameId);
+    showPoster();
+  };
+  const retry = () => {
+    cancelAnimationFrame(frameId);
+    readyFrames = 0;
+    frameId = requestAnimationFrame(check);
+  };
+  for (const type of ['error', 'contextlost', 'webglcontextlost']) {
+    container.addEventListener(type, recover, { capture: true, signal: events.signal });
+  }
+  for (const type of ['load', 'loadeddata', 'contextrestored', 'webglcontextrestored']) {
+    container.addEventListener(type, retry, { capture: true, signal: events.signal });
+  }
+  templatePreviewHandoffs.set(container, cancel);
+  showPoster();
+  frameId = requestAnimationFrame(check);
+}
+
 function startTemplateHoverVideo(cardEl, tpl, manual) {
   if (!tpl) return;
   if (manual === true) manual = {t:0};
@@ -33565,7 +33631,11 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
   const playHover = cardEl.querySelector(`#play-hover-${tplId}`);
 
   if (playHover) playHover.style.display = 'none';
-  if (defaultImg) defaultImg.style.opacity = '0';
+  if (!manual && fxContainer && defaultImg) {
+    keepTemplatePosterUntilReady(fxContainer, defaultImg);
+  } else if (defaultImg) {
+    defaultImg.style.opacity = '0';
+  }
   if (centerLabel) centerLabel.style.opacity = '0';
 
   if (fxContainer && window.ImageReveal?.has(tplId)) {
@@ -38051,6 +38121,7 @@ function stopTemplateHoverVideo(cardEl, tpl) {
   const playHover = cardEl.querySelector(`#play-hover-${tplId}`);
 
   if (fxContainer) {
+    templatePreviewHandoffs.get(fxContainer)?.();
     if (fxContainer._fcmTimer) { clearInterval(fxContainer._fcmTimer); fxContainer._fcmTimer = null; }
     if (fxContainer._ttTimer) { clearInterval(fxContainer._ttTimer); fxContainer._ttTimer = null; }
     if (fxContainer._zbTimer) { clearInterval(fxContainer._zbTimer); fxContainer._zbTimer = null; }
@@ -41716,6 +41787,7 @@ function renderTopTemplatePreviewStage() {
     if (window.EditorialStage?.fields[tplId]) {
       const host = stage.querySelector('#fx-container-' + tplId);
       host.style.display = 'block';
+      keepTemplatePosterUntilReady(host, stage.querySelector('#default-img-' + tplId));
       window.MotionTemplateEffects.mount(host, btplView);
       window.MotionTemplateEffects.step(host, tplId, topCustomizerState.currentTime || 0);
     } else startTemplateHoverVideo(stage, btplView);

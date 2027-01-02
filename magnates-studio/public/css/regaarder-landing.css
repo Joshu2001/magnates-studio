@@ -875,6 +875,12 @@
   will-change: transform;
 }
 
+.rg-lp-demo-card.is-flat-rendering {
+  transform: none;
+  transform-style: flat;
+  will-change: auto;
+}
+
 .rg-lp-demo-viewport {
   position: relative;
   width: 100%;
