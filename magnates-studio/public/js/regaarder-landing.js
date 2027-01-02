@@ -538,7 +538,7 @@
       st.id = styleId;
       st.textContent = `
         #rg-guide-layer { position: fixed; inset: 0; z-index: 120000; pointer-events: none; font-family: inherit; }
-        .rg-guide-shade { position: fixed; background: rgba(10, 10, 18, 0.68); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); pointer-events: auto; transition: all .22s ease; }
+        .rg-guide-shade { position: fixed; background: rgba(10, 10, 18, 0.72); pointer-events: auto; transition: all .22s ease; }
         .rg-guide-ring { position: fixed; border-radius: 12px; border: 1.5px solid #9668DB; pointer-events: none; transition: all .22s ease; box-shadow: 0 0 0 1px rgba(150,104,219,0.28); }
         .rg-guide-card {
           position: fixed; z-index: 120002; width: min(296px, calc(100vw - 24px));

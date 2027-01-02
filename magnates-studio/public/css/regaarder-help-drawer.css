@@ -9,7 +9,7 @@
   pointer-events: none !important;
 }
 
-/* Soft dark fog + subtle 3px blur strictly over the page LEFT of the drawer (never blurs the drawer itself!) */
+/* Soft dark focus fog strictly over the page LEFT of the drawer (zero full-screen backdrop-filter for macOS stability!) */
 body:has(#rm-floating-help[open])::after {
   content: "";
   position: fixed;
@@ -17,9 +17,7 @@ body:has(#rm-floating-help[open])::after {
   left: 0;
   bottom: 0;
   right: 392px;
-  background: rgba(6, 6, 11, 0.56);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
+  background: rgba(6, 6, 11, 0.68);
   pointer-events: none;
   z-index: 100010;
 }

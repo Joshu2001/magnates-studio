@@ -3270,8 +3270,8 @@
       bgLayer.setAttribute('aria-hidden', 'true');
       const mirror = document.createElement('canvas');
       mirror.className = 'rg-gemini-ambient-canvas';
-      mirror.width = 96;
-      mirror.height = 54;
+      mirror.width = 16;
+      mirror.height = 9;
       bgLayer.appendChild(mirror);
       wrapperEl.prepend(bgLayer);
     }
@@ -3432,9 +3432,9 @@
 
     _rgAmbientHandlers.set(bgLayer, sampleLiveFrame);
 
-    // Sample immediately + track frame-by-frame color shifts smoothly at ~8fps in Live mode
+    // Sample immediately + track scene color shifts gently at ~0.8fps (avoids macOS Metal stall from 8fps getImageData readback)
     sampleLiveFrame();
-    setInterval(sampleLiveFrame, 125);
+    setInterval(sampleLiveFrame, 1200);
   }
 
   function createUnifiedPlaybackBar(options) {

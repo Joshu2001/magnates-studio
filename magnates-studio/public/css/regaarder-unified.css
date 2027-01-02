@@ -6,8 +6,11 @@
    - Unified Multi-Track Timeline (clean V2/V1/A1 tracks, ruler, playhead, waveform, zoom)
    ============================================================================ */
 
-/* --- 1. HOMEPAGE LEFT LABELED SIDEBAR (Image 6) --- */
+/* --- 1. HOMEPAGE LEFT LABELED SIDEBAR (Image 6) — isolated plane prevents macOS seam flicker --- */
 #app-body-container:has(#home-templates-discovery:not([style*="display: none"]):not([style*="display:none"])) #main-nav-rail {
+  position: relative !important;
+  z-index: 4 !important;
+  isolation: isolate !important;
   width: 212px !important;
   min-width: 212px !important;
   max-width: 212px !important;
@@ -19,6 +22,7 @@
   align-items: stretch !important;
   gap: 4px !important;
   box-sizing: border-box !important;
+  contain: layout style paint !important;
 }
 
 /* Hide legacy icon-only rail clutter while Homepage labeled nav is shown */
@@ -660,9 +664,9 @@ body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="di
     justify-content: space-around !important;
     border-right: none !important;
     border-top: 1px solid #1C1B26 !important;
-    background: rgba(13, 12, 20, 0.96) !important;
-    backdrop-filter: blur(14px) !important;
-    -webkit-backdrop-filter: blur(14px) !important;
+    background: rgba(13, 12, 20, 0.98) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
     z-index: 9000 !important;
   }
 
