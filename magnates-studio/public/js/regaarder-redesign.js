@@ -3278,7 +3278,11 @@
     }
 
     const mirrorCanvas = bgLayer.querySelector('.rg-gemini-ambient-canvas');
+    // Keep the gradient stable during playback on desktop Mac. Never repaint a
+    // full-size fallback image behind the stage while its assets are loading.
+    const stableAmbient = document.documentElement.classList.contains('rg-mac-rendering');
     const setFallbackUrl = () => {
+      if (stableAmbient) return;
       const tpl = window.topCustomizerState?.currentTpl;
       const rawUrl = window.topCustomizerState?.primaryUrl
         || (tpl && typeof window.tplGetSnapshot === 'function' && window.tplGetSnapshot(tpl.id))
@@ -3435,6 +3439,11 @@
 
     // Sample immediately + track scene color shifts gently at ~0.8fps ONLY while in Live ('auto') mode
     sampleLiveFrame();
+    if (stableAmbient) {
+      // One deferred sample for media that was still loading on first mount.
+      setTimeout(sampleLiveFrame, 1200);
+      return;
+    }
     setInterval(() => {
       if (getActiveAmbientPreset() === 'auto') sampleLiveFrame();
     }, 1200);
@@ -11397,10 +11406,15 @@
     // 5. Reposition toolbar during pointer drag on stage
     if (!window._rgCtxStageDragObserverBound) {
       window._rgCtxStageDragObserverBound = true;
-      window.addEventListener('mousemove', () => {
-        if (window.RegaarderContextualToolbar && window.RegaarderContextualToolbar.getState().visible) {
-          window.RegaarderContextualToolbar.updatePosition();
-        }
+      let pendingPosition = false;
+      window.addEventListener('mousemove', event => {
+        if (!event.buttons || pendingPosition || !window.RegaarderContextualToolbar?.getState().visible) return;
+        pendingPosition = true;
+        requestAnimationFrame(() => {
+          pendingPosition = false;
+          const toolbar = window.RegaarderContextualToolbar;
+          if (toolbar?.getState().visible) toolbar.updatePosition();
+        });
       }, { passive: true });
     }
 

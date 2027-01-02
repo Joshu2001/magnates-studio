@@ -409,6 +409,7 @@
     if (cycleTimer) { clearTimeout(cycleTimer); cycleTimer = null; }
     stopArchiveRig();
     playToken++;
+    el.dispatchEvent(new Event('rg:stop-demo'));
     el.classList.add('is-leaving');
     document.body.classList.remove('rg-has-landing');
     document.body.classList.add('rg-app-mounted');
@@ -1561,6 +1562,23 @@
 
     document.body.classList.add('rg-has-landing');
     document.body.appendChild(overlay);
+    // Match one container unit to 1% of each demo's own content width on older WebKit.
+    if (!window.CSS?.supports('width', '1cqi')) {
+      const demos = overlay.querySelectorAll('.rg-lp-demo-viewport, .rg-lp-occ-center');
+      const sizeDemo = (el, width) => {
+        if (width > 0) el.style.setProperty('--rg-demo-unit', (width / 100) + 'px');
+      };
+      const measure = () => demos.forEach(el => sizeDemo(el, el.clientWidth));
+      measure();
+      if (window.ResizeObserver) {
+        const observer = new ResizeObserver(entries => {
+          entries.forEach(entry => sizeDemo(entry.target, entry.contentRect.width));
+        });
+        demos.forEach(el => observer.observe(el));
+      } else {
+        window.addEventListener('resize', measure);
+      }
+    }
     renderPricingCards(overlay);
     refreshLivePlans(overlay);
     wireHoverParallaxCards(overlay);
@@ -1628,6 +1646,7 @@
         }
       };
 
+      overlay.addEventListener('rg:stop-demo', () => setPlaying(false));
       playBtn?.addEventListener('click', () => setPlaying(!isPlaying));
       barPlayBtn?.addEventListener('click', () => setPlaying(!isPlaying));
 
@@ -1758,6 +1777,7 @@
       });
       prevBtn?.addEventListener('click', () => selectOccasion(activeOccasionIdx - 1));
       nextBtn?.addEventListener('click', () => selectOccasion(activeOccasionIdx + 1));
+      overlay.addEventListener('rg:stop-demo', () => setPlaying(false));
       playBtn?.addEventListener('click', () => setPlaying(!playing));
 
       depthInput?.addEventListener('input', () => {
