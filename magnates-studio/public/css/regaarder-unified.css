@@ -6,7 +6,7 @@
    - Unified Multi-Track Timeline (clean V2/V1/A1 tracks, ruler, playhead, waveform, zoom)
    ============================================================================ */
 
-/* --- 1. HOMEPAGE LEFT LABELED SIDEBAR (Image 6) — isolated plane prevents macOS seam flicker --- */
+/* --- 1. HOMEPAGE LEFT LABELED SIDEBAR (Image 6) — isolated plane with soft shadow (no solid divider line) --- */
 body.rg-home-active #app-body-container #main-nav-rail {
   position: relative !important;
   z-index: 4 !important;
@@ -16,13 +16,14 @@ body.rg-home-active #app-body-container #main-nav-rail {
   max-width: 212px !important;
   background: #0D0C14 !important;
   border-right: none !important;
+  box-shadow: 8px 0 24px rgba(0, 0, 0, 0.42) !important;
   padding: 4px 10px 14px !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: stretch !important;
   gap: 4px !important;
   box-sizing: border-box !important;
-  contain: layout style paint !important;
+  contain: layout style !important;
 }
 
 /* Hide legacy icon-only rail clutter while Homepage labeled nav is shown */
@@ -2674,7 +2675,7 @@ body.rg-blank-project-mode #modal-top-template-customizer #tpl-modal-storyboard-
   flex: 1 0 40px !important;
 }
 
-/* Docked search bar inside #top-nav-bar — opaque charcoal, crisp border, bright icon/placeholder, Log in pinned right */
+/* Docked search bar inside #top-nav-bar — opaque charcoal, soft shadow (no solid bottom line) */
 body.rg-home-active #top-nav-bar {
   display: flex !important;
   align-items: center !important;
@@ -2684,12 +2685,13 @@ body.rg-home-active #top-nav-bar {
   z-index: 60 !important;
   background: #0A0A12 !important;
   border-bottom: none !important;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38) !important;
+  transition: box-shadow 0.18s ease !important;
 }
 body.rg-home-active #top-nav-bar.is-scrolled {
   background: #0A0A12 !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55) !important;
+  border-bottom: none !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.56) !important;
 }
 body.rg-home-active #top-nav-bar > .brand {
   order: 1 !important;
