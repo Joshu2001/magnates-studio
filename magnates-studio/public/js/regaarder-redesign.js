@@ -3240,7 +3240,8 @@
   }
 
   function isAmbientMotionEnabled() {
-    return document.documentElement?.dataset?.rgAmbientMotion !== 'off';
+    // Default OFF (matches Gemini's calm static CSS radial-gradient — prevents macOS CoreAnimation occlusion bugs)
+    return document.documentElement?.dataset?.rgAmbientMotion === 'on';
   }
 
   function applyAmbientVars(wrapperEl, cr, cg, cb) {
@@ -3432,9 +3433,11 @@
 
     _rgAmbientHandlers.set(bgLayer, sampleLiveFrame);
 
-    // Sample immediately + track scene color shifts gently at ~0.8fps (avoids macOS Metal stall from 8fps getImageData readback)
+    // Sample immediately + track scene color shifts gently at ~0.8fps ONLY while in Live ('auto') mode
     sampleLiveFrame();
-    setInterval(sampleLiveFrame, 1200);
+    setInterval(() => {
+      if (getActiveAmbientPreset() === 'auto') sampleLiveFrame();
+    }, 1200);
   }
 
   function createUnifiedPlaybackBar(options) {
