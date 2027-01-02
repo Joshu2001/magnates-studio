@@ -1574,6 +1574,10 @@
       const scrubber = overlay.querySelector('#rg-lp-demo-scrubber');
       if (!card || !viewport) return;
 
+      const heroRendering = new URLSearchParams(window.location.search).get('heroRendering');
+      const isDesktopMac = /Macintosh/.test(navigator.userAgent);
+      card.classList.toggle('is-flat-rendering', heroRendering === 'flat' || (heroRendering !== '3d' && isDesktopMac));
+
       const DURATION = 60;
       let elapsed = 8;
       let isPlaying = false;
