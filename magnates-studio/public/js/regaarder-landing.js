@@ -1598,7 +1598,7 @@
 
       const heroRendering = new URLSearchParams(window.location.search).get('heroRendering');
 
-      card.classList.toggle('is-flat-rendering', heroRendering === 'flat' || (heroRendering !== '3d' && isDesktopMac));
+      card.classList.toggle('is-flat-rendering', heroRendering === 'flat');
 
       const DURATION = 60;
       let elapsed = 8;
@@ -1696,7 +1696,7 @@
 
       // Subtle hover 2.5D parallax on demo card
       viewport.addEventListener('pointermove', (e) => {
-        if (isDesktopMac || draggingSplit || isPlaying) return;
+        if (heroRendering === 'flat' || draggingSplit || isPlaying) return;
         const r = viewport.getBoundingClientRect();
         if (!r.width || !r.height) return;
         const px = ((e.clientX - r.left) / r.width - 0.5) * 2;

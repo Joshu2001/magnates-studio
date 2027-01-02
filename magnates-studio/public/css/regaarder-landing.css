@@ -3572,16 +3572,11 @@
 }
 
 /* Avoid sampling moving content behind the Mac shell and its controls. */
-html.rg-mac-rendering #modal-top-template-customizer {
-  background: #0b0b0f !important;
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
-}
-html.rg-mac-rendering #modal-top-template-customizer #modal-tpl-outer-wrapper .rg-studio-body #tpl-modal-preview-column #tpl-modal-preview-stage-container {
-  transform: none !important;
-  transition: none !important;
-  box-shadow: 0 3px 12px rgba(0,0,0,.28) !important;
-}
+html.rg-mac-rendering #modal-top-template-customizer,
+.rg-mac-rendering #home-templates-discovery .rm-library-hero.is-scrolled,
+.rg-mac-rendering #home-templates-grid .home-tpl-time,
+.rg-mac-rendering #home-templates-grid .home-tpl-pro-crown,
+.rg-mac-rendering #home-templates-grid .rm-tier-badge,
 .rg-mac-rendering #rg-landing-overlay .rg-lp-nav,
 .rg-mac-rendering #rg-landing-overlay .rg-lp-demo-hud,
 .rg-mac-rendering #rg-landing-overlay .rg-lp-demo-pill,
@@ -3594,8 +3589,11 @@ html.rg-mac-rendering #modal-top-template-customizer #modal-tpl-outer-wrapper .r
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
-.rg-mac-rendering #home-templates-grid .home-tpl-media {
-  contain: paint;
+.rg-mac-rendering #home-templates-grid .home-tpl-time {
+  background: rgba(10, 12, 20, .86) !important;
+}
+.rg-mac-rendering #home-templates-discovery .rm-library-hero.is-scrolled {
+  background: #0c0e17 !important;
 }
 .rg-mac-rendering #home-templates-grid .home-tpl-play-hover,
 .rg-mac-rendering #home-templates-grid .home-tpl-play-circle {
