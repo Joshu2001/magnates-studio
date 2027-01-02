@@ -228,6 +228,7 @@
  const syncRail=()=>{
    const inEditor=home.style.display==='none';
    document.body.classList.toggle('rm-in-editor',inEditor);
+   document.body.classList.toggle('rg-home-active',!inEditor);
    if(inEditor)return;
    for(const button of rail.querySelectorAll('.rail-btn')){const active=button.dataset.railTab==='templates';if(button.classList.contains('active')!==active)button.classList.toggle('active',active);}
  };

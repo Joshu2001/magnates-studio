@@ -2,6 +2,13 @@
 <html lang="en">
 <head>
   <script>
+    /* Safari 14 / macOS 11 polyfills for ES2022 APIs used by templates & editor */
+    (function(){
+      if (!Object.hasOwn) { Object.hasOwn = function(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }; }
+      if (!Array.prototype.at) { Array.prototype.at = function(n) { n = Math.trunc(n) || 0; if (n < 0) n += this.length; return (n < 0 || n >= this.length) ? undefined : this[n]; }; }
+      if (!String.prototype.at) { String.prototype.at = function(n) { n = Math.trunc(n) || 0; if (n < 0) n += this.length; return (n < 0 || n >= this.length) ? undefined : this.charAt(n); }; }
+      if (typeof window.structuredClone !== 'function') { window.structuredClone = function(v) { if (v === null || typeof v !== 'object') return v; try { return JSON.parse(JSON.stringify(v)); } catch (_) { return v; } }; }
+    })();
     /* Prevent flash of internal app homepage before the signed-out landing page mounts. */
     (function(){
       document.documentElement.classList.add('rg-lp-boot');
@@ -15,7 +22,7 @@
   </style>
   <style>
     /* The Templates home is the active library, so its rail shortcut is redundant. */
-    #app-body-container:has(#home-templates-discovery:not([style*="display: none"])) .nav-rail [data-rail-tab="templates"],
+    body.rg-home-active #app-body-container .nav-rail [data-rail-tab="templates"],
     .nav-rail [data-rail-tab="templates"][hidden] { display: none !important; }
   </style>
   <meta charset="UTF-8">
@@ -103,7 +110,7 @@
   <link rel="stylesheet" href="css/window-flythrough.css?v=2">
   <link rel="stylesheet" href="js/tester-templates/tester-templates.scoped.css?v=1">
   <link rel="stylesheet" href="css/regaarder-redesign.css?v=158">
-  <link rel="stylesheet" href="css/regaarder-unified.css?v=36">
+  <link rel="stylesheet" href="css/regaarder-unified.css?v=37">
   <link rel="stylesheet" href="css/regaarder-landing.css?v=44">
   <link rel="stylesheet" href="native3d-v97/editor.css?v=motion-v108">
   <link rel="stylesheet" href="css/regaarder-shell.css?v=54">
@@ -13875,7 +13882,7 @@
   <script defer src="js/regaarder-export-decision.js?v=1"></script>
   <script defer src="js/regaarder-analytics.js?v=2"></script>
   <script defer src="js/regaarder-settings.js?v=11"></script>
-  <script defer src="js/regaarder-shell.js?v=75-mac-fix"></script>
+  <script defer src="js/regaarder-shell.js?v=76-mac-compat"></script>
   <script defer src="js/regaarder-trim-cut.js?v=3"></script>
   <script defer src="js/regaarder-export-modal.js?v=4"></script>
   <script defer src="js/regaarder-ai-harness.js?v=1"></script>
