@@ -1603,11 +1603,16 @@
      warning: 'Browser-only project: sign in to sync and back up.'
    };
    const isEditorVisible = saveBtn.style.display !== 'none';
-   badge.style.display = isEditorVisible ? 'inline-flex' : 'none';
+   const nextDisplay = isEditorVisible ? 'inline-flex' : 'none';
+   if (badge.style.display !== nextDisplay) badge.style.display = nextDisplay;
    const dotColor = status.mode === 'cloud' ? '#22c55e' : '#f59e0b';
    const actionHint = status.mode === 'cloud' ? '' : ' · Sync';
-   badge.innerHTML = `<span style="width:7px;height:7px;border-radius:50%;background:${dotColor};display:inline-block;"></span><span>${status.label}${actionHint}</span>`;
-   badge.title = status.warning;
+   const nextKey = `${status.mode}|${status.label}|${status.warning}`;
+   if (badge.dataset.rmStateKey !== nextKey) {
+     badge.dataset.rmStateKey = nextKey;
+     badge.innerHTML = `<span style="width:7px;height:7px;border-radius:50%;background:${dotColor};display:inline-block;"></span><span>${status.label}${actionHint}</span>`;
+     badge.title = status.warning;
+   }
  }
 
  function renderAvatarElement(el, user, initials) {
@@ -2051,7 +2056,11 @@
  } catch (_) {}
 
  window.addEventListener('regaarder:entitlements-updated', syncAuthUI);
- new MutationObserver(syncSaveStateBadge).observe(document.body, { attributes: true, attributeFilter: ['style'], subtree: true });
+ // Watch ONLY #btn-save-project (never document.body subtree — prevents infinite style-mutation storm!)
+ const _saveBtnForObs = document.getElementById('btn-save-project');
+ if (_saveBtnForObs) {
+   new MutationObserver(syncSaveStateBadge).observe(_saveBtnForObs, { attributes: true, attributeFilter: ['style'] });
+ }
  syncAuthUI();
 })();
 
